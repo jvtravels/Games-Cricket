@@ -1,0 +1,12 @@
+{
+  "version": 7,
+  "port": 53246,
+  "allocatedAt": 1797406916957,
+  "pid": null,
+  "pidStartedAt": null,
+  "serverPid": null,
+  "serverPidStartedAt": null,
+  "ownerId": "72449be20815b2ea",
+  "managerPid": 30344,
+  "managerStartedAt": "Wed Dec 16 19:23:00 2026"
+}

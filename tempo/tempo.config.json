@@ -1,0 +1,15 @@
+{
+  "hostFramework": "expo",
+  "paths": {
+    "canvases": "./designs"
+  },
+  "scripts": {
+    "install": "cd ../apps/mobile && npm install && cd ../../tempo && npm install",
+    "start": "npx expo start --web"
+  },
+  "apps": [
+    {
+      "appDir": "apps/mobile"
+    }
+  ]
+}

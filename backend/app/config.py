@@ -1,0 +1,16 @@
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
+    environment: str = "local"
+    database_url: str = "postgresql+psycopg://boundary:boundary@localhost:5432/boundary"
+    # Real-money / ad / voucher features stay off until explicitly approved.
+    feature_purchases: bool = False
+    feature_rewarded_ads: bool = False
+    feature_sponsors: bool = False
+    feature_vouchers: bool = False
+
+
+settings = Settings()

@@ -1,0 +1,13 @@
+{
+  "expo": {
+    "name": "crunchy-pistachio Tempo",
+    "slug": "crunchy-pistachio-tempo",
+    "platforms": [
+      "web"
+    ],
+    "web": {
+      "bundler": "metro"
+    },
+    "scheme": "tempo-sidecar"
+  }
+}

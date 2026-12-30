@@ -1,0 +1,34 @@
+{
+  "safe": {
+    "matches": 200,
+    "wins": 21,
+    "ties": 2,
+    "win_pct": 0.105,
+    "mean_runs": 149.885,
+    "mean_wickets": 3.76
+  },
+  "balanced": {
+    "matches": 200,
+    "wins": 75,
+    "ties": 2,
+    "win_pct": 0.375,
+    "mean_runs": 172.58,
+    "mean_wickets": 5.615
+  },
+  "attack": {
+    "matches": 200,
+    "wins": 76,
+    "ties": 1,
+    "win_pct": 0.38,
+    "mean_runs": 166.74,
+    "mean_wickets": 9.16
+  },
+  "adaptive": {
+    "matches": 200,
+    "wins": 90,
+    "ties": 3,
+    "win_pct": 0.45,
+    "mean_runs": 177.635,
+    "mean_wickets": 6.64
+  }
+}

@@ -1,0 +1,42 @@
+test_10_team_schedule_and_leave (test_audit.AuditTests.test_10_team_schedule_and_leave) ... ok
+test_aging_retirement_grant_once (test_audit.AuditTests.test_aging_retirement_grant_once) ... ok
+test_atomic_invalid_tactic (test_audit.AuditTests.test_atomic_invalid_tactic) ... ok
+test_bid_history_and_private_max (test_audit.AuditTests.test_bid_history_and_private_max) ... ok
+test_economy_two_ledgers_and_churn (test_audit.AuditTests.test_economy_two_ledgers_and_churn) ... ok
+test_private_invite_and_privacy (test_audit.AuditTests.test_private_invite_and_privacy) ... ok
+test_release_and_equipment (test_audit.AuditTests.test_release_and_equipment) ... ok
+test_stale_command_and_seed (test_audit.AuditTests.test_stale_command_and_seed) ... ok
+test_cosmetic_no_duplicate (test_game.BackendTests.test_cosmetic_no_duplicate) ... ok
+test_insufficient_credits (test_game.BackendTests.test_insufficient_credits) ... ok
+test_league_playoff_and_champion (test_game.BackendTests.test_league_playoff_and_champion) ... ok
+test_listing_cannot_exhaust_squad (test_game.BackendTests.test_listing_cannot_exhaust_squad) ... ok
+test_match_reward_once (test_game.BackendTests.test_match_reward_once) ... ok
+test_proxy_bid_and_atomic_settlement (test_game.BackendTests.test_proxy_bid_and_atomic_settlement) ... ok
+test_200_matches_invariants (test_game.EngineTests.test_200_matches_invariants) ... ok
+test_economy_ledger (test_game.EngineTests.test_economy_ledger) ... ok
+test_identical_seed_and_commands (test_game.EngineTests.test_identical_seed_and_commands) ... ok
+test_impact_once (test_game.EngineTests.test_impact_once) ... ok
+test_invalid_bowler (test_game.EngineTests.test_invalid_bowler) ... ok
+test_round_robin (test_game.EngineTests.test_round_robin) ... ok
+test_standings (test_game.EngineTests.test_standings) ... ok
+test_training_cap (test_game.EngineTests.test_training_cap) ... ok
+test_1000_contending_operations (test_v3.V3Tests.test_1000_contending_operations) ... ok
+test_activity_and_policy_bounds (test_v3.V3Tests.test_activity_and_policy_bounds) ... ok
+test_attacking_tactics_have_risk (test_v3.V3Tests.test_attacking_tactics_have_risk) ... ok
+test_credential_and_session_isolation (test_v3.V3Tests.test_credential_and_session_isolation) ... ok
+test_match_replay_and_restore (test_v3.V3Tests.test_match_replay_and_restore) ... ok
+test_role_economy (test_v3.V3Tests.test_role_economy) ... ok
+test_secure_http_disables_impersonation_and_demo (test_v3.V3Tests.test_secure_http_disables_impersonation_and_demo) ... 127.0.0.1 - - [30/Dec/2026 12:31:32] "GET /api/state HTTP/1.1" 401 -
+127.0.0.1 - - [30/Dec/2026 12:31:32] "POST /api/login HTTP/1.1" 200 -
+127.0.0.1 - - [30/Dec/2026 12:31:32] "GET /api/state HTTP/1.1" 200 -
+127.0.0.1 - - [30/Dec/2026 12:31:32] "POST /api/settle-demo HTTP/1.1" 401 -
+127.0.0.1 - - [30/Dec/2026 12:31:33] "GET /api/economy HTTP/1.1" 401 -
+ok
+test_worker_isolation (test_v3.V3Tests.test_worker_isolation) ... ok
+
+----------------------------------------------------------------------
+Ran 30 tests in 5.158s
+
+OK
+
+200 full matches: first innings mean 181.9, all-out 11.0% (synthetic)

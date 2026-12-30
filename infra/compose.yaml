@@ -1,0 +1,14 @@
+# Local development Postgres only. Use a pinned major matching the Supabase target.
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: boundary
+      POSTGRES_PASSWORD: boundary
+      POSTGRES_DB: boundary
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+volumes:
+  pgdata:

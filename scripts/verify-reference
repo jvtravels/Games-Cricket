@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Verify frozen reference checksums and run its original tests (in a temp copy; reference stays untouched).
+set -euo pipefail
+cd "$(dirname "$0")/.."
+shasum -a 256 -c reference/BASELINE_SHA256.txt
+T=$(mktemp -d); cp -R reference/cricket-manager "$T/ref"
+(cd "$T/ref" && PYTHONDONTWRITEBYTECODE=1 uv run --python 3.12 python -m unittest discover -s tests)
+node --check reference/cricket-manager/web/app.js

@@ -1,0 +1,14 @@
+# Phase status (replace placeholders after actual execution)
+- Date / branch / commit:
+- Phase and approved scope:
+- Decisions and explicit deviations from V3 / contract:
+- Implemented files and endpoints/screens:
+- Migrations, compatibility and rollback:
+- Commands run, actual outputs and environment:
+- Unit / database / integration / concurrency / mobile / staging results (pass, fail, not run):
+- Invariant reconciliation output:
+- Capacity, cost and provider limits (measured or assumed, label):
+- Security/privacy/feature flags:
+- Known limitations and remaining gaps:
+- Next phase dependencies:
+- Founder review: pending / approved (never auto-approve)

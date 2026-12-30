@@ -1,0 +1,38 @@
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": false,
+    "strictNullChecks": true,
+    "jsx": "react-jsx",
+    "noEmit": true,
+    "paths": {
+      "react-native": [
+        "./node_modules/react-native"
+      ],
+      "react-native/*": [
+        "./node_modules/react-native/*"
+      ],
+      "react-native-web": [
+        "./node_modules/react-native-web"
+      ],
+      "react-native-web/*": [
+        "./node_modules/react-native-web/*"
+      ],
+      "@/assets/*": [
+        "../apps/mobile/assets/*"
+      ],
+      "@/*": [
+        "../apps/mobile/src/*"
+      ]
+    }
+  },
+  "include": [
+    "**/*.ts",
+    "**/*.tsx",
+    "designs/**/*",
+    "../apps/mobile/src/**/*"
+  ],
+  "exclude": [
+    "node_modules"
+  ]
+}

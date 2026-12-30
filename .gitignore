@@ -1,0 +1,30 @@
+# secrets and signing
+.env
+.env.*
+!.env.example
+*.keystore
+*.jks
+*.p12
+*.pem
+google-services.json
+# databases and caches
+*.db
+*.sqlite*
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+# build output
+node_modules/
+.expo/
+dist/
+build/
+.next/
+android/
+ios/
+*.tsbuildinfo
+.DS_Store
+tempo/.tempo/
+tempo/node_modules/
+tempo/dist/

@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+# Install dependencies for backend and mobile. Requires uv and Node 22.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+command -v uv >/dev/null || { echo "Install uv first: https://docs.astral.sh/uv/"; exit 1; }
+(cd backend && uv sync)
+(cd apps/mobile && npm ci)
+echo "bootstrap done"

@@ -1,0 +1,15 @@
+# Handoff validation
+30 December 2026
+
+Frozen reference SHA-256: verified. Screen matrix: 50 unique IDs, 01–50. Phase headings: 0–10.
+
+Executed original reference tests again in the extracted package; not new production tests.
+
+test_worker_isolation (test_v3.V3Tests.test_worker_isolation) ... ok
+
+----------------------------------------------------------------------
+Ran 30 tests in 5.945s
+
+OK
+
+200 full matches: first innings mean 181.9, all-out 11.0% (synthetic)

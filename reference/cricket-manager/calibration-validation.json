@@ -1,0 +1,32 @@
+{
+  "parameters": {
+    "surface_sd": 0.36,
+    "offset": 0.015,
+    "wicket_factor": 0.79,
+    "tail_wicket_factor": 0.62,
+    "attack_fatigue": "max(0,consecutive_overs-2)*.06 capped at .40"
+  },
+  "simulation": {
+    "matches": 1200,
+    "first_mean": 183.1025,
+    "first_sd": 34.62059813554236,
+    "first_wickets": 6.490833333333334,
+    "first_allout": 0.08833333333333333,
+    "first_200plus": 0.30333333333333334,
+    "chase_win": 0.52,
+    "ties": 0.02,
+    "sixes_per_match": 16.803333333333335,
+    "fours_per_match": 30.389166666666668,
+    "extras_per_match": 16.711666666666666,
+    "phase": {
+      "powerplay": 9.145486111111111,
+      "middle": 8.648099150536137,
+      "death": 10.353243191530073
+    }
+  },
+  "seed_start": 140000,
+  "holdout": [
+    "2025",
+    "2026"
+  ]
+}
