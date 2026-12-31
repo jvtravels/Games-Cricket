@@ -19,6 +19,10 @@ class Settings(BaseSettings):
     feature_vouchers: bool = False
     # Shared secret for the rewarded-video callback. Empty = the callback endpoint is disabled.
     ads_callback_secret: str = ""
+    # Server-only. Lets the deletion job remove a person's login record from Supabase Auth. Empty = the job
+    # does nothing (login records are kept). Never sent to the browser or logged.
+    supabase_url: str = ""
+    supabase_service_role_key: str = ""
 
 
 settings = Settings()

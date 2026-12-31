@@ -391,6 +391,11 @@ class DeleteOut(Strict):
     purge_at: datetime
 
 
+class DeletionState(Strict):
+    status: str
+    purge_at: datetime | None = None
+
+
 class ImpactSwap(Strict):
     incoming: str = Field(min_length=1, max_length=64)
     outgoing: str = Field(min_length=1, max_length=64)

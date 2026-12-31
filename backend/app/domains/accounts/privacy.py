@@ -103,7 +103,74 @@ def purge_due(engine: Engine, limit: int = 20) -> int:
                 c.execute(text("update clubs set name=:n, name_normalized=:nn, name_skeleton=null, city='-', updated_at=now() "
                                "where id=:c"), {"n": f"Former club {tag}", "nn": f"formerclub{tag}", "c": club})
             c.execute(text("delete from request_receipts where principal=:a"), {"a": a})
+            # queue the login record for erasure at the identity provider, then drop it from the account
+            c.execute(text("insert into auth_erasures (account_id, auth_subject) "
+                           "select id, auth_subject from accounts where id=:a and auth_subject is not null "
+                           "on conflict (account_id) do nothing"), {"a": a})
             c.execute(text("update accounts set status='deleted', auth_subject=null, updated_at=now() "
                            "where id=:a"), {"a": a})
             n += 1
     return n
+
+
+def deletion_state(c: Connection, account_id: UUID) -> dict[str, Any]:
+    row = c.execute(text("select status, deletion_purge_at from accounts where id=:a"), {"a": account_id}).one()
+    if row.status == "deleting":
+        return {"status": "deleting", "purge_at": row.deletion_purge_at}
+    return {"status": row.status, "purge_at": None}
+
+
+def cancel_deletion(c: Connection, account_id: UUID) -> dict[str, Any]:
+    """Undo a pending deletion while the grace period is still running. A seat in a league that had not
+    started was released at request time and is not restored."""
+    row = c.execute(text(
+        "update accounts a set status = case when exists (select 1 from clubs where account_id=a.id) "
+        "then 'active' else 'onboarding' end, deletion_requested_at=null, deletion_purge_at=null, "
+        "updated_at=now() where a.id=:a and a.status='deleting' and a.deletion_purge_at > now() "
+        "returning a.status"), {"a": account_id}).one_or_none()
+    if row is None:
+        raise ApiError(409, Reason.DELETE_BLOCKED, "There is no pending deletion to undo.")
+    return {"status": row.status, "purge_at": None}
+
+
+ERASE_RETRY = timedelta(minutes=5)
+
+
+def erase_auth_users(engine: Engine, base_url: str, service_key: str, limit: int = 20) -> int:
+    """Ask Supabase Auth to delete the login of anonymised accounts. At-least-once: a row is only marked
+    done after the provider confirms (or says the user is already gone). Does nothing without config.
+    Never logs the key or the subject."""
+    if not base_url or not service_key:
+        return 0
+    import urllib.error
+    import urllib.request
+    with engine.begin() as c:
+        rows = list(c.execute(text(
+            "select account_id, auth_subject from auth_erasures where erased_at is null and "
+            "(last_attempt_at is null or last_attempt_at < now() - :r) "
+            "order by created_at limit :n for update skip locked"), {"r": ERASE_RETRY, "n": limit}))
+        for r in rows:
+            c.execute(text("update auth_erasures set attempts=attempts+1, last_attempt_at=now() "
+                           "where account_id=:a"), {"a": r.account_id})
+    done = 0
+    for r in rows:
+        try:
+            sub = str(UUID(r.auth_subject))
+        except ValueError:
+            continue  # not a provider user id; leave it queued for a person to look at
+        req = urllib.request.Request(
+            f"{base_url.rstrip('/')}/auth/v1/admin/users/{sub}", method="DELETE",
+            headers={"apikey": service_key, "Authorization": f"Bearer {service_key}"})
+        try:
+            with urllib.request.urlopen(req, timeout=10):
+                ok = True
+        except urllib.error.HTTPError as exc:
+            ok = exc.code == 404
+        except Exception:
+            ok = False
+        if ok:
+            with engine.begin() as c:
+                c.execute(text("update auth_erasures set auth_subject=null, erased_at=now() "
+                               "where account_id=:a and erased_at is null"), {"a": r.account_id})
+            done += 1
+    return done

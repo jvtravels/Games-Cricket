@@ -21,6 +21,7 @@ from app.contracts.v1 import (
     CreateClub,
     DeleteAccount,
     DeleteOut,
+    DeletionState,
     EditSeason,
     FastForwardOut,
     FixtureOut,
@@ -64,7 +65,12 @@ from app.core.errors import ApiError, Reason
 from app.core.idempotency import run_idempotent
 from app.core.ratelimit import hit
 from app.db import lock_resources, run_in_transaction
-from app.domains.accounts.privacy import export_data, request_deletion
+from app.domains.accounts.privacy import (
+    cancel_deletion,
+    deletion_state,
+    export_data,
+    request_deletion,
+)
 from app.domains.ads import rewards as ads
 from app.domains.clubs.inbox import inbox as inbox_view
 from app.domains.clubs.inbox import mark_read as inbox_read
@@ -80,7 +86,7 @@ from app.domains.players.release import release_player, search_clubs
 from app.domains.players.starter import set_lineup
 from app.domains.players.training import train_player, training_state
 from app.domains.wallet import grants
-from app.security import CurrentPrincipal
+from app.security import CurrentPrincipal, DeletingPrincipal
 
 router = APIRouter(prefix="/v1")
 IdemKey = Annotated[str | None, Header(alias="Idempotency-Key", min_length=8, max_length=128)]
@@ -600,6 +606,29 @@ def post_delete_account(body: DeleteAccount, request: Request, response: Respons
 @router.get("/fixtures/{fixture_id}/live", response_model=LiveView)
 def fixture_live(fixture_id: UUID, request: Request, p: CurrentPrincipal) -> Any:
     return _with_club(request, p, lambda c, me: lm.view(c, me, fixture_id))
+
+@router.get("/me/deletion", response_model=DeletionState)
+def get_deletion_state(request: Request, p: DeletingPrincipal) -> Any:
+    return run_in_transaction(request.app.state.engine, lambda c: deletion_state(c, p.account_id))
+
+
+@router.post("/me/delete/cancel", response_model=DeletionState)
+def post_cancel_deletion(request: Request, response: Response, p: DeletingPrincipal,
+                         idempotency_key: IdemKey = None) -> Any:
+    if not idempotency_key:
+        raise ApiError(422, Reason.INVALID, "Idempotency-Key header is required.")
+    hit(request.app.state.engine, f"write:{p.account_id}", WRITE_LIMIT, 60)
+
+    def work(c: Any) -> tuple[int, dict[str, Any], bool]:
+        return run_idempotent(c, principal=p.account_id, operation="POST /v1/me/delete/cancel",
+                              key=idempotency_key, request={},
+                              handler=lambda: (200, jsonable_encoder(cancel_deletion(c, p.account_id))))
+
+    status, payload, replayed = run_in_transaction(request.app.state.engine, work)
+    response.status_code = status
+    response.headers["Idempotent-Replayed"] = str(replayed).lower()
+    return payload
+
 
 
 @router.get("/fixtures/{fixture_id}/scorecard", response_model=Scorecard)

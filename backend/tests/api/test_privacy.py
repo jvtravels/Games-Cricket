@@ -4,7 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
 
-from app.domains.accounts.privacy import purge_due
+from app.domains.accounts.privacy import erase_auth_users, purge_due
 from tests.api.conftest import auth
 from tests.api.test_auctions import Mgr
 
@@ -67,3 +67,47 @@ def test_delete_deactivates_then_purges(mk, engine: Engine) -> None:  # type: ig
                              "on a.id=c.account_id where c.id=:c"), {"c": m.cid}).one()
         assert row.status == "deleted" and row.auth_subject is None and row.name.startswith("Former club")
         assert c.execute(text("select count(*) from players where club_id=:c"), {"c": m.cid}).scalar() == 18
+
+
+def test_cancel_deletion_restores_account(mk, engine: Engine) -> None:  # type: ignore[no-untyped-def]
+    m = mk()
+    assert m.c.post("/v1/me/delete", json={"confirm": True}, headers=auth(m.tok, m.key())).status_code == 200
+    assert m.c.get("/v1/me", headers=auth(m.tok)).status_code == 403
+    st = m.c.get("/v1/me/deletion", headers=auth(m.tok))
+    assert st.status_code == 200 and st.json()["status"] == "deleting" and st.json()["purge_at"]
+    r = m.c.post("/v1/me/delete/cancel", headers=auth(m.tok, m.key()))
+    assert r.status_code == 200 and r.json() == {"status": "active", "purge_at": None}
+    assert m.c.get("/v1/me", headers=auth(m.tok)).status_code == 200
+    with engine.begin() as c:
+        row = c.execute(text("select a.status, a.deletion_requested_at, a.deletion_purge_at from accounts a "
+                             "join clubs k on k.account_id=a.id where k.id=:c"), {"c": m.cid}).one()
+    assert row.status == "active" and row.deletion_requested_at is None and row.deletion_purge_at is None
+
+
+def test_cancel_needs_key_and_a_pending_deletion(mk) -> None:  # type: ignore[no-untyped-def]
+    m = mk()
+    assert m.c.post("/v1/me/delete/cancel", headers=auth(m.tok)).status_code == 422
+    # an active account has nothing to undo
+    assert m.c.post("/v1/me/delete/cancel", headers=auth(m.tok, m.key())).status_code == 409
+
+
+def test_cancel_refused_after_grace_period(mk, engine: Engine) -> None:  # type: ignore[no-untyped-def]
+    m = mk()
+    m.c.post("/v1/me/delete", json={"confirm": True}, headers=auth(m.tok, m.key()))
+    with engine.begin() as c:
+        c.execute(text("update accounts set deletion_purge_at=now() - interval '1 minute' where status='deleting' "
+                       "and id=(select account_id from clubs where id=:c)"), {"c": m.cid})
+    assert m.c.post("/v1/me/delete/cancel", headers=auth(m.tok, m.key())).status_code == 409
+
+
+def test_purge_queues_login_erasure(mk, engine: Engine) -> None:  # type: ignore[no-untyped-def]
+    m = mk()
+    m.c.post("/v1/me/delete", json={"confirm": True}, headers=auth(m.tok, m.key()))
+    with engine.begin() as c:
+        c.execute(text("update accounts set deletion_purge_at=now() - interval '1 minute' where status='deleting' "
+                       "and id=(select account_id from clubs where id=:c)"), {"c": m.cid})
+    assert purge_due(engine) >= 1
+    with engine.begin() as c:
+        q = c.execute(text("select auth_subject, erased_at from auth_erasures")).all()
+    assert q and all(r.auth_subject and r.erased_at is None for r in q)
+    assert erase_auth_users(engine, "", "") == 0  # no provider configured: nothing happens, nothing breaks

@@ -4,6 +4,8 @@ import { call, Inbox, Standing, Season } from "./client";
 // Account, activity and history endpoints (backend/app/api/v1.py, contracts/v1.py).
 export const DeleteOut = z.object({ status: z.string(), purge_at: z.string() });
 export type DeleteOut = z.infer<typeof DeleteOut>;
+export const DeletionState = z.object({ status: z.string(), purge_at: z.string().nullable() });
+export type DeletionState = z.infer<typeof DeletionState>;
 export const ExportData = z.record(z.string(), z.unknown());
 
 export const accountApi = {
@@ -13,5 +15,7 @@ export const accountApi = {
   myLeagues: () => call(z.array(Season), "GET", "/me/leagues"),
   standings: (seasonId: string) => call(z.array(Standing), "GET", `/seasons/${seasonId}/standings`),
   exportData: () => call(ExportData, "GET", "/me/export"),
+  deletionState: () => call(DeletionState, "GET", "/me/deletion"),
+  cancelDeletion: () => call(DeletionState, "POST", "/me/delete/cancel", undefined, true),
   deleteAccount: () => call(DeleteOut, "POST", "/me/delete", { confirm: true }, true),
 };

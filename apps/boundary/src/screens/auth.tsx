@@ -5,7 +5,8 @@ import { navigate } from "../nav";
 import { useGame } from "../store";
 import { API_ENABLED } from "../api/client";
 import { useServer } from "../api/server";
-import { googleEnabled, googleSignIn, sendCode, verifyCode } from "../auth";
+import { googleEnabled, googleSignIn, sendCode, signOut, verifyCode } from "../auth";
+import { accountApi } from "../api/account";
 
 const RESEND_WAIT = 30;
 const input = { height: 54, borderRadius: 6, padding: "0 14px", fontSize: 17, fontWeight: 600, background: "var(--card)", color: "var(--text)", border: "1px solid var(--line)", width: "100%", boxSizing: "border-box" as const, outline: "none" };
@@ -17,6 +18,7 @@ export function Welcome() {
   const [busy, setBusy] = useState(false); const [err, setErr] = useState("");
   // Each new code cancels the older one, so Resend is locked for a short countdown after a send.
   const [wait, setWait] = useState(0);
+  const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const [hasGoogle, setHasGoogle] = useState(false);
   useEffect(() => { void googleEnabled().then(setHasGoogle); }, []);
   useEffect(() => {
@@ -30,7 +32,11 @@ export function Welcome() {
     if (!API_ENABLED) { navigate("s03"); return; }
     await useServer.getState().load();
     const st = useServer.getState();
-    if (st.status === "error") { setErr(st.error ?? "Can't reach the server."); return; }
+    if (st.status === "error") {
+      // A signed-in person whose account is waiting to be deleted is refused everywhere; offer the undo.
+      try { const d = await accountApi.deletionState(); if (d.status === "deleting" && d.purge_at) { setPendingDelete(d.purge_at); return; } } catch { /* fall through to the normal error */ }
+      setErr(st.error ?? "Can't reach the server."); return;
+    }
     if (st.me?.club) { useGame.getState().finish(); navigate("home"); } else navigate("s03");
   };
   const google = async () => {
@@ -52,6 +58,32 @@ export function Welcome() {
     if (r.ok) done(r.email, "email");
     else setErr(/expired|invalid/i.test(r.error) ? "That code is old or wrong. Use the newest email, or tap Resend code." : r.error);
   };
+
+  const keep = async () => {
+    setBusy(true); setErr("");
+    try { await accountApi.cancelDeletion(); setPendingDelete(null); await done(email, "email"); }
+    catch (e) { setErr(e instanceof Error ? e.message : "Couldn't restore your account. Try again."); }
+    setBusy(false);
+  };
+  const leave = async () => { await signOut(); useServer.getState().clear(); setPendingDelete(null); setStep("start"); setErr(""); };
+
+  if (pendingDelete) {
+    const day = new Date(pendingDelete).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
+    return (
+      <Phone active="" noTabs>
+        <div style={{ flex: 1 }} />
+        <div role="alert" style={{ display: "grid", gap: 10 }}>
+          <div className="serif" style={{ fontSize: 30, fontWeight: 800, lineHeight: 1.05 }}>Your account is set to be deleted</div>
+          <div style={{ fontSize: 15, color: "var(--muted)" }}>It will be anonymised on {day}. Until then you can keep it exactly as it was. After that, it can't be restored.</div>
+        </div>
+        <div style={{ display: "grid", gap: 12 }}>
+          <button className="btn p" disabled={busy} onClick={keep} style={{ minHeight: 54, fontSize: 16 }}>{busy ? "Restoring…" : "Keep my account"}</button>
+          <button className="btn g" disabled={busy} onClick={leave} style={{ minHeight: 44 }}>Sign out</button>
+        </div>
+        {err && <div role="alert" style={{ color: "#FF8A7A", fontSize: 14, fontWeight: 600 }}>{err}</div>}
+      </Phone>
+    );
+  }
 
   return (
     <Phone active="" noTabs>

@@ -53,7 +53,7 @@ class Principal:
     status: str
 
 
-def current_principal(request: Request) -> Principal:
+def _principal(request: Request, *, allow_deleting: bool) -> Principal:
     header = request.headers.get("authorization", "")
     scheme, _, token = header.partition(" ")
     if scheme.lower() != "bearer" or not token:
@@ -66,9 +66,20 @@ def current_principal(request: Request) -> Principal:
             text("insert into accounts (auth_subject, status) values (:s,'onboarding') "
                  "on conflict (auth_subject) do update set auth_subject = excluded.auth_subject "
                  "returning id, status"), {"s": sub}).one()
-    if row.status in ("suspended", "deleting", "deleted"):
+    blocked = ("suspended", "deleted") if allow_deleting else ("suspended", "deleting", "deleted")
+    if row.status in blocked:
         raise ApiError(403, Reason.FORBIDDEN, "Account is not active.")
     return Principal(account_id=row.id, auth_subject=sub, status=row.status)
 
 
+def current_principal(request: Request) -> Principal:
+    return _principal(request, allow_deleting=False)
+
+
+def deleting_principal(request: Request) -> Principal:
+    """Only for the two routes that let a person see or undo a pending deletion."""
+    return _principal(request, allow_deleting=True)
+
+
 CurrentPrincipal = Annotated[Principal, Depends(current_principal)]
+DeletingPrincipal = Annotated[Principal, Depends(deleting_principal)]

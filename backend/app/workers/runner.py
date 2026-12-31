@@ -7,7 +7,7 @@ from sqlalchemy import Engine, text
 from app.config import settings
 from app.core.ratelimit import purge
 from app.db import make_engine
-from app.domains.accounts.privacy import purge_due
+from app.domains.accounts.privacy import erase_auth_users, purge_due
 from app.domains.leagues.schedule import start_due
 from app.domains.leagues.season_run import play_due
 from app.domains.leagues.service import cancel_due
@@ -43,6 +43,7 @@ def main() -> None:
             play_due(engine)
             age_due(engine)
             purge_due(engine)
+            erase_auth_users(engine, settings.supabase_url, settings.supabase_service_role_key)
             with engine.begin() as c:  # one feed job per 15-minute bucket
                 enqueue(c, kind="market.feed", dedupe_key=f"feed:{int(time.time() // 900)}")
             last_sweep = time.monotonic()
