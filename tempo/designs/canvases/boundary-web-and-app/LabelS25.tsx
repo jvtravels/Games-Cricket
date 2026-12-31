@@ -18,7 +18,7 @@ export default function LabelS25() {
       <span
         style={{
           display: "block",
-          color: "#F4F4F5",
+          color: "#F2F4FA",
           fontSize: "58px",
           lineHeight: "66px",
           fontWeight: 650,
@@ -31,7 +31,7 @@ export default function LabelS25() {
         style={{
           display: "block",
           marginTop: "18px",
-          color: "#A1A1AA",
+          color: "#9AA1B8",
           fontSize: "32px",
           lineHeight: "48px",
         }}
@@ -42,9 +42,9 @@ export default function LabelS25() {
         style={{
           display: "block",
           marginTop: "30px",
-          paddingLeft: "22px",
-          borderLeft: "4px solid #D9A441",
-          color: "#E2C275",
+          paddingTop: "18px",
+          borderTop: "2px dashed #FFB020",
+          color: "#FFB020",
           fontSize: "28px",
           lineHeight: "42px",
         }}

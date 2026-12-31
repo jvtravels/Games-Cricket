@@ -33,7 +33,7 @@ const Pair = ({ l, v, strong }: { l: string; v: ReactNode; strong?: boolean }) =
 );
 
 const Sel = ({ on, off, children }: { on?: boolean; off?: boolean; children: ReactNode }) => (
-  <div style={{ borderRadius: 8, outline: on ? "2px solid var(--pitch)" : "none", opacity: off ? 0.55 : 1 }} aria-disabled={off}>{children}</div>
+  <div style={{ borderRadius: 6, outline: on ? "2px solid var(--pitch)" : "none", opacity: off ? 0.55 : 1 }} aria-disabled={off}>{children}</div>
 );
 
 const Reason = ({ t }: { t: string }) => (
@@ -81,7 +81,7 @@ export function S35Break() {
       <Back />
       <Head title="Innings break" sub="Marlow XI v Harbour Hawks, round 7" right={<span className="chip warn num" aria-label="14 seconds left on the server timer"><Ico n="clock" size={14} />0:14</span>} />
       <div className="card" style={{ padding: "4px 12px 12px" }}><Meter v={14} max={20} color="var(--bail)" /><div style={{ fontSize: 11, color: "var(--muted)", marginTop: 4 }}>20 second server timer</div></div>
-      <div className="card" style={{ padding: 16, background: "linear-gradient(170deg,#243170,#1B2557 60%,#141B45)", border: 0 }}>
+      <div className="card" style={{ padding: 16, background: "#1B2557", border: 0 }}>
         <div className="num" style={{ fontSize: 13, color: "var(--pitch-x)" }}>Hawks finished 167/7 (20). Marlow XI need</div>
         <div className="serif num" style={{ fontSize: 56, fontWeight: 800, lineHeight: 1.05 }}>168</div>
         <div className="num" style={{ fontSize: 13 }}>from 120 balls, required rate 8.40</div>
@@ -186,7 +186,7 @@ export function S36Scorecard() {
 export function S55Queue() {
   return (
     <Phone active="" noTabs>
-      <div className="card" style={{ padding: 12, background: "linear-gradient(170deg,#243170,#1B2557 60%,#141B45)", border: 0, marginTop: 10 }}>
+      <div className="card" style={{ padding: 12, background: "#1B2557", border: 0, marginTop: 10 }}>
         <div className="row" style={{ justifyContent: "space-between" }}><span className="chip live"><span style={{ width: 6, height: 6, borderRadius: 6, background: "#fff" }} />Live 15.2</span><span style={{ fontSize: 12 }}>Marlow XI bowling v Hawks</span></div>
         <div className="serif num" style={{ fontSize: 40, fontWeight: 800, lineHeight: 1.15 }}>126/4</div>
         <div className="num" style={{ fontSize: 12 }}>Run rate 8.22, 28 balls left</div>
@@ -217,7 +217,7 @@ export function S37Result() {
   return (
     <Phone active="" noTabs>
       <Back />
-      <div className="card" style={{ padding: "6px 16px 14px", background: "linear-gradient(170deg,#243170,#1B2557 60%,#141B45)", border: 0, display: "grid", justifyItems: "center", textAlign: "center" }}>
+      <div className="card" style={{ padding: "6px 16px 14px", background: "#1B2557", border: 0, display: "grid", justifyItems: "center", textAlign: "center" }}>
         <Burst size={116}><Trophy3 size={68} /></Burst>
         <div className="lbl" style={{ color: "var(--pitch-x)", marginTop: -6 }}>Full time, round 7</div>
         <div className="serif" style={{ fontSize: 30, fontWeight: 800, lineHeight: 1.1 }}>Marlow XI won</div>
@@ -250,7 +250,7 @@ export function S38Season() {
   return (
     <Phone active="" noTabs>
       <Back />
-      <div className="card" style={{ padding: "4px 16px 14px", background: "linear-gradient(170deg,#243170,#1B2557 60%,#141B45)", border: 0, display: "grid", justifyItems: "center", textAlign: "center" }}>
+      <div className="card" style={{ padding: "4px 16px 14px", background: "#1B2557", border: 0, display: "grid", justifyItems: "center", textAlign: "center" }}>
         <Burst size={130}><Trophy3 size={78} /></Burst>
         <div className="lbl" style={{ color: "var(--pitch-x)", marginTop: -10 }}>Harbour Premier, season 4</div>
         <div className="serif" style={{ fontSize: 30, fontWeight: 800, lineHeight: 1.1 }}>Marlow XI, champions</div>

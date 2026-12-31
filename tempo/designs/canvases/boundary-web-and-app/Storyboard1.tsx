@@ -25,7 +25,7 @@ export default function Landing() {
           <span className="btn s" style={{ minHeight: 44 }}>Sign in</span>
         </nav>
       </header>
-      <section style={{ margin: "0 64px", borderRadius: 12, background: "linear-gradient(160deg,#243170,#1B2557 55%,#141B45)", padding: "64px 64px 56px", display: "grid", gridTemplateColumns: "1fr 600px", gap: 32, position: "relative", overflow: "hidden" }}>
+      <section style={{ margin: "0 64px", borderRadius: 12, background: "#1B2557", padding: "64px 64px 56px", display: "grid", gridTemplateColumns: "1fr 600px", gap: 32, position: "relative", overflow: "hidden" }}>
         <div style={{ position: "relative", alignSelf: "center" }}>
           <span className="chip" style={{ background: "rgba(255,255,255,.12)", borderColor: "transparent", color: "#fff" }}>T20 franchise manager, free to play</span>
           <h1 className="serif" style={{ fontSize: 88, lineHeight: 1, margin: "22px 0 18px", fontWeight: 800 }}>Build the club.<br />Win the over.</h1>
@@ -54,26 +54,22 @@ export default function Landing() {
           </div>
         </div>
       </section>
-      <section style={{ padding: "28px 64px 0", display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 20 }}>
-        {facts.map(([t, d]) => (
-          <div key={t} className="card" style={{ padding: "18px 22px", borderLeft: "3px solid var(--pitch)" }}>
-            <div className="serif" style={{ fontSize: 24, fontWeight: 800 }}>{t}</div>
-            <div style={{ color: "var(--muted)", fontSize: 14, marginTop: 4 }}>{d}</div>
-          </div>
-        ))}
+      <section style={{ padding: "40px 64px 24px", display: "grid", gridTemplateColumns: "1fr 1.6fr", gap: 64 }}>
+        <div>
+          <div className="serif" style={{ fontSize: 36, fontWeight: 800, lineHeight: 1.1, maxWidth: "14ch" }}>You manage. The server plays.</div>
+          <p style={{ color: "var(--muted)", fontSize: 16, marginTop: 14, maxWidth: "36ch" }}>{facts.map(([, d]) => d).join(" ")}</p>
+        </div>
+        <ol style={{ listStyle: "none", margin: 0, padding: 0 }}>
+          {pillars.map(([, t, d], i) => (
+            <li key={t} className="row" style={{ gap: 20, alignItems: "baseline", padding: "16px 0", borderTop: i ? "1.5px dashed rgba(255,176,32,.35)" : 0 }}>
+              <span className="serif num" style={{ fontSize: 28, fontWeight: 800, color: "var(--bail)", width: 36 }}>{i + 1}</span>
+              <div><div style={{ fontSize: 18, fontWeight: 700 }}>{t}</div><div style={{ color: "var(--muted)", fontSize: 15, marginTop: 2, maxWidth: "58ch" }}>{d}</div></div>
+            </li>
+          ))}
+        </ol>
       </section>
-      <section style={{ padding: "28px 64px", display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 20 }}>
-        {pillars.map(([ic, t, d]) => (
-          <div key={t} className="raise" style={{ padding: 24 }}>
-            <div style={{ width: 48, height: 48, borderRadius: 8, background: "var(--field)", color: "var(--pitch-x)", display: "grid", placeItems: "center" }}><Ico n={ic} size={28} /></div>
-            <div className="serif" style={{ fontSize: 24, fontWeight: 800, margin: "12px 0 6px" }}>{t}</div>
-            <div style={{ color: "var(--muted)", fontSize: 15 }}>{d}</div>
-          </div>
-        ))}
-      </section>
-      <section style={{ margin: "0 64px 48px", padding: "20px 28px", borderRadius: 8, background: "var(--card)", border: "1px solid var(--line)" }} className="row">
-        <Ico n="shield" size={34} />
-        <div style={{ flex: 1, marginLeft: 16 }}><div className="serif" style={{ fontSize: 26, fontWeight: 800 }}>Install it like an app</div><div style={{ color: "var(--muted)" }}>Works in your browser today. The Android store release comes after device testing.</div></div>
+      <section style={{ margin: "0 64px", padding: "20px 0 40px", borderTop: "1.5px dashed rgba(255,176,32,.35)" }} className="row">
+        <div style={{ flex: 1 }}><div style={{ fontSize: 18, fontWeight: 700 }}>Install it like an app</div><div style={{ color: "var(--muted)", fontSize: 15 }}>Works in your browser today. The Android store release comes after device testing.</div></div>
         <span className="btn s">Add to home screen</span>
       </section>
     </Bp>

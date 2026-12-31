@@ -19,7 +19,7 @@ export default function LeagueDesk() {
               <h1 className="serif" style={{ fontSize: 48, margin: "8px 0 0", lineHeight: 1 }}>Harbour Premier</h1>
             </div>
           </div>
-          <div className="raise glow row" style={{ padding: "16px 22px", gap: 18, background: "linear-gradient(160deg,#243170,#1B2557 60%,#141B45)" }}>
+          <div className="raise glow row" style={{ padding: "16px 22px", gap: 18, background: "#1B2557" }}>
             <span className="chip live">Live, over 14.3</span>
             <div className="row" style={{ gap: 12, flex: 1, justifyContent: "center" }}>
               <Portrait n="Aarav Nandal" size={44} /><span className="serif" style={{ fontSize: 26, fontWeight: 800 }}>Marlow XI</span>

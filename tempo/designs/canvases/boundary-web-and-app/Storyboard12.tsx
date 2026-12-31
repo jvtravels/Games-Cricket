@@ -32,13 +32,13 @@ export default function MobClub() {
           <span className="chip num">1 title</span>
         </div>
         <div className="row" style={{ gap: 8, alignItems: "stretch" }}>
-          <div style={{ flex: 1.2, borderRadius: 8, background: "linear-gradient(180deg,#27377F,#141B45)", display: "grid", justifyItems: "center", padding: "6px 4px", border: "1.5px solid var(--bail)" }}>
+          <div style={{ flex: 1.2, borderRadius: 6, background: "#1B2557", display: "grid", justifyItems: "center", padding: "6px 4px", border: "1.5px solid var(--bail)" }}>
             <Trophy3 size={64} />
             <div style={{ fontSize: 12, fontWeight: 700 }}>Harbour Premier</div>
             <div style={{ fontSize: 12, color: "var(--muted)" }}>Season 2, champions</div>
           </div>
           {["Runners-up, Season 1", "Next title"].map((t, i) => (
-            <div key={t} style={{ flex: 1, borderRadius: 8, border: "1.5px dashed var(--line)", display: "grid", justifyItems: "center", alignContent: "center", gap: 4, padding: 6, textAlign: "center", color: "var(--muted)" }}>
+            <div key={t} style={{ flex: 1, borderRadius: 6, border: "1.5px dashed var(--line)", display: "grid", justifyItems: "center", alignContent: "center", gap: 4, padding: 6, textAlign: "center", color: "var(--muted)" }}>
               <Ico n="trophy" size={28} />
               <div style={{ fontSize: 12 }}>{t}</div>
               <div style={{ fontSize: 12 }}>{i ? "Empty shelf" : "Plaque"}</div>
@@ -53,7 +53,7 @@ export default function MobClub() {
       <div className="row" style={{ gap: 8 }}>
         {cos.map(([t, p, k]) => (
           <div key={t} className="raise" style={{ flex: 1, padding: 8, display: "grid", gap: 4, justifyItems: "center", textAlign: "center" }}>
-            {k === "own" ? <Crest n="Marlow XI" size={30} tone={0} /> : <span style={{ width: 33, height: 33, borderRadius: 8, background: "var(--field)", display: "grid", placeItems: "center", color: "var(--pitch-t)" }}><Ico n="shield" size={20} /></span>}
+            {k === "own" ? <Crest n="Marlow XI" size={30} tone={0} /> : <span style={{ width: 33, height: 33, borderRadius: 6, background: "var(--field)", display: "grid", placeItems: "center", color: "var(--pitch-t)" }}><Ico n="shield" size={20} /></span>}
             <div style={{ fontSize: 12, fontWeight: 700, lineHeight: 1.2 }}>{t}</div>
             <span className="chip num" style={{ height: 22, color: k === "own" ? "var(--pitch-t)" : "var(--bail)" }}>{p}</span>
           </div>

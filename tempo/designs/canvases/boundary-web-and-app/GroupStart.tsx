@@ -43,7 +43,7 @@ const SRow = ({ icon, title, sub, right, first }: { icon: string; title: string;
 export function S01Welcome() {
   return (
     <Phone active="" noTabs>
-      <div style={{ borderRadius: 12, padding: "34px 0 26px", background: "radial-gradient(ellipse at 50% 55%, #27377F 0%, #1B2557 55%, #141B45 100%)", border: "1px dashed rgba(255,176,32,.4)", display: "flex", justifyContent: "center", alignItems: "flex-end", gap: 0, marginTop: 8 }} aria-label="Ball, bat and stumps">
+      <div style={{ borderRadius: 12, padding: "34px 0 26px", background: "#1B2557", border: "1px dashed rgba(255,176,32,.4)", display: "flex", justifyContent: "center", alignItems: "flex-end", gap: 0, marginTop: 8 }} aria-label="Ball, bat and stumps">
         <span style={{ marginRight: -14, marginBottom: 6 }}><Bat3 size={112} /></span>
         <Ball3 size={190} />
         <span style={{ marginLeft: -14, marginBottom: 6 }}><Stumps3 size={112} /></span>
@@ -168,7 +168,7 @@ const earlier: Note[] = [
 ];
 const NoteRow = ({ n, first }: { n: Note; first?: boolean }) => (
   <div className="row" style={{ gap: 12, padding: "10px 12px", borderTop: first ? "none" : "1px solid var(--line)", alignItems: "flex-start", background: n.unread ? "var(--field)" : "transparent" }}>
-    {n.who ? <Portrait n={n.who} size={40} /> : <span style={{ width: 40, height: 40, borderRadius: 8, background: "var(--pitch-d)", color: "var(--pitch-x)", display: "grid", placeItems: "center", flex: "none" }}><Ico n={n.icon!} size={22} /></span>}
+    {n.who ? <Portrait n={n.who} size={40} /> : <span style={{ width: 40, height: 40, borderRadius: 6, background: "var(--pitch-d)", color: "var(--pitch-x)", display: "grid", placeItems: "center", flex: "none" }}><Ico n={n.icon!} size={22} /></span>}
     <div style={{ flex: 1, minWidth: 0 }}>
       <div style={{ fontSize: 14, fontWeight: n.unread ? 800 : 600, lineHeight: 1.25 }}>{n.t}</div>
       <div style={{ fontSize: 12, color: "var(--muted)" }}>{n.d}</div>
@@ -220,7 +220,7 @@ export function S39ClubHistory() {
       <div className="serif" style={{ fontSize: 18, fontWeight: 800, marginBottom: -4 }}>Seasons</div>
       {seasons.map(([s, l, r, d, champ]) => (
         <div key={s + l} className={champ ? "raise glow row" : "raise row"} style={{ gap: 12, padding: "8px 12px" }}>
-          {champ ? <Trophy3 size={48} /> : <span style={{ width: 48, height: 48, borderRadius: 8, background: "var(--field)", color: "var(--pitch-t)", display: "grid", placeItems: "center", flex: "none" }}><Ico n="trophy" size={24} /></span>}
+          {champ ? <Trophy3 size={48} /> : <span style={{ width: 48, height: 48, borderRadius: 6, background: "var(--field)", color: "var(--pitch-t)", display: "grid", placeItems: "center", flex: "none" }}><Ico n="trophy" size={24} /></span>}
           <div style={{ flex: 1, minWidth: 0 }}><div className="serif" style={{ fontSize: 17, fontWeight: 800, lineHeight: 1.1 }}>{s}, {l}</div><div style={{ fontSize: 12, color: "var(--muted)" }}>{d}</div></div>
           <span className={champ ? "chip warn" : "chip"} style={{ flex: "none" }}>{r}</span>
         </div>

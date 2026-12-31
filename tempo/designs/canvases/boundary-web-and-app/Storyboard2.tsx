@@ -16,14 +16,14 @@ export default function Dashboard() {
             <div><div className="lbl">Good evening, Harper</div><h1 className="serif" style={{ fontSize: 40, margin: 0 }}>Marlow XI</h1></div>
             <span className="btn p">Prepare match</span>
           </div>
-          <section className="raise glow" style={{ padding: 28, background: "linear-gradient(160deg,#243170,#1B2557 60%,#141B45)" }}>
+          <section className="raise glow" style={{ padding: 28, background: "#1B2557" }}>
             <div className="row" style={{ justifyContent: "space-between" }}><span className="chip" style={{ background: "rgba(255,255,255,.12)", borderColor: "transparent", color: "#fff" }}>Harbour Premier, Round 7</span><span className="num" style={{ color: "#D5DCF7" }}>Locks in 02:14:08</span></div>
             <div className="row" style={{ justifyContent: "space-between", margin: "22px 0 14px" }}>
               <div className="row" style={{ gap: 16 }}><Portrait n="Aarav Nandal" size={64} /><div className="serif" style={{ fontSize: 40, fontWeight: 800 }}>Marlow XI</div></div>
               <div className="serif" style={{ fontSize: 24, opacity: .7 }}>v</div>
               <div className="row" style={{ gap: 16 }}><div className="serif" style={{ fontSize: 40, fontWeight: 800 }}>Northgate Rovers</div><Portrait n="Kian Doyle" size={64} /></div>
             </div>
-            <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>{["Pace-friendly pitch", "Lineup valid", "Policy: Adaptive", "No manual play needed"].map((t) => <span key={t} className="chip" style={{ background: "rgba(255,255,255,.1)", borderColor: "transparent", color: "#fff" }}>{t}</span>)}</div>
+            <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>{["Lineup valid", "Policy: Adaptive"].map((t) => <span key={t} className="chip" style={{ background: "rgba(255,255,255,.1)", borderColor: "transparent", color: "#fff" }}>{t}</span>)}</div>
           </section>
           <section className="card" style={{ padding: 22 }}>
             <div className="row" style={{ justifyContent: "space-between", marginBottom: 12 }}><div className="serif" style={{ fontSize: 24, fontWeight: 800 }}>Squad health</div><span style={{ color: "var(--pitch-t)", fontWeight: 700 }}>Open squad</span></div>
@@ -52,7 +52,7 @@ export default function Dashboard() {
             <div className="serif" style={{ fontSize: 22, fontWeight: 800, marginBottom: 6 }}>Needs attention</div>
             {[["You were outbid", "Sami Karlsen, now CR 58", "Bid again", "gavel"], ["Training ready", "Aarav Nandal, power hitting", "Train", "train"], ["Lineup saved", "Round 7 policy confirmed", "View", "shield"]].map(([a, b, c, ic], i) => (
               <div key={a} className="row" style={{ gap: 12, padding: "12px 0", borderTop: i ? "1px solid var(--line)" : 0 }}>
-                <span style={{ width: 36, height: 36, borderRadius: 8, background: "var(--field)", display: "grid", placeItems: "center", color: i === 0 ? "var(--ball-t)" : "var(--pitch-x)" }}><Ico n={ic} size={20} /></span>
+                <span style={{ width: 36, height: 36, borderRadius: 6, background: "var(--field)", display: "grid", placeItems: "center", color: i === 0 ? "var(--ball-t)" : "var(--pitch-x)" }}><Ico n={ic} size={20} /></span>
                 <div style={{ flex: 1 }}><div style={{ fontWeight: 700 }}>{a}</div><div style={{ fontSize: 13, color: "var(--muted)" }}>{b}</div></div><span style={{ color: "var(--pitch-t)", fontWeight: 700 }}>{c}</span>
               </div>
             ))}

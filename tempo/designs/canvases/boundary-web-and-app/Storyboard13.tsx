@@ -5,7 +5,7 @@ import { Portrait, Field, Comm, OverStrip, Raise } from "./game";
 export default function MobMatch() {
   return (
     <Phone active="" noTabs>
-      <div className="card" style={{ padding: "12px 16px", background: "linear-gradient(160deg,#243170,#1B2557 60%,#141B45)", color: "#fff", border: 0, marginTop: 4 }}>
+      <div className="card" style={{ padding: "12px 16px", background: "#1B2557", color: "#fff", border: 0, marginTop: 4 }}>
         <div className="row" style={{ justifyContent: "space-between" }}><span className="chip live">Live, over 14.3</span><span style={{ fontSize: 12, opacity: .85 }}>Marlow XI chasing 168</span></div>
         <div className="row" style={{ justifyContent: "space-between", alignItems: "flex-end" }}>
           <div className="serif num" style={{ fontSize: 56, fontWeight: 800, lineHeight: 1.05 }}>112/4</div>

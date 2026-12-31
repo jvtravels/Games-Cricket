@@ -122,7 +122,7 @@ export function S27Table() {
           const you = r[1] === "Marlow XI";
           return (
             <div key={r[1]}>
-              <div className="num" style={{ ...grid, minHeight: 44, borderTop: "1px solid var(--line)", background: you ? "var(--field)" : "transparent", borderLeft: you ? "3px solid var(--pitch)" : "3px solid transparent", marginLeft: -3 }} aria-label={you ? "Your club" : undefined}>
+              <div className="num" style={{ ...grid, minHeight: 44, borderTop: "1px solid var(--line)", background: you ? "var(--pitch-d)" : "transparent", fontWeight: you ? 700 : 400 }} aria-label={you ? "Your club" : undefined}>
                 <b>{r[0]}</b>
                 <span style={{ whiteSpace: "nowrap", fontWeight: you ? 800 : 500, color: you ? "var(--pitch-t)" : "var(--ink)" }}>{r[1]}</span>
                 {[r[2], r[3], r[4], r[5], r[6]].map((v, k) => <span key={k} style={{ textAlign: "right" }}>{v}</span>)}
@@ -216,7 +216,7 @@ export function S30Toss() {
         <div className="serif" style={{ fontSize: 24, fontWeight: 800 }}>Toss</div>
         <div style={{ fontSize: 13, ...muted }}>Marlow XI v Eastside Comets</div>
       </div>
-      <div className="card" style={{ padding: 20, display: "grid", justifyItems: "center", gap: 10, background: "linear-gradient(170deg,#243170,#1B2557 60%,#141B45)", border: 0 }}>
+      <div className="card" style={{ padding: 20, display: "grid", justifyItems: "center", gap: 10, background: "#1B2557", border: 0 }}>
         <svg width="120" height="120" viewBox="0 0 120 120" aria-label="Toss coin landed heads">
           <defs><radialGradient id="tc" cx="35%" cy="30%"><stop offset="0" stopColor="#F2F4FA" /><stop offset="1" stopColor="#8F98B8" /></radialGradient></defs>
           <circle cx="60" cy="60" r="54" fill="url(#tc)" />
@@ -265,7 +265,7 @@ export function S32Bat() {
       <div className="lbl">If a wicket falls, send in</div>
       <div style={{ display: "grid", gap: 6 }}>
         {next.map(([n, r, o], i) => (
-          <div key={n} style={{ borderRadius: 8, outline: i === 1 ? "2px solid var(--pitch)" : "none" }}>
+          <div key={n} style={{ borderRadius: 6, outline: i === 1 ? "2px solid var(--pitch)" : "none" }}>
             <PlayerRow h={56} n={n} role={r} ovr={o} right={<Radio on={i === 1} />} />
           </div>
         ))}
@@ -302,7 +302,7 @@ export function S33Bowl() {
       </div>
       <div style={{ display: "grid", gap: 6 }}>
         {rows.map((x, i) => (
-          <div key={x.n} style={{ borderRadius: 8, outline: i === 0 ? "2px solid var(--pitch)" : "none", opacity: x.off ? 0.6 : 1 }} aria-disabled={!!x.off}>
+          <div key={x.n} style={{ borderRadius: 6, outline: i === 0 ? "2px solid var(--pitch)" : "none", opacity: x.off ? 0.6 : 1 }} aria-disabled={!!x.off}>
             <PlayerRow h={60} n={x.n} role={x.r} ovr={x.ovr}
               sub={x.off ? <span className="row" style={{ gap: 4, fontSize: 12, ...muted }}><Ico n="lock" size={12} />{x.off}</span> : <div style={{ marginTop: 4 }}><Meter v={24 - x.left} max={24} /></div>}
               right={<span className="num" style={{ fontSize: 12, textAlign: "right", minWidth: 40 }}><b style={{ fontSize: 15 }}>{x.left}</b><div style={muted}>balls left</div></span>} />

@@ -13,6 +13,7 @@ import { S25Season, S26Calendar, S27Table, S28Bracket, S29Lobby, S30Toss, S32Bat
 import { S34Impact, S35Break, S36Scorecard, S55Queue, S37Result, S38Season, S41Wallet, S42Shop } from "./ui/GroupMatch";
 import { S43Buy, S44Earn, S45Promotions, S46Claim } from "./ui/GroupEconomy";
 import { STATE_SCREENS } from "./ui/protoStates";
+import { OVERRIDES } from "./screens";
 
 type Entry = { name: string; C: ComponentType; group: string };
 export const S: Record<string, Entry> = {
@@ -66,6 +67,8 @@ export const S: Record<string, Entry> = {
   s04: { name: "Starting squad", C: S04SetupSquad, group: "Onboarding" },
 };
 for (const [id, e] of Object.entries(STATE_SCREENS)) S[id] = { name: e.name, C: e.C, group: "States" };
+
+for (const [id, C] of Object.entries(OVERRIDES)) if (S[id]) S[id] = { ...S[id], C };
 
 // Ordered rules: first match wins. Tested against short text of the tapped element and its parents.
 const RULES: [RegExp, string | ((cur: string) => string | null)][] = [

@@ -13,7 +13,7 @@ const lineup = [
 export default function MobHome() {
   return (
     <Phone active="Home" title="Marlow XI" sub="Harbour Premier, 2nd of 6">
-      <div className="card" style={{ padding: 16, background: "linear-gradient(160deg,#243170,#1B2557 60%,#141B45)", color: "#fff", border: 0, position: "relative", overflow: "hidden" }}>
+      <div className="card" style={{ padding: 16, background: "#1B2557", color: "#fff", border: 0, position: "relative", overflow: "hidden" }}>
         <div style={{ position: "absolute", right: -6, top: 30, opacity: 0.95 }}><Ball3 size={84} /></div>
         <div className="row" style={{ gap: 8 }}><span className="chip" style={{ background: "rgba(255,255,255,.15)", color: "#fff", borderColor: "transparent" }}>Round 7, next match</span></div>
         <div className="serif" style={{ fontSize: 24, fontWeight: 800, margin: "10px 0 0" }}>vs Northgate Rovers</div>

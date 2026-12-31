@@ -12,7 +12,7 @@ export default function MatchDesk() {
       <DeskNav active="" />
       <main style={{ padding: "24px 40px", display: "grid", gridTemplateColumns: "1fr 468px", gap: 24, alignItems: "stretch" }}>
         <section style={{ display: "grid", gap: 16, alignContent: "start" }}>
-          <div className="card" style={{ padding: "20px 28px", background: "linear-gradient(160deg,#243170,#1B2557 60%,#141B45)", color: "#fff", border: 0 }}>
+          <div className="card" style={{ padding: "20px 28px", background: "#1B2557", color: "#fff", border: 0 }}>
             <div className="row" style={{ justifyContent: "space-between" }}><span className="chip live">Live, over 14.3</span><span style={{ fontSize: 14, opacity: .85 }}>Harbour Premier, Round 7, Marlow XI chasing 168</span></div>
             <div className="row" style={{ justifyContent: "space-between", alignItems: "flex-end", marginTop: 8 }}>
               <div><div style={{ opacity: .8, fontSize: 14 }}>Marlow XI v Northgate Rovers</div><div className="serif num" style={{ fontSize: 88, fontWeight: 800, lineHeight: 1 }}>112/4</div></div>
@@ -49,7 +49,7 @@ export default function MatchDesk() {
         <aside style={{ display: "grid" }}>
           <Raise glow style={{ padding: 26, display: "flex", flexDirection: "column", gap: 16 }}>
             <div className="row" style={{ justifyContent: "space-between" }}><div className="serif" style={{ fontSize: 28, fontWeight: 800 }}>Plan the next over</div><span className="chip warn num">Locks in 0:14</span></div>
-            <div style={{ height: 8, borderRadius: 8, background: "var(--field)" }}><div style={{ width: "78%", height: "100%", borderRadius: 8, background: "var(--pitch-t)" }} /></div>
+            <div style={{ height: 8, borderRadius: 6, background: "var(--field)" }}><div style={{ width: "78%", height: "100%", borderRadius: 6, background: "var(--pitch-t)" }} /></div>
             <div className="lbl">Batting intent for over 15</div>
             <div className="row" style={{ gap: 8 }}>{["Defend", "Balanced", "Attack"].map((x, i) => <span key={x} className="btn" style={{ flex: 1, minHeight: 52, background: i === 2 ? "var(--pitch)" : "transparent", color: i === 2 ? "var(--on-pitch)" : "var(--ink)", borderColor: i === 2 ? "var(--pitch)" : "var(--line)" }}>{x}</span>)}</div>
             <div style={{ fontSize: 13, color: "var(--muted)" }}>Attack suits a required rate of 10.18 with 6 wickets in hand.</div>

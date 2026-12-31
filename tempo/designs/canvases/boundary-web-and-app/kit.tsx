@@ -11,10 +11,10 @@ const CSS = `
 .bp .serif{font-family:"Avenir Next Condensed","Roboto Condensed","Arial Narrow","Helvetica Neue",sans-serif;letter-spacing:0;font-stretch:condensed}
 .bp .num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
 .bp .card{background:var(--card);border:1px solid var(--line);border-radius:6px}
-.bp .raise{background:linear-gradient(180deg,#1A1D2B,#14161F);border:1px solid var(--line);border-radius:8px;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.bp .raise{background:var(--card);border:1px solid var(--line);border-radius:6px;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
 .bp .glow{border-color:var(--pitch);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 0 1px var(--pitch),0 0 24px rgba(61,99,245,.35)}
 .bp .lbl{font-size:12px;color:var(--muted);font-weight:600}
-.bp .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:8px;font-weight:700;font-size:15px;border:1.5px solid transparent;cursor:pointer}
+.bp .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:6px;font-weight:700;font-size:15px;border:1.5px solid transparent;cursor:pointer}
 .bp .btn.p{background:var(--pitch);color:var(--on-pitch)}
 .bp .btn.s{background:transparent;border-color:var(--line);color:var(--ink)}
 .bp .btn.g{background:transparent;color:var(--pitch-t);padding:0 10px}

@@ -41,7 +41,7 @@ export function Portrait({ n, size = 64, round = false }: { n: string; size?: nu
 }
 
 /* ---------- Rating tier: shown with a word as well as a colour ---------- */
-export const tierOf = (ovr: number) => (ovr >= 78 ? { name: "Elite", c: "var(--bail)", ink: "#2A1C00" } : ovr >= 72 ? { name: "Rising", c: "var(--pitch)", ink: "var(--on-pitch)" } : { name: "Core", c: "var(--chip2)", ink: "var(--ink)" });
+export const tierOf = (ovr: number) => (ovr >= 78 ? { name: "Elite", c: "var(--bail)", ink: "#2A1C00" } : ovr >= 72 ? { name: "Rising", c: "var(--field)", ink: "var(--pitch-t)" } : { name: "Core", c: "var(--chip2)", ink: "var(--ink)" });
 
 export const Form = ({ f }: { f: "up" | "flat" | "down" }) => (
   <span className="row" style={{ gap: 4, fontSize: 11, fontWeight: 700, color: f === "down" ? "var(--ball-t)" : f === "up" ? "var(--pitch-x)" : "var(--muted)" }}>
@@ -55,7 +55,7 @@ export function PlayerCard({ n, role, ovr, age, form = "flat", icon = "bat", w =
   const t = tierOf(ovr);
   const h = Math.round(w * (w < 130 ? 1.8 : 1.4));
   return (
-    <div style={{ width: w, height: h, borderRadius: 10, padding: 1.500, background: selected ? "var(--pitch-t)" : t.name === "Elite" ? "linear-gradient(160deg,#FFD27A,#FFB020 45%,#9A6200)" : t.name === "Rising" ? "linear-gradient(160deg,#7C97FF,#3D63F5 50%,#1B2557)" : "linear-gradient(160deg,#3A4264,#262B40)", flex: "none" }} aria-label={`${n}, ${role}, rating ${ovr}, ${t.name}`}>
+    <div style={{ width: w, height: h, borderRadius: 10, padding: 1.500, background: selected ? "var(--pitch-t)" : t.name === "Elite" ? "#FFB020" : t.name === "Rising" ? "linear-gradient(160deg,#7C97FF,#3D63F5 50%,#1B2557)" : "linear-gradient(160deg,#3A4264,#262B40)", flex: "none" }} aria-label={`${n}, ${role}, rating ${ovr}, ${t.name}`}>
       <div style={{ width: "100%", height: "100%", borderRadius: 9, background: "linear-gradient(180deg,#1C2038,#0F1220)", overflow: "hidden", position: "relative", display: "flex", flexDirection: "column" }}>
         <div style={{ position: "relative", height: h * 0.58, overflow: "hidden", flex: "none" }}>
           <div style={{ position: "absolute", inset: 0 }}><Portrait n={n} size={w - 3} /></div>
@@ -64,7 +64,7 @@ export function PlayerCard({ n, role, ovr, age, form = "flat", icon = "bat", w =
           {tag && <span className="chip" style={{ position: "absolute", right: 5, top: 5, height: 20, fontSize: 10, padding: "0 7px", background: "rgba(11,12,18,.82)" }}>{tag}</span>}
         </div>
         <div style={{ padding: "6px 8px 7px", display: "grid", gap: 2, background: "rgba(11,12,18,.55)", flex: 1, alignContent: "start" }}>
-          <div className="serif" style={{ fontWeight: 800, fontSize: Math.max(14, w * 0.115), lineHeight: 1.1, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{n}</div>
+          <div style={{ fontWeight: 700, fontSize: Math.max(14, w * 0.115), lineHeight: 1.1, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{n}</div>
           <div style={{ fontSize: 11, color: "var(--muted)" }}>{role}{age ? `, ${age}` : ""}</div>
           <div className={w < 130 ? "" : "row"} style={{ justifyContent: "space-between", marginTop: 2, display: w < 130 ? "grid" : undefined, gap: 3 }}>
             <Form f={form} />
@@ -83,12 +83,12 @@ export function PlayerRow({ n, role, ovr, right, form, sub, h = 64 }: { n: strin
     <div className="raise row" style={{ gap: 12, padding: "8px 12px 8px 8px", minHeight: h }}>
       <Portrait n={n} size={h - 16} />
       <div style={{ flex: 1, minWidth: 0 }}>
-        <div className="serif" style={{ fontWeight: 800, fontSize: 17, lineHeight: 1.1, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{n}</div>
+        <div style={{ fontWeight: 700, fontSize: 16, lineHeight: 1.2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{n}</div>
         <div style={{ fontSize: 12, color: "var(--muted)" }}>{role}</div>
         {form ? <Form f={form} /> : sub}
       </div>
       {right}
-      <div className="serif num" style={{ width: 44, height: 44, borderRadius: 8, background: t.c, color: t.ink, display: "grid", placeItems: "center", fontSize: 24, fontWeight: 800, flex: "none" }} aria-label={`Rating ${ovr}, ${t.name}`}>{ovr}</div>
+      <div className="serif num" style={{ width: 44, height: 44, borderRadius: 6, background: t.c, color: t.ink, display: "grid", placeItems: "center", fontSize: 24, fontWeight: 800, flex: "none" }} aria-label={`Rating ${ovr}, ${t.name}`}>{ovr}</div>
     </div>
   );
 }
@@ -99,7 +99,7 @@ export function Field({ w = 350, h = 170, shot = "cover", fielders }: { w?: numb
   const f: [number, number][] = fielders ?? [[0.5, 0.18], [0.74, 0.28], [0.84, 0.5], [0.72, 0.76], [0.5, 0.86], [0.28, 0.76], [0.16, 0.5], [0.26, 0.28], [0.62, 0.62]];
   const end: [number, number] = shot === "cover" ? [w * 0.86, h * 0.34] : shot === "square" ? [w * 0.95, h * 0.56] : [w * 0.5, h * 0.04];
   return (
-    <svg width="100%" viewBox={`0 0 ${w} ${h}`} role="img" aria-label="Field view: nine fielders, last ball struck towards the boundary" style={{ display: "block", borderRadius: 8 }}>
+    <svg width="100%" viewBox={`0 0 ${w} ${h}`} role="img" aria-label="Field view: nine fielders, last ball struck towards the boundary" style={{ display: "block", borderRadius: 6 }}>
       <defs>
         <radialGradient id="fl-g" cx="50%" cy="50%" r="65%"><stop offset="0" stopColor="#27377F" /><stop offset="1" stopColor="#141B45" /></radialGradient>
       </defs>

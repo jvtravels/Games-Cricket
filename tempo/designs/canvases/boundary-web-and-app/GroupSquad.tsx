@@ -78,7 +78,7 @@ const Notice = ({ icon, tone, title, body }: { icon: string; tone: "warn" | "err
 
 /* Segmented control. Selected segment is cobalt with white text; every option has a text label. */
 const SegC = ({ items, on, h = 44 }: { items: readonly string[]; on: number; h?: number }) => (
-  <div className="row" role="radiogroup" style={{ gap: 4, padding: 4, background: "var(--field)", borderRadius: 8 }}>
+  <div className="row" role="radiogroup" style={{ gap: 4, padding: 4, background: "var(--field)", borderRadius: 6 }}>
     {items.map((x, i) => (
       <span
         key={x}
@@ -145,7 +145,7 @@ export function S18Lineup() {
           <div style={{ fontSize: 12, color: "var(--muted)" }}>The XI needs one keeper and at least 5 bowlers. Bowlers: 6 ready, enough. Keeper: none yet.</div>
         </div>
       </div>
-      <div style={{ borderRadius: 10, padding: "12px 6px 10px", display: "grid", gap: 14, background: "radial-gradient(ellipse at 50% 45%, #27377F 0%, #141B45 75%)", border: "1px dashed rgba(255,176,32,.45)" }} aria-label="Starting XI, 11 slots, 10 filled">
+      <div style={{ borderRadius: 10, padding: "12px 6px 10px", display: "grid", gap: 14, background: "#1B2557", border: "1px dashed rgba(255,176,32,.45)" }} aria-label="Starting XI, 11 slots, 10 filled">
         <div style={{ ...rowStyle }}>{["Aarav Nandal", "Kofi Mensah", "Rohan Tiwari", "Mateo Salgado"].map((n) => <Slot key={n} p={byName(n)} />)}</div>
         <div style={{ ...rowStyle }}>
           <Slot empty label="Keeper" />
@@ -240,7 +240,7 @@ export function S20Plan() {
       <Block art={<Ball3 size={48} />} title="Bowling mode" items={["Spin first", "Balanced", "Pace first"]} on={0} desc="Spinners take overs 7 to 15 first." />
       <div className="raise" style={{ padding: 12, display: "grid", gap: 10 }}>
         <div className="row" style={{ gap: 10 }}>
-          <span style={{ width: 48, height: 48, borderRadius: 8, background: "var(--pitch-d)", display: "grid", placeItems: "center", color: "var(--pitch-x)", flex: "none" }}><Ico n="swap" size={26} /></span>
+          <span style={{ width: 48, height: 48, borderRadius: 6, background: "var(--pitch-d)", display: "grid", placeItems: "center", color: "var(--pitch-x)", flex: "none" }}><Ico n="swap" size={26} /></span>
           <div style={{ flex: 1 }}>
             <div className="serif" style={{ fontSize: 20, fontWeight: 800, lineHeight: 1.1 }}>Impact substitute</div>
             <div style={{ fontSize: 12, color: "var(--muted)" }}>One swap from your five nominees</div>

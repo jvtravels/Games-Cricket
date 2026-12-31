@@ -131,7 +131,7 @@ export default function Playable() {
       <style>{`.proto .btn,.proto .row,.proto .card,.proto .raise,.proto nav div,.proto .chip{cursor:pointer}.proto .btn:hover{filter:brightness(1.12)}`}</style>
       <div style={{ position: "relative" }}>
         <div className="proto" onClickCapture={(e) => { e.stopPropagation(); onTap(e); }} style={{ width: 390, height: 844 }}><C /></div>
-        {toast && <div role="status" style={{ position: "absolute", left: 24, right: 24, bottom: 96, padding: "12px 14px", borderRadius: 8, background: "#F2F4FA", color: "#0B0C12", fontWeight: 600, fontSize: 14, textAlign: "center" }}>{toast}</div>}
+        {toast && <div role="status" style={{ position: "absolute", left: 24, right: 24, bottom: 96, padding: "12px 14px", borderRadius: 6, background: "#F2F4FA", color: "#0B0C12", fontWeight: 600, fontSize: 14, textAlign: "center" }}>{toast}</div>}
       </div>
       <div style={{ display: "grid", gap: 16, alignContent: "start" }}>
         <div className="row" style={{ justifyContent: "space-between" }}><Logo /><span className="chip gate">Playable prototype</span></div>

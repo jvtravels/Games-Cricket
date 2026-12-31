@@ -293,7 +293,7 @@ export function E08LineupInvalid() {
 export function E09HomeNoLeague() {
   return (
     <Phone active="Home" title="Home" sub="Marlow XI">
-      <div className="raise" style={{ padding: 16, display: "grid", gap: 10, justifyItems: "center", textAlign: "center", background: "linear-gradient(180deg,var(--pitch-d),var(--card))" }}>
+      <div className="raise" style={{ padding: 16, display: "grid", gap: 10, justifyItems: "center", textAlign: "center", background: "var(--pitch-d)" }}>
         <Stumps3 size={96} />
         <span className="chip gate">No league yet</span>
         <div className="serif" style={{ fontSize: 24, fontWeight: 800, lineHeight: 1.1 }}>Marlow XI is ready to play</div>

@@ -16,7 +16,7 @@ const focus = { outline: "3px solid var(--pitch-t)", outlineOffset: 3 } as const
 const Field = ({ label, value, state }: { label: string; value: string; state?: "focus" | "error" | "disabled" }) => (
   <div>
     <div className="lbl" style={{ marginBottom: 6 }}>{label}</div>
-    <div className="row" style={{ minHeight: 48, padding: "0 14px", borderRadius: 8, background: state === "disabled" ? "transparent" : "var(--paper)", border: `1.5px ${state === "disabled" ? "dashed" : "solid"} ${state === "error" ? "var(--ball)" : state === "focus" ? "var(--pitch)" : "var(--line)"}`, color: state === "disabled" ? "var(--muted)" : "var(--ink)", boxShadow: state === "focus" ? "0 0 0 3px rgba(61,99,245,.35)" : "none" }}>{value}</div>
+    <div className="row" style={{ minHeight: 48, padding: "0 14px", borderRadius: 6, background: state === "disabled" ? "transparent" : "var(--paper)", border: `1.5px ${state === "disabled" ? "dashed" : "solid"} ${state === "error" ? "var(--ball)" : state === "focus" ? "var(--pitch)" : "var(--line)"}`, color: state === "disabled" ? "var(--muted)" : "var(--ink)", boxShadow: state === "focus" ? "0 0 0 3px rgba(61,99,245,.35)" : "none" }}>{value}</div>
     {state === "error" && <div style={{ fontSize: 12, color: "var(--ball-t)", marginTop: 4 }}>That club name is taken. Try another.</div>}
   </div>
 );
@@ -77,7 +77,7 @@ export default function ElementsOne() {
           </div>
         </Sec>
         <Sec t="Selection and tabs" note="Segmented controls, toggles, checks and the five tabs.">
-          <div className="row" style={{ gap: 0, borderRadius: 8, border: "1.5px solid var(--line)", overflow: "hidden", width: "fit-content" }}>{["Defend", "Balanced", "Attack"].map((x, i) => <span key={x} className="row" style={{ minHeight: 48, padding: "0 24px", fontWeight: 700, background: i === 2 ? "var(--pitch)" : "transparent", color: i === 2 ? "var(--on-pitch)" : "var(--ink)", borderLeft: i ? "1.5px solid var(--line)" : 0 }}>{x}</span>)}</div>
+          <div className="row" style={{ gap: 0, borderRadius: 6, border: "1.5px solid var(--line)", overflow: "hidden", width: "fit-content" }}>{["Defend", "Balanced", "Attack"].map((x, i) => <span key={x} className="row" style={{ minHeight: 48, padding: "0 24px", fontWeight: 700, background: i === 2 ? "var(--pitch)" : "transparent", color: i === 2 ? "var(--on-pitch)" : "var(--ink)", borderLeft: i ? "1.5px solid var(--line)" : 0 }}>{x}</span>)}</div>
           <div className="row" style={{ gap: 26 }}>
             <div className="row" style={{ gap: 10 }}><Switch on /><span>Match alerts on</span></div>
             <div className="row" style={{ gap: 10 }}><Switch /><span>Off</span></div>
@@ -86,7 +86,7 @@ export default function ElementsOne() {
           <div className="row" style={{ gap: 26 }}>
             {[["Selected", true], ["Not selected", false]].map(([l, on]) => <div key={String(l)} className="row" style={{ gap: 10 }}><span style={{ width: 24, height: 24, borderRadius: 6, border: "1.5px solid " + (on ? "var(--pitch)" : "var(--line)"), background: on ? "var(--pitch)" : "transparent", display: "grid", placeItems: "center", color: "#fff" }}>{on && <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden><path d="M2 7l3.5 3.500L12 3.500" fill="none" stroke="#fff" strokeWidth="2.200" strokeLinecap="round" strokeLinejoin="round" /></svg>}</span>{l}</div>)}
           </div>
-          <nav className="row" style={{ justifyContent: "space-around", background: "var(--card)", border: "1px solid var(--line)", borderRadius: 8, height: 68 }} aria-label="Tab bar sample">
+          <nav className="row" style={{ justifyContent: "space-around", background: "var(--card)", border: "1px solid var(--line)", borderRadius: 6, height: 68 }} aria-label="Tab bar sample">
             {[["Home", "ball"], ["Market", "gavel"], ["Squad", "bat"], ["Leagues", "trophy"], ["Club", "shield"]].map(([t, ic], i) => <div key={t} style={{ display: "grid", justifyItems: "center", gap: 2, fontSize: 11, fontWeight: 700, color: i === 2 ? "var(--pitch-t)" : "var(--muted)" }}><div style={{ padding: "3px 14px", borderRadius: 6, background: i === 2 ? "var(--field)" : "transparent" }}><Ico n={ic} size={22} /></div>{t}</div>)}
           </nav>
           <Cap>Active tab is shown by a filled pill and brighter label, not only colour.</Cap>
@@ -102,7 +102,7 @@ export default function ElementsOne() {
           <Cap>Two currencies never share a chip: cobalt square for CR, amber round for Coins.</Cap>
         </Sec>
         <Sec t="Icons" note="24 grid, 1.75 stroke, round caps. Always paired with a label unless inside a 48 px target with an aria-label.">
-          <div className="row" style={{ gap: 18, flexWrap: "wrap" }}>{["ball", "stumps", "bat", "gavel", "clock", "swap", "coin", "credit", "shield", "trophy", "chart", "bell", "lock", "user", "train", "scout"].map((n) => <div key={n} style={{ display: "grid", justifyItems: "center", gap: 4, width: 62 }}><span style={{ width: 48, height: 48, borderRadius: 8, background: "var(--paper)", border: "1px solid var(--line)", display: "grid", placeItems: "center", color: "var(--pitch-x)" }}><Ico n={n} size={26} /></span><span style={{ fontSize: 11, color: "var(--muted)" }}>{n}</span></div>)}</div>
+          <div className="row" style={{ gap: 18, flexWrap: "wrap" }}>{["ball", "stumps", "bat", "gavel", "clock", "swap", "coin", "credit", "shield", "trophy", "chart", "bell", "lock", "user", "train", "scout"].map((n) => <div key={n} style={{ display: "grid", justifyItems: "center", gap: 4, width: 62 }}><span style={{ width: 48, height: 48, borderRadius: 6, background: "var(--paper)", border: "1px solid var(--line)", display: "grid", placeItems: "center", color: "var(--pitch-x)" }}><Ico n={n} size={26} /></span><span style={{ fontSize: 11, color: "var(--muted)" }}>{n}</span></div>)}</div>
         </Sec>
       </div>
     </Bp>

@@ -2,6 +2,7 @@ import { Stack, router } from "expo-router";
 import { useEffect } from "react";
 import { Platform } from "react-native";
 import { setNav } from "../nav";
+import { useGame } from "../store";
 
 // Tabs replace each other, everything else pushes so the browser back button works.
 const TAB_IDS = ["home", "market", "squad", "leagues", "club"];
@@ -11,6 +12,7 @@ setNav({
 });
 
 export default function Layout() {
+  useEffect(() => { const t = setInterval(() => useGame.getState().tick(Date.now()), 1000); return () => clearInterval(t); }, []);
   useEffect(() => {
     if (Platform.OS !== "web") return;
     const s = document.createElement("style");

@@ -1,8 +1,9 @@
 import { useLocalSearchParams } from "expo-router";
-import { useRef, useState, type MouseEvent } from "react";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { S, route } from "../registry";
 import { navigate } from "../nav";
 import { useGame } from "../store";
+import { OVERRIDES } from "../screens";
 
 // One route renders any screen by id. Taps are resolved to the next screen by the registry rules until each screen is wired to real state.
 export default function ScreenRoute() {
@@ -26,11 +27,14 @@ export default function ScreenRoute() {
     say("Not available yet.");
   };
 
+  const real = !!OVERRIDES[cur];
+  const gtoast = useGame((st) => st.toast);
+  useEffect(() => { if (!gtoast) return; const t = setTimeout(() => useGame.getState().say(null), 2400); return () => clearTimeout(t); }, [gtoast]);
   const { C } = S[cur];
   return (
-    <div onClickCapture={(e) => { e.stopPropagation(); onTap(e); }} style={{ position: "relative" }}>
+    <div onClickCapture={real ? undefined : (e) => { e.stopPropagation(); onTap(e); }} style={{ position: "relative" }}>
       <C />
-      {toast && <div role="status" style={{ position: "fixed", left: 24, right: 24, bottom: 100, maxWidth: 432, margin: "0 auto", padding: "12px 14px", borderRadius: 8, background: "#F2F4FA", color: "#0B0C12", fontWeight: 600, fontSize: 14, textAlign: "center", zIndex: 10 }}>{toast}</div>}
+      {(toast || gtoast) && <div role="status" style={{ position: "fixed", left: 24, right: 24, bottom: 100, maxWidth: 432, margin: "0 auto", padding: "12px 14px", borderRadius: 8, background: "#F2F4FA", color: "#0B0C12", fontWeight: 600, fontSize: 14, textAlign: "center", zIndex: 10 }}>{toast || gtoast}</div>}
     </div>
   );
 }

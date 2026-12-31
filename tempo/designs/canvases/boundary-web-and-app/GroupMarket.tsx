@@ -31,7 +31,7 @@ function Tabs({ items, active }: { items: readonly (readonly [string, string])[]
   return (
     <div className="row" role="tablist" style={{ gap: 6 }}>
       {items.map(([l, c], i) => (
-        <span key={l} role="tab" aria-selected={i === active} className="row" style={{ flex: 1, justifyContent: "center", gap: 6, minHeight: 40, borderRadius: 8, fontSize: 13, fontWeight: 700, background: i === active ? "var(--pitch)" : "var(--card)", color: i === active ? "var(--on-pitch)" : "var(--ink)", border: `1px solid ${i === active ? "var(--pitch)" : "var(--line)"}` }}>
+        <span key={l} role="tab" aria-selected={i === active} className="row" style={{ flex: 1, justifyContent: "center", gap: 6, minHeight: 40, borderRadius: 6, fontSize: 13, fontWeight: 700, background: i === active ? "var(--pitch)" : "var(--card)", color: i === active ? "var(--on-pitch)" : "var(--ink)", border: `1px solid ${i === active ? "var(--pitch)" : "var(--line)"}` }}>
           {l}<span className="num" style={{ fontWeight: 600, opacity: 0.85 }}>{c}</span>
         </span>
       ))}
