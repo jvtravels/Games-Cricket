@@ -14,7 +14,7 @@ export function ServerSquad() {
       {players.map((p) => (
         <button key={p.id} type="button" aria-label={`Open profile: ${p.name}, ${p.role}, rating ${p.rating}`} onClick={() => { useFocus.getState().set(p.id); navigate("s16"); }}
           style={{ all: "unset", cursor: "pointer", display: "block", width: "100%", boxSizing: "border-box" }}>
-          <PlayerRow n={p.name} role={`${p.role}, ${p.age}`} ovr={p.rating} h={60} sub={<span style={{ fontSize: 12, color: "var(--muted)" }}>Pot {p.potential}</span>} />
+          <PlayerRow n={p.name} role={`${p.role}, ${p.age}`} ovr={p.rating} h={60} sub={<span style={{ fontSize: 12, color: "var(--muted)" }}>Potential {p.potential}</span>} />
         </button>
       ))}
     </Phone>

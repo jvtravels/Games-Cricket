@@ -7,6 +7,7 @@ import { API_ENABLED } from "../api/client";
 import { useServer } from "../api/server";
 import { googleEnabled, googleSignIn, sendCode, signOut, verifyCode } from "../auth";
 import { accountApi } from "../api/account";
+import { checkEmail } from "../validate";
 
 const RESEND_WAIT = 30;
 const input = { height: 54, borderRadius: 6, padding: "0 14px", fontSize: 17, fontWeight: 600, background: "var(--card)", color: "var(--text)", border: "1px solid var(--line)", width: "100%", boxSizing: "border-box" as const, outline: "none" };
@@ -18,6 +19,9 @@ export function Welcome() {
   const [busy, setBusy] = useState(false); const [err, setErr] = useState("");
   // Each new code cancels the older one, so Resend is locked for a short countdown after a send.
   const [wait, setWait] = useState(0);
+  const [touched, setTouched] = useState(false);
+  const emailProblem = checkEmail(email);
+  const emailOk = email.trim().length > 0 && !emailProblem;
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const [hasGoogle, setHasGoogle] = useState(false);
   useEffect(() => { void googleEnabled().then(setHasGoogle); }, []);
@@ -47,14 +51,14 @@ export function Welcome() {
   };
   const send = async () => {
     setBusy(true); setErr("");
-    const r = await sendCode(email); setBusy(false);
+    const r = await sendCode(email.trim()); setBusy(false);
     if (r.ok) { setStep("code"); setCode(""); setWait(RESEND_WAIT); return; }
     const m = /after (\d+) seconds/.exec(r.error);
     if (m) { setStep("code"); setWait(Number(m[1])); setErr(`A code was just sent. You can ask for another in ${m[1]} seconds.`); } else setErr(r.error);
   };
   const verify = async () => {
     setBusy(true); setErr("");
-    const r = await verifyCode(email, code); setBusy(false);
+    const r = await verifyCode(email.trim(), code); setBusy(false);
     if (r.ok) done(r.email, "email");
     else setErr(/expired|invalid/i.test(r.error) ? "That code is old or wrong. Use the newest email, or tap Resend code." : r.error);
   };
@@ -105,8 +109,11 @@ export function Welcome() {
           <div className="row" style={{ gap: 10, color: "var(--muted)", fontSize: 12 }}><div className="div" style={{ flex: 1 }} />or use email<div className="div" style={{ flex: 1 }} /></div>
           </>)}
 
-          <input aria-label="Email address" type="email" inputMode="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} style={input} />
-          <button className="btn p" disabled={busy || !email} onClick={send} style={{ minHeight: 54, fontSize: 16, opacity: busy || !email ? 0.6 : 1 }}>{busy ? "Sending…" : "Email me a code"}</button>
+          <input aria-label="Email address" aria-invalid={touched && !!emailProblem} aria-describedby="email-note" type="email" inputMode="email" autoComplete="email" autoCapitalize="off" autoCorrect="off" spellCheck={false} maxLength={254} placeholder="you@example.com" value={email}
+            onChange={(e) => { setEmail(e.target.value); setErr(""); }} onBlur={() => setTouched(true)} onKeyDown={(e) => e.key === "Enter" && emailOk && !busy && send()}
+            style={{ ...input, borderColor: touched && emailProblem ? "#D93A26" : "var(--line)" }} />
+          <div id="email-note" role={touched && emailProblem ? "alert" : undefined} style={{ minHeight: 18, fontSize: 13, color: touched && emailProblem ? "#FF8A7A" : "var(--muted)", marginTop: -6 }}>{touched && emailProblem ? emailProblem : "We email you a 6-digit code. No password to remember."}</div>
+          <button className="btn p" disabled={busy || !emailOk} onClick={send} style={{ minHeight: 54, fontSize: 16, opacity: busy || !emailOk ? 0.6 : 1 }}>{busy ? "Sending…" : "Email me a code"}</button>
         </div>
       ) : (
         <div style={{ display: "grid", gap: 12 }}>

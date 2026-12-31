@@ -4,6 +4,7 @@ import { Ico } from "../../../ui/art";
 import { Raise } from "../../../ui/game";
 import { navigate } from "../../../nav";
 import { useServer } from "../../../api/server";
+import { usePrefs } from "../../../prefs";
 import { lakh, Status } from "./shared";
 
 const when = (iso: string) => new Date(iso).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
@@ -15,6 +16,36 @@ const Link = ({ icon, label, sub, to }: { icon: string; label: string; sub?: str
     <span style={{ color: "var(--pitch-t)", fontSize: 20 }}>›</span>
   </button>
 );
+
+const STEPS = [
+  { id: "squad", label: "Check your starting 11", sub: "Your best players are picked. Change anyone you like.", to: "squad" },
+  { id: "plan", label: "Set your match plan", sub: "Choose how you bat and bowl. It is saved for you.", to: "s20" },
+  { id: "league", label: "Join a league", sub: "Fixtures come from leagues. Find one that is open.", to: "leagues" },
+] as const;
+
+function FirstRun() {
+  const done = usePrefs((s) => s.guideDone), hidden = usePrefs((s) => s.guideHidden);
+  const mark = usePrefs((s) => s.markGuide), hide = usePrefs((s) => s.hideGuide);
+  if (hidden || STEPS.every((s) => done.includes(s.id))) return null;
+  return (
+    <section className="raise" aria-label="Getting started" style={{ padding: "10px 14px", display: "grid", gap: 4 }}>
+      <div className="row" style={{ justifyContent: "space-between" }}>
+        <div className="serif" style={{ fontSize: 18, fontWeight: 800 }}>Get started, {done.length} of {STEPS.length} done</div>
+        <button type="button" className="btn g" onClick={hide} aria-label="Hide the getting started list" style={{ minHeight: 44 }}>Hide</button>
+      </div>
+      {STEPS.map((s) => {
+        const ok = done.includes(s.id);
+        return (
+          <button key={s.id} type="button" onClick={() => { mark(s.id); navigate(s.to); }} aria-label={`${s.label}${ok ? ", done" : ""}`} style={{ all: "unset", cursor: "pointer", boxSizing: "border-box", width: "100%", display: "flex", alignItems: "center", gap: 12, minHeight: 52, padding: "6px 0", borderTop: "1px dashed var(--line)" }}>
+            <span aria-hidden style={{ width: 22, height: 22, borderRadius: 22, border: `2px solid ${ok ? "var(--pitch-t)" : "var(--line)"}`, background: ok ? "var(--pitch-t)" : "transparent", color: "#0B0C12", display: "grid", placeItems: "center", fontSize: 13, fontWeight: 800 }}>{ok ? "✓" : ""}</span>
+            <div style={{ flex: 1 }}><div style={{ fontWeight: 700, fontSize: 15 }}>{s.label}</div><div style={{ fontSize: 12, color: "var(--muted)" }}>{s.sub}</div></div>
+          </button>
+        );
+      })}
+      <div style={{ fontSize: 12, color: "var(--muted)", paddingTop: 6, borderTop: "1px dashed var(--line)" }}>Money: ₹ is your purse for buying players. L is lakh, 100 L = 1 Cr (crore). Coins are a separate currency and never mix with the purse.</div>
+    </section>
+  );
+}
 
 export function ServerHome() {
   const me = useServer((s) => s.me);
@@ -53,6 +84,7 @@ export function ServerHome() {
           )}
         </div>
       )}
+      {ready && <FirstRun />}
       {wallet && (
         <button onClick={() => navigate("s41")} aria-label="Open wallet" className="raise row" style={{ all: "unset", cursor: "pointer", boxSizing: "border-box", display: "flex", gap: 20, padding: "10px 12px", flexWrap: "wrap" }}>
           <div><div className="lbl">Purse</div><div className="serif num" style={{ fontSize: 22, fontWeight: 800 }}>{lakh(wallet.purse_available)}</div>{wallet.purse_reserved > 0 && <div className="num" style={{ fontSize: 11, color: "var(--muted)" }}>Reserved {lakh(wallet.purse_reserved)}</div>}</div>

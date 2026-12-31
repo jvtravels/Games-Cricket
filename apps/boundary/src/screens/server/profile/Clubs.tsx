@@ -5,6 +5,8 @@ import { navigate } from "../../../nav";
 import { api, leagueApi, type Season } from "../../../api/client";
 import { useServer } from "../../../api/server";
 import { squadExtraApi } from "../../../api/squadExtra";
+import { FieldNote } from "../../../ui/field";
+import { checkInvite, checkName, cleanInvite } from "../../../validate";
 import { BackLink, Btn, Empty, ErrorBox, Loading, errText, useLoad, useMyClubId, useSeason, when } from "../league/shared";
 import { KV } from "../market/shared";
 import { slotText } from "./Season";
@@ -80,11 +82,12 @@ function Edit({ s, onSeason }: { s: Season; onSeason: (s: Season) => void }) {
       <div className="lbl">Edit league</div>
       <div style={{ fontSize: 13, color: "var(--muted)" }}>You can change the format only while you are the only club in a recruiting league.</div>
       <label className="lbl" htmlFor="edit-name">League name</label>
-      <input id="edit-name" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} style={field} />
+      <input id="edit-name" value={name} maxLength={40} autoComplete="off" aria-invalid={!!checkName(name, 2, 40)} onChange={(e) => setName(e.target.value)} style={field} />
+      <FieldNote id="edit-name-note" problem={checkName(name, 2, 40)} />
       <Seg label="Clubs" items={CAPS} value={cap} set={setCap} />
       <Seg label="Matchdays per week" items={FREQS} value={fr} set={setFr} />
       {msg && <ErrorBox message={msg} />}
-      <Btn label="Save changes" disabled={busy || !dirty || name.trim().length < 2} onClick={() => void save()}>{busy ? "Saving…" : "Save changes"}</Btn>
+      <Btn label="Save changes" disabled={busy || !dirty || name.trim().length < 2 || !!checkName(name, 2, 40)} onClick={() => void save()}>{busy ? "Saving…" : "Save changes"}</Btn>
     </div>
   );
 }
@@ -107,7 +110,7 @@ export function ServerClubs() {
   };
   const join = async () => {
     setJoinBusy(true); setJoinMsg(null);
-    try { const n = await leagueApi.joinInvite(code); navigate(`s24?s=${n.id}`); } catch (e) { setJoinMsg(errText(e)); } finally { setJoinBusy(false); }
+    try { const n = await leagueApi.joinInvite(cleanInvite(code)); navigate(`s24?s=${n.id}`); } catch (e) { setJoinMsg(errText(e)); } finally { setJoinBusy(false); }
   };
   const err = season.error ?? members.error;
   const recruiting = s?.status === "recruiting";
@@ -145,8 +148,9 @@ export function ServerClubs() {
         <label className="lbl" htmlFor="join-code">Have an invite code for another league?</label>
         <div className="row" style={{ gap: 8 }}>
           <input id="join-code" value={code} onChange={(e) => setCode(e.target.value)} autoCapitalize="off" autoCorrect="off" spellCheck={false} placeholder="Paste the code" style={{ ...field, flex: 1, minWidth: 0 }} />
-          <Btn label="Join with code" disabled={!code.trim() || joinBusy} onClick={() => void join()}>{joinBusy ? "Joining…" : "Join"}</Btn>
+          <Btn label="Join with code" disabled={!cleanInvite(code) || !!checkInvite(code) || joinBusy} onClick={() => void join()}>{joinBusy ? "Joining…" : "Join"}</Btn>
         </div>
+        <FieldNote id="join-note" problem={checkInvite(code)} hint="Paste the code or link your commissioner sent you." />
         {joinMsg && <ErrorBox message={joinMsg} />}
       </div>
     </Phone>

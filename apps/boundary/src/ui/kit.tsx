@@ -132,6 +132,7 @@ export function Phone({ active, title, children, noTabs, sub, wideMax = 960 }: {
   const purse = useServer((s) => s.wallet?.purse_available);
   const wide = useWide();
   const staleAt = useStaleAt();
+  const waking = useServer((s) => s.waking);
   const chip = API_ENABLED ? (purse === undefined ? null : <Cr v={purse >= 100 ? `₹${(purse / 100).toFixed(purse % 100 ? 2 : 0)} Cr` : `₹${purse} L`} />) : <Cr v={localCr} />;
   return (
     <Bp className="appphone" style={{ width: "100%", maxWidth: wide ? undefined : 480, height: "calc(100dvh / var(--zoom, 1))", margin: "0 auto", display: "flex", flexDirection: "column", overflow: "hidden", position: "relative" }}>
@@ -144,6 +145,7 @@ export function Phone({ active, title, children, noTabs, sub, wideMax = 960 }: {
           </div>
         </div>
       )}
+      {API_ENABLED && waking && <div role="status" aria-live="polite" style={{ padding: "8px 20px", fontSize: 13, background: "var(--panel2, #1E2130)", borderBottom: "1px dashed var(--seam, #FFB020)" }}>Waking the server. This can take up to a minute the first time. Nothing is lost, we will keep trying.</div>}
       {API_ENABLED && staleAt !== null && <div role="status" style={{ padding: "8px 20px", fontSize: 13, background: "var(--panel2, #1E2130)", borderBottom: "1px dashed var(--seam, #FFB020)" }}>Offline. Showing data saved {new Date(staleAt).toLocaleString([], { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" })}. Actions need a connection.</div>}
       <div className="appscroll" style={{ flex: 1, overflowY: "auto", overflowX: "hidden" }}>
         <div style={{ width: "100%", maxWidth: wide ? wideMax : undefined, margin: "0 auto", boxSizing: "border-box", padding: title ? (wide ? "4px 24px 24px" : "4px 20px 16px") : wide ? "24px 32px 32px" : "calc(env(safe-area-inset-top) + 8px) 20px 16px", display: "flex", flexDirection: "column", gap: 12 }}>{children}</div>

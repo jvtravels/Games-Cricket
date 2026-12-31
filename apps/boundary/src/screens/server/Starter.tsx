@@ -12,7 +12,12 @@ export function ServerStarter() {
     <Phone active="" noTabs>
       <div className="serif" style={{ fontSize: 30, fontWeight: 800, lineHeight: 1.05 }}>Your starting squad</div>
       <div style={{ fontSize: 14, color: "var(--muted)" }}>{roster ? `${players.length} players, picked for you. Improve the squad through training and the market.` : "Loading your squad…"}</div>
-      {players.map((p) => <PlayerRow key={p.id} n={p.name} role={`${p.role}, ${p.age}`} ovr={p.rating} h={60} sub={<span style={{ fontSize: 12, color: "var(--muted)" }}>Pot {p.potential}</span>} />)}
+      <div className="card" style={{ padding: "10px 14px", fontSize: 13, color: "var(--muted)", display: "grid", gap: 4 }}>
+        <div><b style={{ color: "var(--text)" }}>Rating</b> is how good a player is today.</div>
+        <div><b style={{ color: "var(--text)" }}>Potential</b> is the most they can grow to with training.</div>
+        <div>Your best 11 start in the lineup. You can change them any time in Squad.</div>
+      </div>
+      {players.map((p) => <PlayerRow key={p.id} n={p.name} role={`${p.role}, ${p.age}`} ovr={p.rating} h={60} sub={<span style={{ fontSize: 12, color: "var(--muted)" }}>Potential {p.potential}</span>} />)}
       <button className="btn p" disabled={!roster} onClick={() => { finish(); navigate("home"); }} style={{ minHeight: 56, fontSize: 17, opacity: roster ? 1 : 0.6 }}>Accept squad and enter club</button>
     </Phone>
   );

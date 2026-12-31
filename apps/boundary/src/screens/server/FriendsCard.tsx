@@ -1,5 +1,7 @@
 import { useState, useEffect } from "react";
 import { ApiError } from "../../api/client";
+import { FieldNote } from "../../ui/field";
+import { checkName } from "../../validate";
 import { friendsApi, type CompareOut, type FriendClub, type FriendsOut } from "../../api/friends";
 
 const Row = ({ k, a, b }: { k: string; a: number; b: number }) => (
@@ -25,7 +27,7 @@ export function FriendsCard() {
     finally { setBusy(false); await reload(); }
   };
   const compare = async (f: FriendClub) => { try { setCmp(await friendsApi.compare(f.club_id)); } catch (e) { setNote(e instanceof ApiError ? e.message : "Couldn't compare."); } };
-  const btn = (label: string, on: () => void) => <button type="button" className="btn s" style={{ minHeight: 44, padding: "0 12px" }} disabled={busy} onClick={on}>{label}</button>;
+  const btn = (label: string, on: () => void, off = false) => <button type="button" className="btn s" style={{ minHeight: 44, padding: "0 12px" }} disabled={busy || off} onClick={on}>{label}</button>;
   const line = (f: FriendClub, actions: React.ReactNode) => (
     <div key={f.club_id} className="row" style={{ justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
       <span style={{ fontSize: 14, overflowWrap: "anywhere" }}>{f.name} <span style={{ color: "var(--muted)", fontSize: 12 }}>{f.city}</span></span>
@@ -37,11 +39,12 @@ export function FriendsCard() {
     <section className="card" aria-label="Friends" style={{ padding: 12, display: "grid", gap: 10 }}>
       <div className="lbl">Friends</div>
       <div className="row" style={{ gap: 8 }}>
-        <input aria-label="Club name to add" value={name} onChange={(e) => setName(e.target.value)} placeholder="Club name" maxLength={32}
-          onKeyDown={(e) => { if (e.key === "Enter" && name.trim().length >= 2 && !busy) void run(async () => { await friendsApi.request(name.trim()); setName(""); }, "Request sent."); }}
+        <input aria-label="Club name to add" aria-invalid={!!checkName(name)} value={name} onChange={(e) => setName(e.target.value)} placeholder="Club name" maxLength={32}
+          onKeyDown={(e) => { if (e.key === "Enter" && name.trim().length >= 2 && !checkName(name) && !busy) void run(async () => { await friendsApi.request(name.trim()); setName(""); }, "Request sent."); }}
           style={{ flex: 1, minWidth: 0, minHeight: 44, padding: "0 10px", background: "var(--panel)", color: "var(--ink)", border: "1px solid var(--line)", borderRadius: 6, font: "inherit" }} />
-        {btn("Add", () => void run(async () => { await friendsApi.request(name.trim()); setName(""); }, "Request sent."))}
+        {btn("Add", () => void run(async () => { await friendsApi.request(name.trim()); setName(""); }, "Request sent."), name.trim().length < 2 || !!checkName(name))}
       </div>
+      <FieldNote id="friend-note" problem={checkName(name)} />
       {d.incoming.map((f) => line(f, <>{btn("Accept", () => void run(() => friendsApi.accept(f.club_id)))}{btn("Decline", () => void run(() => friendsApi.remove(f.club_id)))}</>))}
       {d.outgoing.map((f) => line(f, <>{<span style={{ fontSize: 12, color: "var(--muted)" }}>Waiting</span>}{btn("Cancel", () => void run(() => friendsApi.remove(f.club_id)))}</>))}
       {d.friends.map((f) => line(f, <>{btn("Compare", () => void compare(f))}{btn("Remove", () => void run(async () => { await friendsApi.remove(f.club_id); setCmp(null); }))}</>))}

@@ -1,6 +1,6 @@
 import { clearOffline } from "./offline";
 import { create } from "zustand";
-import { api, ApiError, setTokenProvider, type Me, type Roster, type Wallet, type Lineup, type Tactics, type Inbox, type CalendarItem } from "./client";
+import { api, ApiError, onWaking, setTokenProvider, type Me, type Roster, type Wallet, type Lineup, type Tactics, type Inbox, type CalendarItem } from "./client";
 import { accessToken } from "../auth";
 
 setTokenProvider(accessToken);
@@ -8,6 +8,7 @@ setTokenProvider(accessToken);
 // Server-owned state, read-only on the client. Always replaced by what the API returns.
 interface ServerState {
   status: "idle" | "loading" | "ready" | "error";
+  waking: boolean;
   error: string | null;
   me: Me | null; wallet: Wallet | null; roster: Roster | null;
   // Club-management slices, loaded on demand by the squad screens.
@@ -22,7 +23,7 @@ interface ServerState {
 const msg = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong. Try again.");
 
 export const useServer = create<ServerState>((set, get) => ({
-  status: "idle", error: null, me: null, wallet: null, roster: null,
+  status: "idle", waking: false, error: null, me: null, wallet: null, roster: null,
   lineup: null, tactics: null, inbox: null, calendar: null,
   refreshSquad: async () => {
     try { const [roster, lineup, tactics] = await Promise.all([api.roster(), api.lineup(), api.tactics()]); set({ roster, lineup, tactics }); return null; }
@@ -47,3 +48,5 @@ export const useServer = create<ServerState>((set, get) => ({
     catch (e) { return msg(e); }
   },
 }));
+
+onWaking((waking) => useServer.setState({ waking }));

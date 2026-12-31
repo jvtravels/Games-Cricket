@@ -6,7 +6,7 @@ import { Ico } from "../../../ui/art";
 import { navigate } from "../../../nav";
 import { api, ApiError } from "../../../api/client";
 import { useServer } from "../../../api/server";
-import { BackBtn, KV, State, errMsg, fetchAuction, fmt, lakh, spoken, stepFor, useFetched, useServerClock } from "./shared";
+import { BackBtn, KV, State, errMsg, fetchAuction, lakh, spoken, stepFor, timeLeft, useFetched, useServerClock } from "./shared";
 
 export function ServerBid() {
   const { l: id } = useLocalSearchParams<{ l: string }>();
@@ -100,7 +100,7 @@ export function ServerBid() {
         <div className="div" />
         <div style={{ textAlign: "center" }}>
           <div className="lbl">Ends in</div>
-          <div className="serif num" aria-hidden style={{ fontSize: 56, fontWeight: 800, lineHeight: 1, color: final ? "var(--ball-t)" : "var(--ink)" }}>{fmt(left)}</div>
+          <div className="serif num" aria-hidden style={{ fontSize: left >= 3_600_000 ? 32 : 56, fontWeight: 800, lineHeight: 1, color: final ? "var(--ball-t)" : "var(--ink)" }}>{timeLeft(left)}</div>
           <span role="timer" aria-live="off" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>{spoken(left)} left</span>
           <div style={{ fontSize: 13, color: "var(--muted)", marginTop: 4 }}>Late bids extend the end time</div>
         </div>

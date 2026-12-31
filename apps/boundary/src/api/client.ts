@@ -16,6 +16,34 @@ export class ApiError extends Error {
 
 const idem = () => (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`).replace(/-/g, "");
 
+// The free staging host sleeps when idle and takes up to a minute to wake. Reads are safe to repeat, so
+// a read that can't connect (or gets a gateway error while the host starts) waits and retries, and the
+// UI can say "waking up" instead of showing a failure. Writes are never retried here.
+let wakers = 0;
+const wakeSubs = new Set<(waking: boolean) => void>();
+const setWaking = (delta: number) => { wakers = Math.max(0, wakers + delta); wakeSubs.forEach((f) => f(wakers > 0)); };
+export const onWaking = (f: (waking: boolean) => void) => { wakeSubs.add(f); return () => { wakeSubs.delete(f); }; };
+const WAKE_STEPS_MS = [1500, 2500, 4000, 6000, 8000, 10000, 10000, 10000, 10000];
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+const gateway = (s: number) => s === 502 || s === 503 || s === 504;
+
+async function fetchWithWake(method: string, url: string, init: RequestInit): Promise<Response> {
+  const readOnly = method === "GET";
+  let i = 0, waking = false;
+  try {
+    for (;;) {
+      try {
+        const res = await fetch(url, init);
+        if (!(readOnly && gateway(res.status)) || i >= WAKE_STEPS_MS.length) return res;
+      } catch (e) {
+        if (!readOnly || i >= WAKE_STEPS_MS.length) throw e;
+      }
+      if (!waking) { waking = true; setWaking(1); }
+      await sleep(WAKE_STEPS_MS[i++]);
+    }
+  } finally { if (waking) setWaking(-1); }
+}
+
 export async function call<T>(schema: z.ZodType<T>, method: string, path: string, body?: unknown, idempotent = false): Promise<T> {
   if (!API_ENABLED) throw new ApiError(0, "not_configured", "The service is not configured.");
   const token = await tokenProvider();
@@ -24,13 +52,19 @@ export async function call<T>(schema: z.ZodType<T>, method: string, path: string
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (idempotent) headers["Idempotency-Key"] = idem();
   let res: Response;
-  try { res = await fetch(`${API_URL}/v1${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }); }
+  const cachedRead = () => {
+    if (!cacheable(method, path)) return null;
+    const hit = loadRead(path);
+    const ok = hit ? schema.safeParse(hit.json) : null;
+    return hit && ok?.success ? { t: hit.t, data: ok.data } : null;
+  };
+  // Saved copy first: someone who already has data should see it, not a waiting screen.
+  const url = `${API_URL}/v1${path}`;
+  const init: RequestInit = { method, headers, body: body === undefined ? undefined : JSON.stringify(body) };
+  try { res = cachedRead() ? await fetch(url, init) : await fetchWithWake(method, url, init); }
   catch {
-    if (cacheable(method, path)) {
-      const hit = loadRead(path);
-      const ok = hit ? schema.safeParse(hit.json) : null;
-      if (hit && ok?.success) { markStale(hit.t); return ok.data; }
-    }
+    const hit = cachedRead();
+    if (hit) { markStale(hit.t); return hit.data; }
     throw new ApiError(0, "network", "Can't reach the server. Check your connection and try again.");
   }
   const cid = res.headers.get("x-correlation-id") ?? undefined;

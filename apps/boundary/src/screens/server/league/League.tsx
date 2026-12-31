@@ -4,6 +4,8 @@ import { Trophy3 } from "../../../ui/art3d";
 import { Crest } from "../../../ui/GroupSquad";
 import { navigate } from "../../../nav";
 import { api, leagueApi, type Fixture, type Season } from "../../../api/client";
+import { FieldNote } from "../../../ui/field";
+import { checkInvite, checkName, cleanInvite } from "../../../validate";
 import { BackLink, Btn, DONE, Empty, ErrorBox, Loading, errText, fixtureStatus, fxLink, nrr, ord, seasonStatus, stageName, useLoad, useMyClubId, useSeason, when, usePageParams } from "./shared";
 
 const Sub = ({ s }: { s: Season | null | undefined }) => (s ? s.league_name : undefined);
@@ -103,8 +105,9 @@ export function ServerDiscover() {
         <label className="lbl" htmlFor="invite-code">Have an invite code?</label>
         <div className="row" style={{ gap: 8 }}>
           <input id="invite-code" value={code} onChange={(e) => setCode(e.target.value)} autoCapitalize="off" autoCorrect="off" spellCheck={false} placeholder="Paste the code" style={{ flex: 1, minWidth: 0, minHeight: 44, padding: "0 12px", borderRadius: 6, border: "1px solid var(--line)", background: "var(--field)", color: "var(--ink)", fontSize: 15 }} />
-          <Btn label="Join with code" disabled={!code.trim() || busy === "code"} onClick={() => join(() => leagueApi.joinInvite(code), "code")}>Join</Btn>
+          <Btn label="Join with code" disabled={!cleanInvite(code) || !!checkInvite(code) || busy === "code"} onClick={() => join(() => leagueApi.joinInvite(cleanInvite(code)), "code")}>Join</Btn>
         </div>
+        <FieldNote id="invite-note" problem={checkInvite(code)} hint="Paste the code or link your commissioner sent you." />
       </div>
       {list.loading && !list.data && <Loading what="open leagues" />}
       {list.error && <ErrorBox message={list.error} onRetry={list.reload} />}
@@ -156,7 +159,8 @@ export function ServerCreateLeague() {
       <div className="card" style={{ padding: 14, display: "grid", gap: 14 }}>
         <div style={{ display: "grid", gap: 6 }}>
           <label className="lbl" htmlFor="league-name">League name</label>
-          <input id="league-name" value={name} maxLength={40} onChange={(e) => setName(e.target.value)} style={fieldStyle} />
+          <input id="league-name" value={name} maxLength={40} autoComplete="off" aria-invalid={!!checkName(name, 2, 40)} aria-describedby="league-name-note" placeholder="Harbour Cup" onChange={(e) => setName(e.target.value)} style={fieldStyle} />
+          <FieldNote id="league-name-note" problem={checkName(name, 2, 40)} hint="2 to 40 characters. Players see this name." />
         </div>
         <Seg label="Visibility" items={["public", "private"] as const} value={visibility} set={setVis} fmt={(v) => (v === "public" ? "Public" : "Invite only")} />
         <Seg label="Clubs" items={CAPS} value={capacity} set={setCap} fmt={String} />
@@ -167,7 +171,7 @@ export function ServerCreateLeague() {
         </div>
       </div>
       {msg && <ErrorBox message={msg} />}
-      <Btn label="Create league" disabled={busy || name.trim().length < 2} onClick={submit}>{busy ? "Creating…" : "Create league"}</Btn>
+      <Btn label="Create league" disabled={busy || name.trim().length < 2 || !!checkName(name, 2, 40)} onClick={submit}>{busy ? "Creating…" : "Create league"}</Btn>
       <div style={{ fontSize: 12, color: "var(--muted)" }}>The season starts once every seat is filled. Fixtures are scheduled by the server.</div>
     </Phone>
   );

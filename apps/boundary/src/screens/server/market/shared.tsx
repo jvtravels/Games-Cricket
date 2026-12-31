@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Reac
 import { api, ApiError, type Auction } from "../../../api/client";
 import { Ico } from "../../../ui/art";
 import { back } from "../../../nav";
+import { plainDuration } from "../../../validate";
 
 export const lakh = (n: number) => (n >= 100 ? `₹${(n / 100).toFixed(n % 100 ? 2 : 0)} Cr` : `₹${n} L`);
 export const errMsg = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong. Try again.");
@@ -48,7 +49,10 @@ export function fmt(ms: number): string {
   const p = (n: number) => String(n).padStart(2, "0");
   return h > 0 ? `${h}:${p(m)}:${p(r)}` : `${p(m)}:${p(r)}`;
 }
+/** Time left, readable at any length: clock for the last hour, plain words beyond it. */
+export const timeLeft = (ms: number) => (ms >= 3_600_000 ? plainDuration(ms) : fmt(ms));
 export const spoken = (ms: number) => {
+  if (ms >= 3_600_000) return plainDuration(ms);
   const s = Math.max(0, Math.ceil(ms / 1000)); const m = Math.floor(s / 60);
   return m > 0 ? `${m} minute${m === 1 ? "" : "s"} ${s % 60} seconds` : `${s} seconds`;
 };
