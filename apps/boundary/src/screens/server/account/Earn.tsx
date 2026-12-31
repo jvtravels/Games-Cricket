@@ -3,6 +3,7 @@ import { Credit3, Coin3 } from "../../../ui/art3d";
 import { navigate } from "../../../nav";
 import { api } from "../../../api/client";
 import { BackBtn, State, lakh, useFetched } from "../market/shared";
+import { RewardCard } from "../ads/RewardCard";
 
 export function ServerEarn() {
   const { data: w, error, loading, reload } = useFetched(api.wallet, []);
@@ -25,8 +26,9 @@ export function ServerEarn() {
           </div>
         </div>
       )}
+      <RewardCard placement="earn" currencies={["purse", "coins"]} />
       <State icon="coin" label="How Coins are earned" title="Match and league rewards">
-        Coins come from match and league rewards, and the server grants them. There are no ads and no purchases, and the purse and Coins can never be converted into each other. A reward history is not available yet.
+        Coins come from match and league rewards, and the server grants them. Nothing here can be bought, and the purse and Coins can never be converted into each other. Optional video bonuses appear above only when they are available. A reward history is not available yet.
       </State>
     </Phone>
   );

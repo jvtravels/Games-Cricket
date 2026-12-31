@@ -1,0 +1,19 @@
+import { z } from "zod";
+import { call } from "./client";
+
+// Rewarded video (backend/app/domains/ads/rewards.py). The server fixes the reward, verifies the
+// ad network's callback and posts the ledger entry. The client only asks for an offer and plays it.
+const CurrencyStatus = z.object({
+  amount: z.number(), placements: z.array(z.string()), used_today: z.number(), per_day: z.number(),
+  used_cycle: z.number(), per_cycle: z.number(), available: z.boolean(),
+});
+export const AdsStatus = z.object({ policy_version: z.string(), wait_seconds: z.number(), purse: CurrencyStatus, coins: CurrencyStatus });
+export type AdsStatus = z.infer<typeof AdsStatus>;
+export const AdOffer = z.object({ offer_id: z.string(), currency: z.enum(["purse", "coins"]), amount: z.number(), expires_at: z.string() });
+export type AdOffer = z.infer<typeof AdOffer>;
+export type RewardCurrency = "purse" | "coins";
+
+export const adsApi = {
+  status: () => call(AdsStatus, "GET", "/ads/status"),
+  offer: (currency: RewardCurrency, placement: string) => call(AdOffer, "POST", "/ads/offers", { currency, placement }, true),
+};

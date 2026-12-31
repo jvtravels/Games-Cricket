@@ -2,6 +2,7 @@ import { Phone } from "../../ui/kit";
 import { Credit3, Coin3 } from "../../ui/art3d";
 import { useServer } from "../../api/server";
 import { BackBtn } from "../squad/common";
+import { RewardCard } from "./ads/RewardCard";
 
 const lakh = (n: number) => (n >= 100 ? `₹${(n / 100).toFixed(n % 100 ? 2 : 0)} Cr` : `₹${n} L`);
 
@@ -24,6 +25,7 @@ export function ServerWallet() {
           </div>
         </div>
       )}
+      <RewardCard placement="wallet" currencies={["purse"]} />
       <div style={{ fontSize: 12, color: "var(--muted)" }}>No conversion between the purse and Coins, ever. Reserved funds are held for a live bid and return if you lose it.</div>
     </Phone>
   );

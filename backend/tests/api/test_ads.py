@@ -104,7 +104,8 @@ def test_no_live_or_bidding_placements(p: P, flag) -> None:  # type: ignore[no-u
     flag(True)
     for place in ("live", "bid", "toss", "lineup", "match"):
         assert p.offer("purse", place).status_code == 422
-    assert p.offer("coins", "wallet").status_code == 422  # coins only on the result screen
+    assert p.offer("coins", "wallet").status_code == 422  # coins only on result and earn
+    assert p.offer("coins", "earn").status_code == 201
     assert p.offer("bogus", "wallet").status_code == 422
 
 

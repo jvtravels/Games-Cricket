@@ -41,8 +41,8 @@ class Policy:
 # placement: an ad is never offered during a live decision.
 POLICY = Policy(
     version="ads-v1",
-    purse=CurrencyPolicy(amount=25, per_day=3, per_cycle=20, placements=("wallet", "result", "home")),
-    coins=CurrencyPolicy(amount=10, per_day=5, per_cycle=20, placements=("result",)),
+    purse=CurrencyPolicy(amount=25, per_day=3, per_cycle=20, placements=("wallet", "result", "home", "earn")),
+    coins=CurrencyPolicy(amount=10, per_day=5, per_cycle=20, placements=("result", "earn")),
     min_gap_seconds=60,
     offer_ttl_seconds=1800,
 )
