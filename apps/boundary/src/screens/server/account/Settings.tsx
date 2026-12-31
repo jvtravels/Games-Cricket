@@ -57,7 +57,7 @@ export function ServerSettings() {
 
       {deleted ? (
         <State tone="warn" icon="lock" label="Deletion requested" title="Your account is scheduled for deletion">
-          Your account is now deactivated and you can no longer use it. Personal details are anonymised after the grace period ends on {day(deleted.purge_at)}. Match results, auctions and ledger entries are kept, detached from you, because other clubs' records depend on them.
+          Your account is now deactivated. To undo it, sign in again before {day(deleted.purge_at)} and tap Keep my account. Personal details are anonymised after that date. Match results, auctions and ledger entries are kept, detached from you, because other clubs' records depend on them.
           <div style={{ marginTop: 8 }}><Btn kind="s" label="Sign out" onClick={() => void out()}>Sign out</Btn></div>
         </State>
       ) : step === 0 ? (
@@ -68,7 +68,7 @@ export function ServerSettings() {
           <div style={{ fontSize: 13, color: "var(--muted)" }}>
             {step === 1
               ? "Your account is deactivated at once and its tokens stop working. Personal details are anonymised after a 14 day grace period. Competitive history (results, auctions, ledger) is kept without your identity. You must first finish or cancel open listings, bids, trades, a live match, or a league you run."
-              : "This deactivates your account now. The service does not offer a way to undo it from here. Continue?"}
+              : "This deactivates your account now. To undo it, sign in again within 14 days and tap Keep my account. After that it cannot be restored. Continue?"}
           </div>
           <div className="row" style={{ gap: 8 }}>
             <Btn kind="s" grow label="Keep account" onClick={() => setStep(0)}>Keep account</Btn>
