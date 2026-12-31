@@ -1,0 +1,36 @@
+import { useLocalSearchParams } from "expo-router";
+import { useRef, useState, type MouseEvent } from "react";
+import { S, route } from "../registry";
+import { navigate } from "../nav";
+import { useGame } from "../store";
+
+// One route renders any screen by id. Taps are resolved to the next screen by the registry rules until each screen is wired to real state.
+export default function ScreenRoute() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const cur = typeof id === "string" && S[id] ? id : "home";
+  const [toast, setToast] = useState("");
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const finish = useGame((s) => s.finish);
+  const say = (m: string) => { setToast(m); if (timer.current) clearTimeout(timer.current); timer.current = setTimeout(() => setToast(""), 2200); };
+
+  const onTap = (e: MouseEvent<HTMLDivElement>) => {
+    let el = e.target as HTMLElement | null;
+    const root = e.currentTarget;
+    for (let i = 0; i < 9 && el && el !== root; i++, el = el.parentElement) {
+      const t = (el.textContent || "").replace(/\s+/g, " ").trim();
+      if (!t || t.length > 80) continue;
+      const to = route(t, cur);
+      if (to === cur) return;
+      if (to) { if (cur === "s04" && to === "home") finish(); navigate(to); return; }
+    }
+    say("Not available yet.");
+  };
+
+  const { C } = S[cur];
+  return (
+    <div onClickCapture={(e) => { e.stopPropagation(); onTap(e); }} style={{ position: "relative" }}>
+      <C />
+      {toast && <div role="status" style={{ position: "fixed", left: 24, right: 24, bottom: 100, maxWidth: 432, margin: "0 auto", padding: "12px 14px", borderRadius: 8, background: "#F2F4FA", color: "#0B0C12", fontWeight: 600, fontSize: 14, textAlign: "center", zIndex: 10 }}>{toast}</div>}
+    </div>
+  );
+}

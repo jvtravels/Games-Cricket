@@ -1,0 +1,22 @@
+import { Stack, router } from "expo-router";
+import { useEffect } from "react";
+import { Platform } from "react-native";
+import { setNav } from "../nav";
+
+// Tabs replace each other, everything else pushes so the browser back button works.
+const TAB_IDS = ["home", "market", "squad", "leagues", "club"];
+setNav({
+  go: (id) => (TAB_IDS.includes(id) ? router.replace(`/${id}` as never) : router.push(`/${id}` as never)),
+  back: () => (router.canGoBack() ? router.back() : router.replace("/home" as never)),
+});
+
+export default function Layout() {
+  useEffect(() => {
+    if (Platform.OS !== "web") return;
+    const s = document.createElement("style");
+    s.textContent = "html,body,#root{height:100%;background:#0B0C12;margin:0}body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}.appscroll::-webkit-scrollbar{display:none}.appphone .btn,.appphone .row,.appphone .card,.appphone .raise,.appphone .chip{cursor:pointer}.appphone .btn:active{filter:brightness(1.15)}";
+    document.head.appendChild(s);
+    return () => { s.remove(); };
+  }, []);
+  return <Stack screenOptions={{ headerShown: false, animation: "none", contentStyle: { backgroundColor: "#0B0C12" } }} />;
+}
