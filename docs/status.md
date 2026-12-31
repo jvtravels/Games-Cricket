@@ -610,3 +610,22 @@ Not done:
 - Staff screens s49 and s50 (needs founder access rules). s34, s43, s45, s46, s48 stay partial by design (flags off or device-local).
 - Docker, Render, Supabase, Lighthouse, iOS and Android install checks.
 - The new icon is a simple placeholder mark, not a brand-reviewed logo.
+
+## Update 2026-12-31 (polish batch: items 1 to 10)
+
+Executed (output seen):
+- s09 with no auction now shows "Pick an auction from Market" instead of "Request is invalid". Cancel listing has a confirm step. Squad rows open the player profile (button with a screen-reader label).
+- s30 and s55 checked in a browser against a real live fixture (`dev.e2e_seed --live`, local DB only, enables `live_matches` locally): live innings, plan over, decision window. s09, s30, s32, s33, s55 gave no page errors. `s31` is not routed (404, expected).
+- Accessibility pass at 390 px with reduced motion (14 screens): no unnamed buttons or inputs, no running animations, no horizontal overflow up to 200% root font size. Fixed: captain C/VC targets now 44x44, headings added on club and live match. Keyboard: first Tab lands on a squad row with a visible outline, Enter opens the profile.
+- Error wording: `api/friendly.ts` maps 401, 429, 5xx, empty and raw-code messages to plain sentences (4 unit tests, passed).
+- Signed-in e2e: 11 tests passed (squad, tap-through, market, bid, buy-now confirm, offline, live match, keyboard, incoming trade, league join, match plan). With a live fixture the trade accept correctly returns 409 "squad is locked while a match is live"; the test checks that. The seed is single use and the token is baked into the build, so each full run needs reseed and rebuild.
+- Backend: 253 passed on a fresh `bt_test` (was 237). New: 14 JWT edge tests (alg none, HS256 with public key as secret, tampered payload, wrong key, missing sub/iss/aud, future nbf, malformed Authorization headers) and ledger invariant tests (every journal tx sums to zero per currency, every balance equals its entries, no cross-currency entries, purse and coins conserved) after auction sale, duplicate settlement and expiry. ruff and mypy clean.
+
+Measured, then reverted:
+- Route-level code splitting: `[id]` chunk 153 to 112 KB gzip but 7 group chunks added about 42 KB; first load about 705 to 671 KB (about 5%). Reverted: small gain, loading flash, the service worker may not have lazy chunks offline, hand-listed ids can drift.
+
+Not done / still open:
+- The CI `e2e-api` job (now seeds with `--live`) has not run on GitHub. `git push` returns 403 (no write access to the remote); nothing pushed, no PR opened.
+- Not run this batch: local-mode `npm run e2e`, economy sim. Both unchanged by this work.
+- Founder items unchanged: economy values (sim fails affordability), engine v4, staff screens s49/s50, Supabase and Render staging (paid), legal sign-off, native Android testing, ADR 0004 replacement, brand review of the icon.
+- Risk: the live-match checks use a local fixture; not verified against a real staging worker.

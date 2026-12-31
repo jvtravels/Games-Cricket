@@ -59,3 +59,6 @@ These rows are additions for decisions made after the kit (ADR 0003 rupee purse,
 |---|---|---|---|
 | 54 | /squad/captain | Pick captain and vice-captain | different players in XI; locks at first ball; cannot be Impact-out; proposed for engine v4 |
 | 55 | /matches/[id] queue variant | Set next over now, edit until it starts | server revalidates when applied; saved plan if missed |
+
+## Verification addendum 2026-12-31
+Browser-checked against a local API (Playwright): s09 empty state, s30 and s55 with a live fixture, squad row to s16, confirm steps on trades, buy now and cancel listing. Accessibility at 390 px, reduced motion and 200% font: no unnamed controls, no overflow. Still unverified: native Android, screen reader on a device, s49 and s50 (staff, awaiting access rules).
