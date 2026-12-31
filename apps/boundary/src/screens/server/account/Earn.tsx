@@ -26,7 +26,7 @@ export function ServerEarn() {
           </div>
         </div>
       )}
-      <RewardCard placement="earn" currencies={["purse", "coins"]} />
+      <RewardCard placement="earn" currencies={["purse", "coins"]} onGranted={reload} />
       <State icon="coin" label="How Coins are earned" title="Match and league rewards">
         Coins come from match and league rewards, and the server grants them. Nothing here can be bought, and the purse and Coins can never be converted into each other. Optional video bonuses appear above only when they are available. A reward history is not available yet.
       </State>

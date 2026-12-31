@@ -6,6 +6,10 @@ import type { AdOffer } from "../api/ads";
 export type AdResult = "completed" | "dismissed" | "failed";
 export interface AdProvider { show: (offer: AdOffer) => Promise<AdResult> }
 
-let provider: AdProvider | null = null;
+// Local testing only: EXPO_PUBLIC_AD_PROVIDER=dev in a development server (never in a build) stands in
+// for the network's video and reports "completed". It plays nothing and grants nothing by itself; the
+// reward still arrives only through the server's signed callback.
+const devProvider: AdProvider = { show: async () => "completed" };
+let provider: AdProvider | null = __DEV__ && process.env.EXPO_PUBLIC_AD_PROVIDER === "dev" ? devProvider : null;
 export const setAdProvider = (p: AdProvider | null) => { provider = p; };
 export const getAdProvider = () => provider;

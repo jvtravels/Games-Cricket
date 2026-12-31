@@ -9,17 +9,26 @@ const label = (c: RewardCurrency, n: number) => (c === "purse" ? lakh(n) : `${n}
 
 /** Optional bonus. Hidden unless the server flag is on AND an ad provider is configured, and never
  *  rendered on a live screen. `currencies` is limited by the placement the server allows. */
-export function RewardCard({ placement, currencies }: { placement: string; currencies: RewardCurrency[] }) {
+export function RewardCard({ placement, currencies, onGranted }: { placement: string; currencies: RewardCurrency[]; onGranted?: () => void }) {
   const [st, setSt] = useState<AdsStatus | null>(null);
   const [busy, setBusy] = useState<RewardCurrency | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [dismissed, setDismissed] = useState(false);
+  const [now, setNow] = useState(Date.now());
+  const [loadedAt, setLoadedAt] = useState(Date.now());
   const provider = getAdProvider();
 
   const load = useCallback(async () => {
-    try { setSt(await adsApi.status()); } catch { setSt(null); }  // off, not configured or offline: stay hidden
+    try { setSt(await adsApi.status()); setLoadedAt(Date.now()); } catch { setSt(null); }  // off, not configured or offline: stay hidden
   }, []);
   useEffect(() => { if (provider) void load(); }, [provider, load]);
+
+  const waitLeft = st ? Math.max(0, st.wait_seconds - Math.floor((now - loadedAt) / 1000)) : 0;
+  useEffect(() => {
+    if (waitLeft <= 0) return;
+    const t = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, [waitLeft > 0]);  // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!provider || !st || dismissed) return null;
   const options = currencies.filter((c) => st[c].placements.includes(placement));
@@ -32,9 +41,16 @@ export function RewardCard({ placement, currencies }: { placement: string; curre
       const r = await provider.show(offer);
       if (r === "completed") {
         setNote("Thanks. Your reward is being added.");
-        await new Promise((res) => setTimeout(res, 2500));  // the server grants it when the network confirms
-        await Promise.all([useServer.getState().refreshHome(), load()]);
-        setNote(null);
+        // The server grants it when the network confirms, which can take a few seconds: keep checking.
+        const before = st[c].used_cycle;
+        let granted = false;
+        for (let i = 0; i < 15 && !granted; i++) {
+          await new Promise((res) => setTimeout(res, 2000));
+          try { const n = await adsApi.status(); setSt(n); setLoadedAt(Date.now()); granted = n[c].used_cycle > before; } catch { /* keep trying */ }
+        }
+        await useServer.getState().refreshHome();
+        if (granted) onGranted?.();
+        setNote(granted ? null : "Still confirming with the video network. Your balance updates when it does.");
       } else if (r === "failed") setNote("The video could not play. Nothing was charged. Try again later.");
     } catch (e) {
       setNote(e instanceof ApiError ? e.message : "Something went wrong. Try again.");
@@ -51,7 +67,7 @@ export function RewardCard({ placement, currencies }: { placement: string; curre
       <div style={{ fontSize: 14, color: "var(--muted)" }}>Optional. Watch one short video and pick a reward. You can keep playing without it.</div>
       {options.map((c) => {
         const s = st[c];
-        const wait = st.wait_seconds > 0;
+        const wait = waitLeft > 0;
         const off = busy !== null || !s.available || wait;
         return (
           <div key={c} className="row" style={{ justifyContent: "space-between", gap: 8, alignItems: "center" }}>
@@ -63,7 +79,7 @@ export function RewardCard({ placement, currencies }: { placement: string; curre
             </div>
             <button type="button" className="btn s" disabled={off} onClick={() => void watch(c)} style={{ minHeight: 48 }}
               aria-label={`Watch a video to earn ${label(c, s.amount)}`}>
-              {busy === c ? "Loading…" : wait && s.available ? `Wait ${st.wait_seconds}s` : "Watch video"}
+              {busy === c ? "Loading…" : wait && s.available ? `Wait ${waitLeft}s` : "Watch video"}
             </button>
           </div>
         );
