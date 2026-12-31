@@ -13,6 +13,7 @@ export function ServerBid() {
   const wallet = useServer((s) => s.wallet);
   const clock = useServerClock();
   const [text, setText] = useState<string | null>(null);
+  const [askBuy, setAskBuy] = useState(false);
   const [msg, setMsg] = useState<{ tone: "err" | "ok"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [ended, setEnded] = useState(false);
@@ -84,7 +85,7 @@ export function ServerBid() {
     } finally { setBusy(false); }
   };
   const buyNow = async () => {
-    setBusy(true); setMsg(null);
+    setBusy(true); setMsg(null); setAskBuy(false);
     try { await api.buyNow(a.id); await Promise.all([r.reload(), useServer.getState().load()]); setMsg({ tone: "ok", text: `Bought ${p.name}.` }); }
     catch (e) { setMsg({ tone: "err", text: errMsg(e) }); }
     finally { setBusy(false); }
@@ -140,7 +141,16 @@ export function ServerBid() {
           {hasBid && <KV k="Currently held" v={lakh(mine)} />}
         </Raise>
         <button type="button" className="btn p" disabled={busy || parsed <= 0} style={{ width: "100%", minHeight: 56, fontSize: 17 }} onClick={() => void submit()}>{busy ? "Placing…" : hasBid ? "Raise my maximum" : "Place bid"}</button>
-        {a.buy_now_lakh != null && <button type="button" className="btn s num" disabled={busy} style={{ width: "100%" }} onClick={() => void buyNow()}>Buy now for {lakh(a.buy_now_lakh)}</button>}
+        {a.buy_now_lakh != null && !askBuy && <button type="button" className="btn s num" disabled={busy} style={{ width: "100%" }} onClick={() => setAskBuy(true)}>Buy now for {lakh(a.buy_now_lakh)}</button>}
+        {a.buy_now_lakh != null && askBuy && (
+          <State tone="warn" icon="lock" label="Confirm" title={`Buy ${p.name} for ${lakh(a.buy_now_lakh)}?`}>
+            The auction ends now and the price leaves your purse. This cannot be undone.
+            <div className="row" style={{ gap: 8, marginTop: 8 }}>
+              <button type="button" className="btn p num" style={{ flex: 1 }} disabled={busy} onClick={() => void buyNow()}>{busy ? "Buying…" : "Yes, buy now"}</button>
+              <button type="button" className="btn s" style={{ flex: 1 }} disabled={busy} onClick={() => setAskBuy(false)}>Go back</button>
+            </div>
+          </State>
+        )}
       </>}
     </Phone>
   );

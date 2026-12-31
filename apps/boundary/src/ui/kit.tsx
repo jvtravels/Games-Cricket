@@ -12,9 +12,9 @@ import { useStaleAt } from "../api/offline";
    Class .serif is kept as a name only; it now means the condensed display face. */
 const CSS = `
 .bp{--paper:#0B0C12;--card:#14161F;--ink:#F2F4FA;--muted:#9AA1B8;--line:#262B40;--pitch:#3D63F5;--on-pitch:#FFFFFF;--pitch-t:#8FB0FF;--pitch-x:#B7CBFF;--pitch-d:#1B2557;--field:#1A1F33;--chip2:#232842;--ball:#D93A26;--ball-t:#FF8A78;--bail:#FFB020;--sky:#8FB0FF;
- font-family:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--paper);box-sizing:border-box;line-height:1.35}
+ font-family:"Inter","Inter Ext",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--paper);box-sizing:border-box;line-height:1.35}
 .bp *{box-sizing:border-box}
-.bp .serif{font-family:"Barlow Condensed","Avenir Next Condensed","Roboto Condensed","Arial Narrow",sans-serif;letter-spacing:.01em;font-weight:700}
+.bp .serif{font-family:"Barlow Condensed","Inter Ext","Avenir Next Condensed","Roboto Condensed","Arial Narrow",sans-serif;letter-spacing:.01em;font-weight:700}
 .bp .num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
 .bp .card{background:var(--card);border:1px solid var(--line);border-radius:6px}
 .bp .raise{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E"),linear-gradient(180deg,#1A1D2B,#14161F);border:1px solid var(--line);border-radius:8px;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}

@@ -61,8 +61,9 @@ function Row({ t, onOpen }: { t: Trade; onOpen: () => void }) {
 function Detail({ t, onBack, onChanged, onCounter }: { t: Trade; onBack: () => void; onChanged: (t: Trade) => void; onCounter: () => void }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
+  const [ask, setAsk] = useState<"accept" | "decline" | null>(null);
   const run = async (f: () => Promise<Trade>) => {
-    setBusy(true); setErr(null);
+    setBusy(true); setErr(null); setAsk(null);
     try { const n = await f(); await useServer.getState().load(); onChanged(n); }
     catch (e) { setErr(errMsg(e)); } finally { setBusy(false); }
   };
@@ -76,13 +77,22 @@ function Detail({ t, onBack, onChanged, onCounter }: { t: Trade; onBack: () => v
       <Money t={t} />
       {t.counter_of && <div style={{ fontSize: 13, color: "var(--muted)" }}>This is a counter offer.</div>}
       {err && <State tone="err" icon="lock" label="Not done" title={err} />}
-      {open && t.direction === "received" && <>
-        <button type="button" className="btn p" style={{ width: "100%", minHeight: 52 }} disabled={busy} onClick={() => void run(() => tradesApi.accept(t.id))}>{busy ? "Working…" : "Accept trade"}</button>
+      {open && t.direction === "received" && !ask && <>
+        <button type="button" className="btn p" style={{ width: "100%", minHeight: 52 }} disabled={busy} onClick={() => setAsk("accept")}>Accept trade</button>
         <div className="row" style={{ gap: 8 }}>
           <button type="button" className="btn s" style={{ flex: 1 }} disabled={busy} onClick={onCounter}>Counter</button>
-          <button type="button" className="btn s" style={{ flex: 1 }} disabled={busy} onClick={() => void run(() => tradesApi.decline(t.id))}>Decline</button>
+          <button type="button" className="btn s" style={{ flex: 1 }} disabled={busy} onClick={() => setAsk("decline")}>Decline</button>
         </div>
       </>}
+      {open && t.direction === "received" && ask && (
+        <State tone="warn" icon="lock" label="Confirm" title={ask === "accept" ? "Accept this trade?" : "Decline this trade?"}>
+          {ask === "accept" ? "The players and money move straight away. This cannot be undone." : "The offer closes. The other club can send a new one."}
+          <div className="row" style={{ gap: 8, marginTop: 8 }}>
+            <button type="button" className="btn p" style={{ flex: 1 }} disabled={busy} onClick={() => void run(() => (ask === "accept" ? tradesApi.accept(t.id) : tradesApi.decline(t.id)))}>{busy ? "Working…" : ask === "accept" ? "Yes, accept" : "Yes, decline"}</button>
+            <button type="button" className="btn s" style={{ flex: 1 }} disabled={busy} onClick={() => setAsk(null)}>Go back</button>
+          </div>
+        </State>
+      )}
       {open && t.direction === "sent" && <button type="button" className="btn s" style={{ width: "100%" }} disabled={busy} onClick={() => void run(() => tradesApi.cancel(t.id))}>{busy ? "Working…" : "Cancel offer"}</button>}
       {t.status === "accepted" && <State tone="ok" icon="user" label="Done" title="Trade complete">The players have moved. Check your squad and lineup.<div style={{ marginTop: 8 }}><button type="button" className="btn p" onClick={() => navigate("squad")}>Open squad</button></div></State>}
     </Phone>
