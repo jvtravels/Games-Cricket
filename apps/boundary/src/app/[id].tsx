@@ -8,7 +8,11 @@ import { OVERRIDES } from "../screens";
 // One route renders any screen by id. Taps are resolved to the next screen by the registry rules until each screen is wired to real state.
 export default function ScreenRoute() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const cur = typeof id === "string" && S[id] ? id : "home";
+  const want = typeof id === "string" && S[id] ? id : "home";
+  // Screens not yet connected to the backend are not reachable; only wired screens and onboarding render.
+  const wired = !!OVERRIDES[want] || S[want].group === "Onboarding" || S[want].group === "Tabs";
+  const cur = wired ? want : "home";
+  useEffect(() => { if (!wired) navigate("home"); }, [wired]);
   const [toast, setToast] = useState("");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const finish = useGame((s) => s.finish);

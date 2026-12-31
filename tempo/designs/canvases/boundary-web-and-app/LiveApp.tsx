@@ -2,7 +2,7 @@
 // Start it with: cd apps/boundary && npx expo start --web --port 8200
 import type { ComponentType } from "react";
 
-const BASE = "http://localhost:8200";
+const BASE = "https://staging.boundary-web.pages.dev";
 const cache: Record<string, ComponentType> = {};
 
 export function live(id: string): ComponentType {
