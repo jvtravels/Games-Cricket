@@ -6,6 +6,7 @@ import { DesktopBid } from "./Bid";
 import { DesktopSquad } from "./Squad";
 import { DesktopLeagues } from "./Leagues";
 import { DesktopLive } from "./Live";
+import { DesktopBracket, DesktopCalendar, DesktopCreateLeague, DesktopDiscover } from "./LeagueFlows";
 
 export { DesktopLanding } from "./Landing";
 
@@ -17,6 +18,10 @@ export const DESKTOP: Record<string, ComponentType> = {
   squad: DesktopSquad,
   leagues: DesktopLeagues,
   live: DesktopLive,
+  s22: DesktopDiscover,
+  s23: DesktopCreateLeague,
+  s26: DesktopCalendar,
+  s28: DesktopBracket,
 };
 
 /** Renders the desktop layout for `id` on wide viewports, otherwise the mobile screen. */
