@@ -1,3 +1,4 @@
+import logging
 import uuid
 
 from fastapi import FastAPI, Request
@@ -59,8 +60,11 @@ def create_app(engine: Engine | None = None, verifier: Verifier | None = None) -
             with request.app.state.engine.connect() as c:
                 c.execute(text("select 1"))
             return JSONResponse({"status": "ok"})
-        except SQLAlchemyError:
-            return JSONResponse({"status": "unavailable"}, status_code=503)
+        except SQLAlchemyError as e:
+            # class names only: the message can contain connection details
+            kind = type(e.orig).__name__ if getattr(e, "orig", None) else type(e).__name__
+            logging.getLogger("boundary.health").error("db check failed: %s / %s", type(e).__name__, kind)
+            return JSONResponse({"status": "unavailable", "error": kind}, status_code=503)
 
     @app.get("/health/worker")
     def worker(request: Request) -> JSONResponse:
