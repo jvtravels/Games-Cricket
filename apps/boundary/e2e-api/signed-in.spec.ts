@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
 const seed = JSON.parse(readFileSync(process.env.E2E_SEED ?? "e2e-seed.json", "utf8")) as {
-  alice_club: string; bid_auction: string; buy_auction: string; live_fixture?: string;
+  alice_club: string; bid_auction: string; buy_auction: string; live_fixture?: string; trade_give?: string; league_name?: string;
 };
 const noHorizontalScroll = (p: import("@playwright/test").Page) =>
   p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
@@ -98,4 +98,39 @@ test("keyboard: Tab reaches a squad row with a visible focus ring and Enter open
   }
   await page.keyboard.press("Enter");
   await expect(page.locator("h1:visible", { hasText: "Player profile" })).toBeVisible();
+});
+
+test("incoming trade: accept asks first; going back keeps it open; confirming completes it, or is refused while a match is live", async ({ page }) => {
+  await page.goto("/s14");
+  await page.getByText(/^E2E Bob /).first().click();
+  await page.getByRole("button", { name: "Accept trade" }).click();
+  await expect(page.getByText("Accept this trade?")).toBeVisible();
+  await page.getByRole("button", { name: "Go back" }).click();
+  await expect(page.getByRole("button", { name: "Accept trade" })).toBeVisible();
+  await page.getByRole("button", { name: "Accept trade" }).click();
+  await page.getByRole("button", { name: "Yes, accept" }).click();
+  if (seed.live_fixture) {
+    // The seed put this club in a live match: squads are locked, so the server refuses and the screen says why.
+    await expect(page.getByText(/squad is locked while a match is live/i)).toBeVisible({ timeout: 10_000 });
+    await expect(page.getByRole("button", { name: "Accept trade" })).toBeVisible();
+  } else {
+    await expect(page.getByText("Trade complete")).toBeVisible({ timeout: 10_000 });
+  }
+});
+
+test("discover leagues: joining an open league marks the club as in it", async ({ page }) => {
+  test.skip(!seed.league_name, "seed has no open league");
+  await page.goto("/s22");
+  const row = page.locator("div", { hasText: seed.league_name }).filter({ has: page.getByRole("button", { name: /^Join / }) }).last();
+  await row.getByRole("button", { name: /^Join / }).click();
+  // Joining returns to the Leagues hub, which now lists the league.
+  await expect(page.getByText(seed.league_name ?? "").first()).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByText("Discover leagues")).toHaveCount(0);
+});
+
+test("match plan: change the batting plan and save it", async ({ page }) => {
+  await page.goto("/s20");
+  await page.getByRole("radiogroup", { name: "Batting plan" }).getByRole("radio", { name: "Attack" }).click();
+  await page.getByRole("button", { name: "Save match plan" }).click();
+  await expect(page.getByText("Match plan saved.")).toBeVisible({ timeout: 10_000 });
 });

@@ -56,9 +56,11 @@ def main() -> None:
 
     run = uuid.uuid4().hex[:6]
     alice, bob = make_token(f"e2e-alice-{run}"), make_token(f"e2e-bob-{run}")
+    club_ids: dict[str, str] = {}
     for tok, name in ((alice, f"E2E Alice {run}"), (bob, f"E2E Bob {run}")):
         r = call(tok, "POST", "/clubs", json={"name": name, "city": "Pune"})
         assert r.status_code == 201, r.text
+        club_ids[name] = r.json()["id"]
     eng = make_engine(os.environ["DATABASE_URL"])
     with eng.begin() as c:
         c.execute(text("update players set starter_lock_until=null where club_id in "
@@ -70,7 +72,16 @@ def main() -> None:
                  json={"player_id": pl["id"], "reserve_lakh": 100, "duration_hours": 2, **extra})
         assert r.status_code == 201, r.text
         ids.append(r.json()["id"])
-    seed: dict[str, object] = {"alice_token": alice, "alice_club": f"E2E Alice {run}", "bid_auction": ids[0], "buy_auction": ids[1]}
+    # An incoming trade offer for alice (bob gives his third-weakest, wants alice's weakest) and an open league.
+    a_roster = call(alice, "GET", "/club/roster").json()["players"]
+    r = call(bob, "POST", "/trades", json={"to_club_id": club_ids[f"E2E Alice {run}"], "give_player_ids": [roster[-3]["id"]],
+                                           "get_player_ids": [a_roster[-1]["id"]], "topup_lakh": 0})
+    assert r.status_code == 201, r.text
+    r = call(bob, "POST", "/leagues", json={"name": f"E2E Open League {run}", "visibility": "public", "capacity": 4,
+                                            "timezone": "Asia/Kolkata", "start_minute": 1200})
+    assert r.status_code in (200, 201), r.text
+    seed: dict[str, object] = {"alice_token": alice, "alice_club": f"E2E Alice {run}", "bid_auction": ids[0], "buy_auction": ids[1],
+                            "trade_give": roster[-3]["name"], "league_name": f"E2E Open League {run}"}
     if "--live" in sys.argv:
         seed["live_fixture"] = _live_fixture(eng, call, alice, run)
     with open(out, "w") as f:
