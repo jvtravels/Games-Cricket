@@ -16,6 +16,8 @@ URL = os.environ.get("BOUNDARY_TEST_DATABASE_URL")
 @pytest.fixture(scope="session")
 def engine() -> Iterator[Engine]:
     if not URL:
+        if os.environ.get("CI"):
+            pytest.fail("BOUNDARY_TEST_DATABASE_URL is required in CI; integration tests must not skip")
         pytest.skip("BOUNDARY_TEST_DATABASE_URL not set")
     eng = make_engine(URL)
     with eng.begin() as c:
