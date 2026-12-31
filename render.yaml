@@ -1,38 +1,26 @@
-# STAGING blueprint. Nothing deploys until you connect the repo in Render and sync this file.
-# Both services use plans that cost money: approve the spend first (CLAUDE.md). Production is not defined here.
+# STAGING blueprint, FREE plan. Nothing deploys until you connect the repo in Render and sync this file.
+# Free web services sleep after 15 minutes idle (first visit then takes about a minute) and Render has no free
+# background worker, so timed jobs (auction close, match start, notifications) do not run on this setup.
+# Upgrade to plan: starter and restore the worker before real players use it. Production is not defined here.
+# Free plans cannot run a pre-deploy command, so migrations are run by hand: alembic upgrade head (BOUNDARY_MIGRATION_URL).
 services:
   - type: web
     name: boundary-api-staging
     runtime: docker
-    region: singapore
-    plan: starter
+    region: singapore          # closest Render region to the Mumbai Supabase database
+    plan: free
     dockerfilePath: ./infra/Dockerfile
     dockerContext: .
     healthCheckPath: /health/ready
-    preDeployCommand: alembic upgrade head   # migrations run once per deploy, before the new API starts
     autoDeploy: false
     envVars:
       - { key: ENVIRONMENT, value: staging }
-      - { key: DATABASE_URL, sync: false }   # Supabase staging pooler URL, postgresql+psycopg://...
+      - { key: PORT, value: "8000" }          # the image listens on 8000
+      - { key: DATABASE_URL, sync: false }   # Supabase transaction pooler URL, postgresql+psycopg://...
       - { key: JWKS_URL, sync: false }       # https://<ref>.supabase.co/auth/v1/.well-known/jwks.json
       - { key: JWT_ISSUER, sync: false }     # https://<ref>.supabase.co/auth/v1
       - { key: JWT_AUDIENCE, value: authenticated }
-      - { key: FEATURE_PURCHASES, value: "false" }
-      - { key: FEATURE_REWARDED_ADS, value: "false" }
-      - { key: FEATURE_SPONSORS, value: "false" }
-      - { key: FEATURE_VOUCHERS, value: "false" }
-  - type: worker
-    name: boundary-worker-staging
-    runtime: docker
-    region: singapore
-    plan: starter
-    dockerfilePath: ./infra/Dockerfile
-    dockerContext: .
-    dockerCommand: python -m app.workers.runner
-    autoDeploy: false
-    envVars:
-      - { key: ENVIRONMENT, value: staging }
-      - { key: DATABASE_URL, sync: false }
+      - { key: CORS_ORIGINS, value: "https://staging.boundary-web.pages.dev" }
       - { key: FEATURE_PURCHASES, value: "false" }
       - { key: FEATURE_REWARDED_ADS, value: "false" }
       - { key: FEATURE_SPONSORS, value: "false" }
