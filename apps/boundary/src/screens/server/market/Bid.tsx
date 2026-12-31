@@ -29,6 +29,7 @@ export function ServerBid() {
       <Phone active="Market" title="Auction detail">
         {back}
         {r.loading ? <div style={{ color: "var(--muted)" }}>Loading the auction…</div>
+          : !id ? <State icon="gavel" label="No auction" title="Pick an auction from Market"><div style={{ marginTop: 8 }}><button type="button" className="btn p" onClick={() => navigate("market")}>Open Market</button></div></State>
           : <State tone="err" icon="clock" label="Not available" title="This auction didn't load">{r.error}<div style={{ marginTop: 8 }}><button type="button" className="btn s" onClick={() => void r.reload()}>Try again</button></div></State>}
       </Phone>
     );

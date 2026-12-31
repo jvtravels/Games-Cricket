@@ -1,6 +1,8 @@
 import { Phone } from "../../ui/kit";
 import { PlayerRow } from "../../ui/game";
 import { useServer } from "../../api/server";
+import { useFocus } from "../../prefs";
+import { navigate } from "../../nav";
 
 export function ServerSquad() {
   const roster = useServer((s) => s.roster);
@@ -10,7 +12,10 @@ export function ServerSquad() {
     <Phone active="Squad" title="Squad" sub={roster ? `${players.length} players` : ""}>
       {!roster && <div style={{ color: "var(--muted)" }}>{status === "error" ? "Couldn't load your squad." : "Loading your squad…"}</div>}
       {players.map((p) => (
-        <PlayerRow key={p.id} n={p.name} role={`${p.role}, ${p.age}`} ovr={p.rating} h={60} sub={<span style={{ fontSize: 12, color: "var(--muted)" }}>Pot {p.potential}</span>} />
+        <button key={p.id} type="button" aria-label={`Open profile: ${p.name}, ${p.role}, rating ${p.rating}`} onClick={() => { useFocus.getState().set(p.id); navigate("s16"); }}
+          style={{ all: "unset", cursor: "pointer", display: "block", width: "100%", boxSizing: "border-box" }}>
+          <PlayerRow n={p.name} role={`${p.role}, ${p.age}`} ovr={p.rating} h={60} sub={<span style={{ fontSize: 12, color: "var(--muted)" }}>Pot {p.potential}</span>} />
+        </button>
       ))}
     </Phone>
   );

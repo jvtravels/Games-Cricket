@@ -26,8 +26,18 @@ test.afterEach(async ({ page }) => {
 test("signed in: home and squad show the club and its players", async ({ page }) => {
   await page.goto("/squad");
   await expect(page.getByText(/Squad/).first()).toBeVisible();
-  await expect(page.getByRole("img", { name: /^Portrait of / }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Open profile: / }).first()).toBeVisible();
   expect(await noHorizontalScroll(page)).toBe(true);
+});
+
+test("tapping a squad row opens that player's profile", async ({ page }) => {
+  await page.goto("/squad");
+  const row = page.getByRole("button", { name: /^Open profile: / }).first();
+  const label = (await row.getAttribute("aria-label")) ?? "";
+  const name = label.replace(/^Open profile: /, "").split(",")[0];
+  await row.click();
+  await expect(page.getByText("Player profile").first()).toBeVisible();
+  await expect(page.getByText(name).filter({ visible: true }).first()).toBeVisible();
 });
 
 test("market lists live auctions with Crore prices", async ({ page }) => {

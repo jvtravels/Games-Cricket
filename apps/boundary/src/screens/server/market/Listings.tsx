@@ -11,8 +11,9 @@ export function ServerListings() {
   const r = useFetched(() => api.myListings(), [], 5000, true, (d) => { if (d[0]) clock.sync(d[0].server_time); });
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const [ask, setAsk] = useState<string | null>(null);
   const cancel = async (id: string) => {
-    setBusy(id); setErr(null);
+    setBusy(id); setErr(null); setAsk(null);
     try { await api.cancelListing(id); await Promise.all([r.reload(), useServer.getState().load()]); }
     catch (e) { setErr(errMsg(e)); } finally { setBusy(null); }
   };
@@ -29,7 +30,16 @@ export function ServerListings() {
         {list.map((a) => (
           <div role="listitem" key={a.id} style={{ display: "grid", gap: 6 }}>
             <AuctionRow a={a} now={now} />
-            {a.status === "open" && a.bid_count === 0 && <button type="button" className="btn s" disabled={busy === a.id} onClick={() => void cancel(a.id)}>{busy === a.id ? "Cancelling…" : "Cancel listing"}</button>}
+            {a.status === "open" && a.bid_count === 0 && ask !== a.id && <button type="button" className="btn s" disabled={busy === a.id} onClick={() => setAsk(a.id)}>{busy === a.id ? "Cancelling…" : "Cancel listing"}</button>}
+            {ask === a.id && (
+              <State tone="warn" icon="lock" label="Confirm" title="Cancel this listing?">
+                The auction is removed and the player returns to your squad.
+                <div className="row" style={{ gap: 8, marginTop: 8 }}>
+                  <button type="button" className="btn p" disabled={busy === a.id} onClick={() => void cancel(a.id)}>Yes, cancel it</button>
+                  <button type="button" className="btn s" onClick={() => setAsk(null)}>Go back</button>
+                </div>
+              </State>
+            )}
           </div>
         ))}
       </div>
