@@ -1,0 +1,17 @@
+import { z } from "zod";
+import { call, Inbox, Standing, Season } from "./client";
+
+// Account, activity and history endpoints (backend/app/api/v1.py, contracts/v1.py).
+export const DeleteOut = z.object({ status: z.string(), purge_at: z.string() });
+export type DeleteOut = z.infer<typeof DeleteOut>;
+export const ExportData = z.record(z.string(), z.unknown());
+
+export const accountApi = {
+  inbox: () => call(Inbox, "GET", "/inbox?limit=50"),
+  /** Marks everything up to `seq` as read. The server rejects a position past the newest message. */
+  markRead: (up_to_seq: number) => call(Inbox, "POST", "/inbox/read", { up_to_seq }, true),
+  myLeagues: () => call(z.array(Season), "GET", "/me/leagues"),
+  standings: (seasonId: string) => call(z.array(Standing), "GET", `/seasons/${seasonId}/standings`),
+  exportData: () => call(ExportData, "GET", "/me/export"),
+  deleteAccount: () => call(DeleteOut, "POST", "/me/delete", { confirm: true }, true),
+};

@@ -41,6 +41,7 @@ export function ServerHome() {
               <span className="chip">{next.status === "live" ? "Live now" : `${next.league_name}, round ${next.round}`}</span>
               <div className="serif" style={{ fontSize: 24, fontWeight: 800, margin: "10px 0 0", overflowWrap: "anywhere" }}>{mine.vs} {mine.opp}</div>
               <div style={{ fontSize: 13, opacity: 0.85 }}>{when(next.scheduled_at)}</div>
+              {next.status === "live" && <button className="btn p" onClick={() => navigate("live")} aria-label="Open live match" style={{ marginTop: 14, width: "100%" }}>Open live match</button>}
             </>
           ) : (
             <>
