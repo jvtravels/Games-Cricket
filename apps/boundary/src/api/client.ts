@@ -164,6 +164,7 @@ export const tradesApi = {
   decline: (id: string) => call(Trade, "POST", `/trades/${id}/decline`, {}, true),
   cancel: (id: string) => call(Trade, "POST", `/trades/${id}/cancel`, {}, true),
   counter: (id: string, b: TradeTerms) => call(Trade, "POST", `/trades/${id}/counter`, b, true),
+  clubPlayers: (clubId: string) => call(z.array(Player), "GET", `/clubs/${clubId}/players`),
   searchClubs: (qs: string) => call(z.array(ClubHit), "GET", `/clubs/search?q=${encodeURIComponent(qs)}`),
 };
 // ---- end Trades ----

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Phone } from "../../../ui/kit";
 import { PlayerRow } from "../../../ui/game";
 import { navigate } from "../../../nav";
-import { tradesApi, type Trade } from "../../../api/client";
+import { api, tradesApi, type Trade, type ClubHit } from "../../../api/client";
 import { useServer } from "../../../api/server";
 import { BackBtn, KV, State, errMsg, lakh, useFetched } from "../market/shared";
 
@@ -135,14 +135,92 @@ function Counter({ t, onBack, onDone }: { t: Trade; onBack: () => void; onDone: 
   );
 }
 
+// New offer: find a club, see its tradable players, choose up to 2 each way, optionally add money.
+function NewOffer({ onBack, onDone }: { onBack: () => void; onDone: (n: Trade) => void }) {
+  const mine = useFetched(() => api.roster(), [], 0);
+  const [q, setQ] = useState("");
+  const [hits, setHits] = useState<ClubHit[] | null>(null);
+  const [club, setClub] = useState<ClubHit | null>(null);
+  const theirs = useFetched(() => (club ? tradesApi.clubPlayers(club.id) : Promise.resolve([])), [club?.id], 0);
+  const [give, setGive] = useState<string[]>([]);
+  const [get, setGet] = useState<string[]>([]);
+  const [topup, setTopup] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const toggle = (set: (f: (s: string[]) => string[]) => void, id: string) =>
+    set((s) => (s.includes(id) ? s.filter((x) => x !== id) : s.length >= MAX_SIDE ? s : [...s, id]));
+  const topupN = num(topup);
+  const search = async () => {
+    setErr(null);
+    try { setHits(await tradesApi.searchClubs(q.trim())); } catch (e) { setErr(errMsg(e)); }
+  };
+  const submit = async () => {
+    if (!club) return;
+    setBusy(true); setErr(null);
+    try { const n = await tradesApi.offer({ to_club_id: club.id, give_player_ids: give, get_player_ids: get, topup_lakh: topupN }); await useServer.getState().load(); onDone(n); }
+    catch (e) { setErr(errMsg(e)); } finally { setBusy(false); }
+  };
+  const pick = (list: { id: string; name: string; role: string; age: number; rating: number }[], sel: string[], set: (f: (s: string[]) => string[]) => void) => (
+    <div style={{ display: "grid", gap: 8 }}>
+      {list.map((p) => (
+        <label key={p.id} className="row" style={{ gap: 8, alignItems: "center" }}>
+          <input type="checkbox" checked={sel.includes(p.id)} onChange={() => toggle(set, p.id)} style={{ width: 22, height: 22 }} aria-label={p.name} />
+          <div style={{ flex: 1 }}><PlayerRow n={p.name} role={`${p.role}, age ${p.age}`} ovr={p.rating} /></div>
+        </label>
+      ))}
+    </div>
+  );
+  const myTradable = (mine.data?.players ?? []).filter((p) => p.tradable);
+  return (
+    <Phone active="Market" title="New trade offer" sub={club ? `To ${club.name}` : "Find a club"}>
+      <BackBtn label={club ? "club search" : "trades"} onClick={club ? () => { setClub(null); setGive([]); setGet([]); } : onBack} />
+      {!club && (
+        <>
+          <label className="lbl" htmlFor="cs">Club name (at least 2 letters)</label>
+          <div className="row" style={{ gap: 8 }}>
+            <input id="cs" className="card" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && q.trim().length >= 2) void search(); }} style={{ flex: 1, height: 48, padding: "0 12px", fontSize: 16, color: "var(--ink)" }} />
+            <button type="button" className="btn p" disabled={q.trim().length < 2} onClick={() => void search()}>Search</button>
+          </div>
+          {hits && hits.length === 0 && <State icon="user" label="No clubs" title="No club matches that name">Try the first letters of the club's name.</State>}
+          {hits?.map((h) => (
+            <button key={h.id} type="button" className="card row" style={{ all: "unset", cursor: "pointer", display: "flex", boxSizing: "border-box", width: "100%", minHeight: 52, padding: "0 12px", alignItems: "center", gap: 8, border: "1px solid var(--line)" }} onClick={() => setClub(h)}>
+              <span style={{ flex: 1, fontWeight: 700 }}>{h.name}</span><span style={{ color: "var(--muted)" }}>{h.city}</span>
+            </button>
+          ))}
+        </>
+      )}
+      {club && (
+        <>
+          <div style={{ fontSize: 14, color: "var(--muted)" }}>Choose up to {MAX_SIDE} players each way. They have 24 hours to answer.</div>
+          <div className="lbl">You ask for</div>
+          {theirs.loading && !theirs.data && <div style={{ color: "var(--muted)" }} role="status">Loading their players…</div>}
+          {theirs.error && <State tone="err" icon="clock" label="Couldn't load" title="Their players didn't load">{theirs.error}</State>}
+          {theirs.data && theirs.data.length === 0 && <State icon="lock" label="Locked" title="No players available to trade">New clubs keep their starting squad for 28 days.</State>}
+          {theirs.data && theirs.data.length > 0 && pick(theirs.data, get, setGet)}
+          <div className="lbl">You give</div>
+          {mine.data && myTradable.length === 0 && <div style={{ fontSize: 14, color: "var(--muted)" }}>None of your players can be traded yet. You can still add money.</div>}
+          {myTradable.length > 0 && pick(myTradable, give, setGive)}
+          <label className="lbl" htmlFor="tu2">Add money (₹ lakh, 0 to 1500). A 5% fee is held with it.</label>
+          <input id="tu2" className="card num" inputMode="numeric" value={topup} placeholder="0" onChange={(e) => setTopup(e.target.value.replace(/[^0-9]/g, ""))} style={{ height: 48, padding: "0 12px", fontSize: 20, color: "var(--ink)" }} />
+          {topupN > 0 && <div style={{ fontSize: 13, color: "var(--muted)" }}>You would pay {lakh(topupN)} plus a fee, held until they answer.</div>}
+        </>
+      )}
+      {err && <State tone="err" icon="lock" label="Not done" title={err} />}
+      {club && <button type="button" className="btn p" style={{ width: "100%", minHeight: 52 }} disabled={busy || get.length === 0 || (give.length === 0 && topupN === 0)} onClick={() => void submit()}>{busy ? "Sending…" : "Send offer"}</button>}
+    </Phone>
+  );
+}
+
 export function ServerTrades() {
   const r = useFetched(() => tradesApi.list(), [], 15000);
   const [sel, setSel] = useState<{ id: string; counter: boolean } | null>(null);
+  const [composing, setComposing] = useState(false);
   const [tab, setTab] = useState<"received" | "sent">("received");
   const list = r.data ?? [];
   const t = sel ? list.find((x) => x.id === sel.id) : undefined;
   const refresh = (n?: Trade) => { void r.reload(); if (n && n.id !== sel?.id) setSel({ id: n.id, counter: false }); };
 
+  if (composing) return <NewOffer onBack={() => setComposing(false)} onDone={(n) => { setComposing(false); setTab("sent"); setSel({ id: n.id, counter: false }); void r.reload(); }} />;
   if (sel && t && sel.counter) return <Counter t={t} onBack={() => setSel({ id: t.id, counter: false })} onDone={(n) => { setSel({ id: n.id, counter: false }); void r.reload(); }} />;
   if (sel && t) return <Detail t={t} onBack={() => setSel(null)} onChanged={(n) => refresh(n)} onCounter={() => setSel({ id: t.id, counter: true })} />;
 
@@ -154,6 +232,7 @@ export function ServerTrades() {
       <div className="row" style={{ gap: 8 }} role="group" aria-label="Direction">
         {(["received", "sent"] as const).map((k) => <button type="button" key={k} aria-pressed={tab === k} className={tab === k ? "btn p" : "btn s"} style={{ flex: 1 }} onClick={() => setTab(k)}>{k === "received" ? "Received" : "Sent"}</button>)}
       </div>
+      <button type="button" className="btn p" style={{ width: "100%", minHeight: 48 }} onClick={() => setComposing(true)}>New trade offer</button>
       {r.loading && !r.data && <div style={{ color: "var(--muted)" }} role="status">Loading your trades…</div>}
       {r.error && !r.data && <State tone="err" icon="clock" label="Couldn't load" title="Your trades didn't load">{r.error}<div style={{ marginTop: 8 }}><button type="button" className="btn s" onClick={() => void r.reload()}>Try again</button></div></State>}
       {r.data && shown.length === 0 && <State icon="user" label="No trades" title={tab === "received" ? "No offers received" : "You haven't sent any offers"}>{tab === "received" ? "When another club offers you a trade, it shows up here." : "Offers you send to other clubs show up here."}</State>}

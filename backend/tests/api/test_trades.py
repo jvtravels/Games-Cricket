@@ -178,3 +178,21 @@ def test_concurrent_accept_executes_once(client: TestClient, mk, engine: Engine)
     with engine.begin() as c:
         assert c.execute(text("select count(*) from trade_receipts where offer_id=:o"), {"o": o}).scalar_one() == 1
     run_in_transaction(engine, lambda c: None)
+
+
+def test_other_club_tradable_players_listing(client: TestClient, mk, engine: Engine) -> None:  # type: ignore[no-untyped-def]
+    a, b = mk(), mk()
+    # starter-locked: nothing is tradable yet
+    r = client.get(f"/v1/clubs/{b.cid}/players", headers=auth(a.tok))
+    assert r.status_code == 200 and r.json() == []
+    _unlock(engine, b)
+    r = client.get(f"/v1/clubs/{b.cid}/players", headers=auth(a.tok))
+    assert r.status_code == 200
+    ids = {p["id"] for p in r.json()}
+    assert ids == {p["id"] for p in _squad(client, b)}
+    assert all(p["tradable"] for p in r.json())
+    assert "seed" not in r.json()[0]
+    # your own club and unknown clubs are not listable here
+    assert client.get(f"/v1/clubs/{a.cid}/players", headers=auth(a.tok)).status_code == 404
+    assert client.get(f"/v1/clubs/{uuid.uuid4()}/players", headers=auth(a.tok)).status_code == 404
+    assert client.get(f"/v1/clubs/{b.cid}/players").status_code == 401

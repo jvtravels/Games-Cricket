@@ -377,6 +377,21 @@ def clubs_search(request: Request, p: CurrentPrincipal, q: Annotated[str, Query(
     return _with_club(request, p, lambda c, me: search_clubs(c, me, q))
 
 
+@router.get("/clubs/{club_id}/players", response_model=list[PlayerOut])
+def club_tradable_players(club_id: UUID, request: Request, p: CurrentPrincipal) -> Any:
+    """Another club's players that can be asked for in a trade (owned, not starter-locked or non-tradable)."""
+    def fn(c: Any, me: UUID) -> Any:
+        if club_id == me or c.execute(text("select 1 from clubs where id=:c"), {"c": club_id}).first() is None:
+            raise ApiError(404, Reason.NOT_FOUND, "Club not found.")
+        rows = c.execute(text(
+            "select id,name,role,age,rating,potential,batting,bowling,fielding,pace_handling,"
+            "spin_handling,power,accuracy,composure, true as tradable from players "
+            "where club_id=:c and status='owned' and not nontradable and (starter_lock_until is null "
+            "or starter_lock_until <= now()) order by rating desc, id"), {"c": club_id}).mappings().all()
+        return [PlayerOut(**r) for r in rows]
+    return _with_club(request, p, fn)
+
+
 @router.post("/club/players/{player_id}/release", response_model=ReleaseOut)
 def player_release(player_id: UUID, body: ReleasePlayer, request: Request, response: Response,
                    p: CurrentPrincipal, idempotency_key: IdemKey = None) -> Any:
