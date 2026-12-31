@@ -2,6 +2,7 @@
 
 Uses the frozen V3 generator unchanged (same distribution for every club: no advantaged
 cohort, no reroll)."""
+import random
 import secrets
 from typing import Any, cast
 from uuid import UUID
@@ -19,11 +20,35 @@ def generate(club_id: UUID, seed: int) -> list[dict[str, Any]]:
     return cast("list[dict[str, Any]]", v3.squad(str(club_id), seed))  # type: ignore[no-untyped-call]
 
 
+_FIRST = ["Arjun", "Kabir", "Rohan", "Aman", "Neel", "Dev", "Yash", "Karan", "Nikhil", "Raj", "Varun", "Krish"]
+_LAST = ["Mehta", "Desai", "Rao", "Patel", "Shah", "Singh", "Iyer", "Joshi", "Verma", "Roy", "Soni", "Gupta"]
+
+
+def unique_names(players: list[dict[str, Any]], seed: int) -> list[dict[str, Any]]:
+    """Display names only (the engine never reads them): rename repeats within one squad so two
+    players are never indistinguishable. Deterministic for a given seed."""
+    rng = random.Random(seed)
+    taken = {p["name"] for p in players}  # replacements must not collide with any original name
+    seen: set[str] = set()
+    for p in players:
+        name = p["name"]
+        if name in seen:
+            for _ in range(500):
+                cand = f"{rng.choice(_FIRST)} {rng.choice(_LAST)}"
+                if cand not in taken and cand not in seen:
+                    name = cand
+                    break
+            taken.add(name)
+        seen.add(name)
+        p["name"] = name
+    return players
+
+
 def create_starter_roster(conn: Connection, club_id: UUID) -> None:
     seed = secrets.randbits(63)
     conn.execute(text("insert into club_secrets (club_id, starter_seed) values (:c,:s)"),
                  {"c": club_id, "s": seed})
-    players = generate(club_id, seed)
+    players = unique_names(generate(club_id, seed), seed)
     engine_to_db: dict[str, UUID] = {}
     for p in players:
         pid = conn.execute(

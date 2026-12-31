@@ -8,6 +8,24 @@ import { legalBowlers, oversText, phaseOf, target, userIsBatting } from "../../g
 import type { Approach, BallEv, Match } from "../../game/types";
 import { Btn, Empty, ackBreak, breakAcked, inningsLine, ordinalOver, score, sideName } from "./common";
 
+function Stadium() {
+  return (
+    <svg aria-hidden viewBox="0 0 360 200" width="100%" style={{ display: "block", borderRadius: 6 }}>
+      <defs>
+        <radialGradient id="stg" cx="50%" cy="78%" r="70%"><stop offset="0" stopColor="#2A3F9E" /><stop offset="1" stopColor="#0B0C12" /></radialGradient>
+        <linearGradient id="stc" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#8FB0FF" stopOpacity=".32" /><stop offset="1" stopColor="#8FB0FF" stopOpacity="0" /></linearGradient>
+      </defs>
+      <rect width="360" height="200" fill="url(#stg)" />
+      <polygon points="40,10 70,10 150,190 20,190" fill="url(#stc)" /><polygon points="290,10 320,10 340,190 210,190" fill="url(#stc)" />
+      {[40, 70, 290, 320].map((x) => <rect key={x} x={x - 2} y="4" width="4" height="10" fill="#F2F4FA" />)}
+      <ellipse cx="180" cy="150" rx="150" ry="34" fill="#1B2557" stroke="#8FB0FF" strokeOpacity=".5" strokeDasharray="4 4" />
+      <ellipse cx="180" cy="150" rx="96" ry="20" fill="none" stroke="#8FB0FF" strokeOpacity=".35" />
+      <rect x="172" y="138" width="16" height="24" rx="2" fill="#243170" />
+      {[174, 180, 186].map((x) => <rect key={x} x={x} y="132" width="2" height="12" fill="#FFB020" />)}
+    </svg>
+  );
+}
+
 const APPROACHES: [Approach, string][] = [["defend", "Defend"], ["balanced", "Balanced"], ["attack", "Attack"]];
 const sym = (e: BallEv): "4" | "6" | "W" | "1" | "0" | "2" => (e.wicket ? "W" : e.runs === 4 ? "4" : e.runs === 6 ? "6" : e.runs === 2 ? "2" : e.runs === 1 ? "1" : "0");
 const curEvents = (m: Match) => { const n = m.innings[m.cur].balls; return n ? m.events.slice(-n) : []; };
@@ -32,7 +50,7 @@ export function Live() {
   if (!match)
     return (
       <Phone active="" noTabs>
-        <Empty title="No match in progress" text="Start a fixture from the lobby."><Btn label="Go to fixture lobby" onClick={() => navigate("s29")}>Fixture lobby</Btn></Empty>
+        <div style={{ padding: "0 0 12px" }}><Stadium /></div><Empty title="No match in progress" text="Start a fixture from the lobby."><Btn label="Go to fixture lobby" onClick={() => navigate("s29")}>Fixture lobby</Btn></Empty>
       </Phone>
     );
   if (done) return <Phone active="" noTabs><Empty title="Match finished" text="Opening the result."><Btn label="Result" onClick={() => navigate("s37")}>Result</Btn></Empty></Phone>;

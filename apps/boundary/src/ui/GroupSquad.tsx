@@ -24,7 +24,7 @@ const byName = (n: string) => XI.find((p) => p.n === n)!;
 const surname = (n: string) => n.split(" ").slice(1).join(" ");
 
 /* Original shield crest with initials. Cobalt family only. */
-const CREST_PAL: [string, string][] = [["#3D63F5", "#FFFFFF"], ["#233A9E", "#FFFFFF"], ["#F2F4FA", "#14183A"], ["#1B2557", "#8FB0FF"], ["#5B7BFF", "#0B0C12"], ["#2C47B8", "#FFFFFF"]];
+export const CREST_PAL: [string, string][] = [["#3D63F5", "#FFFFFF"], ["#233A9E", "#FFFFFF"], ["#F2F4FA", "#14183A"], ["#1B2557", "#8FB0FF"], ["#5B7BFF", "#0B0C12"], ["#2C47B8", "#FFFFFF"]];
 export const Crest = ({ n, size = 40, tone = 0 }: { n: string; size?: number; tone?: number }) => {
   const [bg, fg] = CREST_PAL[tone % CREST_PAL.length];
   const ini = n.split(" ").slice(0, 2).map((w) => w[0]).join("");

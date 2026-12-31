@@ -11,13 +11,19 @@ import { useServer } from "../api/server";
    Class .serif is kept as a name only; it now means the condensed display face. */
 const CSS = `
 .bp{--paper:#0B0C12;--card:#14161F;--ink:#F2F4FA;--muted:#9AA1B8;--line:#262B40;--pitch:#3D63F5;--on-pitch:#FFFFFF;--pitch-t:#8FB0FF;--pitch-x:#B7CBFF;--pitch-d:#1B2557;--field:#1A1F33;--chip2:#232842;--ball:#D93A26;--ball-t:#FF8A78;--bail:#FFB020;--sky:#8FB0FF;
- font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--paper);box-sizing:border-box;line-height:1.35}
+ font-family:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--paper);box-sizing:border-box;line-height:1.35}
 .bp *{box-sizing:border-box}
-.bp .serif{font-family:"Avenir Next Condensed","Roboto Condensed","Arial Narrow","Helvetica Neue",sans-serif;letter-spacing:0;font-stretch:condensed}
+.bp .serif{font-family:"Barlow Condensed","Avenir Next Condensed","Roboto Condensed","Arial Narrow",sans-serif;letter-spacing:.01em;font-weight:700}
 .bp .num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
 .bp .card{background:var(--card);border:1px solid var(--line);border-radius:6px}
-.bp .raise{background:linear-gradient(180deg,#1A1D2B,#14161F);border:1px solid var(--line);border-radius:8px;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.bp .raise{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E"),linear-gradient(180deg,#1A1D2B,#14161F);border:1px solid var(--line);border-radius:8px;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
 .bp .glow{border-color:var(--pitch);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 0 1px var(--pitch),0 0 24px rgba(61,99,245,.35)}
+.bp.appphone{background:radial-gradient(90% 38% at 50% -6%,rgba(61,99,245,.20),transparent 70%),radial-gradient(40% 24% at 6% 0%,rgba(143,176,255,.07),transparent 70%),radial-gradient(40% 24% at 94% 0%,rgba(143,176,255,.07),transparent 70%),var(--paper)}
+@keyframes bpRise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.appphone .appscroll>div>*{animation:bpRise .3s cubic-bezier(.16,1,.3,1) both}
+.appphone .appscroll>div>*:nth-child(2){animation-delay:40ms}.appphone .appscroll>div>*:nth-child(3){animation-delay:80ms}.appphone .appscroll>div>*:nth-child(4){animation-delay:120ms}.appphone .appscroll>div>*:nth-child(n+5){animation-delay:160ms}
+.appphone .btn,.appphone button{transition:transform .12s cubic-bezier(.16,1,.3,1),filter .12s}
+.appphone .btn:active{transform:scale(.97)}
 .bp .lbl{font-size:12px;color:var(--muted);font-weight:600}
 .bp .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:8px;font-weight:700;font-size:15px;border:1.5px solid transparent;cursor:pointer}
 .bp .btn.p{background:var(--pitch);color:var(--on-pitch)}
@@ -142,7 +148,7 @@ export function Phone({ active, title, children, noTabs, sub, wideMax = 960 }: {
       {!noTabs && !wide && (
         <nav className="row" style={{ minHeight: 76, background: "var(--card)", borderTop: "1px solid var(--line)", justifyContent: "space-around", paddingBottom: "max(12px, env(safe-area-inset-bottom))" }} aria-label="Primary">
           {TABS.map((t) => (
-            <button key={t} onClick={() => navigate(t.toLowerCase())} aria-current={t === active ? "page" : undefined} style={{ all: "unset", cursor: "pointer", display: "grid", justifyItems: "center", gap: 3, minWidth: 56, minHeight: 48, color: t === active ? "var(--pitch-t)" : "var(--muted)", fontSize: 12, fontWeight: 700, alignContent: "center" }}>
+            <button key={t} onClick={() => navigate(t.toLowerCase())} aria-current={t === active ? "page" : undefined} style={{ all: "unset", cursor: "pointer", display: "grid", justifyItems: "center", gap: 3, minWidth: 56, minHeight: 48, color: t === active ? "var(--pitch-t)" : "var(--muted)", fontSize: 12, fontWeight: 700, alignContent: "center", boxSizing: "border-box", borderTop: t === active ? "3px solid var(--pitch)" : "3px solid transparent" }}>
               <div style={{ padding: "3px 14px", borderRadius: 6, background: t === active ? "var(--field)" : "transparent" }}><Icon n={t} /></div>{t}
             </button>
           ))}

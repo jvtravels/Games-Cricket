@@ -11,11 +11,11 @@ const HAIR = ["#14110F", "#2B1B12", "#4A2E1B", "#0E0E14", "#6B4A2B"];
 const KIT = ["#3D63F5", "#2C47B8", "#5B7BFF", "#233A9E"];
 
 /* ---------- Portrait: generated from the name so every player is stable and distinct ---------- */
-export function Portrait({ n, size = 64, round = false }: { n: string; size?: number; round?: boolean }) {
+export function Portrait({ n, size = 64, round = false, kit: kitColor }: { n: string; size?: number; round?: boolean; kit?: string }) {
   const h = hash(n);
   const skin = SKIN[h % SKIN.length];
   const hair = HAIR[(h >> 3) % HAIR.length];
-  const kit = KIT[(h >> 5) % KIT.length];
+  const kit = kitColor ?? KIT[(h >> 5) % KIT.length];
   const style = (h >> 7) % 4;
   const beard = (h >> 9) % 3 === 0;
   const id = `pt${h}`;
@@ -23,17 +23,26 @@ export function Portrait({ n, size = 64, round = false }: { n: string; size?: nu
     <svg width={size} height={size} viewBox="0 0 64 64" role="img" aria-label={`Portrait of ${n}`} style={{ borderRadius: round ? size : 6, flex: "none", display: "block" }}>
       <defs>
         <linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#2A3366" /><stop offset="1" stopColor="#141A3D" /></linearGradient>
+        <radialGradient id={`${id}f`} cx="40%" cy="35%" r="75%"><stop offset="0" stopColor="#fff" stopOpacity=".22" /><stop offset=".55" stopColor="#fff" stopOpacity="0" /><stop offset="1" stopColor="#000" stopOpacity=".28" /></radialGradient>
+        <radialGradient id={`${id}l`} cx="50%" cy="0%" r="80%"><stop offset="0" stopColor="#8FB0FF" stopOpacity=".35" /><stop offset="1" stopColor="#8FB0FF" stopOpacity="0" /></radialGradient>
       </defs>
       <rect width="64" height="64" fill={`url(#${id})`} />
+      <rect width="64" height="64" fill={`url(#${id}l)`} />
       <path d="M4 66c2-14 12-20 28-20s26 6 28 20z" fill={kit} />
+      <path d="M4 66c2-14 12-20 28-20s26 6 28 20" fill="none" stroke="#fff" strokeOpacity=".18" strokeWidth="1.500" />
       <path d="M26 48l6 7 6-7" fill="none" stroke="#fff" strokeOpacity=".7" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
       <rect x="27" y="38" width="10" height="10" rx="3" fill={skin} />
+      <ellipse cx="20.500" cy="30" rx="2.200" ry="3.200" fill={skin} /><ellipse cx="43.500" cy="30" rx="2.200" ry="3.200" fill={skin} />
       <ellipse cx="32" cy="29" rx="12" ry="14" fill={skin} />
+      <ellipse cx="32" cy="29" rx="12" ry="14" fill={`url(#${id}f)`} />
+      <path d="M27 40.500c2 1.500 8 1.500 10 0" fill="none" stroke="#000" strokeOpacity=".18" strokeWidth="2" strokeLinecap="round" />
       {style === 0 && <path d="M19.5 28c0-11 6-15 12.5-15s12.5 4 12.5 15c-3-6-7-8-12.5-8s-9.500 2-12.500 8z" fill={hair} />}
       {style === 1 && <path d="M19 30c-1-12 5-17 13-17s14 5 13 17c-1-7-5-10-13-10s-12 3-13 10z" fill={hair} />}
       {style === 2 && <path d="M20 26c1-9 6-13 12-13s11 4 12 13c-4-3-8-4-12-4s-8 1-12 4z" fill={hair} />}
       {style === 3 && <><path d="M19.5 28c0-11 6-15 12.5-15s12.5 4 12.5 15c-3-5-7-7-12.5-7s-9.500 2-12.500 7z" fill={hair} /><rect x="29" y="9" width="6" height="5" rx="2.500" fill={hair} /></>}
       {beard && <path d="M21 31c1 9 5 13 11 13s10-4 11-13c-2 5-6 7-11 7s-9-2-11-7z" fill={hair} opacity=".9" />}
+      <path d="M24 25.500c1.500-1.200 3.500-1.200 5 0M35 25.500c1.500-1.200 3.500-1.200 5 0" fill="none" stroke={hair} strokeWidth="1.400" strokeLinecap="round" />
+      <path d="M32 29.500v3.500c-1 .8-1.800.8-2.200.6" fill="none" stroke="#000" strokeOpacity=".22" strokeWidth="1.100" strokeLinecap="round" strokeLinejoin="round" />
       <circle cx="27.500" cy="29" r="1.200" fill="#1A1210" /><circle cx="36.500" cy="29" r="1.200" fill="#1A1210" />
       <path d="M29 35.500c2 1.200 4 1.200 6 0" fill="none" stroke="#1A1210" strokeOpacity=".55" strokeWidth="1.200" strokeLinecap="round" />
     </svg>
@@ -51,14 +60,14 @@ export const Form = ({ f }: { f: "up" | "flat" | "down" }) => (
 );
 
 /* ---------- Collectible-style player card ---------- */
-export function PlayerCard({ n, role, ovr, age, form = "flat", icon = "bat", w = 148, selected, tag }: { n: string; role: string; ovr: number; age?: number; form?: "up" | "flat" | "down"; icon?: string; w?: number; selected?: boolean; tag?: string }) {
+export function PlayerCard({ n, role, ovr, age, form, icon = "bat", w = 148, selected, tag, kit }: { n: string; role: string; ovr: number; age?: number; form?: "up" | "flat" | "down"; icon?: string; w?: number; selected?: boolean; tag?: string; kit?: string }) {
   const t = tierOf(ovr);
-  const h = Math.round(w * (w < 130 ? 1.8 : 1.4));
+  const h = Math.round(w * (w < 130 ? 1.7 : 1.4));
   return (
     <div style={{ width: w, height: h, borderRadius: 10, padding: 1.500, background: selected ? "var(--pitch-t)" : t.name === "Elite" ? "linear-gradient(160deg,#FFD27A,#FFB020 45%,#9A6200)" : t.name === "Rising" ? "linear-gradient(160deg,#7C97FF,#3D63F5 50%,#1B2557)" : "linear-gradient(160deg,#3A4264,#262B40)", flex: "none" }} aria-label={`${n}, ${role}, rating ${ovr}, ${t.name}`}>
       <div style={{ width: "100%", height: "100%", borderRadius: 9, background: "linear-gradient(180deg,#1C2038,#0F1220)", overflow: "hidden", position: "relative", display: "flex", flexDirection: "column" }}>
         <div style={{ position: "relative", height: h * 0.58, overflow: "hidden", flex: "none" }}>
-          <div style={{ position: "absolute", inset: 0 }}><Portrait n={n} size={w - 3} /></div>
+          <div style={{ position: "absolute", inset: 0 }}><Portrait n={n} size={w - 3} kit={kit} /></div>
           <div className="serif num" style={{ position: "absolute", left: 6, top: 4, fontSize: w * 0.26, fontWeight: 800, lineHeight: 1, color: "#fff", textShadow: "0 1px 0 rgba(0,0,0,.6)" }}>{ovr}</div>
           <div style={{ position: "absolute", left: 7, top: w * 0.3 + 2, width: 22, height: 22, borderRadius: 6, background: "rgba(11,12,18,.78)", display: "grid", placeItems: "center", color: "var(--pitch-x)" }}><Ico n={icon} size={14} /></div>
           {tag && <span className="chip" style={{ position: "absolute", right: 5, top: 5, height: 20, fontSize: 12, padding: "0 7px", background: "rgba(11,12,18,.82)" }}>{tag}</span>}
@@ -67,7 +76,7 @@ export function PlayerCard({ n, role, ovr, age, form = "flat", icon = "bat", w =
           <div className="serif" style={{ fontWeight: 800, fontSize: Math.max(14, w * 0.115), lineHeight: 1.1, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{n}</div>
           <div style={{ fontSize: 12, color: "var(--muted)" }}>{role}{age ? `, ${age}` : ""}</div>
           <div className={w < 130 ? "" : "row"} style={{ justifyContent: "space-between", marginTop: 2, display: w < 130 ? "grid" : undefined, gap: 3 }}>
-            <Form f={form} />
+            {form && <Form f={form} />}
             <span className="chip" style={{ height: 20, fontSize: 12, padding: "0 6px", background: t.c, borderColor: t.c, color: t.ink, justifySelf: "start" }}>{t.name}</span>
           </div>
         </div>

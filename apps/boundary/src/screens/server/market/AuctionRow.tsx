@@ -10,7 +10,7 @@ export function AuctionRow({ a, now }: { a: Auction; now: number }) {
   return (
     <button type="button" onClick={() => navigate(`bid?l=${a.id}`)}
       aria-label={`${p.name}, ${p.role}, ${p.age}, rating ${p.rating}, ${open ? `closes in ${spoken(left)}` : "closed"}, ${a.bid_count ? "current" : "reserve"} price ${lakh(a.current_price_lakh)}`}
-      style={{ all: "unset", cursor: "pointer", display: "block" }}>
+      style={{ all: "unset", cursor: "pointer", display: "block", width: "100%" }}>
       <PlayerRow n={p.name} role={`${p.role}, ${p.age}`} ovr={p.rating} h={72}
         sub={<span className="row" style={{ gap: 6, flexWrap: "wrap" }}>
           <span className="num" style={{ fontSize: 12, color: open && left < 60_000 ? "var(--ball-t)" : "var(--muted)" }}>{open ? `Closes in ${fmt(left)}` : "Closed"}</span>{chip && <Chip c={chip} />}</span>}

@@ -10,7 +10,7 @@ const BOWL_INTENTS = ["adaptive", "balanced", "attack", "defend", "safe"] as con
 const INTENT_HELP: Record<string, string> = { safe: "Protect wickets", balanced: "Mix of both", attack: "Push hard", adaptive: "Reads the situation", defend: "Restrict runs" };
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
-const outcomeSym = (o: unknown): string => {
+export const outcomeSym = (o: unknown): string => {
   if (typeof o === "number") return String(o);
   if (typeof o === "string") return o === "W" || o.length <= 2 ? o : o === "wide" ? "Wd" : o.startsWith("no") ? "Nb" : o.slice(0, 2);
   if (o && typeof o === "object") {
@@ -21,7 +21,7 @@ const outcomeSym = (o: unknown): string => {
   return "·";
 };
 
-function OverStrip({ label, items }: { label: string; items: string[] }) {
+export function OverStrip({ label, items }: { label: string; items: string[] }) {
   return (
     <div className="card row" style={{ padding: "8px 12px", gap: 8, flexWrap: "wrap" }} aria-label={`${label}: ${items.join(", ")}`}>
       <span className="lbl">{label}</span>
@@ -30,7 +30,7 @@ function OverStrip({ label, items }: { label: string; items: string[] }) {
   );
 }
 
-function Header({ lv, fx, myName }: { lv: Live; fx: Fixture; myName: string }) {
+export function Header({ lv, fx, myName }: { lv: Live; fx: Fixture; myName: string }) {
   const s = lv.score; const bat = lv.my_side === "bat" ? myName : (fx.home_name === myName ? fx.away_name : fx.home_name);
   const need = s.target !== null ? s.target - s.runs : null; const left = 120 - s.balls;
   return (
@@ -48,9 +48,9 @@ function Header({ lv, fx, myName }: { lv: Live; fx: Fixture; myName: string }) {
   );
 }
 
-const ackedBreaks = new Set<string>();
+export const ackedBreaks = new Set<string>();
 
-function BreakCard({ lv, fx, onContinue }: { lv: Live; fx: Fixture; onContinue?: () => void }) {
+export function BreakCard({ lv, fx, onContinue }: { lv: Live; fx: Fixture; onContinue?: () => void }) {
   const first = lv.last_over && lv.last_over.innings === 1 ? lv.last_over.score : null;
   const tgt = lv.score.target;
   return (
@@ -65,7 +65,7 @@ function BreakCard({ lv, fx, onContinue }: { lv: Live; fx: Fixture; onContinue?:
   );
 }
 
-function Toss({ lv, fid, winnerName, reload }: { lv: Live; fid: string; winnerName: string; reload: () => void }) {
+export function Toss({ lv, fid, winnerName, reload }: { lv: Live; fid: string; winnerName: string; reload: () => void }) {
   const [busy, setBusy] = useState(false); const [msg, setMsg] = useState<string | null>(null);
   const pick = async (c: "bat" | "field") => { setBusy(true); setMsg(null); try { await api.toss(fid, c); reload(); } catch (e) { setMsg(errText(e)); reload(); } finally { setBusy(false); } };
   const t = lv.toss;
@@ -97,7 +97,7 @@ function Select({ id, label, value, onChange, children }: { id: string; label: s
   );
 }
 
-function Decision({ lv, fid, secs, reload }: { lv: Live; fid: string; secs: number | null; reload: () => void }) {
+export function Decision({ lv, fid, secs, reload }: { lv: Live; fid: string; secs: number | null; reload: () => void }) {
   const batting = lv.my_side === "bat"; const mc = (lv.my_command ?? {}) as { intent?: string; bowler?: string; next_batter?: string; impact?: { incoming: string; outgoing: string } };
   const [intent, setIntent] = useState<string>(mc.intent ?? "");
   const [bowler, setBowler] = useState<string>(mc.bowler ?? "");

@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 import { Phone, Cr, Coins } from "../../ui/kit";
-import { Portrait, tierOf, Raise } from "../../ui/game";
+import { PlayerCard, Raise } from "../../ui/game";
 import { Ico } from "../../ui/art";
-import { Ball3 } from "../../ui/art3d";
+import { Crest, CREST_PAL } from "../../ui/GroupSquad";
 import { navigate } from "../../nav";
 import { useGame, lineupIssues, standings } from "../../store";
 import { ISSUE_TEXT, surname } from "./common";
@@ -11,6 +11,8 @@ const ord = (n: number) => `${n}${["th", "st", "nd", "rd"][n % 100 > 10 && n % 1
 
 export function HomeScreen() {
   const clubName = useGame((s) => s.clubName);
+  const crestIx = useGame((s) => s.crest);
+  const kit = CREST_PAL[crestIx % CREST_PAL.length][0];
   const cr = useGame((s) => s.cr);
   const coins = useGame((s) => s.coins);
   const listings = useGame((s) => s.listings);
@@ -27,17 +29,24 @@ export function HomeScreen() {
   const fx = fixtures.find((f) => f.round === round && (f.home === "marlow" || f.away === "marlow") && !f.result);
   const opp = fx ? clubs.find((c) => c.id === (fx.home === "marlow" ? fx.away : fx.home)) : undefined;
   const pos = table.findIndex((t) => t.user) + 1;
-  const top = saved.xi.map((id) => squad.find((p) => p.id === id)).filter((p): p is NonNullable<typeof p> => !!p).sort((a, b) => b.ovr - a.ovr).slice(0, 4);
+  const top = saved.xi.map((id) => squad.find((p) => p.id === id)).filter((p): p is NonNullable<typeof p> => !!p).sort((a, b) => b.ovr - a.ovr).slice(0, 6);
   return (
     <Phone active="Home" title={clubName} sub={`Harbour Premier, ${ord(pos)} of ${table.length}`}>
       <div className="card" style={{ padding: 16, background: "linear-gradient(160deg,#243170,#1B2557 60%,#141B45)", color: "#fff", border: 0, position: "relative", overflow: "hidden" }}>
-        <div style={{ position: "absolute", right: -6, top: 30, opacity: 0.95 }}><Ball3 size={84} /></div>
+        <svg aria-hidden width="100%" height="100%" viewBox="0 0 320 200" preserveAspectRatio="none" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
+          <polygon points="40,0 80,0 150,200 -30,200" fill="#8FB0FF" opacity=".07" /><polygon points="240,0 280,0 350,200 170,200" fill="#8FB0FF" opacity=".07" />
+        </svg>
         {opp && fx ? (
           <>
-            <div className="row" style={{ gap: 8 }}><span className="chip" style={{ background: "rgba(255,255,255,.15)", color: "#fff", borderColor: "transparent" }}>Round {round}, next match</span></div>
-            <div className="serif" style={{ fontSize: 24, fontWeight: 800, margin: "10px 0 0" }}>{fx.home === "marlow" ? "vs" : "at"} {opp.name}</div>
-            <div style={{ fontSize: 13, opacity: 0.85 }}>{issues.length ? "Lineup needs attention" : "Lineup valid"}</div>
-            <button className="btn p" onClick={() => navigate(match ? "live" : "s29")} aria-label={match ? "Resume match" : "Prepare match"} style={{ marginTop: 14, width: "100%", boxShadow: "0 0 0 1.5px #8FB0FF inset" }}>{match ? "Resume match" : "Prepare match"}</button>
+            <div className="row" style={{ gap: 8, position: "relative" }}><span className="chip" style={{ background: "rgba(255,255,255,.15)", color: "#fff", borderColor: "transparent" }}>Round {round}, next match</span></div>
+            <div className="row" style={{ justifyContent: "space-between", margin: "14px 4px 0", position: "relative" }} aria-hidden>
+              <Crest n={clubName} size={52} tone={crestIx} />
+              <span className="serif" style={{ fontSize: 30, fontWeight: 800, color: "var(--bail)", letterSpacing: 2 }}>VS</span>
+              <Crest n={opp.name} size={52} tone={Array.from(opp.id).reduce((a, c) => a + c.charCodeAt(0), 0)} />
+            </div>
+            <div className="serif" style={{ fontSize: 24, fontWeight: 800, margin: "10px 0 0", position: "relative" }}>{fx.home === "marlow" ? "vs" : "at"} {opp.name}</div>
+            <div style={{ fontSize: 13, opacity: 0.85, position: "relative" }}>{issues.length ? "Lineup needs attention" : "Lineup valid"}</div>
+            <button className="btn p" onClick={() => navigate(match ? "live" : "s29")} aria-label={match ? "Resume match" : "Prepare match"} style={{ marginTop: 14, width: "100%", position: "relative", boxShadow: "0 0 0 1.5px #8FB0FF inset" }}>{match ? "Resume match" : "Prepare match"}</button>
           </>
         ) : (
           <>
@@ -57,20 +66,10 @@ export function HomeScreen() {
       )}
       <Raise style={{ padding: "10px 10px 8px" }}>
         <div className="row" style={{ justifyContent: "space-between", margin: "0 2px 8px" }}><span style={{ fontWeight: 800, fontSize: 14 }}>Top of your XI</span><button onClick={() => navigate("squad")} style={{ all: "unset", cursor: "pointer", fontSize: 13, color: "var(--pitch-t)", fontWeight: 700, minHeight: 44, minWidth: 44, display: "flex", alignItems: "center", justifyContent: "flex-end" }} aria-label="See squad">See squad</button></div>
-        <div className="row" style={{ gap: 8, alignItems: "flex-start" }}>
-          {top.map((p) => {
-            const t = tierOf(p.ovr);
-            return (
-              <div key={p.id} style={{ flex: 1, minWidth: 0, display: "grid", justifyItems: "center", gap: 3 }}>
-                <div style={{ position: "relative" }}>
-                  <Portrait n={p.name} size={72} />
-                  <span className="serif num" style={{ position: "absolute", left: 0, bottom: 0, minWidth: 28, height: 24, padding: "0 5px", borderRadius: "0 6px 0 6px", background: t.c, color: t.ink, fontWeight: 800, fontSize: 16, display: "grid", placeItems: "center" }} aria-label={`Rating ${p.ovr}, ${t.name}`}>{p.ovr}</span>
-                </div>
-                <div style={{ fontSize: 12, fontWeight: 700, whiteSpace: "nowrap" }}>{p.name[0]}. {surname(p.name)}</div>
-                <div style={{ fontSize: 12, color: "var(--muted)" }}>{p.role}</div>
-              </div>
-            );
-          })}
+        <div style={{ display: "flex", gap: 10, overflowX: "auto", padding: "2px 2px 6px", scrollSnapType: "x proximity" }}>
+          {top.map((p) => (
+            <div key={p.id} style={{ scrollSnapAlign: "start", flex: "none" }}><PlayerCard n={p.name} role={p.role} ovr={p.ovr} w={116} kit={kit} /></div>
+          ))}
         </div>
       </Raise>
       <Raise style={{ padding: "6px 14px" }}>

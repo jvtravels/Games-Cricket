@@ -5,6 +5,7 @@ import { DesktopMarket } from "./Market";
 import { DesktopBid } from "./Bid";
 import { DesktopSquad } from "./Squad";
 import { DesktopLeagues } from "./Leagues";
+import { DesktopLive } from "./Live";
 
 export { DesktopLanding } from "./Landing";
 
@@ -15,6 +16,7 @@ export const DESKTOP: Record<string, ComponentType> = {
   bid: DesktopBid,
   squad: DesktopSquad,
   leagues: DesktopLeagues,
+  live: DesktopLive,
 };
 
 /** Renders the desktop layout for `id` on wide viewports, otherwise the mobile screen. */

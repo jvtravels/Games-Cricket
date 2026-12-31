@@ -143,3 +143,27 @@ export const leagueApi = {
   impactCommand: (fixtureId: string, c: { over_no: number; intent?: string | null; bowler?: string | null; next_batter?: string | null; impact?: { incoming: string; outgoing: string } | null }) =>
     call(z.object({ over_no: z.number(), revision: z.number() }), "POST", `/fixtures/${fixtureId}/commands`, Object.fromEntries(Object.entries(c).filter(([, v]) => v != null)), true),
 };
+
+// ---- Trades (backend/app/contracts/v1.py TradeOut, NewTradeOffer, CounterTrade) ----
+// give/get are always from the proposer's side: "give" leaves the proposer's club, "get" leaves the recipient's.
+export const TradeStatus = z.enum(["open", "accepted", "declined", "cancelled", "countered", "expired"]);
+export const Trade = z.object({
+  id: z.string(), status: z.string(), direction: z.enum(["sent", "received"]), other_club_id: z.string(), other_club_name: z.string(),
+  topup_lakh: z.number(), fee_lakh: z.number(), counter_of: z.string().nullable(), expires_at: z.string(), created_at: z.string(),
+  give: z.array(Listed), get: z.array(Listed),
+});
+export const ClubHit = z.object({ id: z.string(), name: z.string(), city: z.string() });
+export type Trade = z.infer<typeof Trade>;
+export type ClubHit = z.infer<typeof ClubHit>;
+export type TradeTerms = { give_player_ids: string[]; get_player_ids: string[]; topup_lakh: number };
+export const tradesApi = {
+  list: () => call(z.array(Trade), "GET", "/trades"),
+  get: (id: string) => call(Trade, "GET", `/trades/${id}`),
+  offer: (b: TradeTerms & { to_club_id: string }) => call(Trade, "POST", "/trades", b, true),
+  accept: (id: string) => call(Trade, "POST", `/trades/${id}/accept`, {}, true),
+  decline: (id: string) => call(Trade, "POST", `/trades/${id}/decline`, {}, true),
+  cancel: (id: string) => call(Trade, "POST", `/trades/${id}/cancel`, {}, true),
+  counter: (id: string, b: TradeTerms) => call(Trade, "POST", `/trades/${id}/counter`, b, true),
+  searchClubs: (qs: string) => call(z.array(ClubHit), "GET", `/clubs/search?q=${encodeURIComponent(qs)}`),
+};
+// ---- end Trades ----

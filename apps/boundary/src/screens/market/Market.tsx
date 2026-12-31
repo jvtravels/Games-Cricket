@@ -15,7 +15,7 @@ function Row({ l, now }: { l: Listing; now: number }) {
     : m === "won" ? <span className="chip" style={{ height: 22, fontSize: 12, borderColor: "var(--pitch)", color: "var(--pitch-t)" }}>Won</span>
     : m === "lost" ? <span className="chip" style={{ height: 22, fontSize: 12 }}>Lost</span> : null;
   return (
-    <button type="button" onClick={() => navigate(`bid?l=${l.id}`)} aria-label={`${l.player.name}, ${roleLine(l)}, rating ${l.player.ovr}, ${ended ? "closed" : `closes in ${spoken(left)}`}, ${l.bids ? "current" : "reserve"} price CR ${l.current}`} style={{ all: "unset", cursor: "pointer", display: "block" }}>
+    <button type="button" onClick={() => navigate(`bid?l=${l.id}`)} aria-label={`${l.player.name}, ${roleLine(l)}, rating ${l.player.ovr}, ${ended ? "closed" : `closes in ${spoken(left)}`}, ${l.bids ? "current" : "reserve"} price CR ${l.current}`} style={{ all: "unset", cursor: "pointer", display: "block", width: "100%" }}>
       <PlayerRow n={l.player.name} role={roleLine(l)} ovr={l.player.ovr} h={72}
         sub={<span className="row" style={{ gap: 6, flexWrap: "wrap" }}>
           <span className="num" style={{ fontSize: 12, color: left < 60_000 && !ended ? "var(--ball-t)" : "var(--muted)" }}>{ended ? "Closed" : `Closes in ${fmt(left)}`}</span>{chip}</span>}
