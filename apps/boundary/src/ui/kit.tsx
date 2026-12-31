@@ -1,6 +1,8 @@
 import type { CSSProperties, ReactNode } from "react";
 import { navigate } from "../nav";
 import { useGame } from "../store";
+import { API_ENABLED } from "../api/client";
+import { useServer } from "../api/server";
 
 
 /* Boundary "Floodlight", third pass: ink black, electric cobalt, amber, coral red, one seam motif.
@@ -67,7 +69,7 @@ export const CoinMark = ({ s = 18 }: { s?: number }) => (
 );
 export const Cr = ({ v, big }: { v: string | number; big?: boolean }) => (
   <span className="chip num" style={{ background: "transparent", border: "1px solid var(--line)", height: big ? 34 : 28, fontSize: big ? 14 : 12, gap: 6, paddingLeft: 6, whiteSpace: "nowrap", flex: "none" }} aria-label={`${v} credits`}>
-    <GemMark s={big ? 22 : 18} />CR {v}
+    <GemMark s={big ? 22 : 18} />{typeof v === "string" && v.startsWith("₹") ? v : `CR ${v}`}
   </span>
 );
 export const Coins = ({ v, big }: { v: string | number; big?: boolean }) => (
@@ -106,13 +108,14 @@ export function DeskNav({ active }: { active: (typeof TABS)[number] | "" }) {
 }
 
 export function Phone({ active, title, children, noTabs, sub }: { active: (typeof TABS)[number] | ""; title?: string; sub?: string; children: ReactNode; noTabs?: boolean }) {
-  const wallet = useGame((s) => s.cr);
+  const localCr = useGame((s) => s.cr);
+  const purse = useServer((s) => s.wallet?.purse_available);
   return (
     <Bp className="appphone" style={{ width: "100%", maxWidth: 480, height: "100dvh", margin: "0 auto", display: "flex", flexDirection: "column", overflow: "hidden", position: "relative" }}>
       {title && (
         <div className="row" style={{ padding: "calc(env(safe-area-inset-top) + 16px) 20px 8px", justifyContent: "space-between" }}>
           <div><div className="serif" style={{ fontSize: 26, fontWeight: 800 }}>{title}</div>{sub && <div style={{ fontSize: 13, color: "var(--muted)" }}>{sub}</div>}</div>
-          <div className="row" style={{ gap: 6 }}><Cr v={wallet} /></div>
+          <div className="row" style={{ gap: 6 }}>{API_ENABLED ? (purse === undefined ? null : <Cr v={purse >= 100 ? `₹${(purse / 100).toFixed(purse % 100 ? 2 : 0)} Cr` : `₹${purse} L`} />) : <Cr v={localCr} />}</div>
         </div>
       )}
       <div className="appscroll" style={{ flex: 1, overflowY: "auto", overflowX: "hidden", padding: title ? "4px 20px 16px" : "calc(env(safe-area-inset-top) + 8px) 20px 16px", display: "flex", flexDirection: "column", gap: 12 }}>{children}</div>

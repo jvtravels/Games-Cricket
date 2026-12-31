@@ -3,6 +3,8 @@ import { Phone } from "../ui/kit";
 import { Ball3, Bat3, Stumps3 } from "../ui/art3d";
 import { navigate } from "../nav";
 import { useGame } from "../store";
+import { API_ENABLED } from "../api/client";
+import { useServer } from "../api/server";
 import { googleSignIn, sendCode, verifyCode } from "../auth";
 
 const input = { height: 54, borderRadius: 6, padding: "0 14px", fontSize: 17, fontWeight: 600, background: "var(--card)", color: "var(--text)", border: "1px solid var(--line)", width: "100%", boxSizing: "border-box" as const, outline: "none" };
@@ -13,7 +15,14 @@ export function Welcome() {
   const [email, setEmail] = useState(""); const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false); const [err, setErr] = useState("");
 
-  const done = (em: string, provider: "email" | "google") => { setUser({ email: em, provider }); navigate("s03"); };
+  const done = async (em: string, provider: "email" | "google") => {
+    setUser({ email: em, provider });
+    if (!API_ENABLED) { navigate("s03"); return; }
+    await useServer.getState().load();
+    const st = useServer.getState();
+    if (st.status === "error") { setErr(st.error ?? "Can't reach the server."); return; }
+    if (st.me?.club) { useGame.getState().finish(); navigate("home"); } else navigate("s03");
+  };
   const google = async () => {
     setBusy(true); setErr("");
     const r = await googleSignIn();

@@ -1,3 +1,5 @@
+import { API_ENABLED } from "../api/client";
+import { useServer } from "../api/server";
 import { Stack, router } from "expo-router";
 import { useEffect } from "react";
 import { Platform } from "react-native";
@@ -12,6 +14,7 @@ setNav({
 });
 
 export default function Layout() {
+  useEffect(() => { if (API_ENABLED && useGame.getState().user) void useServer.getState().load(); }, []);
   useEffect(() => { const t = setInterval(() => useGame.getState().tick(Date.now()), 1000); return () => clearInterval(t); }, []);
   useEffect(() => {
     if (Platform.OS !== "web") return;

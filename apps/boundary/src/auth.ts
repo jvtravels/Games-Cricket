@@ -29,3 +29,10 @@ export async function googleSignIn(): Promise<AuthResult | { ok: "redirect" }> {
   return error ? { ok: false, error: error.message } : { ok: "redirect" };
 }
 export async function signOut() { await sb?.auth.signOut(); }
+
+// Bearer token for the API. Real sessions come from Supabase. EXPO_PUBLIC_DEV_TOKEN is for a local API only
+// (the API rejects it anywhere that validates real JWKS).
+export async function accessToken(): Promise<string | null> {
+  if (sb) { const { data } = await sb.auth.getSession(); return data.session?.access_token ?? null; }
+  return process.env.EXPO_PUBLIC_DEV_TOKEN ?? null;
+}
