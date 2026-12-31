@@ -2,6 +2,7 @@ import uuid
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import Engine, text
 from sqlalchemy.exc import SQLAlchemyError
@@ -22,6 +23,13 @@ def create_app(engine: Engine | None = None, verifier: Verifier | None = None) -
     app.state.engine = engine or make_engine(settings.database_url)
     app.state.verifier = verifier or Verifier(JwksResolver(settings.jwks_url), settings.jwt_issuer,
                                               settings.jwt_audience)
+
+    origins = [o.strip() for o in settings.cors_origins.split(",") if o.strip()]
+    if origins:
+        app.add_middleware(
+            CORSMiddleware, allow_origins=origins, allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+            allow_headers=["Authorization", "Content-Type", "Idempotency-Key", "X-Correlation-Id"],
+            expose_headers=["X-Correlation-Id", "Idempotent-Replayed"], max_age=600)
 
     @app.middleware("http")
     async def correlation(request: Request, call_next):  # type: ignore[no-untyped-def]

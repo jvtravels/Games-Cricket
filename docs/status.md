@@ -527,3 +527,8 @@ Based on the flow audit and web research (Top Eleven, EA FC Mobile, FM Mobile, R
 - Added art kit (16 icons, flat illustrations, isometric SVG ground, shaded ball) and a rules frame for where 3D is allowed.
 - Computed contrast (python, not an audit): white/cobalt 4.88, cobalt text/panel 8.44, text/panel 16.40, muted/panel 7.01, amber/panel 9.86, dark/amber 10.68, white/coral 4.58.
 - `canvas_validate` passed (19/19 files). Screenshots viewed: Visuals, DeskLanding, MobHome, MobMatch, DeskHome. Nine other frames not viewed after this pass. Fonts still use system stacks; web fonts not loaded. Nothing committed.
+
+## Update 2026-12-31 (web app to backend: first slice)
+- Backend: CORS allowlist (`CORS_ORIGINS`, empty = none) with tests. Executed against a local Postgres (pgserver, no Docker): full backend suite 200 passed, mypy strict clean, ruff clean.
+- Web: `apps/boundary/src/api/client.ts`, a Zod-validated client for me, club create, wallet, roster, lineup (Idempotency-Key on writes, bearer from a token provider). Executed against the local API with a dev token: me, create club, wallet (4000 lakh purse, 250 Coins), roster 18, lineup 11+5, PUT lineup all OK.
+- NOT done: screens still read the browser game store (credits, client engine). Auction, match and league screens are not yet switched to the API. Supabase project, JWKS config and a hosted staging API do not exist yet; Render plans are paid and need founder approval. Web store model (CR) differs from the backend purse (lakh), so screens need a rewrite, not a rename.

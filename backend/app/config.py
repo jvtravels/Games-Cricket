@@ -10,6 +10,8 @@ class Settings(BaseSettings):
     jwks_url: str = ""
     jwt_issuer: str = ""
     jwt_audience: str = "authenticated"
+    # Comma-separated browser origins allowed to call the API (web app). Empty = none.
+    cors_origins: str = ""
     # Real-money / ad / voucher features stay off until explicitly approved.
     feature_purchases: bool = False
     feature_rewarded_ads: bool = False
