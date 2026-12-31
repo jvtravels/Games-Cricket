@@ -15,7 +15,7 @@ export function ServerClub() {
   const w = useServer((s) => s.wallet);
   const [busy, setBusy] = useState(false);
   const out = async () => { setBusy(true); try { await signOut(); } finally { useServer.getState().clear(); setBusy(false); navigate("s01"); } };
-  const links: [string, string, string][] = [["coin", "Wallet and ledger", "s41"], ["swap", "Match plan", "s20"], ["user", "Captaincy", "s54"]];
+  const links: [string, string, string][] = [["coin", "Wallet and ledger", "s41"], ["swap", "Match plan", "s20"], ["user", "Captaincy", "s54"], ["lock", "Settings, data and delete account", "s47"]];
   return (
     <Phone active="Club">
       {!club ? <div style={{ color: "var(--muted)" }} role="status">Loading your club…</div> : (
