@@ -645,3 +645,10 @@ Not done, with reasons:
 - Lighthouse itself: `lighthouse@12` reported NO_FCP (no first paint) in three headless launch modes against this build, although Playwright paints it. No Lighthouse scores exist; the measurements above are a substitute, not equivalent.
 - Economy proposals: `docs/economy-sim-report.md` already holds the proposals and sensitivity runs (for example a flat 100 L grant per cycle gives affordability 0.953 and top-decile share 0.194 in the sim). Nothing is implemented: there is no policy table or grant faucet in the backend, and the amounts are a founder decision.
 - Staff dashboard s49/s50: not built. It needs roles, MFA and an immutable audit trail, which is a security design that needs your access rules first.
+
+## Update 2026-12-31 (legal research and drafts)
+- Added `docs/legal/`: research summary, DRAFT privacy notice, DRAFT terms of play. All are drafts for counsel review. They are not legal advice and make no compliance claim.
+- Primary statute text was NOT read (only PIB explainers and secondary summaries). Commencement dates are unconfirmed.
+- Open risk 1: `MIN_AGE=13` vs DPDP under-18 parental consent (children's rules expected about May 2027). Needs a founder decision (18+, parental consent, or non-India first) and counsel sign-off. No code changed.
+- Open risk 2: the default-off league joining-fee flag under the Online Gaming Act. Keep off until counsel opines.
+- Placeholders still needed: company name, grievance officer, contact, retention periods, ad provider.
