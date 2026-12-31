@@ -32,7 +32,7 @@ export function ServerCaptain() {
     setSaving(false);
   };
   const name = (id: string | null) => (id ? by.get(id)?.name ?? "Not in your squad" : "Not chosen");
-  const btn = (on: boolean): React.CSSProperties => ({ all: "unset", cursor: "pointer", boxSizing: "border-box", width: 44, height: 36, borderRadius: 6, display: "grid", placeItems: "center", fontSize: 13, fontWeight: 800, background: on ? "var(--pitch)" : "transparent", color: on ? "var(--on-pitch)" : "var(--pitch-t)", border: on ? "1px solid var(--pitch)" : "1px solid var(--line)" });
+  const btn = (on: boolean): React.CSSProperties => ({ all: "unset", cursor: "pointer", boxSizing: "border-box", width: 44, height: 44, borderRadius: 6, display: "grid", placeItems: "center", fontSize: 13, fontWeight: 800, background: on ? "var(--pitch)" : "transparent", color: on ? "var(--on-pitch)" : "var(--pitch-t)", border: on ? "1px solid var(--pitch)" : "1px solid var(--line)" });
   return (
     <Phone active="" noTabs title="Captaincy" sub="Choose from your XI">
       <BackBtn />

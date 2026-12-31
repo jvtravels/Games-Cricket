@@ -43,7 +43,7 @@ export function Header({ lv, fx, myName }: { lv: Live; fx: Fixture; myName: stri
         <div className="serif num" style={{ fontSize: 52, fontWeight: 800, lineHeight: 1.05 }} aria-label={`Score ${s.runs} for ${s.wickets}, ${overs(s.balls)} overs`}>{s.runs}/{s.wickets}<span style={{ fontSize: 16, opacity: 0.8 }}> ({overs(s.balls)})</span></div>
         {need !== null && <div style={{ textAlign: "right", paddingBottom: 6 }}><div className="serif num" style={{ fontSize: 20, fontWeight: 800 }}>Need {Math.max(0, need)} off {left}</div><div className="num" style={{ fontSize: 12, opacity: 0.85 }}>Required rate {left > 0 ? ((Math.max(0, need) / left) * 6).toFixed(2) : "-"}</div></div>}
       </div>
-      <div style={{ fontSize: 12, opacity: 0.8, marginTop: 4 }}>{fx.home_name} v {fx.away_name}, pitch: {lv.toss.pitch}</div>
+      <div role="heading" aria-level={1} style={{ fontSize: 12, opacity: 0.8, marginTop: 4 }}>{fx.home_name} v {fx.away_name}, pitch: {lv.toss.pitch}</div>
     </div>
   );
 }

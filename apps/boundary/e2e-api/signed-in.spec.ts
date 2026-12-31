@@ -83,3 +83,19 @@ test("a live match opens from the match screens with its score and decision stat
     expect(await noHorizontalScroll(page)).toBe(true);
   }
 });
+
+test("keyboard: Tab reaches a squad row with a visible focus ring and Enter opens it", async ({ page }) => {
+  await page.goto("/squad");
+  await expect(page.getByRole("button", { name: /^Open profile: / }).first()).toBeVisible();
+  for (let i = 0; i < 20; i++) {
+    await page.keyboard.press("Tab");
+    const on = await page.evaluate(() => {
+      const e = document.activeElement as HTMLElement;
+      return /^Open profile: /.test(e.getAttribute("aria-label") ?? "") ? getComputedStyle(e).outlineStyle : "";
+    });
+    if (on) { expect(on).not.toBe("none"); break; }
+    if (i === 19) throw new Error("Tab never reached a squad row");
+  }
+  await page.keyboard.press("Enter");
+  await expect(page.locator("h1:visible", { hasText: "Player profile" })).toBeVisible();
+});

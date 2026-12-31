@@ -21,7 +21,7 @@ export function ServerClub() {
         <div className="row" style={{ gap: 14, paddingTop: 10 }}>
           <Crest n={club.name} size={64} tone={3} />
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div className="serif" style={{ fontSize: 28, fontWeight: 800, lineHeight: 1.05, overflowWrap: "anywhere" }}>{club.name}</div>
+            <h1 className="serif" style={{ fontSize: 28, fontWeight: 800, lineHeight: 1.05, margin: 0, overflowWrap: "anywhere" }}>{club.name}</h1>
             <div style={{ fontSize: 13, color: "var(--muted)" }}>{club.city}</div>
           </div>
         </div>
