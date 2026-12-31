@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Phone } from "../ui/kit";
 import { Ball3, Bat3, Stumps3 } from "../ui/art3d";
 import { navigate } from "../nav";
@@ -7,6 +7,7 @@ import { API_ENABLED } from "../api/client";
 import { useServer } from "../api/server";
 import { googleSignIn, sendCode, verifyCode } from "../auth";
 
+const RESEND_WAIT = 30;
 const input = { height: 54, borderRadius: 6, padding: "0 14px", fontSize: 17, fontWeight: 600, background: "var(--card)", color: "var(--text)", border: "1px solid var(--line)", width: "100%", boxSizing: "border-box" as const, outline: "none" };
 
 export function Welcome() {
@@ -14,6 +15,13 @@ export function Welcome() {
   const [step, setStep] = useState<"start" | "code">("start");
   const [email, setEmail] = useState(""); const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false); const [err, setErr] = useState("");
+  // Each new code cancels the older one, so Resend is locked for a short countdown after a send.
+  const [wait, setWait] = useState(0);
+  useEffect(() => {
+    if (wait <= 0) return;
+    const t = setTimeout(() => setWait((w) => w - 1), 1000);
+    return () => clearTimeout(t);
+  }, [wait]);
 
   const done = async (em: string, provider: "email" | "google") => {
     setUser({ email: em, provider });
@@ -32,12 +40,15 @@ export function Welcome() {
   const send = async () => {
     setBusy(true); setErr("");
     const r = await sendCode(email); setBusy(false);
-    if (r.ok) { setStep("code"); setCode(""); } else setErr(r.error);
+    if (r.ok) { setStep("code"); setCode(""); setWait(RESEND_WAIT); return; }
+    const m = /after (\d+) seconds/.exec(r.error);
+    if (m) { setStep("code"); setWait(Number(m[1])); setErr(`A code was just sent. You can ask for another in ${m[1]} seconds.`); } else setErr(r.error);
   };
   const verify = async () => {
     setBusy(true); setErr("");
     const r = await verifyCode(email, code); setBusy(false);
-    if (r.ok) done(r.email, "email"); else setErr(r.error);
+    if (r.ok) done(r.email, "email");
+    else setErr(/expired|invalid/i.test(r.error) ? "That code is old or wrong. Use the newest email, or tap Resend code." : r.error);
   };
 
   return (
@@ -67,7 +78,7 @@ export function Welcome() {
           <button className="btn p" disabled={busy || code.length !== 6} onClick={verify} style={{ minHeight: 54, fontSize: 16, opacity: busy || code.length !== 6 ? 0.6 : 1 }}>{busy ? "Checking…" : "Verify and continue"}</button>
           <div className="row" style={{ justifyContent: "space-between" }}>
             <button className="btn g" onClick={() => { setStep("start"); setErr(""); }} style={{ minHeight: 44 }}>‹ Change email</button>
-            <button className="btn g" disabled={busy} onClick={send} style={{ minHeight: 44 }}>Resend code</button>
+            <button className="btn g" disabled={busy || wait > 0} onClick={send} aria-label={wait > 0 ? `Resend code available in ${wait} seconds` : "Resend code"} style={{ minHeight: 44, opacity: wait > 0 ? 0.6 : 1 }}>{wait > 0 ? `Resend in ${wait}s` : "Resend code"}</button>
           </div>
         </div>
       )}
