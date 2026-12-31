@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { cacheable, loadRead, markStale, saveRead } from "./offline";
+import { friendlyMessage } from "./friendly";
 
 // Typed client for the Boundary API (backend/app/contracts/v1.py). The server is the only source of
 // competitive truth: balances, rosters, auctions and matches are read from it, never computed here.
@@ -36,7 +37,7 @@ export async function call<T>(schema: z.ZodType<T>, method: string, path: string
   const json: unknown = await res.json().catch(() => null);
   if (!res.ok) {
     const e = (json ?? {}) as { reason?: string; code?: string; message?: string };
-    throw new ApiError(res.status, e.reason ?? e.code ?? "error", e.message ?? "Something went wrong. Try again.", cid);
+    throw new ApiError(res.status, e.reason ?? e.code ?? "error", friendlyMessage(res.status, e.message), cid);
   }
   const out = schema.parse(json);
   if (cacheable(method, path)) saveRead(path, json);
