@@ -9,6 +9,7 @@ services:
     dockerfilePath: ./infra/Dockerfile
     dockerContext: .
     healthCheckPath: /health/ready
+    preDeployCommand: alembic upgrade head   # migrations run once per deploy, before the new API starts
     autoDeploy: false
     envVars:
       - { key: ENVIRONMENT, value: staging }

@@ -8,11 +8,11 @@ jobs:
   web:
     runs-on: ubuntu-latest
     environment: staging
-    defaults: { run: { working-directory: apps/mobile } }
+    defaults: { run: { working-directory: apps/boundary } }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm, cache-dependency-path: apps/mobile/package-lock.json }
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/boundary/package-lock.json }
       - run: npm ci
       - run: npm run typecheck
       - run: npm run build:web
@@ -22,5 +22,5 @@ jobs:
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          workingDirectory: apps/mobile
+          workingDirectory: apps/boundary
           command: pages deploy dist --project-name=boundary-staging
