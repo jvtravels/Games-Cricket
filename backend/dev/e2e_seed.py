@@ -7,13 +7,42 @@ import json
 import os
 import sys
 import uuid
+from collections.abc import Callable
 
 import httpx
-from sqlalchemy import text
+from sqlalchemy import Engine, text
 
 from app.config import settings
 from app.db import make_engine
 from dev.devkeys import make_token
+
+
+def _live_fixture(eng: Engine, call: Callable[..., httpx.Response], alice: str, run: str) -> str:
+    """Start a 4-club season with alice in it and put one of her fixtures live. Local/test only: it turns the
+    live_matches flag on in THIS database; the code default stays off."""
+    from app.domains.leagues.schedule import start_due
+    from app.domains.leagues.season_run import play_due
+
+    with eng.begin() as c:
+        c.execute(text("update feature_flags set enabled=true where name='live_matches'"))
+    r = call(alice, "POST", "/leagues", json={"name": f"E2E League {run}", "visibility": "public", "capacity": 4,
+                                              "timezone": "Asia/Kolkata", "start_minute": 1200})
+    assert r.status_code in (200, 201), r.text
+    sid = r.json()["id"]
+    for i in range(3):
+        t = make_token(f"e2e-peer-{i}-{run}")
+        assert call(t, "POST", "/clubs", json={"name": f"E2E Peer {i} {run}", "city": "Pune"}).status_code == 201
+        assert call(t, "POST", f"/seasons/{sid}/join").status_code == 200
+    with eng.begin() as c:
+        c.execute(text("update seasons set starts_at = now() - interval '1 second' where id=:s"), {"s": sid})
+    assert start_due(eng) >= 1
+    with eng.begin() as c:
+        f = c.execute(text("select f.id from fixtures f join clubs k on k.id in (f.home_club_id, f.away_club_id) "
+                           "where f.season_id=:s and f.stage='league' and k.name=:n order by f.scheduled_at, f.id limit 1"),
+                      {"s": sid, "n": f"E2E Alice {run}"}).scalar_one()
+        c.execute(text("update fixtures set scheduled_at = now() - interval '1 second' where id=:f"), {"f": f})
+    play_due(eng)
+    return str(f)
 
 
 def main() -> None:
@@ -41,8 +70,11 @@ def main() -> None:
                  json={"player_id": pl["id"], "reserve_lakh": 100, "duration_hours": 2, **extra})
         assert r.status_code == 201, r.text
         ids.append(r.json()["id"])
+    seed: dict[str, object] = {"alice_token": alice, "alice_club": f"E2E Alice {run}", "bid_auction": ids[0], "buy_auction": ids[1]}
+    if "--live" in sys.argv:
+        seed["live_fixture"] = _live_fixture(eng, call, alice, run)
     with open(out, "w") as f:
-        json.dump({"alice_token": alice, "alice_club": f"E2E Alice {run}", "bid_auction": ids[0], "buy_auction": ids[1]}, f)
+        json.dump(seed, f)
     print("seeded", run)
 
 

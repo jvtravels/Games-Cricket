@@ -2,7 +2,7 @@ import { expect, test } from "@playwright/test";
 import { readFileSync } from "node:fs";
 
 const seed = JSON.parse(readFileSync(process.env.E2E_SEED ?? "e2e-seed.json", "utf8")) as {
-  alice_club: string; bid_auction: string; buy_auction: string;
+  alice_club: string; bid_auction: string; buy_auction: string; live_fixture?: string;
 };
 const noHorizontalScroll = (p: import("@playwright/test").Page) =>
   p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
@@ -72,4 +72,14 @@ test("offline: cached squad stays readable with the banner", async ({ page, cont
   await page.getByRole("button", { name: /Squad/ }).last().click();
   await expect(page.getByRole("status").filter({ hasText: /Offline/ })).toBeVisible({ timeout: 15_000 });
   await context.setOffline(false);
+});
+
+test("a live match opens from the match screens with its score and decision state", async ({ page }) => {
+  test.skip(!seed.live_fixture, "seed was made without --live");
+  for (const id of ["s30", "s55"]) {
+    await page.goto(`/${id}`);
+    await expect(page.getByText(/Live, innings \d/).first()).toBeVisible({ timeout: 15_000 });
+    await expect(page.getByText(/Decision window|Toss|You are (bowling|batting)|The toss/).first()).toBeVisible();
+    expect(await noHorizontalScroll(page)).toBe(true);
+  }
 });

@@ -86,7 +86,7 @@ jobs:
           curl -sf http://127.0.0.1:8000/health/ready
       - name: Seed two clubs and two auctions
         working-directory: backend
-        run: uv run python -m dev.e2e_seed "$E2E_SEED"
+        run: uv run python -m dev.e2e_seed "$E2E_SEED" --live
       - name: Build web against the local API
         working-directory: apps/boundary
         run: |
