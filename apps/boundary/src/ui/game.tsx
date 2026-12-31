@@ -41,10 +41,10 @@ export function Portrait({ n, size = 64, round = false }: { n: string; size?: nu
 }
 
 /* ---------- Rating tier: shown with a word as well as a colour ---------- */
-export const tierOf = (ovr: number) => (ovr >= 78 ? { name: "Elite", c: "var(--bail)", ink: "#2A1C00" } : ovr >= 72 ? { name: "Rising", c: "var(--pitch)", ink: "var(--on-pitch)" } : { name: "Core", c: "var(--chip2)", ink: "var(--ink)" });
+export const tierOf = (ovr: number) => (ovr >= 78 ? { name: "Elite", c: "var(--pitch)", ink: "var(--on-pitch)" } : ovr >= 72 ? { name: "Rising", c: "#1B2557", ink: "#8FB0FF" } : { name: "Core", c: "var(--chip2)", ink: "var(--ink)" });
 
 export const Form = ({ f }: { f: "up" | "flat" | "down" }) => (
-  <span className="row" style={{ gap: 4, fontSize: 11, fontWeight: 700, color: f === "down" ? "var(--ball-t)" : f === "up" ? "var(--pitch-x)" : "var(--muted)" }}>
+  <span className="row" style={{ gap: 4, fontSize: 12, fontWeight: 700, color: f === "down" ? "var(--ball-t)" : f === "up" ? "var(--pitch-x)" : "var(--muted)" }}>
     <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden><path d={f === "up" ? "M2 8l4-5 4 5z" : f === "down" ? "M2 4l4 5 4-5z" : "M2 6h8"} fill={f === "flat" ? "none" : "currentColor"} stroke="currentColor" strokeWidth="1.500" strokeLinejoin="round" strokeLinecap="round" /></svg>
     {f === "up" ? "In form" : f === "down" ? "Out of form" : "Steady"}
   </span>
@@ -61,14 +61,14 @@ export function PlayerCard({ n, role, ovr, age, form = "flat", icon = "bat", w =
           <div style={{ position: "absolute", inset: 0 }}><Portrait n={n} size={w - 3} /></div>
           <div className="serif num" style={{ position: "absolute", left: 6, top: 4, fontSize: w * 0.26, fontWeight: 800, lineHeight: 1, color: "#fff", textShadow: "0 1px 0 rgba(0,0,0,.6)" }}>{ovr}</div>
           <div style={{ position: "absolute", left: 7, top: w * 0.3 + 2, width: 22, height: 22, borderRadius: 6, background: "rgba(11,12,18,.78)", display: "grid", placeItems: "center", color: "var(--pitch-x)" }}><Ico n={icon} size={14} /></div>
-          {tag && <span className="chip" style={{ position: "absolute", right: 5, top: 5, height: 20, fontSize: 10, padding: "0 7px", background: "rgba(11,12,18,.82)" }}>{tag}</span>}
+          {tag && <span className="chip" style={{ position: "absolute", right: 5, top: 5, height: 20, fontSize: 12, padding: "0 7px", background: "rgba(11,12,18,.82)" }}>{tag}</span>}
         </div>
         <div style={{ padding: "6px 8px 7px", display: "grid", gap: 2, background: "rgba(11,12,18,.55)", flex: 1, alignContent: "start" }}>
           <div className="serif" style={{ fontWeight: 800, fontSize: Math.max(14, w * 0.115), lineHeight: 1.1, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{n}</div>
-          <div style={{ fontSize: 11, color: "var(--muted)" }}>{role}{age ? `, ${age}` : ""}</div>
+          <div style={{ fontSize: 12, color: "var(--muted)" }}>{role}{age ? `, ${age}` : ""}</div>
           <div className={w < 130 ? "" : "row"} style={{ justifyContent: "space-between", marginTop: 2, display: w < 130 ? "grid" : undefined, gap: 3 }}>
             <Form f={form} />
-            <span className="chip" style={{ height: 18, fontSize: 10, padding: "0 6px", background: t.c, borderColor: t.c, color: t.ink, justifySelf: "start" }}>{t.name}</span>
+            <span className="chip" style={{ height: 20, fontSize: 12, padding: "0 6px", background: t.c, borderColor: t.c, color: t.ink, justifySelf: "start" }}>{t.name}</span>
           </div>
         </div>
       </div>

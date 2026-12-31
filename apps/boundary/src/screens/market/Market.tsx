@@ -10,16 +10,16 @@ function Row({ l, now }: { l: Listing; now: number }) {
   const m = mineOf(l);
   const left = l.endsAt - now;
   const ended = l.status !== "live";
-  const chip = m === "leading" ? <span className="chip" style={{ height: 20, fontSize: 11, borderColor: "var(--pitch)", color: "var(--pitch-t)" }}>You are leading</span>
-    : m === "outbid" ? <span className="chip" style={{ height: 20, fontSize: 11, background: "#3B1D18", color: "var(--ball-t)", borderColor: "transparent" }}>You were outbid</span>
-    : m === "won" ? <span className="chip" style={{ height: 20, fontSize: 11, borderColor: "var(--pitch)", color: "var(--pitch-t)" }}>Won</span>
-    : m === "lost" ? <span className="chip" style={{ height: 20, fontSize: 11 }}>Lost</span> : null;
+  const chip = m === "leading" ? <span className="chip" style={{ height: 22, fontSize: 12, borderColor: "var(--pitch)", color: "var(--pitch-t)" }}>You are leading</span>
+    : m === "outbid" ? <span className="chip" style={{ height: 22, fontSize: 12, background: "#3B1D18", color: "var(--ball-t)", borderColor: "transparent" }}>You were outbid</span>
+    : m === "won" ? <span className="chip" style={{ height: 22, fontSize: 12, borderColor: "var(--pitch)", color: "var(--pitch-t)" }}>Won</span>
+    : m === "lost" ? <span className="chip" style={{ height: 22, fontSize: 12 }}>Lost</span> : null;
   return (
     <button type="button" onClick={() => navigate(`bid?l=${l.id}`)} aria-label={`${l.player.name}, ${roleLine(l)}, rating ${l.player.ovr}, ${ended ? "closed" : `closes in ${spoken(left)}`}, ${l.bids ? "current" : "reserve"} price CR ${l.current}`} style={{ all: "unset", cursor: "pointer", display: "block" }}>
       <PlayerRow n={l.player.name} role={roleLine(l)} ovr={l.player.ovr} h={72}
         sub={<span className="row" style={{ gap: 6, flexWrap: "wrap" }}>
           <span className="num" style={{ fontSize: 12, color: left < 60_000 && !ended ? "var(--ball-t)" : "var(--muted)" }}>{ended ? "Closed" : `Closes in ${fmt(left)}`}</span>{chip}</span>}
-        right={<div style={{ textAlign: "right" }}><div className="num" style={{ fontWeight: 800 }}>CR {ended && l.finalPrice != null ? l.finalPrice : l.current}</div><div style={{ fontSize: 11, color: "var(--muted)" }}>{ended ? "final" : l.bids ? `${l.bids} bid${l.bids === 1 ? "" : "s"}` : "reserve"}</div></div>} />
+        right={<div style={{ textAlign: "right" }}><div className="num" style={{ fontWeight: 800 }}>CR {ended && l.finalPrice != null ? l.finalPrice : l.current}</div><div style={{ fontSize: 12, color: "var(--muted)" }}>{ended ? "final" : l.bids ? `${l.bids} bid${l.bids === 1 ? "" : "s"}` : "reserve"}</div></div>} />
     </button>
   );
 }

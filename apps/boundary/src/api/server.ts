@@ -1,5 +1,5 @@
 import { create } from "zustand";
-import { api, ApiError, setTokenProvider, type Me, type Roster, type Wallet } from "./client";
+import { api, ApiError, setTokenProvider, type Me, type Roster, type Wallet, type Lineup, type Tactics, type Inbox, type CalendarItem } from "./client";
 import { accessToken } from "../auth";
 
 setTokenProvider(accessToken);
@@ -9,6 +9,10 @@ interface ServerState {
   status: "idle" | "loading" | "ready" | "error";
   error: string | null;
   me: Me | null; wallet: Wallet | null; roster: Roster | null;
+  // Club-management slices, loaded on demand by the squad screens.
+  lineup: Lineup | null; tactics: Tactics | null; inbox: Inbox | null; calendar: CalendarItem[] | null;
+  refreshSquad: () => Promise<string | null>;
+  refreshHome: () => Promise<string | null>;
   load: () => Promise<void>;
   createClub: (name: string, city: string) => Promise<string | null>;
   clear: () => void;
@@ -18,7 +22,16 @@ const msg = (e: unknown) => (e instanceof ApiError ? e.message : "Something went
 
 export const useServer = create<ServerState>((set, get) => ({
   status: "idle", error: null, me: null, wallet: null, roster: null,
-  clear: () => set({ status: "idle", error: null, me: null, wallet: null, roster: null }),
+  lineup: null, tactics: null, inbox: null, calendar: null,
+  refreshSquad: async () => {
+    try { const [roster, lineup, tactics] = await Promise.all([api.roster(), api.lineup(), api.tactics()]); set({ roster, lineup, tactics }); return null; }
+    catch (e) { return msg(e); }
+  },
+  refreshHome: async () => {
+    try { const [wallet, calendar, inbox] = await Promise.all([api.wallet(), api.calendar(), api.inbox()]); set({ wallet, calendar, inbox }); return null; }
+    catch (e) { return msg(e); }
+  },
+  clear: () => set({ status: "idle", error: null, me: null, wallet: null, roster: null, lineup: null, tactics: null, inbox: null, calendar: null }),
   load: async () => {
     set({ status: "loading", error: null });
     try {

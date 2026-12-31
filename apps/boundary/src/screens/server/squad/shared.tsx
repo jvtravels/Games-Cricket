@@ -1,0 +1,47 @@
+import { useEffect, useState } from "react";
+import type { Roster } from "../../../api/client";
+import { ApiError } from "../../../api/client";
+import { useServer } from "../../../api/server";
+
+export type P = Roster["players"][number];
+
+export const lakh = (n: number) => (n >= 100 ? `₹${(n / 100).toFixed(n % 100 ? 2 : 0)} Cr` : `₹${n} L`);
+export const surname = (n: string) => n.split(" ").slice(1).join(" ") || n;
+export const errMsg = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong. Try again.");
+
+// Roles the frozen engine counts as bowlers (backend engine is_bowler).
+export const isBowler = (p: P) => ["Fast bowler", "Spinner", "All-rounder"].includes(p.role);
+
+export function lineupProblems(by: Map<string, P>, xi: string[], bench: string[]): string[] {
+  const out: string[] = [];
+  const sel = xi.map((id) => by.get(id)).filter((p): p is P => !!p);
+  if (xi.length !== 11) out.push(`The XI needs 11 players. It has ${xi.length}.`);
+  if (bench.length !== 5) out.push(`The impact bench needs 5 players. It has ${bench.length}.`);
+  if (!sel.some((p) => p.role === "Wicketkeeper")) out.push("The XI needs a wicketkeeper.");
+  const b = sel.filter(isBowler).length;
+  if (b < 5) out.push(`The XI needs at least 5 bowlers or all-rounders. It has ${b}.`);
+  return out;
+}
+
+// Loads roster, lineup and tactics from the server once per mount (and on retry).
+export function useSquadData() {
+  const refresh = useServer((s) => s.refreshSquad);
+  const roster = useServer((s) => s.roster);
+  const lineup = useServer((s) => s.lineup);
+  const tactics = useServer((s) => s.tactics);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const reload = async () => { setLoading(true); setError(await refresh()); setLoading(false); };
+  useEffect(() => { void reload(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const ready = !!(roster && lineup && tactics);
+  return { roster, lineup, tactics, ready, loading, error: ready ? null : error, reload };
+}
+
+export const Status = ({ error, loading, what, onRetry }: { error: string | null; loading: boolean; what: string; onRetry: () => void }) =>
+  error ? (
+    <div className="card" role="alert" style={{ padding: 12, borderColor: "var(--ball)", display: "grid", gap: 8 }}>
+      <div style={{ fontWeight: 700, fontSize: 14 }}>Couldn't load {what}.</div>
+      <div style={{ fontSize: 12, color: "var(--muted)" }}>{error}</div>
+      <button className="btn s" onClick={onRetry}>Try again</button>
+    </div>
+  ) : loading ? <div style={{ color: "var(--muted)" }} role="status">Loading {what}…</div> : null;

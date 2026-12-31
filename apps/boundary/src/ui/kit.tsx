@@ -93,7 +93,7 @@ export const Icon = ({ n, c = "currentColor" }: { n: string; c?: string }) => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" aria-hidden><path d={ICON[n]} /></svg>
 );
 
-function useWide() {
+export function useWide() {
   const get = () => (typeof window === "undefined" ? false : window.innerWidth >= 900);
   const [w, setW] = useState(get);
   useEffect(() => {
@@ -120,7 +120,7 @@ export function DeskNav({ active, purse }: { active: (typeof TABS)[number] | "";
   );
 }
 
-export function Phone({ active, title, children, noTabs, sub }: { active: (typeof TABS)[number] | ""; title?: string; sub?: string; children: ReactNode; noTabs?: boolean }) {
+export function Phone({ active, title, children, noTabs, sub, wideMax = 960 }: { active: (typeof TABS)[number] | ""; title?: string; sub?: string; children: ReactNode; noTabs?: boolean; wideMax?: number }) {
   const localCr = useGame((s) => s.cr);
   const purse = useServer((s) => s.wallet?.purse_available);
   const wide = useWide();
@@ -129,7 +129,7 @@ export function Phone({ active, title, children, noTabs, sub }: { active: (typeo
     <Bp className="appphone" style={{ width: "100%", maxWidth: wide ? undefined : 480, height: "100dvh", margin: "0 auto", display: "flex", flexDirection: "column", overflow: "hidden", position: "relative" }}>
       {wide && !noTabs && <DeskNav active={active} purse={chip} />}
       {title && (
-        <div style={{ width: "100%", maxWidth: wide ? 960 : undefined, margin: "0 auto", boxSizing: "border-box" }}>
+        <div style={{ width: "100%", maxWidth: wide ? wideMax : undefined, margin: "0 auto", boxSizing: "border-box" }}>
           <div className="row" style={{ padding: wide ? "24px 24px 8px" : "calc(env(safe-area-inset-top) + 16px) 20px 8px", justifyContent: "space-between" }}>
             <div><div className="serif" style={{ fontSize: 26, fontWeight: 800 }}>{title}</div>{sub && <div style={{ fontSize: 13, color: "var(--muted)" }}>{sub}</div>}</div>
             {!wide && <div className="row" style={{ gap: 6 }}>{chip}</div>}
@@ -137,7 +137,7 @@ export function Phone({ active, title, children, noTabs, sub }: { active: (typeo
         </div>
       )}
       <div className="appscroll" style={{ flex: 1, overflowY: "auto", overflowX: "hidden" }}>
-        <div style={{ width: "100%", maxWidth: wide ? 960 : undefined, margin: "0 auto", boxSizing: "border-box", padding: title ? (wide ? "4px 24px 24px" : "4px 20px 16px") : "calc(env(safe-area-inset-top) + 8px) 20px 16px", display: "flex", flexDirection: "column", gap: 12 }}>{children}</div>
+        <div style={{ width: "100%", maxWidth: wide ? wideMax : undefined, margin: "0 auto", boxSizing: "border-box", padding: title ? (wide ? "4px 24px 24px" : "4px 20px 16px") : wide ? "24px 32px 32px" : "calc(env(safe-area-inset-top) + 8px) 20px 16px", display: "flex", flexDirection: "column", gap: 12 }}>{children}</div>
       </div>
       {!noTabs && !wide && (
         <nav className="row" style={{ minHeight: 76, background: "var(--card)", borderTop: "1px solid var(--line)", justifyContent: "space-around", paddingBottom: "max(12px, env(safe-area-inset-bottom))" }} aria-label="Primary">

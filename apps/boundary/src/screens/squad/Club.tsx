@@ -28,7 +28,7 @@ export function ClubScreen() {
       <button onClick={() => navigate("s41")} aria-label="Open wallet" className="row" style={{ all: "unset", cursor: "pointer", display: "flex", gap: 8 }}>
         <div className="raise row" style={{ flex: 1, padding: "8px 10px", gap: 8 }}>
           <Credit3 size={36} />
-          <div><div className="lbl">Credits</div><div className="serif num" style={{ fontSize: 24, fontWeight: 800, lineHeight: 1 }}>{cr - reserved}</div><div className="num" style={{ fontSize: 11, color: "var(--muted)" }}>Reserved {reserved}</div></div>
+          <div><div className="lbl">Credits</div><div className="serif num" style={{ fontSize: 24, fontWeight: 800, lineHeight: 1 }}>{cr - reserved}</div><div className="num" style={{ fontSize: 12, color: "var(--muted)" }}>Reserved {reserved}</div></div>
         </div>
         <div className="raise row" style={{ flex: 1, padding: "8px 10px", gap: 8 }}>
           <Coin3 size={36} />

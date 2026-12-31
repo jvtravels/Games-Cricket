@@ -14,7 +14,7 @@ export class ApiError extends Error {
 
 const idem = () => (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`).replace(/-/g, "");
 
-async function call<T>(schema: z.ZodType<T>, method: string, path: string, body?: unknown, idempotent = false): Promise<T> {
+export async function call<T>(schema: z.ZodType<T>, method: string, path: string, body?: unknown, idempotent = false): Promise<T> {
   if (!API_ENABLED) throw new ApiError(0, "not_configured", "The service is not configured.");
   const token = await tokenProvider();
   if (!token) throw new ApiError(401, "unauthenticated", "Sign in to continue.");
@@ -44,10 +44,55 @@ const Player = z.object({
 export const Roster = z.object({ roster_version: z.number(), players: z.array(Player) });
 export const Lineup = z.object({ roster_version: z.number(), xi: z.array(z.string()), bench: z.array(z.string()) });
 
+
+const Listed = z.object({ id: z.string(), name: z.string(), role: z.string(), age: z.number(), rating: z.number(), potential: z.number(), batting: z.number(), bowling: z.number(), fielding: z.number(), pace_handling: z.number(), spin_handling: z.number(), power: z.number(), accuracy: z.number(), composure: z.number() });
+export const Auction = z.object({
+  id: z.string(), status: z.string(), kind: z.string(), reserve_lakh: z.number(), current_price_lakh: z.number(), min_next_bid_lakh: z.number(),
+  end_at: z.string(), server_time: z.string(), bid_count: z.number(), revision: z.number(), i_am_seller: z.boolean(), i_am_leading: z.boolean(),
+  my_max_lakh: z.number().nullable(), buy_now_lakh: z.number().nullable(), seller_name: z.string().nullable(), player: Listed,
+});
+export const AuctionPage = z.object({ items: z.array(Auction), next_cursor: z.string().nullable() });
+export const Bid = z.object({ auction_id: z.string(), status: z.string(), current_price_lakh: z.number(), end_at: z.string(), leading: z.boolean(), my_max_lakh: z.number(), my_escrow_lakh: z.number(), min_next_bid_lakh: z.number(), extended: z.boolean(), revision: z.number() });
+export const Tactics = z.object({ captain_id: z.string().nullable().optional(), vice_id: z.string().nullable().optional(), bat_plan: z.string(), bowl_plan: z.string(), impact_plan: z.string(), version: z.number(), captain_effect: z.boolean() });
+export const Season = z.object({
+  id: z.string(), league_id: z.string(), league_name: z.string(), number: z.number(), status: z.string(), visibility: z.string(), capacity: z.number(), frequency: z.number(),
+  timezone: z.string(), start_minute: z.number(), member_count: z.number(), seats_left: z.number(), commissioner_name: z.string(), i_am_member: z.boolean(), i_am_commissioner: z.boolean(),
+  recruiting_deadline: z.string(), starts_at: z.string().nullable(), cancel_reason: z.string().nullable(), invite_expires_at: z.string().nullable(), invite_token: z.string().nullable(),
+});
+export const Fixture = z.object({
+  id: z.string(), season_id: z.string(), stage: z.string(), round: z.number(), home_club_id: z.string(), away_club_id: z.string(), home_name: z.string(), away_name: z.string(),
+  scheduled_at: z.string(), status: z.string(), home_score: z.string().nullable().optional(), away_score: z.string().nullable().optional(), winner_club_id: z.string().nullable().optional(), result_text: z.string().nullable().optional(),
+});
+export const CalendarItem = Fixture.extend({ league_name: z.string() });
+export const Standing = z.object({ rank: z.number(), club_id: z.string(), name: z.string(), played: z.number(), wins: z.number(), losses: z.number(), ties: z.number(), no_contests: z.number(), points: z.number(), nrr: z.number(), rf: z.number(), bf: z.number(), ra: z.number(), ba: z.number() });
+const LivePlayer = z.object({ id: z.string(), name: z.string(), overs_left: z.number().nullable().optional() });
+export const Live = z.object({
+  fixture_id: z.string(), status: z.string(), over_no: z.number(), window_ends_at: z.string(), server_time: z.string(), innings: z.number(), my_side: z.string(),
+  score: z.object({ runs: z.number(), wickets: z.number(), balls: z.number(), target: z.number().nullable() }),
+  bowlers: z.array(LivePlayer), batters: z.array(LivePlayer),
+  impact: z.object({ bench: z.array(LivePlayer), xi: z.array(LivePlayer) }).nullable(),
+  my_command: z.record(z.string(), z.unknown()).nullable(),
+  last_over: z.object({ over_no: z.number(), innings: z.number(), outcomes: z.array(z.unknown()), score: z.string() }).nullable(),
+  toss: z.object({ winner_club_id: z.string(), can_choose: z.boolean(), pitch: z.string(), choice: z.string().nullable() }),
+  winner_club_id: z.string().nullable().optional(), reason: z.string().nullable().optional(), super_overs: z.number().optional(),
+});
+export const Inbox = z.object({ unread: z.number(), last_read_seq: z.number(), items: z.array(z.object({ seq: z.number(), kind: z.string(), title: z.string(), body: z.string(), resource_id: z.string().nullable().optional(), data: z.record(z.string(), z.unknown()), created_at: z.string() })) });
+
 export type Me = z.infer<typeof Me>;
 export type Wallet = z.infer<typeof Wallet>;
 export type Roster = z.infer<typeof Roster>;
 export type Lineup = z.infer<typeof Lineup>;
+export type Auction = z.infer<typeof Auction>;
+export type Bid = z.infer<typeof Bid>;
+export type Tactics = z.infer<typeof Tactics>;
+export type Season = z.infer<typeof Season>;
+export type Fixture = z.infer<typeof Fixture>;
+export type CalendarItem = z.infer<typeof CalendarItem>;
+export type Standing = z.infer<typeof Standing>;
+export type Live = z.infer<typeof Live>;
+export type Inbox = z.infer<typeof Inbox>;
+
+const q = (o: Record<string, string | number | undefined>) => { const p = Object.entries(o).filter(([, v]) => v !== undefined).map(([k, v]) => `${k}=${encodeURIComponent(String(v))}`).join("&"); return p ? `?${p}` : ""; };
 
 export const api = {
   me: () => call(Me, "GET", "/me"),
@@ -56,4 +101,45 @@ export const api = {
   roster: () => call(Roster, "GET", "/club/roster"),
   lineup: () => call(Lineup, "GET", "/club/lineup"),
   putLineup: (expected_roster_version: number, xi: string[], bench: string[]) => call(Lineup, "PUT", "/club/lineup", { expected_roster_version, xi, bench }, true),
+  tactics: () => call(Tactics, "GET", "/club/tactics"),
+  putTactics: (t: { expected_version: number; captain_id?: string | null; vice_id?: string | null; bat_plan: string; bowl_plan: string; impact_plan: string }) => call(Tactics, "PUT", "/club/tactics", t, true),
+  auctions: (o: { cursor?: string; limit?: number } = {}) => call(AuctionPage, "GET", `/market/auctions${q(o)}`),
+  auction: (id: string) => call(Auction, "GET", `/market/auctions/${id}`),
+  myBids: () => call(z.array(Auction), "GET", "/me/bids"),
+  myListings: () => call(z.array(Auction), "GET", "/me/listings"),
+  bid: (id: string, max_lakh: number) => call(Bid, "POST", `/market/auctions/${id}/bids`, { max_lakh }, true),
+  buyNow: (id: string) => call(Auction, "POST", `/market/auctions/${id}/buy-now`, {}, true),
+  typicalPrice: (playerId: string) => call(z.object({ typical_lakh: z.number().nullable(), sample_size: z.number() }), "GET", `/market/typical-price?player_id=${encodeURIComponent(playerId)}`),
+  listPlayer: (l: { player_id: string; reserve_lakh: number; duration_hours: number; buy_now_lakh?: number | null }) => call(Auction, "POST", "/market/auctions", l, true),
+  cancelListing: (id: string) => call(Auction, "POST", `/market/auctions/${id}/cancel`, {}, true),
+  releasePlayer: (id: string) => call(z.object({ player_id: z.string(), roster_version: z.number() }), "POST", `/club/players/${id}/release`, { confirm: true }, true),
+  discoverLeagues: () => call(z.array(Season), "GET", "/leagues/discover"),
+  myLeagues: () => call(z.array(Season), "GET", "/me/leagues"),
+  season: (id: string) => call(Season, "GET", `/seasons/${id}`),
+  joinSeason: (id: string) => call(Season, "POST", `/seasons/${id}/join`, {}, true),
+  leaveSeason: (id: string) => call(z.object({ season_id: z.string(), status: z.string() }), "POST", `/seasons/${id}/leave`, {}, true),
+  fixtures: (id: string) => call(z.array(Fixture), "GET", `/seasons/${id}/fixtures`),
+  calendar: () => call(z.array(CalendarItem), "GET", "/me/calendar"),
+  standings: (id: string) => call(z.array(Standing), "GET", `/seasons/${id}/standings`),
+  live: (fixtureId: string) => call(Live, "GET", `/fixtures/${fixtureId}/live`),
+  toss: (fixtureId: string, choice: "bat" | "field") => call(z.object({ choice: z.string() }), "POST", `/fixtures/${fixtureId}/toss`, { choice }, true),
+  command: (fixtureId: string, c: { over_no: number; intent?: string | null; bowler?: string | null; next_batter?: string | null }) => call(z.object({ over_no: z.number(), revision: z.number() }), "POST", `/fixtures/${fixtureId}/commands`, c, true),
+  inbox: () => call(Inbox, "GET", "/inbox"),
+};
+
+// Leagues: creation, invites, members, bracket (backend/app/contracts/v1.py)
+export const SeasonMember = z.object({ club_id: z.string(), name: z.string(), city: z.string(), is_commissioner: z.boolean() });
+export const BracketItem = z.object({
+  id: z.string(), stage: z.string(), round: z.number(), status: z.string(), scheduled_at: z.string(), home_club_id: z.string(), away_club_id: z.string(),
+  home_name: z.string(), away_name: z.string(), winner_club_id: z.string().nullable(), outcome: z.string().nullable(),
+});
+export type SeasonMember = z.infer<typeof SeasonMember>;
+export type BracketItem = z.infer<typeof BracketItem>;
+export const leagueApi = {
+  createLeague: (b: { name: string; visibility: "public" | "private"; capacity: number; frequency: number; timezone: string; start_minute: number }) => call(Season, "POST", "/leagues", b, true),
+  joinInvite: (token: string) => call(Season, "POST", "/seasons/join-invite", { token: token.trim() }, true),
+  members: (id: string) => call(z.array(SeasonMember), "GET", `/seasons/${id}/members`),
+  bracket: (id: string) => call(z.array(BracketItem), "GET", `/seasons/${id}/bracket`),
+  impactCommand: (fixtureId: string, c: { over_no: number; intent?: string | null; bowler?: string | null; next_batter?: string | null; impact?: { incoming: string; outgoing: string } | null }) =>
+    call(z.object({ over_no: z.number(), revision: z.number() }), "POST", `/fixtures/${fixtureId}/commands`, Object.fromEntries(Object.entries(c).filter(([, v]) => v != null)), true),
 };

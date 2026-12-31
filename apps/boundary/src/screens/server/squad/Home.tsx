@@ -1,0 +1,80 @@
+import { useEffect, useState } from "react";
+import { Phone } from "../../../ui/kit";
+import { Ico } from "../../../ui/art";
+import { Raise } from "../../../ui/game";
+import { navigate } from "../../../nav";
+import { useServer } from "../../../api/server";
+import { lakh, Status } from "./shared";
+
+const when = (iso: string) => new Date(iso).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
+
+const Link = ({ icon, label, sub, to }: { icon: string; label: string; sub?: string; to: string }) => (
+  <button onClick={() => navigate(to)} aria-label={label} className="row" style={{ all: "unset", cursor: "pointer", boxSizing: "border-box", width: "100%", display: "flex", alignItems: "center", gap: 12, minHeight: 48, padding: "6px 0" }}>
+    <span style={{ color: "var(--pitch-t)" }}><Ico n={icon} size={22} /></span>
+    <div style={{ flex: 1 }}><div style={{ fontWeight: 700, fontSize: 15 }}>{label}</div>{sub && <div style={{ fontSize: 12, color: "var(--muted)" }}>{sub}</div>}</div>
+    <span style={{ color: "var(--pitch-t)", fontSize: 20 }}>›</span>
+  </button>
+);
+
+export function ServerHome() {
+  const me = useServer((s) => s.me);
+  const wallet = useServer((s) => s.wallet);
+  const calendar = useServer((s) => s.calendar);
+  const inbox = useServer((s) => s.inbox);
+  const refresh = useServer((s) => s.refreshHome);
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
+  const reload = async () => { setLoading(true); setError(await refresh()); setLoading(false); };
+  useEffect(() => { void reload(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const ready = !!(calendar && inbox);
+  const next = calendar?.[0];
+  const club = me?.club;
+  const mine = next && club ? (next.home_club_id === club.id ? { vs: "vs", opp: next.away_name } : { vs: "at", opp: next.home_name }) : null;
+  return (
+    <Phone active="Home" title={club?.name ?? "Home"} sub={club?.city}>
+      <Status error={ready ? null : error} loading={loading && !ready} what="your club" onRetry={reload} />
+      {error && ready && <div role="alert" style={{ fontSize: 12, color: "var(--ball-t)" }}>Couldn't refresh: {error}</div>}
+      {ready && (
+        <div className="card" style={{ padding: 16, background: "var(--hero, #1B2557)", border: 0 }} aria-label="Next fixture">
+          {next && mine ? (
+            <>
+              <span className="chip">{next.status === "live" ? "Live now" : `${next.league_name}, round ${next.round}`}</span>
+              <div className="serif" style={{ fontSize: 24, fontWeight: 800, margin: "10px 0 0", overflowWrap: "anywhere" }}>{mine.vs} {mine.opp}</div>
+              <div style={{ fontSize: 13, opacity: 0.85 }}>{when(next.scheduled_at)}</div>
+            </>
+          ) : (
+            <>
+              <span className="chip">Fixtures</span>
+              <div className="serif" style={{ fontSize: 24, fontWeight: 800, margin: "10px 0 0" }}>No fixture scheduled</div>
+              <div style={{ fontSize: 13, opacity: 0.85 }}>Join a league to get fixtures.</div>
+              <button className="btn p" onClick={() => navigate("leagues")} style={{ marginTop: 12, width: "100%" }}>Find a league</button>
+            </>
+          )}
+        </div>
+      )}
+      {wallet && (
+        <button onClick={() => navigate("s41")} aria-label="Open wallet" className="raise row" style={{ all: "unset", cursor: "pointer", boxSizing: "border-box", display: "flex", gap: 20, padding: "10px 12px", flexWrap: "wrap" }}>
+          <div><div className="lbl">Purse</div><div className="serif num" style={{ fontSize: 22, fontWeight: 800 }}>{lakh(wallet.purse_available)}</div>{wallet.purse_reserved > 0 && <div className="num" style={{ fontSize: 11, color: "var(--muted)" }}>Reserved {lakh(wallet.purse_reserved)}</div>}</div>
+          <div><div className="lbl" style={{ color: "var(--bail)" }}>Coins</div><div className="serif num" style={{ fontSize: 22, fontWeight: 800, color: "var(--bail)" }}>{wallet.coins_available}</div></div>
+        </button>
+      )}
+      {ready && inbox && (
+        <Raise style={{ padding: "6px 14px" }}>
+          <div className="lbl" style={{ margin: "4px 0" }}>Inbox{inbox.unread > 0 ? `, ${inbox.unread} unread` : ""}</div>
+          {inbox.items.length === 0 && <div style={{ fontSize: 13, color: "var(--muted)", padding: "6px 0 10px" }}>Nothing new yet. Outbids, wins and league news appear here.</div>}
+          {inbox.items.slice(0, 3).map((it, i) => (
+            <div key={it.seq} style={{ padding: "8px 0", borderTop: i ? "1px solid var(--line)" : "none" }}>
+              <div style={{ fontSize: 14, fontWeight: it.seq > inbox.last_read_seq ? 800 : 600 }}>{it.title}</div>
+              <div style={{ fontSize: 12, color: "var(--muted)" }}>{it.body}</div>
+            </div>
+          ))}
+        </Raise>
+      )}
+      <Raise style={{ padding: "4px 14px" }}>
+        <Link icon="gavel" label="Market" sub="Browse and bid on auctions" to="market" />
+        <Link icon="user" label="Squad" sub="Players, lineup and order" to="squad" />
+        <Link icon="swap" label="Match plan" sub="Your saved batting and bowling plans" to="s20" />
+      </Raise>
+    </Phone>
+  );
+}

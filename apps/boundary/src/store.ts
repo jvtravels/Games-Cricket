@@ -22,7 +22,7 @@ interface State {
   user: { email: string; provider: "email" | "google" } | null; setUser: (u: State["user"]) => void;
   onboarded: boolean; cr: number; coins: number; ledger: LedgerEntry[];
   squad: Player[]; lineup: Lineup; savedLineup: Lineup; policy: Policy; version: number;
-  listings: Listing[]; seedN: number; clubName: string;
+  listings: Listing[]; seedN: number; clubName: string; city: string; crest: number; setClub: (c: { name: string; city: string; crest: number }) => void;
   clubs: Club[]; fixtures: Fixture[]; round: number; match: Match | null; lastMatch: Match | null; lastReward: number;
   toast: string | null;
   finish: () => void; reset: () => void; say: (t: string | null) => void;
@@ -38,7 +38,7 @@ const fresh = () => {
   return {
     cr: START_CR, coins: START_COINS, ledger: [{ id: "l0", t: now, cur: "CR" as const, delta: START_CR, balance: START_CR, memo: "Starting grant" }, { id: "l1", t: now, cur: "COINS" as const, delta: START_COINS, balance: START_COINS, memo: "Starting grant" }],
     squad: START_SQUAD, lineup: START_LINEUP, savedLineup: START_LINEUP, policy: DEFAULT_POLICY, version: 14,
-    listings: Array.from({ length: 7 }, (_, k) => newListing(1, k, now, true)), seedN: 1, clubName: "Marlow XI",
+    listings: Array.from({ length: 7 }, (_, k) => newListing(1, k, now, true)), seedN: 1, clubName: "Marlow XI", city: "Marlow Bay", crest: 3,
     clubs: CLUBS, fixtures: genFixtures(), round: 1, match: null as Match | null, lastMatch: null as Match | null, lastReward: 0, toast: null as string | null,
   };
 };
@@ -47,6 +47,7 @@ const entry = (cur: "CR" | "COINS", delta: number, balance: number, memo: string
 export const useGame = create<State>()(persist((set, get) => ({
   onboarded: false, user: null, setUser: (user) => set({ user }), ...fresh(),
   finish: () => set({ onboarded: true }),
+  setClub: ({ name, city, crest }) => set({ clubName: name, city, crest }),
   reset: () => set({ onboarded: false, user: null, ...fresh() }),
   say: (t) => set({ toast: t }),
   reserved: () => get().listings.filter((l) => l.status === "live" && l.leader === "user").reduce((a, l) => a + l.userMax, 0),

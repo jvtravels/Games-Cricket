@@ -15,14 +15,14 @@ export function SquadScreen() {
     <Phone active="Squad" title="Squad" sub={`${squad.length} players, 16 to 22 allowed`}>
       {issues.slice(0, 1).map((n) => <Notice key={n.i} icon="lock" tone="warn" title={n.title} body={n.body} />)}
       <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
-        {links.map(([l, id]) => <button key={id} className="chip" onClick={() => navigate(id)} aria-label={l} style={{ height: 36, cursor: "pointer", background: "var(--pitch)", borderColor: "var(--pitch)", color: "var(--on-pitch)" }}>{l}</button>)}
+        {links.map(([l, id]) => <button key={id} className="chip" onClick={() => navigate(id)} aria-label={l} style={{ height: 44, cursor: "pointer", background: "var(--pitch)", borderColor: "var(--pitch)", color: "var(--on-pitch)" }}>{l}</button>)}
       </div>
       {sorted.map((p) => {
         const inXi = xi.has(p.id);
         const cap = saved.captain === p.id;
         return (
           <button key={p.id} onClick={() => navigate("s18")} aria-label={`${p.name}, ${p.role}, ${inXi ? "in the XI" : "on the bench"}. Open lineup`} style={{ all: "unset", cursor: "pointer", display: "block" }}>
-            <PlayerRow n={p.name} role={`${p.role}, ${p.age}`} ovr={p.ovr} h={60} sub={<span style={{ fontSize: 12, color: "var(--muted)" }}>Pot {p.pot}</span>} right={<span style={{ display: "grid", gap: 4, justifyItems: "end" }}>{cap && <span className="chip" style={{ height: 20, fontSize: 11 }}>C</span>}<span className={inXi ? "chip" : "chip gate"} style={{ height: 22, fontSize: 11, ...(inXi ? { background: "var(--pitch)", borderColor: "var(--pitch)", color: "var(--on-pitch)" } : {}) }}>{inXi ? "XI" : "Bench"}</span></span>} />
+            <PlayerRow n={p.name} role={`${p.role}, ${p.age}`} ovr={p.ovr} h={60} sub={<span style={{ fontSize: 12, color: "var(--muted)" }}>Pot {p.pot}</span>} right={<span style={{ display: "grid", gap: 4, justifyItems: "end" }}>{cap && <span className="chip" style={{ height: 20, fontSize: 12 }}>C</span>}<span className={inXi ? "chip" : "chip gate"} style={{ height: 22, fontSize: 12, ...(inXi ? { background: "var(--pitch)", borderColor: "var(--pitch)", color: "var(--on-pitch)" } : {}) }}>{inXi ? "XI" : "Bench"}</span></span>} />
           </button>
         );
       })}

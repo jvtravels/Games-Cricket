@@ -47,7 +47,7 @@ export function HomeScreen() {
           </>
         )}
       </div>
-      <div className="row" style={{ gap: 8 }}><Cr v={cr - reserved} big /><Coins v={coins} big /><span style={{ fontSize: 12, color: "var(--muted)", marginLeft: 2 }}>{reserved ? `CR ${reserved} reserved` : "Separate balances"}</span></div>
+      <div className="row" style={{ gap: 8 }}><Cr v={cr - reserved} big /><Coins v={coins} big /><span style={{ fontSize: 12, color: "var(--muted)", marginLeft: 2 }}>{reserved ? `CR ${reserved} reserved` : ""}</span></div>
       {issues.length > 0 && (
         <button onClick={() => navigate("s18")} aria-label="Fix lineup" className="card row" style={{ all: "unset", cursor: "pointer", boxSizing: "border-box", display: "flex", alignItems: "flex-start", gap: 10, padding: "10px 12px", border: "1px solid var(--bail)", borderRadius: 6, background: "var(--card)" }}>
           <span style={{ color: "var(--bail)", flex: "none" }}><Ico n="lock" size={20} /></span>
@@ -56,7 +56,7 @@ export function HomeScreen() {
         </button>
       )}
       <Raise style={{ padding: "10px 10px 8px" }}>
-        <div className="row" style={{ justifyContent: "space-between", margin: "0 2px 8px" }}><span style={{ fontWeight: 800, fontSize: 14 }}>Top of your XI</span><button onClick={() => navigate("squad")} style={{ all: "unset", cursor: "pointer", fontSize: 12, color: "var(--pitch-t)", fontWeight: 700 }} aria-label="See squad">See squad</button></div>
+        <div className="row" style={{ justifyContent: "space-between", margin: "0 2px 8px" }}><span style={{ fontWeight: 800, fontSize: 14 }}>Top of your XI</span><button onClick={() => navigate("squad")} style={{ all: "unset", cursor: "pointer", fontSize: 13, color: "var(--pitch-t)", fontWeight: 700, minHeight: 44, minWidth: 44, display: "flex", alignItems: "center", justifyContent: "flex-end" }} aria-label="See squad">See squad</button></div>
         <div className="row" style={{ gap: 8, alignItems: "flex-start" }}>
           {top.map((p) => {
             const t = tierOf(p.ovr);
@@ -81,7 +81,6 @@ export function HomeScreen() {
           <span style={{ color: "var(--pitch-t)", fontSize: 20 }}>›</span>
         </button>
       </Raise>
-      <div style={{ fontSize: 13, color: "var(--muted)", padding: "0 2px" }}>Everything else is optional this week. Skipping a week costs nothing.</div>
     </Phone>
   );
 }

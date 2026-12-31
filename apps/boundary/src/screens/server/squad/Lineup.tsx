@@ -1,0 +1,95 @@
+import { useEffect, useState } from "react";
+import { Phone } from "../../../ui/kit";
+import { Portrait } from "../../../ui/game";
+import { api } from "../../../api/client";
+import { useServer } from "../../../api/server";
+import { BackBtn, Btn, Notice } from "../../squad/common";
+import { errMsg, lineupProblems, surname, useSquadData, Status, type P } from "./shared";
+
+const Chip = ({ p, sel, onClick, tag }: { p: P; sel: boolean; onClick: () => void; tag?: string }) => (
+  <button onClick={onClick} aria-pressed={sel} aria-label={`${tag ?? "Player"}: ${p.name}, ${p.role}, rating ${p.rating}${sel ? ", selected" : ""}`}
+    style={{ all: "unset", cursor: "pointer", boxSizing: "border-box", width: 70, padding: "6px 2px 5px", display: "grid", justifyItems: "center", gap: 3, borderRadius: 6, background: "var(--card)", border: sel ? "1.5px solid var(--bail)" : "1px solid var(--line)" }}>
+    <Portrait n={p.name} size={40} round />
+    <span style={{ fontSize: 12, fontWeight: 700, maxWidth: 66, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{surname(p.name)}</span>
+    <span className="num" style={{ fontSize: 12, color: "var(--muted)" }}>{p.rating}</span>
+  </button>
+);
+
+export function ServerLineup() {
+  const { roster, lineup, ready, loading, error, reload } = useSquadData();
+  const clubName = useServer((s) => s.me?.club?.name ?? "");
+  const [xi, setXi] = useState<string[]>([]);
+  const [bench, setBench] = useState<string[]>([]);
+  const [sel, setSel] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
+  useEffect(() => { if (lineup) { setXi(lineup.xi); setBench(lineup.bench); setSel(null); } }, [lineup]);
+
+  const by = new Map((roster?.players ?? []).map((p) => [p.id, p]));
+  const get = (ids: string[]) => ids.map((id) => by.get(id)).filter((p): p is P => !!p);
+  const rest = (roster?.players ?? []).filter((p) => !xi.includes(p.id) && !bench.includes(p.id));
+  const problems = ready ? lineupProblems(by, xi, bench) : [];
+  const changed = !!lineup && (xi.join() !== lineup.xi.join() || bench.join() !== lineup.bench.join());
+  const zone = (id: string) => (xi.includes(id) ? "xi" : bench.includes(id) ? "bench" : "rest");
+
+  const tap = (id: string) => {
+    setMsg(null);
+    if (!sel || sel === id) return setSel(sel === id ? null : id);
+    const a = zone(sel), b = zone(id);
+    if (a === b) return setSel(id);
+    const swap = (arr: string[], from: string, to: string) => arr.map((x) => (x === from ? to : x));
+    const [inner, outer] = a === "xi" ? [sel, id] : b === "xi" ? [id, sel] : [null, null];
+    if (inner && outer) {
+      // XI player swaps with a bench player (trading places) or a squad player (who takes the XI slot).
+      setXi(swap(xi, inner, outer));
+      setBench(zone(outer) === "bench" ? swap(bench, outer, inner) : bench);
+    } else {
+      // bench <-> rest: the rest player becomes a nominee.
+      const [bn, rs] = a === "bench" ? [sel, id] : [id, sel];
+      setBench(swap(bench, bn, rs));
+    }
+    setSel(null);
+  };
+
+  const save = async () => {
+    if (!roster) return;
+    setSaving(true); setMsg(null);
+    try {
+      await api.putLineup(roster.roster_version, xi, bench);
+      const e = await useServer.getState().refreshSquad();
+      setMsg(e ? { ok: false, t: e } : { ok: true, t: "Lineup saved." });
+    } catch (e) { setMsg({ ok: false, t: errMsg(e) }); }
+    setSaving(false);
+  };
+
+  return (
+    <Phone active="" noTabs title="Lineup" sub={clubName}>
+      <BackBtn />
+      <Status error={error} loading={loading && !ready} what="your lineup" onRetry={reload} />
+      {ready && (
+        <>
+          {problems.map((t) => <Notice key={t} icon="lock" tone="warn" title={t} body="Fix this before saving." />)}
+          <div style={{ fontSize: 12, color: "var(--muted)" }}>{sel ? "Now tap a player in another group to swap." : "Tap a player, then tap one in another group to swap them."}</div>
+          <div className="lbl">Starting XI, {xi.length} of 11</div>
+          <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>{get(xi).map((p) => <Chip key={p.id} p={p} sel={sel === p.id} onClick={() => tap(p.id)} tag="XI" />)}</div>
+          <div className="lbl">Impact bench, {bench.length} of 5</div>
+          <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
+            {get(bench).map((p) => <Chip key={p.id} p={p} sel={sel === p.id} onClick={() => tap(p.id)} tag="Bench" />)}
+            {bench.length === 0 && <span style={{ fontSize: 12, color: "var(--muted)" }}>No bench players.</span>}
+          </div>
+          {rest.length > 0 && (<>
+            <div className="lbl">Rest of squad</div>
+            <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>{rest.map((p) => <Chip key={p.id} p={p} sel={sel === p.id} onClick={() => tap(p.id)} tag="Squad" />)}</div>
+          </>)}
+          <div style={{ fontSize: 12, color: "var(--muted)" }}>The server checks every save.</div>
+          {msg && <div role={msg.ok ? "status" : "alert"} className="card" style={{ padding: "10px 12px", fontSize: 13, borderColor: msg.ok ? "var(--line)" : "var(--ball)" }}>{msg.t}</div>}
+          <div style={{ flex: 1 }} />
+          <div className="row" style={{ gap: 8 }}>
+            <Btn kind="s" flex={1} label="Reload latest" disabled={saving} onClick={() => { setMsg(null); void reload(); }}>Reload latest</Btn>
+            <Btn flex={1.3} label="Save lineup" disabled={saving || problems.length > 0 || !changed} onClick={save}>{saving ? "Saving…" : "Save lineup"}</Btn>
+          </div>
+        </>
+      )}
+    </Phone>
+  );
+}

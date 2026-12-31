@@ -16,7 +16,7 @@ function Slot({ p, empty, label, selected, onClick, cap }: { p?: Player; empty?:
         <span style={{ position: "relative", display: "block", width: 52, height: 52 }}>
           <span style={{ display: "block", borderRadius: 52, overflow: "hidden", width: 52, height: 52, border: selected ? "2px solid var(--bail)" : "2px solid var(--pitch-t)", boxShadow: selected ? "0 0 0 2px rgba(255,176,32,.35)" : undefined }}><Portrait n={p!.name} size={48} /></span>
           <span className="serif num" style={{ position: "absolute", right: -6, bottom: -2, minWidth: 22, height: 20, padding: "0 4px", borderRadius: 6, background: t!.c, color: t!.ink, fontSize: 13, fontWeight: 800, display: "grid", placeItems: "center", border: "1.5px solid #0B0C12" }}>{p!.ovr}</span>
-          {cap && <span className="serif" style={{ position: "absolute", left: -6, top: -4, minWidth: 18, height: 18, borderRadius: 6, background: "var(--pitch)", color: "#fff", fontSize: 11, fontWeight: 800, display: "grid", placeItems: "center", border: "1.5px solid #0B0C12" }}>C</span>}
+          {cap && <span className="serif" style={{ position: "absolute", left: -6, top: -4, minWidth: 18, height: 18, borderRadius: 6, background: "var(--pitch)", color: "#fff", fontSize: 12, fontWeight: 800, display: "grid", placeItems: "center", border: "1.5px solid #0B0C12" }}>C</span>}
         </span>
       )}
       <span style={{ fontSize: 12, fontWeight: 700, lineHeight: 1.1, color: empty ? "var(--bail)" : "var(--ink)", whiteSpace: "nowrap" }}>{empty ? label : surname(p!.name)}</span>

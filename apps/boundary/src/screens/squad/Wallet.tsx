@@ -36,7 +36,7 @@ export function WalletScreen() {
             <div className="row" style={{ minHeight: 54, gap: 10 }}>
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: 13, fontWeight: 700, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{e.memo}</div>
-                <div style={{ fontSize: 11, color: "var(--muted)" }}>{fmt(e.t)}, balance {e.balance}</div>
+                <div style={{ fontSize: 12, color: "var(--muted)" }}>{fmt(e.t)}, balance {e.balance}</div>
               </div>
               <span className="num" style={{ fontWeight: 800, fontSize: 14, color: e.cur === "COINS" ? "var(--bail)" : "var(--ink)", textAlign: "right", minWidth: 80 }}>{e.cur === "COINS" ? "Coins" : "CR"} {e.delta > 0 ? "+" : e.delta < 0 ? "−" : ""}{Math.abs(e.delta)}</span>
             </div>

@@ -123,7 +123,7 @@ function Decision({ m, over, defaultApproach, onPlay, onSim }: { m: Match; over:
         <Btn kind="s" grow label="Use my saved plan" onClick={() => onPlay(null)}>Use my saved plan</Btn>
         <Btn kind="s" grow label="Simulate to end of match" onClick={onSim}>Sim to end</Btn>
       </div>
-      <div style={{ fontSize: 11, color: "var(--muted)", textAlign: "center" }}>You choose the plan for each over. You never control single deliveries.</div>
+      <div style={{ fontSize: 12, color: "var(--muted)", textAlign: "center" }}>You choose the plan for each over. You never control single deliveries.</div>
     </Raise>
   );
 }
