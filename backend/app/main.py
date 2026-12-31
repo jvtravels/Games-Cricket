@@ -62,7 +62,8 @@ def create_app(engine: Engine | None = None, verifier: Verifier | None = None) -
             return JSONResponse({"status": "ok"})
         except SQLAlchemyError as e:
             # class names only: the message can contain connection details
-            kind = type(e.orig).__name__ if getattr(e, "orig", None) else type(e).__name__
+            orig = getattr(e, "orig", None)
+            kind = type(orig).__name__ if orig is not None else type(e).__name__
             logging.getLogger("boundary.health").error("db check failed: %s / %s", type(e).__name__, kind)
             return JSONResponse({"status": "unavailable", "error": kind}, status_code=503)
 

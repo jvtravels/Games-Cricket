@@ -173,7 +173,7 @@ const s = StyleSheet.create({
   body: { paddingHorizontal: space.lg, paddingBottom: space.xl, gap: space.md },
   tabbar: { flexDirection: 'row', minHeight: 76, backgroundColor: '#0B0C12', borderTopWidth: 1, borderTopColor: '#29465C', ...tabbarMaterial },
   tab: { flex: 1, minHeight: 76, alignItems: 'center', paddingTop: 10 },
-  tabLabel: { fontFamily: 'Roboto_600SemiBold', fontSize: 11.5, lineHeight: 14, letterSpacing: 0.4, marginTop: 7, transitionProperty: 'color', transitionDuration: '150ms' },
+  tabLabel: { fontFamily: 'Roboto_600SemiBold', fontSize: 11.5, lineHeight: 14, letterSpacing: 0.4, marginTop: 7 },
   tabLine: { position: 'absolute', bottom: 13, width: 55, height: 3, backgroundColor: '#59BDED', ...(Platform.OS === 'web' ? ({ backgroundImage: 'linear-gradient(180deg, #8ED6FB 0%, #59BDED 40%, #3C9FD2 100%)' } as object) : { experimental_backgroundImage: 'linear-gradient(180deg, #8ED6FB 0%, #59BDED 40%, #3C9FD2 100%)' }) },
 });
 

@@ -70,6 +70,7 @@ jobs:
       ENVIRONMENT: test
       DATABASE_URL: postgresql+psycopg://boundary:boundary@localhost:5432/boundary_e2e
       API_URL: http://127.0.0.1:8000
+      CORS_ORIGINS: http://localhost:4173
       E2E_SEED: ${{ github.workspace }}/e2e-seed.json
     steps:
       - uses: actions/checkout@v4
