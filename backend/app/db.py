@@ -14,7 +14,8 @@ MAX_ATTEMPTS = 5
 
 
 def make_engine(url: str) -> Engine:
-    return create_engine(url, pool_pre_ping=True, future=True)
+    # prepare_threshold=None: safe behind Supabase's transaction-mode pooler (no server-side prepared statements).
+    return create_engine(url, pool_pre_ping=True, future=True, connect_args={"prepare_threshold": None})
 
 
 def _sqlstate(exc: BaseException) -> str | None:

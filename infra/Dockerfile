@@ -6,6 +6,8 @@ WORKDIR /srv
 COPY backend/pyproject.toml backend/uv.lock backend/.python-version ./
 RUN uv sync --frozen --no-dev --no-install-project
 COPY backend/app ./app
+COPY backend/alembic ./alembic
+COPY backend/alembic.ini ./alembic.ini
 RUN useradd --system --uid 10001 boundary && chown -R boundary /srv
 USER boundary
 ENV PATH="/srv/.venv/bin:$PATH"
