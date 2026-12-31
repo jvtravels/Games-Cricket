@@ -496,3 +496,14 @@ class LiveView(Strict):
     winner_club_id: UUID | None = None
     reason: str | None = None
     super_overs: int = 0
+
+
+class AdOfferIn(Strict):
+    currency: str  # 'purse' | 'coins'
+    placement: str
+
+
+class AdCallback(Strict):
+    offer_id: UUID
+    provider_txn: str = Field(min_length=4, max_length=200)
+    signature: str = Field(min_length=16, max_length=200)

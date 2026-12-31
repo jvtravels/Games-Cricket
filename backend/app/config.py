@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     feature_rewarded_ads: bool = False
     feature_sponsors: bool = False
     feature_vouchers: bool = False
+    # Shared secret for the rewarded-video callback. Empty = the callback endpoint is disabled.
+    ads_callback_secret: str = ""
 
 
 settings = Settings()

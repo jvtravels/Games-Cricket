@@ -8,6 +8,8 @@ from sqlalchemy import Connection, text
 
 from app.config import settings
 from app.contracts.v1 import (
+    AdCallback,
+    AdOfferIn,
     AuctionOut,
     AuctionPage,
     BidOut,
@@ -60,6 +62,7 @@ from app.core.idempotency import run_idempotent
 from app.core.ratelimit import hit
 from app.db import lock_resources, run_in_transaction
 from app.domains.accounts.privacy import export_data, request_deletion
+from app.domains.ads import rewards as ads
 from app.domains.clubs.inbox import inbox as inbox_view
 from app.domains.clubs.inbox import mark_read as inbox_read
 from app.domains.clubs.service import create_club
@@ -609,3 +612,26 @@ def fixture_command(fixture_id: UUID, body: MatchCommand, request: Request, resp
         return lm.submit_command(c, fixture_id, club_id, body.over_no, cmd)
     return _idem_write(request, response, p, idempotency_key, f"POST /v1/fixtures/{fixture_id}/commands",
                        body.model_dump(mode="json"), fn)
+
+
+@router.get("/ads/status")
+def ads_status(request: Request, p: CurrentPrincipal) -> Any:
+    def work(c: Any) -> Any:
+        return ads.status(c, _my_club_id(c, p.account_id).id)
+    return run_in_transaction(request.app.state.engine, work)
+
+
+@router.post("/ads/offers", status_code=201)
+def ads_offer(body: AdOfferIn, request: Request, response: Response, p: CurrentPrincipal,
+              idempotency_key: IdemKey = None) -> Any:
+    return _idem_write(request, response, p, idempotency_key, "POST /v1/ads/offers", body.model_dump(),
+                       lambda c, club: ads.create_offer(c, club, body.currency, body.placement), ok=201)
+
+
+@router.post("/ads/callback")
+def ads_callback(body: AdCallback, request: Request) -> Any:
+    """Server-to-server from the ad network. Authenticated by signature, not by a user token."""
+    hit(request.app.state.engine, "ads_callback", 600, 60)
+    return run_in_transaction(request.app.state.engine, lambda c: ads.grant_from_callback(
+        c, secret=settings.ads_callback_secret, offer_id=body.offer_id,
+        provider_txn=body.provider_txn, signature=body.signature))
