@@ -1,20 +1,23 @@
-// Boundary design tokens (provisional brand). Dark navy, restrained green action, amber for live.
+// Boundary design tokens, Floodlight: ink base, cobalt action, coral red for live only, amber for Coins and seams. No green.
 export const color = {
-  bg: '#0B1220',
-  surface: '#111B2E',
-  surfaceRaised: '#172540',
-  border: '#24344F',
-  text: '#F2F5FA',
-  textMuted: '#A3B1C9',
-  textFaint: '#7586A3',
-  action: '#34D399',
-  actionText: '#06281C',
-  live: '#FBBF24',
-  liveText: '#2B1D00',
-  danger: '#F87171',
-  info: '#60A5FA',
-  credits: '#A78BFA',
-  coins: '#FBBF24',
+  bg: '#0B0C12',
+  surface: '#14161F',
+  surfaceRaised: '#1A1F33',
+  border: '#262B40',
+  text: '#F2F4FA',
+  textMuted: '#9AA1B8',
+  textFaint: '#8A91AB',
+  action: '#3D63F5',
+  actionText: '#FFFFFF',
+  live: '#D93A26',
+  liveText: '#FFFFFF',
+  danger: '#FF8A78',
+  info: '#8FB0FF',
+  credits: '#8FB0FF',
+  coins: '#FFB020',
+  // Atmosphere (backdrops and glows only, never text).
+  glowTop: '#1B2557',
+  actionDeep: '#233A9E',
 } as const;
 
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 } as const;
@@ -28,3 +31,29 @@ export const type = {
   num: { fontSize: 16, lineHeight: 22, fontWeight: '700' as const, fontVariant: ['tabular-nums' as const] },
 } as const;
 export const MIN_TARGET = 48;
+
+// Home design language, shared by every screen: cut-corner navy plates, cyan accents, Roboto text, Barlow Condensed italic headings, golden CTA.
+export const ui = {
+  plateFrom: '#1A1F33',
+  plateMid: '#14161F',
+  plateTo: '#101219',
+  plateLine: '#262B40',
+  divider: 'rgba(255,176,32,0.5)',
+  cyan: '#3D63F5',
+  cyanText: '#8FB0FF',
+  title: '#F2F4FA',
+  chevron: '#9AA1B8',
+  cta: '#3D63F5',
+  ctaDeep: '#233A9E',
+  ink: '#0B0C12',
+  onCta: '#FFFFFF',
+  rule: 'rgba(143,176,255,0.3)',
+  danger: '#FF8A78',
+} as const;
+export const font = {
+  heading: 'BarlowCondensed_800ExtraBold_Italic',
+  display: 'BarlowCondensed_900Black_Italic',
+  bold: 'Roboto_700Bold',
+  regular: 'Roboto_400Regular',
+  semibold: 'Roboto_600SemiBold',
+} as const;

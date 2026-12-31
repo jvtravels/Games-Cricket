@@ -1,0 +1,38 @@
+# STAGING blueprint. Nothing deploys until you connect the repo in Render and sync this file.
+# Both services use plans that cost money: approve the spend first (CLAUDE.md). Production is not defined here.
+services:
+  - type: web
+    name: boundary-api-staging
+    runtime: docker
+    region: singapore
+    plan: starter
+    dockerfilePath: ./infra/Dockerfile
+    dockerContext: .
+    healthCheckPath: /health/ready
+    autoDeploy: false
+    envVars:
+      - { key: ENVIRONMENT, value: staging }
+      - { key: DATABASE_URL, sync: false }   # Supabase staging pooler URL, postgresql+psycopg://...
+      - { key: JWKS_URL, sync: false }       # https://<ref>.supabase.co/auth/v1/.well-known/jwks.json
+      - { key: JWT_ISSUER, sync: false }     # https://<ref>.supabase.co/auth/v1
+      - { key: JWT_AUDIENCE, value: authenticated }
+      - { key: FEATURE_PURCHASES, value: "false" }
+      - { key: FEATURE_REWARDED_ADS, value: "false" }
+      - { key: FEATURE_SPONSORS, value: "false" }
+      - { key: FEATURE_VOUCHERS, value: "false" }
+  - type: worker
+    name: boundary-worker-staging
+    runtime: docker
+    region: singapore
+    plan: starter
+    dockerfilePath: ./infra/Dockerfile
+    dockerContext: .
+    dockerCommand: python -m app.workers.runner
+    autoDeploy: false
+    envVars:
+      - { key: ENVIRONMENT, value: staging }
+      - { key: DATABASE_URL, sync: false }
+      - { key: FEATURE_PURCHASES, value: "false" }
+      - { key: FEATURE_REWARDED_ADS, value: "false" }
+      - { key: FEATURE_SPONSORS, value: "false" }
+      - { key: FEATURE_VOUCHERS, value: "false" }

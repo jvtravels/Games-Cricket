@@ -1,0 +1,295 @@
+"""Live matches: server-authoritative, over-by-over, replayable.
+
+The match is never stored as mutable state. `match_attempts` holds an immutable origin (both team
+snapshots, saved plans applied) plus a private seed. State at over N is rebuilt by replaying the
+origin through the frozen V3 engine with the latest accepted command per club per over, so a
+tick that repeats, a worker that restarts, or a reviewer replaying the match all get the same
+result. Windows are DB time: 18 s per over, 20 s at the innings break. A late worker never
+catches up faster than one over per tick, and each new window is measured from now.
+
+Commands are validated against the replayed state only. Nothing here simulates future balls for a
+client, and a club can never read its opponent's commands or plan."""
+import copy
+import json
+import secrets
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy import Connection, Engine, text
+
+from app.core.errors import ApiError, Reason
+from app.db import lock_resources, run_in_transaction
+from app.domains.clubs.tactics import plan_for_engine
+from app.domains.leagues.season_run import (
+    _no_contest,
+    _team,
+    advance_season,
+    record_result,
+)
+from app.engine.registry import engine_for, new_match_version
+from app.engine.v3 import engine as v3
+
+OVER_WINDOW_S = 18
+TOSS_WINDOW_S = 15  # the first window doubles as the toss window
+BREAK_WINDOW_S = 20
+BAT_INTENTS = ("safe", "balanced", "attack", "adaptive")
+BOWL_INTENTS = ("adaptive", "balanced", "attack", "defend", "safe")
+
+
+def enabled(conn: Connection) -> bool:
+    return bool(conn.execute(text("select coalesce((select enabled from feature_flags "
+                                  "where name='live_matches'), false)")).scalar_one())
+
+
+def start_live(conn: Connection, f: Any) -> str:
+    """Caller holds the season lock and the fixture row. Returns 'live' or 'no_contest'."""
+    home, away = _team(conn, f["home_club_id"]), _team(conn, f["away_club_id"])
+    if home is None or away is None:
+        return _no_contest(conn, f["id"], "squad_incomplete")
+    plans = [plan_for_engine(conn, f["home_club_id"]), plan_for_engine(conn, f["away_club_id"])]
+    seed = secrets.token_hex(16)
+    version = new_match_version(conn)
+    try:
+        _build({"home": home, "away": away, "plans": plans}, str(f["id"]), seed, f["stage"] != "league",
+               version=version)
+    except ValueError:
+        return _no_contest(conn, f["id"], "no_legal_xi")
+    conn.execute(text(
+        "insert into match_attempts (fixture_id, engine_version, seed, origin, playoff, window_ends_at) "
+        "values (:f,:v,:seed,cast(:o as jsonb),:p, now() + make_interval(secs => :w))"),
+        {"f": f["id"], "v": version, "seed": seed, "o": json.dumps({"home": home, "away": away, "plans": plans}),
+         "p": f["stage"] != "league", "w": TOSS_WINDOW_S})
+    conn.execute(text("update fixtures set status='live' where id=:f"), {"f": f["id"]})
+    conn.execute(text("update fixture_clubs set live=true where fixture_id=:f"), {"f": f["id"]})
+    return "live"
+
+
+def _build(origin: dict[str, Any], mid: str, seed: str, playoff: bool, toss_choice: str | None = None,
+           version: str = "v3") -> dict[str, Any]:
+    eng = engine_for(version)
+    s: dict[str, Any] = eng.new_match(
+        mid, copy.deepcopy(origin["home"]), copy.deepcopy(origin["away"]),
+                                     seed, playoff)
+    if toss_choice is not None:
+        # The toss winner overrides V3's automatic preference. Starting an innings draws no random number, so
+        # every later ball is the same stream the engine would have used.
+        first = s["toss"] if toss_choice == "bat" else 1 - s["toss"]
+        if first != s["first"]:
+            s["first"], s["innings"] = first, []
+            eng.start_innings(s, first)
+    for side in (0, 1):
+        s["teams"][side]["plan"].update(origin["plans"][side])
+    return s
+
+
+def _commands(conn: Connection, fid: UUID) -> dict[tuple[int, UUID], dict[str, Any]]:
+    """Latest accepted revision per (over, club)."""
+    rows = conn.execute(text(
+        "select distinct on (over_no, club_id) over_no, club_id, command from match_commands "
+        "where fixture_id=:f order by over_no, club_id, revision desc"), {"f": fid}).all()
+    return {(r.over_no, r.club_id): r.command for r in rows}
+
+
+def toss_choice(conn: Connection, fid: UUID) -> str | None:
+    return conn.execute(text("select choice from match_tosses where fixture_id=:f"), {"f": fid}).scalar()
+
+
+def _sides(conn: Connection, fid: UUID) -> tuple[UUID, UUID]:
+    r = conn.execute(text("select home_club_id h, away_club_id a from fixtures where id=:f"), {"f": fid}).one()
+    return r.h, r.a
+
+
+def replay(conn: Connection, fid: UUID, upto: int | None = None) -> tuple[dict[str, Any], dict[str, Any]]:
+    a = conn.execute(text("select * from match_attempts where fixture_id=:f"), {"f": fid}).mappings().one()
+    n = a["overs_done"] if upto is None else upto
+    home, away = _sides(conn, fid)
+    cmds = _commands(conn, fid)
+    s = _build(a["origin"], str(fid), a["seed"], a["playoff"], toss_choice(conn, fid), a["engine_version"])
+    for k in range(n):
+        step = {str(i): cmds[(k, c)] for i, c in enumerate((home, away)) if (k, c) in cmds}
+        _apply(s, step, a["engine_version"])
+    return s, dict(a)
+
+
+def _apply(s: dict[str, Any], step: dict[str, Any], version: str = "v3") -> None:
+    eng = engine_for(version)
+    try:
+        eng.step_over(s, step)
+    except ValueError:
+        eng.step_over(s, {})  # a stored command that became illegal falls back to the plan
+
+
+def validate(s: dict[str, Any], side: int, cmd: dict[str, Any]) -> None:
+    """Pure validator on the replayed state; never simulates a ball."""
+    i = v3.current(s)  # type: ignore[no-untyped-call]
+    bowling = i["bowl"] == side
+    intent = cmd.get("intent")
+    if intent is not None and intent not in (BOWL_INTENTS if bowling else BAT_INTENTS):
+        raise ApiError(422, Reason.INVALID, "That approach is not available right now.")
+    bowler = cmd.get("bowler")
+    if bowler is not None and (not bowling or bowler not in v3.eligible_bowlers(s)):  # type: ignore[no-untyped-call]
+        raise ApiError(422, Reason.INVALID, "That bowler cannot bowl this over.")
+    nxt = cmd.get("next_batter")
+    if nxt is not None and (bowling or nxt not in i["remaining"]):
+        raise ApiError(422, Reason.INVALID, "That batter cannot come in next.")
+    imp = cmd.get("impact")
+    if imp is not None:
+        try:
+            v3.impact(copy.deepcopy(s), side, imp["incoming"], imp["outgoing"])  # type: ignore[no-untyped-call]
+        except (ValueError, KeyError):
+            raise ApiError(422, Reason.INVALID, "That impact substitution is not allowed now.") from None
+
+
+def submit_command(conn: Connection, fid: UUID, club: UUID, over_no: int, cmd: dict[str, Any]) -> dict[str, Any]:
+    lock_resources(conn, [("match", str(fid))])
+    a = conn.execute(text("select status, overs_done, now() < window_ends_at as open from match_attempts "
+                          "where fixture_id=:f"), {"f": fid}).one_or_none()
+    home, away = _sides(conn, fid) if a else (None, None)
+    if a is None or club not in (home, away):
+        raise ApiError(404, Reason.NOT_FOUND, "Match not found.")
+    if a.status != "live" or over_no != a.overs_done:
+        raise ApiError(409, Reason.STALE_VERSION, "That over has already moved on.")
+    if not a.open:
+        raise ApiError(409, Reason.MATCH_WINDOW_CLOSED, "The decision window for this over has closed.")
+    s, _ = replay(conn, fid)
+    validate(s, 0 if club == home else 1, cmd)
+    rev = conn.execute(text("select coalesce(max(revision),0)+1 from match_commands where fixture_id=:f and "
+                            "club_id=:c and over_no=:o"), {"f": fid, "c": club, "o": over_no}).scalar_one()
+    conn.execute(text("insert into match_commands (fixture_id, club_id, over_no, revision, command) "
+                      "values (:f,:c,:o,:r,cast(:cmd as jsonb))"),
+                 {"f": fid, "c": club, "o": over_no, "r": rev, "cmd": json.dumps(cmd)})
+    return {"over_no": over_no, "revision": rev}
+
+
+def submit_toss(conn: Connection, fid: UUID, club: UUID, choice: str) -> dict[str, Any]:
+    """The toss winner picks bat or field, once, before the first over. Anything else is refused."""
+    lock_resources(conn, [("match", str(fid))])
+    a = conn.execute(text("select status, overs_done, now() < window_ends_at as open from match_attempts "
+                          "where fixture_id=:f"), {"f": fid}).one_or_none()
+    home, away = _sides(conn, fid) if a else (None, None)
+    if a is None or club not in (home, away):
+        raise ApiError(404, Reason.NOT_FOUND, "Match not found.")
+    if a.status != "live" or a.overs_done != 0 or toss_choice(conn, fid) is not None:
+        raise ApiError(409, Reason.STALE_VERSION, "The toss is already decided.")
+    if not a.open:
+        raise ApiError(409, Reason.MATCH_WINDOW_CLOSED, "The toss window has closed.")
+    s, _ = replay(conn, fid)
+    if (home, away)[s["toss"]] != club:
+        raise ApiError(403, Reason.FORBIDDEN, "Only the toss winner chooses.")
+    conn.execute(text("insert into match_tosses (fixture_id, club_id, choice) values (:f,:c,:ch)"),
+                 {"f": fid, "c": club, "ch": choice})
+    return {"choice": choice}
+
+
+def advance(conn: Connection, fid: UUID) -> str:
+    """Step one over if its window has closed. Idempotent: a second call inside the new window is a no-op."""
+    f = conn.execute(text("select * from fixtures where id=:f"), {"f": fid}).mappings().one_or_none()
+    if f is None:
+        return "skipped"
+    lock_resources(conn, [("season", str(f["season_id"]))])
+    lock_resources(conn, [("match", str(fid))])
+    a = conn.execute(text("select status, overs_done, now() >= window_ends_at as due from match_attempts "
+                          "where fixture_id=:f"), {"f": fid}).one_or_none()
+    if a is None or a.status != "live" or not a.due:
+        return "skipped"
+    s, att = replay(conn, fid)
+    k = a.overs_done
+    home, away = _sides(conn, fid)
+    cmds = _commands(conn, fid)
+    step = {str(i): cmds[(k, c)] for i, c in enumerate((home, away)) if (k, c) in cmds}
+    idx = len(s["innings"]) - 1
+    _apply(s, step, att["engine_version"])
+    last = s["innings"][idx]["overs"][-1]
+    conn.execute(text("insert into match_overs (fixture_id, over_no, innings, bowler_id, outcomes, score) "
+                      "values (:f,:o,:i,:b,cast(:out as jsonb),:sc)"),
+                 {"f": fid, "o": k, "i": idx + 1, "b": last["bowler"],
+                  "out": json.dumps(last["outcomes"]), "sc": last["score"]})
+    if s["phase"] not in ("live", "complete"):
+        # The engine could not resolve the match (for example no legal tie-break batters). Never leave it stuck:
+        # close it as a no-contest, free both clubs and let the season move on.
+        _no_contest(conn, fid, "unresolvable")
+        conn.execute(text("update match_attempts set overs_done=:n, status='complete' where fixture_id=:f"),
+                     {"n": k + 1, "f": fid})
+        conn.execute(text("update fixture_clubs set live=false where fixture_id=:f"), {"f": fid})
+        advance_season(conn, f["season_id"])
+        return "no_contest"
+    if s["phase"] == "complete":
+        record_result(conn, f, s, att["seed"], "live", att["engine_version"])
+        conn.execute(text("update match_attempts set overs_done=:n, status='complete' where fixture_id=:f"),
+                     {"n": k + 1, "f": fid})
+        conn.execute(text("update fixture_clubs set live=false where fixture_id=:f"), {"f": fid})
+        advance_season(conn, f["season_id"])
+        return "complete"
+    wait = BREAK_WINDOW_S if k + 1 == 20 else OVER_WINDOW_S
+    conn.execute(text("update match_attempts set overs_done=:n, window_ends_at = now() + make_interval(secs => :w) "
+                      "where fixture_id=:f"), {"n": k + 1, "w": wait, "f": fid})
+    return "advanced"
+
+
+def live_due(engine: Engine, limit: int = 40) -> int:
+    """Advance every live match whose window closed (one over each). Returns how many are still live."""
+    ids = run_in_transaction(engine, lambda c: [r.fixture_id for r in c.execute(text(
+        "select fixture_id from match_attempts where status='live' and window_ends_at <= now() "
+        "order by window_ends_at limit :n"), {"n": limit})])
+    for fid in ids:
+        run_in_transaction(engine, lambda c, fid=fid: advance(c, fid))  # type: ignore[misc]
+    return int(run_in_transaction(engine, lambda c: c.execute(text(
+        "select count(*) from match_attempts where status='live'")).scalar_one()))
+
+
+def view(conn: Connection, club: UUID, fid: UUID) -> dict[str, Any]:
+    """What one participant may see: public score, their own options and their own latest command.
+    Never the seed, the opponent's commands or plan, or any future ball."""
+    home, away = _sides(conn, fid) if conn.execute(
+        text("select 1 from fixtures where id=:f"), {"f": fid}).first() else (None, None)
+    if home is None or club not in (home, away):
+        raise ApiError(404, Reason.NOT_FOUND, "Match not found.")
+    a = conn.execute(text("select status, overs_done, window_ends_at, now() as server_time from match_attempts "
+                          "where fixture_id=:f"), {"f": fid}).one_or_none()
+    if a is None:
+        raise ApiError(404, Reason.NOT_FOUND, "This match is not live.")
+    side = 0 if club == home else 1
+    s, _ = replay(conn, fid)
+    inn = s["innings"][-1]
+
+    def nm(pid: str) -> dict[str, str]:
+        p = (s["teams"][0]["players"] | s["teams"][1]["players"])[pid]
+        return {"id": pid, "name": p["name"]}
+
+    out: dict[str, Any] = {
+        "fixture_id": fid, "status": a.status, "over_no": a.overs_done, "window_ends_at": a.window_ends_at,
+        "server_time": a.server_time, "innings": len(s["innings"]), "my_side": "bowl" if inn["bowl"] == side else "bat",
+        "score": {"runs": inn["runs"], "wickets": inn["wickets"], "balls": inn["balls"],
+                  "target": v3.target(s)},  # type: ignore[no-untyped-call]
+        "bowlers": [], "batters": [], "impact": None, "my_command": None, "last_over": None,
+    }
+    won = (home, away)[s["toss"]]
+    chosen = toss_choice(conn, fid)
+    # The winner's choice is private to them until play starts; the pitch and who won are public.
+    out["toss"] = {"winner_club_id": won, "can_choose": bool(won == club and a.status == "live" and a.overs_done == 0
+                                                             and chosen is None),
+                   "pitch": s["pitch"], "choice": chosen if (won == club or a.overs_done > 0) else None}
+    if s["phase"] == "complete":
+        out["winner_club_id"] = None if s["winner"] is None else (home if s["winner"] == 0 else away)
+        out["reason"] = s["reason"]
+        out["super_overs"] = len(s.get("super_overs") or [])
+    if a.status == "live":
+        if inn["bowl"] == side:
+            out["bowlers"] = [nm(p) | {"overs_left": (24 - inn["bowlers"].get(p, {}).get("balls", 0)) // 6}
+                              for p in v3.eligible_bowlers(s)]  # type: ignore[no-untyped-call]
+        else:
+            out["batters"] = [nm(p) for p in inn["remaining"]]
+        t = s["teams"][side]
+        if not t["impact_used"] and inn["balls"] % 6 == 0:
+            out["impact"] = {"bench": [nm(p) for p in t["bench"]],
+                             "xi": [nm(p) for p in t["xi"] if p not in (inn["striker"], inn["non_striker"])]}
+        c = conn.execute(text("select command from match_commands where fixture_id=:f and club_id=:c and "
+                              "over_no=:o order by revision desc limit 1"),
+                         {"f": fid, "c": club, "o": a.overs_done}).scalar()
+        out["my_command"] = c
+    lo = conn.execute(text("select over_no, innings, outcomes, score from match_overs where fixture_id=:f "
+                           "order by over_no desc limit 1"), {"f": fid}).mappings().first()
+    if lo:
+        out["last_over"] = {"over_no": lo["over_no"], "innings": lo["innings"], "outcomes": lo["outcomes"],
+                            "score": lo["score"]}
+    return out

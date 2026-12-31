@@ -1,0 +1,4948 @@
+{
+  "components": {
+    "schemas": {
+      "AuctionOut": {
+        "additionalProperties": false,
+        "properties": {
+          "bid_count": {
+            "title": "Bid Count",
+            "type": "integer"
+          },
+          "buy_now_lakh": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buy Now Lakh"
+          },
+          "current_price_lakh": {
+            "title": "Current Price Lakh",
+            "type": "integer"
+          },
+          "end_at": {
+            "format": "date-time",
+            "title": "End At",
+            "type": "string"
+          },
+          "i_am_leading": {
+            "title": "I Am Leading",
+            "type": "boolean"
+          },
+          "i_am_seller": {
+            "title": "I Am Seller",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "min_next_bid_lakh": {
+            "title": "Min Next Bid Lakh",
+            "type": "integer"
+          },
+          "my_max_lakh": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "My Max Lakh"
+          },
+          "player": {
+            "$ref": "#/components/schemas/ListedPlayer"
+          },
+          "reserve_lakh": {
+            "title": "Reserve Lakh",
+            "type": "integer"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "seller_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seller Name"
+          },
+          "server_time": {
+            "format": "date-time",
+            "title": "Server Time",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "kind",
+          "reserve_lakh",
+          "current_price_lakh",
+          "min_next_bid_lakh",
+          "end_at",
+          "server_time",
+          "bid_count",
+          "revision",
+          "i_am_seller",
+          "i_am_leading",
+          "my_max_lakh",
+          "buy_now_lakh",
+          "seller_name",
+          "player"
+        ],
+        "title": "AuctionOut",
+        "type": "object"
+      },
+      "AuctionPage": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AuctionOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "AuctionPage",
+        "type": "object"
+      },
+      "BidOut": {
+        "additionalProperties": false,
+        "properties": {
+          "auction_id": {
+            "format": "uuid",
+            "title": "Auction Id",
+            "type": "string"
+          },
+          "current_price_lakh": {
+            "title": "Current Price Lakh",
+            "type": "integer"
+          },
+          "end_at": {
+            "format": "date-time",
+            "title": "End At",
+            "type": "string"
+          },
+          "extended": {
+            "title": "Extended",
+            "type": "boolean"
+          },
+          "leading": {
+            "title": "Leading",
+            "type": "boolean"
+          },
+          "min_next_bid_lakh": {
+            "title": "Min Next Bid Lakh",
+            "type": "integer"
+          },
+          "my_escrow_lakh": {
+            "title": "My Escrow Lakh",
+            "type": "integer"
+          },
+          "my_max_lakh": {
+            "title": "My Max Lakh",
+            "type": "integer"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "auction_id",
+          "status",
+          "current_price_lakh",
+          "end_at",
+          "leading",
+          "my_max_lakh",
+          "my_escrow_lakh",
+          "min_next_bid_lakh",
+          "extended",
+          "revision"
+        ],
+        "title": "BidOut",
+        "type": "object"
+      },
+      "BracketItem": {
+        "additionalProperties": false,
+        "properties": {
+          "away_club_id": {
+            "format": "uuid",
+            "title": "Away Club Id",
+            "type": "string"
+          },
+          "away_name": {
+            "title": "Away Name",
+            "type": "string"
+          },
+          "home_club_id": {
+            "format": "uuid",
+            "title": "Home Club Id",
+            "type": "string"
+          },
+          "home_name": {
+            "title": "Home Name",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "outcome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outcome"
+          },
+          "round": {
+            "title": "Round",
+            "type": "integer"
+          },
+          "scheduled_at": {
+            "format": "date-time",
+            "title": "Scheduled At",
+            "type": "string"
+          },
+          "stage": {
+            "title": "Stage",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "winner_club_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Winner Club Id"
+          }
+        },
+        "required": [
+          "id",
+          "stage",
+          "round",
+          "status",
+          "scheduled_at",
+          "home_club_id",
+          "away_club_id",
+          "home_name",
+          "away_name",
+          "winner_club_id",
+          "outcome"
+        ],
+        "title": "BracketItem",
+        "type": "object"
+      },
+      "CalendarItem": {
+        "additionalProperties": false,
+        "properties": {
+          "away_club_id": {
+            "format": "uuid",
+            "title": "Away Club Id",
+            "type": "string"
+          },
+          "away_name": {
+            "title": "Away Name",
+            "type": "string"
+          },
+          "away_score": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Away Score"
+          },
+          "home_club_id": {
+            "format": "uuid",
+            "title": "Home Club Id",
+            "type": "string"
+          },
+          "home_name": {
+            "title": "Home Name",
+            "type": "string"
+          },
+          "home_score": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Home Score"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "league_name": {
+            "title": "League Name",
+            "type": "string"
+          },
+          "result_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Text"
+          },
+          "round": {
+            "title": "Round",
+            "type": "integer"
+          },
+          "scheduled_at": {
+            "format": "date-time",
+            "title": "Scheduled At",
+            "type": "string"
+          },
+          "season_id": {
+            "format": "uuid",
+            "title": "Season Id",
+            "type": "string"
+          },
+          "stage": {
+            "title": "Stage",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "winner_club_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Winner Club Id"
+          }
+        },
+        "required": [
+          "id",
+          "season_id",
+          "stage",
+          "round",
+          "home_club_id",
+          "away_club_id",
+          "home_name",
+          "away_name",
+          "scheduled_at",
+          "status",
+          "league_name"
+        ],
+        "title": "CalendarItem",
+        "type": "object"
+      },
+      "ClubHit": {
+        "additionalProperties": false,
+        "properties": {
+          "city": {
+            "title": "City",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "city"
+        ],
+        "title": "ClubHit",
+        "type": "object"
+      },
+      "ClubOut": {
+        "additionalProperties": false,
+        "properties": {
+          "city": {
+            "title": "City",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "city",
+          "version"
+        ],
+        "title": "ClubOut",
+        "type": "object"
+      },
+      "CounterTrade": {
+        "additionalProperties": false,
+        "properties": {
+          "get_player_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Get Player Ids",
+            "type": "array"
+          },
+          "give_player_ids": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Give Player Ids",
+            "type": "array"
+          },
+          "topup_lakh": {
+            "default": 0,
+            "title": "Topup Lakh",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "get_player_ids"
+        ],
+        "title": "CounterTrade",
+        "type": "object"
+      },
+      "CreateClub": {
+        "additionalProperties": false,
+        "properties": {
+          "city": {
+            "maxLength": 32,
+            "minLength": 2,
+            "title": "City",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 32,
+            "minLength": 2,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "city"
+        ],
+        "title": "CreateClub",
+        "type": "object"
+      },
+      "DeleteAccount": {
+        "additionalProperties": false,
+        "properties": {
+          "confirm": {
+            "title": "Confirm",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "confirm"
+        ],
+        "title": "DeleteAccount",
+        "type": "object"
+      },
+      "DeleteOut": {
+        "additionalProperties": false,
+        "properties": {
+          "purge_at": {
+            "format": "date-time",
+            "title": "Purge At",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "purge_at"
+        ],
+        "title": "DeleteOut",
+        "type": "object"
+      },
+      "EditSeason": {
+        "additionalProperties": false,
+        "properties": {
+          "capacity": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capacity"
+          },
+          "frequency": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Frequency"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "start_minute": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Start Minute"
+          },
+          "timezone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timezone"
+          }
+        },
+        "title": "EditSeason",
+        "type": "object"
+      },
+      "FastForwardOut": {
+        "additionalProperties": false,
+        "properties": {
+          "fixtures_played": {
+            "title": "Fixtures Played",
+            "type": "integer"
+          },
+          "season_status": {
+            "title": "Season Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fixtures_played",
+          "season_status"
+        ],
+        "title": "FastForwardOut",
+        "type": "object"
+      },
+      "FixtureOut": {
+        "additionalProperties": false,
+        "properties": {
+          "away_club_id": {
+            "format": "uuid",
+            "title": "Away Club Id",
+            "type": "string"
+          },
+          "away_name": {
+            "title": "Away Name",
+            "type": "string"
+          },
+          "away_score": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Away Score"
+          },
+          "home_club_id": {
+            "format": "uuid",
+            "title": "Home Club Id",
+            "type": "string"
+          },
+          "home_name": {
+            "title": "Home Name",
+            "type": "string"
+          },
+          "home_score": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Home Score"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "result_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Text"
+          },
+          "round": {
+            "title": "Round",
+            "type": "integer"
+          },
+          "scheduled_at": {
+            "format": "date-time",
+            "title": "Scheduled At",
+            "type": "string"
+          },
+          "season_id": {
+            "format": "uuid",
+            "title": "Season Id",
+            "type": "string"
+          },
+          "stage": {
+            "title": "Stage",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "winner_club_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Winner Club Id"
+          }
+        },
+        "required": [
+          "id",
+          "season_id",
+          "stage",
+          "round",
+          "home_club_id",
+          "away_club_id",
+          "home_name",
+          "away_name",
+          "scheduled_at",
+          "status"
+        ],
+        "title": "FixtureOut",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "ImpactSwap": {
+        "additionalProperties": false,
+        "properties": {
+          "incoming": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Incoming",
+            "type": "string"
+          },
+          "outgoing": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Outgoing",
+            "type": "string"
+          }
+        },
+        "required": [
+          "incoming",
+          "outgoing"
+        ],
+        "title": "ImpactSwap",
+        "type": "object"
+      },
+      "InboxItem": {
+        "additionalProperties": false,
+        "properties": {
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "data": {
+            "additionalProperties": true,
+            "title": "Data",
+            "type": "object"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "resource_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resource Id"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "seq",
+          "kind",
+          "title",
+          "body",
+          "data",
+          "created_at"
+        ],
+        "title": "InboxItem",
+        "type": "object"
+      },
+      "InboxOut": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/InboxItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "last_read_seq": {
+            "title": "Last Read Seq",
+            "type": "integer"
+          },
+          "unread": {
+            "title": "Unread",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "unread",
+          "last_read_seq",
+          "items"
+        ],
+        "title": "InboxOut",
+        "type": "object"
+      },
+      "JoinInvite": {
+        "additionalProperties": false,
+        "properties": {
+          "token": {
+            "title": "Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "token"
+        ],
+        "title": "JoinInvite",
+        "type": "object"
+      },
+      "LeaveOut": {
+        "additionalProperties": false,
+        "properties": {
+          "season_id": {
+            "format": "uuid",
+            "title": "Season Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "season_id",
+          "status"
+        ],
+        "title": "LeaveOut",
+        "type": "object"
+      },
+      "LineupOut": {
+        "additionalProperties": false,
+        "properties": {
+          "bench": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Bench",
+            "type": "array"
+          },
+          "roster_version": {
+            "title": "Roster Version",
+            "type": "integer"
+          },
+          "xi": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Xi",
+            "type": "array"
+          }
+        },
+        "required": [
+          "roster_version",
+          "xi",
+          "bench"
+        ],
+        "title": "LineupOut",
+        "type": "object"
+      },
+      "ListedPlayer": {
+        "additionalProperties": false,
+        "properties": {
+          "accuracy": {
+            "title": "Accuracy",
+            "type": "integer"
+          },
+          "age": {
+            "title": "Age",
+            "type": "integer"
+          },
+          "batting": {
+            "title": "Batting",
+            "type": "integer"
+          },
+          "bowling": {
+            "title": "Bowling",
+            "type": "integer"
+          },
+          "composure": {
+            "title": "Composure",
+            "type": "integer"
+          },
+          "fielding": {
+            "title": "Fielding",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "pace_handling": {
+            "title": "Pace Handling",
+            "type": "integer"
+          },
+          "potential": {
+            "title": "Potential",
+            "type": "integer"
+          },
+          "power": {
+            "title": "Power",
+            "type": "integer"
+          },
+          "rating": {
+            "title": "Rating",
+            "type": "integer"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "spin_handling": {
+            "title": "Spin Handling",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "role",
+          "age",
+          "rating",
+          "potential",
+          "batting",
+          "bowling",
+          "fielding",
+          "pace_handling",
+          "spin_handling",
+          "power",
+          "accuracy",
+          "composure"
+        ],
+        "title": "ListedPlayer",
+        "type": "object"
+      },
+      "LiveImpact": {
+        "additionalProperties": false,
+        "properties": {
+          "bench": {
+            "items": {
+              "$ref": "#/components/schemas/LivePlayer"
+            },
+            "title": "Bench",
+            "type": "array"
+          },
+          "xi": {
+            "items": {
+              "$ref": "#/components/schemas/LivePlayer"
+            },
+            "title": "Xi",
+            "type": "array"
+          }
+        },
+        "required": [
+          "bench",
+          "xi"
+        ],
+        "title": "LiveImpact",
+        "type": "object"
+      },
+      "LiveOver": {
+        "additionalProperties": false,
+        "properties": {
+          "innings": {
+            "title": "Innings",
+            "type": "integer"
+          },
+          "outcomes": {
+            "items": {},
+            "title": "Outcomes",
+            "type": "array"
+          },
+          "over_no": {
+            "title": "Over No",
+            "type": "integer"
+          },
+          "score": {
+            "title": "Score",
+            "type": "string"
+          }
+        },
+        "required": [
+          "over_no",
+          "innings",
+          "outcomes",
+          "score"
+        ],
+        "title": "LiveOver",
+        "type": "object"
+      },
+      "LivePlayer": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "overs_left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overs Left"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "LivePlayer",
+        "type": "object"
+      },
+      "LiveScore": {
+        "additionalProperties": false,
+        "properties": {
+          "balls": {
+            "title": "Balls",
+            "type": "integer"
+          },
+          "runs": {
+            "title": "Runs",
+            "type": "integer"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target"
+          },
+          "wickets": {
+            "title": "Wickets",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "runs",
+          "wickets",
+          "balls",
+          "target"
+        ],
+        "title": "LiveScore",
+        "type": "object"
+      },
+      "LiveToss": {
+        "additionalProperties": false,
+        "properties": {
+          "can_choose": {
+            "title": "Can Choose",
+            "type": "boolean"
+          },
+          "choice": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Choice"
+          },
+          "pitch": {
+            "title": "Pitch",
+            "type": "string"
+          },
+          "winner_club_id": {
+            "format": "uuid",
+            "title": "Winner Club Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "winner_club_id",
+          "can_choose",
+          "pitch",
+          "choice"
+        ],
+        "title": "LiveToss",
+        "type": "object"
+      },
+      "LiveView": {
+        "additionalProperties": false,
+        "properties": {
+          "batters": {
+            "items": {
+              "$ref": "#/components/schemas/LivePlayer"
+            },
+            "title": "Batters",
+            "type": "array"
+          },
+          "bowlers": {
+            "items": {
+              "$ref": "#/components/schemas/LivePlayer"
+            },
+            "title": "Bowlers",
+            "type": "array"
+          },
+          "fixture_id": {
+            "format": "uuid",
+            "title": "Fixture Id",
+            "type": "string"
+          },
+          "impact": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LiveImpact"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "innings": {
+            "title": "Innings",
+            "type": "integer"
+          },
+          "last_over": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LiveOver"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "my_command": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "My Command"
+          },
+          "my_side": {
+            "title": "My Side",
+            "type": "string"
+          },
+          "over_no": {
+            "title": "Over No",
+            "type": "integer"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "score": {
+            "$ref": "#/components/schemas/LiveScore"
+          },
+          "server_time": {
+            "format": "date-time",
+            "title": "Server Time",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "super_overs": {
+            "default": 0,
+            "title": "Super Overs",
+            "type": "integer"
+          },
+          "toss": {
+            "$ref": "#/components/schemas/LiveToss"
+          },
+          "window_ends_at": {
+            "format": "date-time",
+            "title": "Window Ends At",
+            "type": "string"
+          },
+          "winner_club_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Winner Club Id"
+          }
+        },
+        "required": [
+          "fixture_id",
+          "status",
+          "over_no",
+          "window_ends_at",
+          "server_time",
+          "innings",
+          "my_side",
+          "score",
+          "bowlers",
+          "batters",
+          "impact",
+          "my_command",
+          "last_over",
+          "toss"
+        ],
+        "title": "LiveView",
+        "type": "object"
+      },
+      "MarkRead": {
+        "additionalProperties": false,
+        "properties": {
+          "up_to_seq": {
+            "title": "Up To Seq",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "up_to_seq"
+        ],
+        "title": "MarkRead",
+        "type": "object"
+      },
+      "MatchCommand": {
+        "additionalProperties": false,
+        "properties": {
+          "bowler": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bowler"
+          },
+          "impact": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ImpactSwap"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "intent": {
+            "anyOf": [
+              {
+                "maxLength": 16,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Intent"
+          },
+          "next_batter": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Batter"
+          },
+          "over_no": {
+            "maximum": 59.0,
+            "minimum": 0.0,
+            "title": "Over No",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "over_no"
+        ],
+        "title": "MatchCommand",
+        "type": "object"
+      },
+      "MatchCommandOut": {
+        "additionalProperties": false,
+        "properties": {
+          "over_no": {
+            "title": "Over No",
+            "type": "integer"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "over_no",
+          "revision"
+        ],
+        "title": "MatchCommandOut",
+        "type": "object"
+      },
+      "Me": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "format": "uuid",
+            "title": "Account Id",
+            "type": "string"
+          },
+          "club": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ClubOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "account_id",
+          "status",
+          "club"
+        ],
+        "title": "Me",
+        "type": "object"
+      },
+      "NewLeague": {
+        "additionalProperties": false,
+        "properties": {
+          "capacity": {
+            "title": "Capacity",
+            "type": "integer"
+          },
+          "frequency": {
+            "default": 3,
+            "title": "Frequency",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "start_minute": {
+            "title": "Start Minute",
+            "type": "integer"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          },
+          "visibility": {
+            "title": "Visibility",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "visibility",
+          "capacity",
+          "timezone",
+          "start_minute"
+        ],
+        "title": "NewLeague",
+        "type": "object"
+      },
+      "NewListing": {
+        "additionalProperties": false,
+        "properties": {
+          "buy_now_lakh": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buy Now Lakh"
+          },
+          "duration_hours": {
+            "title": "Duration Hours",
+            "type": "integer"
+          },
+          "player_id": {
+            "format": "uuid",
+            "title": "Player Id",
+            "type": "string"
+          },
+          "reserve_lakh": {
+            "title": "Reserve Lakh",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "player_id",
+          "reserve_lakh",
+          "duration_hours"
+        ],
+        "title": "NewListing",
+        "type": "object"
+      },
+      "NewTradeOffer": {
+        "additionalProperties": false,
+        "properties": {
+          "get_player_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Get Player Ids",
+            "type": "array"
+          },
+          "give_player_ids": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Give Player Ids",
+            "type": "array"
+          },
+          "to_club_id": {
+            "format": "uuid",
+            "title": "To Club Id",
+            "type": "string"
+          },
+          "topup_lakh": {
+            "default": 0,
+            "title": "Topup Lakh",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "to_club_id",
+          "get_player_ids"
+        ],
+        "title": "NewTradeOffer",
+        "type": "object"
+      },
+      "PlaceBid": {
+        "additionalProperties": false,
+        "properties": {
+          "max_lakh": {
+            "title": "Max Lakh",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "max_lakh"
+        ],
+        "title": "PlaceBid",
+        "type": "object"
+      },
+      "PlayerOut": {
+        "additionalProperties": false,
+        "properties": {
+          "accuracy": {
+            "title": "Accuracy",
+            "type": "integer"
+          },
+          "age": {
+            "title": "Age",
+            "type": "integer"
+          },
+          "batting": {
+            "title": "Batting",
+            "type": "integer"
+          },
+          "bowling": {
+            "title": "Bowling",
+            "type": "integer"
+          },
+          "composure": {
+            "title": "Composure",
+            "type": "integer"
+          },
+          "fielding": {
+            "title": "Fielding",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "pace_handling": {
+            "title": "Pace Handling",
+            "type": "integer"
+          },
+          "potential": {
+            "title": "Potential",
+            "type": "integer"
+          },
+          "power": {
+            "title": "Power",
+            "type": "integer"
+          },
+          "rating": {
+            "title": "Rating",
+            "type": "integer"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "spin_handling": {
+            "title": "Spin Handling",
+            "type": "integer"
+          },
+          "tradable": {
+            "title": "Tradable",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "role",
+          "age",
+          "rating",
+          "potential",
+          "batting",
+          "bowling",
+          "fielding",
+          "pace_handling",
+          "spin_handling",
+          "power",
+          "accuracy",
+          "composure",
+          "tradable"
+        ],
+        "title": "PlayerOut",
+        "type": "object"
+      },
+      "PutLineup": {
+        "additionalProperties": false,
+        "properties": {
+          "bench": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Bench",
+            "type": "array"
+          },
+          "expected_roster_version": {
+            "title": "Expected Roster Version",
+            "type": "integer"
+          },
+          "xi": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Xi",
+            "type": "array"
+          }
+        },
+        "required": [
+          "expected_roster_version",
+          "xi",
+          "bench"
+        ],
+        "title": "PutLineup",
+        "type": "object"
+      },
+      "PutTactics": {
+        "additionalProperties": false,
+        "properties": {
+          "bat_plan": {
+            "default": "adaptive",
+            "title": "Bat Plan",
+            "type": "string"
+          },
+          "bowl_plan": {
+            "default": "adaptive",
+            "title": "Bowl Plan",
+            "type": "string"
+          },
+          "captain_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Captain Id"
+          },
+          "expected_version": {
+            "title": "Expected Version",
+            "type": "integer"
+          },
+          "impact_plan": {
+            "default": "manual",
+            "title": "Impact Plan",
+            "type": "string"
+          },
+          "vice_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vice Id"
+          }
+        },
+        "required": [
+          "expected_version"
+        ],
+        "title": "PutTactics",
+        "type": "object"
+      },
+      "ReleaseOut": {
+        "additionalProperties": false,
+        "properties": {
+          "player_id": {
+            "format": "uuid",
+            "title": "Player Id",
+            "type": "string"
+          },
+          "roster_version": {
+            "title": "Roster Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "player_id",
+          "roster_version"
+        ],
+        "title": "ReleaseOut",
+        "type": "object"
+      },
+      "ReleasePlayer": {
+        "additionalProperties": false,
+        "properties": {
+          "confirm": {
+            "title": "Confirm",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "confirm"
+        ],
+        "title": "ReleasePlayer",
+        "type": "object"
+      },
+      "Roster": {
+        "additionalProperties": false,
+        "properties": {
+          "players": {
+            "items": {
+              "$ref": "#/components/schemas/PlayerOut"
+            },
+            "title": "Players",
+            "type": "array"
+          },
+          "roster_version": {
+            "title": "Roster Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "roster_version",
+          "players"
+        ],
+        "title": "Roster",
+        "type": "object"
+      },
+      "SeasonMember": {
+        "additionalProperties": false,
+        "properties": {
+          "city": {
+            "title": "City",
+            "type": "string"
+          },
+          "club_id": {
+            "format": "uuid",
+            "title": "Club Id",
+            "type": "string"
+          },
+          "is_commissioner": {
+            "title": "Is Commissioner",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "club_id",
+          "name",
+          "city",
+          "is_commissioner"
+        ],
+        "title": "SeasonMember",
+        "type": "object"
+      },
+      "SeasonOut": {
+        "additionalProperties": false,
+        "properties": {
+          "cancel_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel Reason"
+          },
+          "capacity": {
+            "title": "Capacity",
+            "type": "integer"
+          },
+          "commissioner_name": {
+            "title": "Commissioner Name",
+            "type": "string"
+          },
+          "frequency": {
+            "title": "Frequency",
+            "type": "integer"
+          },
+          "i_am_commissioner": {
+            "title": "I Am Commissioner",
+            "type": "boolean"
+          },
+          "i_am_member": {
+            "title": "I Am Member",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "invite_expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invite Expires At"
+          },
+          "invite_token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Invite Token"
+          },
+          "league_id": {
+            "format": "uuid",
+            "title": "League Id",
+            "type": "string"
+          },
+          "league_name": {
+            "title": "League Name",
+            "type": "string"
+          },
+          "member_count": {
+            "title": "Member Count",
+            "type": "integer"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "recruiting_deadline": {
+            "format": "date-time",
+            "title": "Recruiting Deadline",
+            "type": "string"
+          },
+          "seats_left": {
+            "title": "Seats Left",
+            "type": "integer"
+          },
+          "start_minute": {
+            "title": "Start Minute",
+            "type": "integer"
+          },
+          "starts_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts At"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          },
+          "visibility": {
+            "title": "Visibility",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "league_id",
+          "league_name",
+          "number",
+          "status",
+          "visibility",
+          "capacity",
+          "frequency",
+          "timezone",
+          "start_minute",
+          "member_count",
+          "seats_left",
+          "commissioner_name",
+          "i_am_member",
+          "i_am_commissioner",
+          "recruiting_deadline",
+          "starts_at",
+          "cancel_reason",
+          "invite_expires_at",
+          "invite_token"
+        ],
+        "title": "SeasonOut",
+        "type": "object"
+      },
+      "SkillState": {
+        "additionalProperties": false,
+        "properties": {
+          "at_potential": {
+            "title": "At Potential",
+            "type": "boolean"
+          },
+          "skill": {
+            "title": "Skill",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "integer"
+          },
+          "xp": {
+            "title": "Xp",
+            "type": "integer"
+          },
+          "xp_threshold": {
+            "title": "Xp Threshold",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "skill",
+          "value",
+          "xp",
+          "xp_threshold",
+          "at_potential"
+        ],
+        "title": "SkillState",
+        "type": "object"
+      },
+      "StandingRow": {
+        "additionalProperties": false,
+        "properties": {
+          "ba": {
+            "title": "Ba",
+            "type": "integer"
+          },
+          "bf": {
+            "title": "Bf",
+            "type": "integer"
+          },
+          "club_id": {
+            "format": "uuid",
+            "title": "Club Id",
+            "type": "string"
+          },
+          "losses": {
+            "title": "Losses",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "no_contests": {
+            "title": "No Contests",
+            "type": "integer"
+          },
+          "nrr": {
+            "title": "Nrr",
+            "type": "number"
+          },
+          "played": {
+            "title": "Played",
+            "type": "integer"
+          },
+          "points": {
+            "title": "Points",
+            "type": "integer"
+          },
+          "ra": {
+            "title": "Ra",
+            "type": "integer"
+          },
+          "rank": {
+            "title": "Rank",
+            "type": "integer"
+          },
+          "rf": {
+            "title": "Rf",
+            "type": "integer"
+          },
+          "ties": {
+            "title": "Ties",
+            "type": "integer"
+          },
+          "wins": {
+            "title": "Wins",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rank",
+          "club_id",
+          "name",
+          "played",
+          "wins",
+          "losses",
+          "ties",
+          "no_contests",
+          "points",
+          "nrr",
+          "rf",
+          "bf",
+          "ra",
+          "ba"
+        ],
+        "title": "StandingRow",
+        "type": "object"
+      },
+      "TacticsOut": {
+        "additionalProperties": false,
+        "properties": {
+          "bat_plan": {
+            "title": "Bat Plan",
+            "type": "string"
+          },
+          "bowl_plan": {
+            "title": "Bowl Plan",
+            "type": "string"
+          },
+          "captain_effect": {
+            "title": "Captain Effect",
+            "type": "boolean"
+          },
+          "captain_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Captain Id"
+          },
+          "impact_plan": {
+            "title": "Impact Plan",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "vice_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vice Id"
+          }
+        },
+        "required": [
+          "bat_plan",
+          "bowl_plan",
+          "impact_plan",
+          "version",
+          "captain_effect"
+        ],
+        "title": "TacticsOut",
+        "type": "object"
+      },
+      "TossChoice": {
+        "additionalProperties": false,
+        "properties": {
+          "choice": {
+            "enum": [
+              "bat",
+              "field"
+            ],
+            "title": "Choice",
+            "type": "string"
+          }
+        },
+        "required": [
+          "choice"
+        ],
+        "title": "TossChoice",
+        "type": "object"
+      },
+      "TossOut": {
+        "additionalProperties": false,
+        "properties": {
+          "choice": {
+            "title": "Choice",
+            "type": "string"
+          }
+        },
+        "required": [
+          "choice"
+        ],
+        "title": "TossOut",
+        "type": "object"
+      },
+      "TradeOut": {
+        "additionalProperties": false,
+        "properties": {
+          "counter_of": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Counter Of"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "direction": {
+            "title": "Direction",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "fee_lakh": {
+            "title": "Fee Lakh",
+            "type": "integer"
+          },
+          "get": {
+            "items": {
+              "$ref": "#/components/schemas/ListedPlayer"
+            },
+            "title": "Get",
+            "type": "array"
+          },
+          "give": {
+            "items": {
+              "$ref": "#/components/schemas/ListedPlayer"
+            },
+            "title": "Give",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "other_club_id": {
+            "format": "uuid",
+            "title": "Other Club Id",
+            "type": "string"
+          },
+          "other_club_name": {
+            "title": "Other Club Name",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "topup_lakh": {
+            "title": "Topup Lakh",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "direction",
+          "other_club_id",
+          "other_club_name",
+          "topup_lakh",
+          "fee_lakh",
+          "counter_of",
+          "expires_at",
+          "created_at",
+          "give",
+          "get"
+        ],
+        "title": "TradeOut",
+        "type": "object"
+      },
+      "TrainIn": {
+        "additionalProperties": false,
+        "properties": {
+          "skill": {
+            "title": "Skill",
+            "type": "string"
+          }
+        },
+        "required": [
+          "skill"
+        ],
+        "title": "TrainIn",
+        "type": "object"
+      },
+      "TrainOut": {
+        "additionalProperties": false,
+        "properties": {
+          "next_eligible_epoch": {
+            "title": "Next Eligible Epoch",
+            "type": "integer"
+          },
+          "player_id": {
+            "format": "uuid",
+            "title": "Player Id",
+            "type": "string"
+          },
+          "rating": {
+            "title": "Rating",
+            "type": "integer"
+          },
+          "skill": {
+            "title": "Skill",
+            "type": "string"
+          },
+          "skill_after": {
+            "title": "Skill After",
+            "type": "integer"
+          },
+          "skill_before": {
+            "title": "Skill Before",
+            "type": "integer"
+          },
+          "upgraded": {
+            "title": "Upgraded",
+            "type": "boolean"
+          },
+          "xp": {
+            "title": "Xp",
+            "type": "integer"
+          },
+          "xp_before": {
+            "title": "Xp Before",
+            "type": "integer"
+          },
+          "xp_gained": {
+            "title": "Xp Gained",
+            "type": "integer"
+          },
+          "xp_next_threshold": {
+            "title": "Xp Next Threshold",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "player_id",
+          "skill",
+          "skill_before",
+          "skill_after",
+          "upgraded",
+          "xp",
+          "xp_before",
+          "xp_gained",
+          "xp_next_threshold",
+          "rating",
+          "next_eligible_epoch"
+        ],
+        "title": "TrainOut",
+        "type": "object"
+      },
+      "TrainingState": {
+        "additionalProperties": false,
+        "properties": {
+          "growth_cap": {
+            "title": "Growth Cap",
+            "type": "integer"
+          },
+          "growth_this_cycle": {
+            "title": "Growth This Cycle",
+            "type": "integer"
+          },
+          "next_eligible_epoch": {
+            "title": "Next Eligible Epoch",
+            "type": "integer"
+          },
+          "skills": {
+            "items": {
+              "$ref": "#/components/schemas/SkillState"
+            },
+            "title": "Skills",
+            "type": "array"
+          },
+          "trained_this_week": {
+            "title": "Trained This Week",
+            "type": "boolean"
+          },
+          "xp_per_session": {
+            "title": "Xp Per Session",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "trained_this_week",
+          "next_eligible_epoch",
+          "growth_this_cycle",
+          "growth_cap",
+          "xp_per_session",
+          "skills"
+        ],
+        "title": "TrainingState",
+        "type": "object"
+      },
+      "TypicalPrice": {
+        "additionalProperties": false,
+        "properties": {
+          "sample_size": {
+            "title": "Sample Size",
+            "type": "integer"
+          },
+          "typical_lakh": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Typical Lakh"
+          }
+        },
+        "required": [
+          "typical_lakh",
+          "sample_size"
+        ],
+        "title": "TypicalPrice",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "ctx": {
+            "title": "Context",
+            "type": "object"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      },
+      "Wallet": {
+        "additionalProperties": false,
+        "properties": {
+          "coins_available": {
+            "title": "Coins Available",
+            "type": "integer"
+          },
+          "coins_reserved": {
+            "title": "Coins Reserved",
+            "type": "integer"
+          },
+          "purse_available": {
+            "title": "Purse Available",
+            "type": "integer"
+          },
+          "purse_reserved": {
+            "title": "Purse Reserved",
+            "type": "integer"
+          },
+          "server_time": {
+            "format": "date-time",
+            "title": "Server Time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "purse_available",
+          "purse_reserved",
+          "coins_available",
+          "coins_reserved",
+          "server_time"
+        ],
+        "title": "Wallet",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "title": "Boundary API",
+    "version": "0.1.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/health": {
+      "get": {
+        "operationId": "live_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Live Health Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Live"
+      }
+    },
+    "/health/live": {
+      "get": {
+        "operationId": "live_health_live_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Live Health Live Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Live"
+      }
+    },
+    "/health/ready": {
+      "get": {
+        "operationId": "ready_health_ready_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Ready"
+      }
+    },
+    "/health/worker": {
+      "get": {
+        "description": "503 when no worker has beaten within 120 s (jobs would silently stop settling).",
+        "operationId": "worker_health_worker_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Worker"
+      }
+    },
+    "/v1/club/lineup": {
+      "get": {
+        "operationId": "lineup_v1_club_lineup_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LineupOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Lineup"
+      },
+      "put": {
+        "operationId": "put_lineup_v1_club_lineup_put",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PutLineup"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LineupOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Lineup"
+      }
+    },
+    "/v1/club/players/{player_id}/release": {
+      "post": {
+        "operationId": "player_release_v1_club_players__player_id__release_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "player_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Player Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReleasePlayer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Player Release"
+      }
+    },
+    "/v1/club/roster": {
+      "get": {
+        "operationId": "roster_v1_club_roster_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Roster"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Roster"
+      }
+    },
+    "/v1/club/tactics": {
+      "get": {
+        "operationId": "get_club_tactics_v1_club_tactics_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TacticsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Club Tactics"
+      },
+      "put": {
+        "operationId": "put_club_tactics_v1_club_tactics_put",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PutTactics"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TacticsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Club Tactics"
+      }
+    },
+    "/v1/clubs": {
+      "post": {
+        "operationId": "post_club_v1_clubs_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateClub"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClubOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Club"
+      }
+    },
+    "/v1/clubs/search": {
+      "get": {
+        "operationId": "clubs_search_v1_clubs_search_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": true,
+            "schema": {
+              "maxLength": 32,
+              "title": "Q",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ClubHit"
+                  },
+                  "title": "Response Clubs Search V1 Clubs Search Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Clubs Search"
+      }
+    },
+    "/v1/dev/seasons/{season_id}/fast-forward": {
+      "post": {
+        "description": "DEV/TEST ONLY: 404 everywhere except local/test environments.",
+        "operationId": "dev_fast_forward_v1_dev_seasons__season_id__fast_forward_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "season_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Season Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FastForwardOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dev Fast Forward"
+      }
+    },
+    "/v1/fixtures/{fixture_id}/commands": {
+      "post": {
+        "operationId": "fixture_command_v1_fixtures__fixture_id__commands_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fixture_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Fixture Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MatchCommand"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchCommandOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Fixture Command"
+      }
+    },
+    "/v1/fixtures/{fixture_id}/live": {
+      "get": {
+        "operationId": "fixture_live_v1_fixtures__fixture_id__live_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fixture_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Fixture Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LiveView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Fixture Live"
+      }
+    },
+    "/v1/fixtures/{fixture_id}/toss": {
+      "post": {
+        "operationId": "fixture_toss_v1_fixtures__fixture_id__toss_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fixture_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Fixture Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TossChoice"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TossOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Fixture Toss"
+      }
+    },
+    "/v1/inbox": {
+      "get": {
+        "operationId": "get_inbox_v1_inbox_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 30,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InboxOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Inbox"
+      }
+    },
+    "/v1/inbox/read": {
+      "post": {
+        "operationId": "post_inbox_read_v1_inbox_read_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarkRead"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InboxOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Inbox Read"
+      }
+    },
+    "/v1/leagues": {
+      "post": {
+        "operationId": "league_create_v1_leagues_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewLeague"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeasonOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "League Create"
+      }
+    },
+    "/v1/leagues/discover": {
+      "get": {
+        "operationId": "leagues_discover_v1_leagues_discover_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SeasonOut"
+                  },
+                  "title": "Response Leagues Discover V1 Leagues Discover Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Leagues Discover"
+      }
+    },
+    "/v1/leagues/{league_id}/new-season": {
+      "post": {
+        "operationId": "league_new_season_v1_leagues__league_id__new_season_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "league_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "League Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeasonOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "League New Season"
+      }
+    },
+    "/v1/market/auctions": {
+      "get": {
+        "operationId": "market_list_v1_market_auctions_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "role",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Role"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Market List"
+      },
+      "post": {
+        "operationId": "market_list_player_v1_market_auctions_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewListing"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Market List Player"
+      }
+    },
+    "/v1/market/auctions/{auction_id}": {
+      "get": {
+        "operationId": "market_get_v1_market_auctions__auction_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "auction_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Auction Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Market Get"
+      }
+    },
+    "/v1/market/auctions/{auction_id}/bids": {
+      "post": {
+        "operationId": "market_bid_v1_market_auctions__auction_id__bids_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "auction_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Auction Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaceBid"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BidOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Market Bid"
+      }
+    },
+    "/v1/market/auctions/{auction_id}/buy-now": {
+      "post": {
+        "operationId": "market_buy_now_v1_market_auctions__auction_id__buy_now_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "auction_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Auction Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Market Buy Now"
+      }
+    },
+    "/v1/market/auctions/{auction_id}/cancel": {
+      "post": {
+        "operationId": "market_cancel_v1_market_auctions__auction_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "auction_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Auction Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Market Cancel"
+      }
+    },
+    "/v1/market/typical-price": {
+      "get": {
+        "operationId": "market_typical_price_v1_market_typical_price_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "player_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Player Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TypicalPrice"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Market Typical Price"
+      }
+    },
+    "/v1/me": {
+      "get": {
+        "operationId": "me_v1_me_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Me"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Me"
+      }
+    },
+    "/v1/me/bids": {
+      "get": {
+        "operationId": "me_bids_v1_me_bids_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AuctionOut"
+                  },
+                  "title": "Response Me Bids V1 Me Bids Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Me Bids"
+      }
+    },
+    "/v1/me/calendar": {
+      "get": {
+        "operationId": "me_calendar_v1_me_calendar_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CalendarItem"
+                  },
+                  "title": "Response Me Calendar V1 Me Calendar Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Me Calendar"
+      }
+    },
+    "/v1/me/delete": {
+      "post": {
+        "operationId": "post_delete_account_v1_me_delete_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeleteAccount"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeleteOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Delete Account"
+      }
+    },
+    "/v1/me/export": {
+      "get": {
+        "description": "Everything we hold about the caller. Heavily limited: it reads the whole account history.",
+        "operationId": "get_my_export_v1_me_export_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response Get My Export V1 Me Export Get"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get My Export"
+      }
+    },
+    "/v1/me/leagues": {
+      "get": {
+        "operationId": "me_leagues_v1_me_leagues_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SeasonOut"
+                  },
+                  "title": "Response Me Leagues V1 Me Leagues Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Me Leagues"
+      }
+    },
+    "/v1/me/listings": {
+      "get": {
+        "operationId": "me_listings_v1_me_listings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AuctionOut"
+                  },
+                  "title": "Response Me Listings V1 Me Listings Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Me Listings"
+      }
+    },
+    "/v1/players/{player_id}/train": {
+      "post": {
+        "operationId": "post_train_v1_players__player_id__train_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "player_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Player Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TrainIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrainOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Train"
+      }
+    },
+    "/v1/players/{player_id}/training": {
+      "get": {
+        "operationId": "get_training_v1_players__player_id__training_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "player_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Player Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TrainingState"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Training"
+      }
+    },
+    "/v1/seasons/join-invite": {
+      "post": {
+        "operationId": "season_join_invite_v1_seasons_join_invite_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/JoinInvite"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeasonOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Season Join Invite"
+      }
+    },
+    "/v1/seasons/{season_id}": {
+      "get": {
+        "operationId": "season_get_v1_seasons__season_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "season_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Season Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeasonOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Season Get"
+      },
+      "patch": {
+        "operationId": "season_patch_v1_seasons__season_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "season_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Season Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditSeason"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeasonOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Season Patch"
+      }
+    },
+    "/v1/seasons/{season_id}/bracket": {
+      "get": {
+        "operationId": "season_bracket_v1_seasons__season_id__bracket_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "season_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Season Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BracketItem"
+                  },
+                  "title": "Response Season Bracket V1 Seasons  Season Id  Bracket Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Season Bracket"
+      }
+    },
+    "/v1/seasons/{season_id}/fixtures": {
+      "get": {
+        "operationId": "season_fixtures_v1_seasons__season_id__fixtures_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "season_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Season Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FixtureOut"
+                  },
+                  "title": "Response Season Fixtures V1 Seasons  Season Id  Fixtures Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Season Fixtures"
+      }
+    },
+    "/v1/seasons/{season_id}/invites/rotate": {
+      "post": {
+        "operationId": "season_rotate_v1_seasons__season_id__invites_rotate_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "season_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Season Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeasonOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Season Rotate"
+      }
+    },
+    "/v1/seasons/{season_id}/join": {
+      "post": {
+        "operationId": "season_join_v1_seasons__season_id__join_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "season_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Season Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeasonOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Season Join"
+      }
+    },
+    "/v1/seasons/{season_id}/leave": {
+      "post": {
+        "operationId": "season_leave_v1_seasons__season_id__leave_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "season_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Season Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeaveOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Season Leave"
+      }
+    },
+    "/v1/seasons/{season_id}/members": {
+      "get": {
+        "operationId": "season_members_v1_seasons__season_id__members_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "season_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Season Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SeasonMember"
+                  },
+                  "title": "Response Season Members V1 Seasons  Season Id  Members Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Season Members"
+      }
+    },
+    "/v1/seasons/{season_id}/standings": {
+      "get": {
+        "operationId": "season_standings_v1_seasons__season_id__standings_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "season_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Season Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/StandingRow"
+                  },
+                  "title": "Response Season Standings V1 Seasons  Season Id  Standings Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Season Standings"
+      }
+    },
+    "/v1/trades": {
+      "get": {
+        "operationId": "trades_list_v1_trades_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TradeOut"
+                  },
+                  "title": "Response Trades List V1 Trades Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Trades List"
+      },
+      "post": {
+        "operationId": "trades_offer_v1_trades_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewTradeOffer"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TradeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Trades Offer"
+      }
+    },
+    "/v1/trades/{offer_id}": {
+      "get": {
+        "operationId": "trades_get_v1_trades__offer_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "offer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Offer Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TradeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Trades Get"
+      }
+    },
+    "/v1/trades/{offer_id}/accept": {
+      "post": {
+        "operationId": "trades_accept_v1_trades__offer_id__accept_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "offer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Offer Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TradeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Trades Accept"
+      }
+    },
+    "/v1/trades/{offer_id}/cancel": {
+      "post": {
+        "operationId": "trades_cancel_v1_trades__offer_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "offer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Offer Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TradeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Trades Cancel"
+      }
+    },
+    "/v1/trades/{offer_id}/counter": {
+      "post": {
+        "operationId": "trades_counter_v1_trades__offer_id__counter_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "offer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Offer Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CounterTrade"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TradeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Trades Counter"
+      }
+    },
+    "/v1/trades/{offer_id}/decline": {
+      "post": {
+        "operationId": "trades_decline_v1_trades__offer_id__decline_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "offer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Offer Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TradeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Trades Decline"
+      }
+    },
+    "/v1/wallet": {
+      "get": {
+        "operationId": "wallet_v1_wallet_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Wallet"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Wallet"
+      }
+    }
+  }
+}

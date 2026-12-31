@@ -1,0 +1,590 @@
+from datetime import UTC, datetime
+from typing import Annotated, Any
+from uuid import UUID
+
+from fastapi import APIRouter, Header, Query, Request, Response
+from fastapi.encoders import jsonable_encoder
+from sqlalchemy import Connection, text
+
+from app.config import settings
+from app.contracts.v1 import (
+    AuctionOut,
+    AuctionPage,
+    BidOut,
+    BracketItem,
+    CalendarItem,
+    ClubHit,
+    ClubOut,
+    CounterTrade,
+    CreateClub,
+    DeleteAccount,
+    DeleteOut,
+    EditSeason,
+    FastForwardOut,
+    FixtureOut,
+    InboxOut,
+    JoinInvite,
+    LeaveOut,
+    LineupOut,
+    LiveView,
+    MarkRead,
+    MatchCommand,
+    MatchCommandOut,
+    Me,
+    NewLeague,
+    NewListing,
+    NewTradeOffer,
+    PlaceBid,
+    PlayerOut,
+    PutLineup,
+    PutTactics,
+    ReleaseOut,
+    ReleasePlayer,
+    Roster,
+    SeasonMember,
+    SeasonOut,
+    StandingRow,
+    TacticsOut,
+    TossChoice,
+    TossOut,
+    TradeOut,
+    TrainIn,
+    TrainingState,
+    TrainOut,
+    TypicalPrice,
+    Wallet,
+)
+from app.core.errors import ApiError, Reason
+from app.core.idempotency import run_idempotent
+from app.core.ratelimit import hit
+from app.db import lock_resources, run_in_transaction
+from app.domains.accounts.privacy import export_data, request_deletion
+from app.domains.clubs.inbox import inbox as inbox_view
+from app.domains.clubs.inbox import mark_read as inbox_read
+from app.domains.clubs.service import create_club
+from app.domains.clubs.tactics import get_tactics, put_tactics
+from app.domains.leagues import schedule as sch
+from app.domains.leagues import season_run as sr
+from app.domains.leagues import service as lg
+from app.domains.market import auctions as mk
+from app.domains.market import trades as tr
+from app.domains.match import live as lm
+from app.domains.players.release import release_player, search_clubs
+from app.domains.players.starter import set_lineup
+from app.domains.players.training import train_player, training_state
+from app.security import CurrentPrincipal
+
+router = APIRouter(prefix="/v1")
+IdemKey = Annotated[str | None, Header(alias="Idempotency-Key", min_length=8, max_length=128)]
+
+
+def _club(conn: Any, account_id: Any) -> ClubOut | None:
+    r = conn.execute(text("select id,name,city,version from clubs where account_id=:a"),
+                     {"a": account_id}).one_or_none()
+    return ClubOut(id=r.id, name=r.name, city=r.city, version=r.version) if r else None
+
+
+@router.get("/me", response_model=Me)
+def me(request: Request, p: CurrentPrincipal) -> Me:
+    def work(c: Any) -> Me:
+        return Me(account_id=p.account_id, status=p.status, club=_club(c, p.account_id))
+    return run_in_transaction(request.app.state.engine, work)
+
+
+@router.post("/clubs", response_model=ClubOut, status_code=201)
+def post_club(body: CreateClub, request: Request, response: Response, p: CurrentPrincipal,
+              idempotency_key: IdemKey = None) -> Any:
+    if not idempotency_key:
+        raise ApiError(422, Reason.INVALID, "Idempotency-Key header is required.")
+
+    hit(request.app.state.engine, f"club_create:{p.account_id}", CLUB_CREATE_LIMIT, 3600)
+
+    def work(c: Any) -> tuple[int, dict[str, Any], bool]:
+        return run_idempotent(
+            c, principal=p.account_id, operation="POST /v1/clubs", key=idempotency_key,
+            request=body.model_dump(),
+            handler=lambda: (201, jsonable_encoder(
+                create_club(c, p.account_id, body.name, body.city))))
+
+    status, payload, replayed = run_in_transaction(request.app.state.engine, work)
+    response.status_code = status
+    response.headers["Idempotent-Replayed"] = str(replayed).lower()
+    return payload
+
+
+@router.get("/wallet", response_model=Wallet)
+def wallet(request: Request, p: CurrentPrincipal) -> Wallet:
+    def work(c: Any) -> Wallet:
+        rows = c.execute(text(
+            "select la.currency, la.kind, la.balance from ledger_accounts la "
+            "join clubs cl on cl.id = la.club_id where cl.account_id=:a"), {"a": p.account_id}).all()
+        if not rows:
+            raise ApiError(404, Reason.NOT_FOUND, "No club yet.")
+        b = {(r.currency, r.kind): int(r.balance) for r in rows}
+        return Wallet(purse_available=b[("purse", "available")], purse_reserved=b[("purse", "escrow")],
+                      coins_available=b[("coins", "available")], coins_reserved=b[("coins", "escrow")],
+                      server_time=datetime.now(UTC))
+    return run_in_transaction(request.app.state.engine, work)
+
+
+def _my_club_id(c: Any, account_id: Any) -> Any:
+    r = c.execute(text("select id, roster_version from clubs where account_id=:a"),
+                  {"a": account_id}).one_or_none()
+    if r is None:
+        raise ApiError(404, Reason.NOT_FOUND, "No club yet.")
+    return r
+
+
+@router.get("/club/roster", response_model=Roster)
+def roster(request: Request, p: CurrentPrincipal) -> Roster:
+    def work(c: Any) -> Roster:
+        club = _my_club_id(c, p.account_id)
+        rows = c.execute(text(
+            "select id,name,role,age,rating,potential,batting,bowling,fielding,pace_handling,"
+            "spin_handling,power,accuracy,composure, (not nontradable and (starter_lock_until is null "
+            "or starter_lock_until <= now())) as tradable from players "
+            "where club_id=:c and status='owned' order by rating desc, id"), {"c": club.id}).mappings().all()
+        return Roster(roster_version=club.roster_version, players=[PlayerOut(**r) for r in rows])
+    return run_in_transaction(request.app.state.engine, work)
+
+
+@router.get("/club/lineup", response_model=LineupOut)
+def lineup(request: Request, p: CurrentPrincipal) -> LineupOut:
+    def work(c: Any) -> LineupOut:
+        club = _my_club_id(c, p.account_id)
+        rows = c.execute(text("select player_id, kind from lineup_members where club_id=:c "
+                              "order by kind desc, ordinal"), {"c": club.id}).all()
+        return LineupOut(roster_version=club.roster_version,
+                         xi=[r.player_id for r in rows if r.kind == "XI"],
+                         bench=[r.player_id for r in rows if r.kind == "bench"])
+    return run_in_transaction(request.app.state.engine, work)
+
+
+@router.put("/club/lineup", response_model=LineupOut)
+def put_lineup(body: PutLineup, request: Request, response: Response, p: CurrentPrincipal,
+               idempotency_key: IdemKey = None) -> Any:
+    if not idempotency_key:
+        raise ApiError(422, Reason.INVALID, "Idempotency-Key header is required.")
+
+    def apply(c: Any, club_id: Any) -> tuple[int, dict[str, Any]]:
+        row = c.execute(text("select roster_version from clubs where id=:c"), {"c": club_id}).one()
+        if row.roster_version != body.expected_roster_version:
+            raise ApiError(409, Reason.STALE_VERSION, "Your squad changed. Reload and try again.",
+                           details={"roster_version": row.roster_version})
+        set_lineup(c, club_id, body.xi, body.bench)
+        v = c.execute(text("update clubs set roster_version=roster_version+1 where id=:c "
+                           "returning roster_version"), {"c": club_id}).scalar_one()
+        return 200, jsonable_encoder(LineupOut(roster_version=v, xi=body.xi, bench=body.bench))
+
+    def work(c: Any) -> tuple[int, dict[str, Any], bool]:
+        club = _my_club_id(c, p.account_id)
+        lock_resources(c, [("club", str(club.id))])
+        return run_idempotent(c, principal=p.account_id, operation="PUT /v1/club/lineup",
+                              key=idempotency_key, request=body.model_dump(mode="json"),
+                              handler=lambda: apply(c, club.id))
+
+    status, payload, replayed = run_in_transaction(request.app.state.engine, work)
+    response.status_code = status
+    response.headers["Idempotent-Replayed"] = str(replayed).lower()
+    return payload
+
+
+@router.get("/players/{player_id}/training", response_model=TrainingState)
+def get_training(player_id: UUID, request: Request, p: CurrentPrincipal) -> TrainingState:
+    def work(c: Any) -> TrainingState:
+        club = _my_club_id(c, p.account_id)
+        return TrainingState(**training_state(c, club.id, player_id))
+    return run_in_transaction(request.app.state.engine, work)
+
+
+@router.post("/players/{player_id}/train", response_model=TrainOut)
+def post_train(player_id: UUID, body: TrainIn, request: Request, response: Response,
+               p: CurrentPrincipal, idempotency_key: IdemKey = None) -> Any:
+    if not idempotency_key:
+        raise ApiError(422, Reason.INVALID, "Idempotency-Key header is required.")
+
+    def work(c: Any) -> tuple[int, dict[str, Any], bool]:
+        club = _my_club_id(c, p.account_id)
+        lock_resources(c, [("club", str(club.id))])
+        return run_idempotent(
+            c, principal=p.account_id, operation=f"POST /v1/players/{player_id}/train",
+            key=idempotency_key, request=body.model_dump(),
+            handler=lambda: (200, jsonable_encoder(
+                TrainOut(**train_player(c, club.id, player_id, body.skill)))))
+
+    status, payload, replayed = run_in_transaction(request.app.state.engine, work)
+    response.status_code = status
+    response.headers["Idempotent-Replayed"] = str(replayed).lower()
+    return payload
+
+
+def _with_club(request: Request, p: Any, fn: Any) -> Any:
+    hit(request.app.state.engine, f"api:{p.account_id}", ACCOUNT_LIMIT, 60)
+    def work(c: Any) -> Any:
+        club = _my_club_id(c, p.account_id)
+        return fn(c, club.id)
+    return run_in_transaction(request.app.state.engine, work)
+
+
+@router.get("/market/auctions", response_model=AuctionPage)
+def market_list(request: Request, p: CurrentPrincipal, role: str | None = None,
+                limit: Annotated[int, Query(ge=1, le=50)] = 20, cursor: str | None = None) -> Any:
+    items, nxt = _with_club(request, p, lambda c, me: mk.list_open(c, me, role=role, limit=limit,
+                                                                    cursor=cursor))
+    return {"items": items, "next_cursor": nxt}
+
+
+@router.get("/market/typical-price", response_model=TypicalPrice)
+def market_typical_price(player_id: UUID, request: Request, p: CurrentPrincipal) -> Any:
+    return _with_club(request, p, lambda c, me: mk.typical_price(c, player_id))
+
+
+@router.get("/market/auctions/{auction_id}", response_model=AuctionOut)
+def market_get(auction_id: UUID, request: Request, p: CurrentPrincipal) -> Any:
+    return _with_club(request, p, lambda c, me: mk.get_auction(c, me, auction_id))
+
+
+@router.get("/me/bids", response_model=list[AuctionOut])
+def me_bids(request: Request, p: CurrentPrincipal) -> Any:
+    return _with_club(request, p, mk.my_bids)
+
+
+@router.get("/me/listings", response_model=list[AuctionOut])
+def me_listings(request: Request, p: CurrentPrincipal) -> Any:
+    return _with_club(request, p, mk.my_listings)
+
+
+CLUB_CREATE_LIMIT = 20  # club-create attempts per account per hour
+ACCOUNT_LIMIT = 600  # club-scoped requests per account per minute
+WRITE_LIMIT = 120  # mutations per account per minute
+SEARCH_LIMIT = 30  # directory searches per account per minute
+
+
+def _idem_write(request: Request, response: Response, p: Any, key: str | None, op: str,
+                body: Any, fn: Any, ok: int = 200) -> Any:
+    if not key:
+        raise ApiError(422, Reason.INVALID, "Idempotency-Key header is required.")
+    hit(request.app.state.engine, f"write:{p.account_id}", WRITE_LIMIT, 60)
+
+    def work(c: Any) -> tuple[int, dict[str, Any], bool]:
+        club = _my_club_id(c, p.account_id)
+        return run_idempotent(c, principal=p.account_id, operation=op, key=key,
+                              request=body, handler=lambda: (ok, jsonable_encoder(fn(c, club.id))))
+
+    for _ in range(4):
+        try:
+            status, payload, replayed = run_in_transaction(request.app.state.engine, work)
+            break
+        except mk.LockSetChanged:
+            continue
+    else:
+        raise ApiError(503, Reason.RETRYABLE, "Busy. Please retry.", retryable=True)
+    response.status_code = status
+    response.headers["Idempotent-Replayed"] = str(replayed).lower()
+    return payload
+
+
+@router.post("/market/auctions", response_model=AuctionOut, status_code=201)
+def market_list_player(body: NewListing, request: Request, response: Response, p: CurrentPrincipal,
+                       idempotency_key: IdemKey = None) -> Any:
+    def fn(c: Any, club_id: Any) -> dict[str, Any]:
+        made = mk.create_listing(c, club_id, body.player_id, body.reserve_lakh, body.duration_hours,
+                               body.buy_now_lakh)
+        return mk.get_auction(c, club_id, made["id"])
+    return _idem_write(request, response, p, idempotency_key, "POST /v1/market/auctions",
+                       body.model_dump(mode="json"), fn, ok=201)
+
+
+@router.post("/market/auctions/{auction_id}/bids", response_model=BidOut)
+def market_bid(auction_id: UUID, body: PlaceBid, request: Request, response: Response,
+               p: CurrentPrincipal, idempotency_key: IdemKey = None) -> Any:
+    return _idem_write(request, response, p, idempotency_key,
+                       f"POST /v1/market/auctions/{auction_id}/bids", body.model_dump(),
+                       lambda c, club_id: mk.place_bid(c, club_id, auction_id, body.max_lakh))
+
+
+@router.post("/market/auctions/{auction_id}/cancel", response_model=AuctionOut)
+def market_cancel(auction_id: UUID, request: Request, response: Response, p: CurrentPrincipal,
+                  idempotency_key: IdemKey = None) -> Any:
+    def fn(c: Any, club_id: Any) -> dict[str, Any]:
+        mk.cancel_listing(c, club_id, auction_id)
+        return mk.get_auction(c, club_id, auction_id)
+    return _idem_write(request, response, p, idempotency_key,
+                       f"POST /v1/market/auctions/{auction_id}/cancel", {}, fn)
+
+
+@router.post("/market/auctions/{auction_id}/buy-now", response_model=AuctionOut)
+def market_buy_now(auction_id: UUID, request: Request, response: Response, p: CurrentPrincipal,
+                   idempotency_key: IdemKey = None) -> Any:
+    return _idem_write(request, response, p, idempotency_key,
+                       f"POST /v1/market/auctions/{auction_id}/buy-now", {},
+                       lambda c, club_id: mk.buy_now(c, club_id, auction_id))
+
+
+@router.get("/trades", response_model=list[TradeOut])
+def trades_list(request: Request, p: CurrentPrincipal) -> Any:
+    return _with_club(request, p, tr.list_offers)
+
+
+@router.get("/trades/{offer_id}", response_model=TradeOut)
+def trades_get(offer_id: UUID, request: Request, p: CurrentPrincipal) -> Any:
+    return _with_club(request, p, lambda c, me: tr.get_offer(c, me, offer_id))
+
+
+@router.post("/trades", response_model=TradeOut, status_code=201)
+def trades_offer(body: NewTradeOffer, request: Request, response: Response, p: CurrentPrincipal,
+                 idempotency_key: IdemKey = None) -> Any:
+    def fn(c: Any, me: Any) -> dict[str, Any]:
+        oid = tr.create_offer(c, me, body.to_club_id, body.give_player_ids, body.get_player_ids,
+                              body.topup_lakh)
+        return tr.get_offer(c, me, oid)
+    return _idem_write(request, response, p, idempotency_key, "POST /v1/trades", body.model_dump(mode="json"), fn, ok=201)
+
+
+@router.post("/trades/{offer_id}/accept", response_model=TradeOut)
+def trades_accept(offer_id: UUID, request: Request, response: Response, p: CurrentPrincipal,
+                  idempotency_key: IdemKey = None) -> Any:
+    return _idem_write(request, response, p, idempotency_key, f"POST /v1/trades/{offer_id}/accept", {},
+                       lambda c, me: tr.accept(c, me, offer_id))
+
+
+@router.post("/trades/{offer_id}/decline", response_model=TradeOut)
+def trades_decline(offer_id: UUID, request: Request, response: Response, p: CurrentPrincipal,
+                   idempotency_key: IdemKey = None) -> Any:
+    return _idem_write(request, response, p, idempotency_key, f"POST /v1/trades/{offer_id}/decline", {},
+                       lambda c, me: tr.decline(c, me, offer_id))
+
+
+@router.post("/trades/{offer_id}/cancel", response_model=TradeOut)
+def trades_cancel(offer_id: UUID, request: Request, response: Response, p: CurrentPrincipal,
+                  idempotency_key: IdemKey = None) -> Any:
+    return _idem_write(request, response, p, idempotency_key, f"POST /v1/trades/{offer_id}/cancel", {},
+                       lambda c, me: tr.cancel(c, me, offer_id))
+
+
+@router.post("/trades/{offer_id}/counter", response_model=TradeOut, status_code=201)
+def trades_counter(offer_id: UUID, body: CounterTrade, request: Request, response: Response,
+                   p: CurrentPrincipal, idempotency_key: IdemKey = None) -> Any:
+    return _idem_write(request, response, p, idempotency_key, f"POST /v1/trades/{offer_id}/counter",
+                       body.model_dump(mode="json"),
+                       lambda c, me: tr.counter(c, me, offer_id, body.give_player_ids,
+                                                body.get_player_ids, body.topup_lakh), ok=201)
+
+
+@router.get("/clubs/search", response_model=list[ClubHit])
+def clubs_search(request: Request, p: CurrentPrincipal, q: Annotated[str, Query(max_length=32)]) -> Any:
+    hit(request.app.state.engine, f"search:{p.account_id}", SEARCH_LIMIT, 60)
+    return _with_club(request, p, lambda c, me: search_clubs(c, me, q))
+
+
+@router.post("/club/players/{player_id}/release", response_model=ReleaseOut)
+def player_release(player_id: UUID, body: ReleasePlayer, request: Request, response: Response,
+                   p: CurrentPrincipal, idempotency_key: IdemKey = None) -> Any:
+    if not body.confirm:
+        raise ApiError(422, Reason.INVALID, "Release must be confirmed.")
+    return _idem_write(request, response, p, idempotency_key,
+                       f"POST /v1/club/players/{player_id}/release", body.model_dump(),
+                       lambda c, me: release_player(c, me, player_id))
+
+
+@router.get("/leagues/discover", response_model=list[SeasonOut])
+def leagues_discover(request: Request, p: CurrentPrincipal,
+                     limit: Annotated[int, Query(ge=1, le=50)] = 20) -> Any:
+    return _with_club(request, p, lambda c, me: lg.discover(c, me, limit))
+
+
+@router.get("/me/leagues", response_model=list[SeasonOut])
+def me_leagues(request: Request, p: CurrentPrincipal) -> Any:
+    return _with_club(request, p, lg.my_seasons)
+
+
+@router.get("/seasons/{season_id}", response_model=SeasonOut)
+def season_get(season_id: UUID, request: Request, p: CurrentPrincipal) -> Any:
+    return _with_club(request, p, lambda c, me: lg.get_season(c, me, season_id))
+
+
+@router.get("/seasons/{season_id}/members", response_model=list[SeasonMember])
+def season_members(season_id: UUID, request: Request, p: CurrentPrincipal) -> Any:
+    return _with_club(request, p, lambda c, me: lg.members(c, me, season_id))
+
+
+@router.post("/leagues", response_model=SeasonOut, status_code=201)
+def league_create(body: NewLeague, request: Request, response: Response, p: CurrentPrincipal,
+                  idempotency_key: IdemKey = None) -> Any:
+    return _idem_write(request, response, p, idempotency_key, "POST /v1/leagues", body.model_dump(),
+                       lambda c, me: lg.create_league(c, me, body.name, body.visibility, body.capacity,
+                                                      body.frequency, body.timezone, body.start_minute),
+                       ok=201)
+
+
+@router.post("/seasons/join-invite", response_model=SeasonOut)
+def season_join_invite(body: JoinInvite, request: Request, response: Response, p: CurrentPrincipal,
+                       idempotency_key: IdemKey = None) -> Any:
+    hit(request.app.state.engine, f"invite:{p.account_id}", 10, 60)  # no token guessing
+    return _idem_write(request, response, p, idempotency_key, "POST /v1/seasons/join-invite",
+                       {"token_sha": lg._hash(body.token)}, lambda c, me: lg.join_invite(c, me, body.token))
+
+
+@router.post("/seasons/{season_id}/join", response_model=SeasonOut)
+def season_join(season_id: UUID, request: Request, response: Response, p: CurrentPrincipal,
+                idempotency_key: IdemKey = None) -> Any:
+    return _idem_write(request, response, p, idempotency_key, f"POST /v1/seasons/{season_id}/join", {},
+                       lambda c, me: lg.join_public(c, me, season_id))
+
+
+@router.post("/seasons/{season_id}/leave", response_model=LeaveOut)
+def season_leave(season_id: UUID, request: Request, response: Response, p: CurrentPrincipal,
+                 idempotency_key: IdemKey = None) -> Any:
+    return _idem_write(request, response, p, idempotency_key, f"POST /v1/seasons/{season_id}/leave", {},
+                       lambda c, me: lg.leave(c, me, season_id))
+
+
+@router.post("/seasons/{season_id}/invites/rotate", response_model=SeasonOut)
+def season_rotate(season_id: UUID, request: Request, response: Response, p: CurrentPrincipal,
+                  idempotency_key: IdemKey = None) -> Any:
+    return _idem_write(request, response, p, idempotency_key,
+                       f"POST /v1/seasons/{season_id}/invites/rotate", {},
+                       lambda c, me: lg.rotate_invite(c, me, season_id))
+
+
+@router.patch("/seasons/{season_id}", response_model=SeasonOut)
+def season_patch(season_id: UUID, body: EditSeason, request: Request, response: Response,
+                 p: CurrentPrincipal, idempotency_key: IdemKey = None) -> Any:
+    return _idem_write(request, response, p, idempotency_key, f"PATCH /v1/seasons/{season_id}",
+                       body.model_dump(),
+                       lambda c, me: lg.update_season(c, me, season_id, name=body.name,
+                                                      capacity=body.capacity, frequency=body.frequency,
+                                                      tz=body.timezone, start_minute=body.start_minute))
+
+
+@router.get("/seasons/{season_id}/fixtures", response_model=list[FixtureOut])
+def season_fixtures(season_id: UUID, request: Request, p: CurrentPrincipal) -> Any:
+    def go(c: Connection, me: UUID) -> Any:
+        lg.get_season(c, me, season_id)  # visibility check (404 for private non-members)
+        return sch.fixtures_for(c, season_id)
+    return _with_club(request, p, go)
+
+
+@router.get("/me/calendar", response_model=list[CalendarItem])
+def me_calendar(request: Request, p: CurrentPrincipal) -> Any:
+    return _with_club(request, p, sch.calendar)
+
+
+@router.get("/seasons/{season_id}/standings", response_model=list[StandingRow])
+def season_standings(season_id: UUID, request: Request, p: CurrentPrincipal) -> Any:
+    def go(c: Connection, me: UUID) -> Any:
+        lg.get_season(c, me, season_id)
+        return sr.standings(c, season_id)
+    return _with_club(request, p, go)
+
+
+@router.get("/seasons/{season_id}/bracket", response_model=list[BracketItem])
+def season_bracket(season_id: UUID, request: Request, p: CurrentPrincipal) -> Any:
+    def go(c: Connection, me: UUID) -> Any:
+        lg.get_season(c, me, season_id)
+        return sr.bracket(c, season_id)
+    return _with_club(request, p, go)
+
+
+@router.post("/leagues/{league_id}/new-season", response_model=SeasonOut, status_code=201)
+def league_new_season(league_id: UUID, request: Request, response: Response, p: CurrentPrincipal,
+                      idempotency_key: IdemKey = None) -> Any:
+    return _idem_write(request, response, p, idempotency_key, f"POST /v1/leagues/{league_id}/new-season", {},
+                       lambda c, me: lg.new_season(c, me, league_id), ok=201)
+
+
+@router.post("/dev/seasons/{season_id}/fast-forward", response_model=FastForwardOut)
+def dev_fast_forward(season_id: UUID, request: Request, p: CurrentPrincipal) -> Any:
+    """DEV/TEST ONLY: 404 everywhere except local/test environments."""
+    if settings.environment not in ("local", "test"):
+        raise ApiError(404, Reason.NOT_FOUND, "Not found.")
+    eng = request.app.state.engine
+    with eng.connect() as c:  # must be a member
+        if c.execute(text("select 1 from season_members m join clubs cl on cl.id=m.club_id "
+                          "where m.season_id=:s and cl.account_id=:a"), {"s": season_id, "a": p.account_id}).first() is None:
+            raise ApiError(404, Reason.NOT_FOUND, "Season not found.")
+    n = sr.fast_forward(eng, season_id)
+    with eng.connect() as c:
+        st = c.execute(text("select status from seasons where id=:s"), {"s": season_id}).scalar_one()
+    return {"fixtures_played": n, "season_status": st}
+
+
+@router.get("/inbox", response_model=InboxOut)
+def get_inbox(request: Request, p: CurrentPrincipal,
+              limit: Annotated[int, Query(ge=1, le=50)] = 30, before: int | None = None) -> Any:
+    return _with_club(request, p, lambda c, me: inbox_view(c, me, limit, before))
+
+
+@router.post("/inbox/read", response_model=InboxOut)
+def post_inbox_read(body: MarkRead, request: Request, response: Response, p: CurrentPrincipal,
+                    idempotency_key: IdemKey = None) -> Any:
+    return _idem_write(request, response, p, idempotency_key, "POST /v1/inbox/read", body.model_dump(),
+                       lambda c, me: inbox_read(c, me, body.up_to_seq))
+
+
+@router.get("/club/tactics", response_model=TacticsOut)
+def get_club_tactics(request: Request, p: CurrentPrincipal) -> Any:
+    return _with_club(request, p, get_tactics)
+
+
+@router.put("/club/tactics", response_model=TacticsOut)
+def put_club_tactics(body: PutTactics, request: Request, response: Response, p: CurrentPrincipal,
+                     idempotency_key: IdemKey = None) -> Any:
+    def apply(c: Any, me: Any) -> Any:
+        lock_resources(c, [("club", str(me))])
+        return put_tactics(c, me, expected_version=body.expected_version, captain_id=body.captain_id,
+                           vice_id=body.vice_id, bat_plan=body.bat_plan, bowl_plan=body.bowl_plan,
+                           impact_plan=body.impact_plan)
+    return _idem_write(request, response, p, idempotency_key, "PUT /v1/club/tactics",
+                       body.model_dump(mode="json"), apply)
+
+
+@router.get("/me/export")
+def get_my_export(request: Request, p: CurrentPrincipal) -> Any:
+    """Everything we hold about the caller. Heavily limited: it reads the whole account history."""
+    hit(request.app.state.engine, f"export:{p.account_id}", 3, 3600)
+    return run_in_transaction(request.app.state.engine, lambda c: export_data(c, p.account_id))
+
+
+@router.post("/me/delete", response_model=DeleteOut)
+def post_delete_account(body: DeleteAccount, request: Request, response: Response, p: CurrentPrincipal,
+                        idempotency_key: IdemKey = None) -> Any:
+    if not idempotency_key:
+        raise ApiError(422, Reason.INVALID, "Idempotency-Key header is required.")
+    if not body.confirm:
+        raise ApiError(422, Reason.INVALID, "Confirm the deletion.")
+    hit(request.app.state.engine, f"write:{p.account_id}", WRITE_LIMIT, 60)
+
+    def work(c: Any) -> tuple[int, dict[str, Any], bool]:
+        club = c.execute(text("select id from clubs where account_id=:a"), {"a": p.account_id}).scalar()
+        return run_idempotent(c, principal=p.account_id, operation="POST /v1/me/delete", key=idempotency_key,
+                              request=body.model_dump(),
+                              handler=lambda: (200, jsonable_encoder(request_deletion(c, p.account_id, club))))
+
+    status, payload, replayed = run_in_transaction(request.app.state.engine, work)
+    response.status_code = status
+    response.headers["Idempotent-Replayed"] = str(replayed).lower()
+    return payload
+
+
+@router.get("/fixtures/{fixture_id}/live", response_model=LiveView)
+def fixture_live(fixture_id: UUID, request: Request, p: CurrentPrincipal) -> Any:
+    return _with_club(request, p, lambda c, me: lm.view(c, me, fixture_id))
+
+
+@router.post("/fixtures/{fixture_id}/toss", response_model=TossOut)
+def fixture_toss(fixture_id: UUID, body: TossChoice, request: Request, response: Response,
+                 p: CurrentPrincipal, idempotency_key: IdemKey = None) -> Any:
+    return _idem_write(request, response, p, idempotency_key, f"POST /v1/fixtures/{fixture_id}/toss",
+                       body.model_dump(mode="json"),
+                       lambda c, club_id: lm.submit_toss(c, fixture_id, club_id, body.choice))
+
+
+@router.post("/fixtures/{fixture_id}/commands", response_model=MatchCommandOut)
+def fixture_command(fixture_id: UUID, body: MatchCommand, request: Request, response: Response,
+                    p: CurrentPrincipal, idempotency_key: IdemKey = None) -> Any:
+    def fn(c: Any, club_id: Any) -> dict[str, Any]:
+        cmd = body.model_dump(exclude={"over_no"}, exclude_none=True)
+        return lm.submit_command(c, fixture_id, club_id, body.over_no, cmd)
+    return _idem_write(request, response, p, idempotency_key, f"POST /v1/fixtures/{fixture_id}/commands",
+                       body.model_dump(mode="json"), fn)

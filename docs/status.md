@@ -16,3 +16,514 @@
 - Context-aware tactics study (session scratchpad script, not yet in repo; 600 fresh seed pairs): phase-aware script bat attack/balanced/attack + always-bowl-defend wins 69.6% vs adaptive; always-defend bowling alone 60.5%; adaptive vs adaptive 50.0%.
 - FINDING / RISK: engine v3 has a dominant simple script (bowling `defend` ~ dominant) which breaks the "no guaranteed winning intent" gate. Fix requires a NEW engine version (v3 frozen) with tests and balancing evidence. Not yet done. Full write-up in Tempo Docs "08 — Tactics Study & Reference Code Review".
 - Still blocked: git worktree link broken (cannot commit), Docker, Android SDK/Java, Node >= 22.13.
+
+## Update 2026-12-30 (defend/auto ablations, executed, scratch engine copy, v3 untouched)
+- Bat adaptive + always-defend vs adaptive: 61.2% baseline. Wicket-cost 2x: 58.5%, 3x: 56.3%.
+- Defend pressure term on dot/boundary odds removed: 46.2%; scaled 0.3: 51.0%; 0.5: 55.6%. This term is the root cause.
+- Second exploit: bat attack/balanced/attack vs adaptive bowling ~62%; auto is too passive in the powerplay.
+- Risk: engine v3 still has a dominant script. v4 needed (defend ~0.3x, stronger auto, Impact quirk fix, optimizer gate test). Not started in repo.
+- Details: Tempo doc "08 - Tactics Study & Reference Code Review".
+
+## Update 2026-12-30 (rupee purse)
+- ADR 0003: auction currency is a virtual rupee purse in lakh/crore (play money only). Old credit numbers x10, tiered bid step, 5% fee in whole lakh. UI mocks updated (Home, Market, Bid, Club). Backend/economy code not written yet; economy sim must be re-run before the economy gate. Legal opinion needed before public launch.
+
+## Update 2026-12-30 (owner pricing + direct trades)
+- ADR 0004: owners choose reserve, duration (2/12/24 h) and optional Buy Now; direct trades (swaps with purse top-up, or purse-for-player) with accept/decline/counter, atomic settlement, 5% fee on the purse part, weekly pair flow cap. Caps are proposals pending economy and abuse simulation.
+- Canvas: Sell player and Direct trade offer storyboards added. Not yet built: trade inbox, counter flow, empty/error states.
+
+## Update 2026-12-30 (trade states + navigation)
+- Added screens: trade inbox (list, empty), trade detail (receipt, expired, counter), Sell "not tradable" state. Removed the invented "recent similar sales" hint (decision 5 in Tempo doc 09).
+- League table now uses fixed-width columns.
+- Expo Router wired as a Stack with routes /, /market, /squad, /leagues, /club, /live, /sell, /trade, /inbox, /trade-detail. TabBar navigates through `src/lib/nav.ts`, which the app root sets, so canvas previews never import the router. The Expo template tabs and explore screen were removed.
+- Checks run: `tsc --noEmit` and `expo lint` clean. NOT yet run: a native device or emulator test, so navigation is untested at runtime.
+- Still missing: sell error/loading states beyond "not tradable", trade composer error states, first-run flow, auction detail, lineup/batting order, scorecard, wallet, large-text and screen-reader checks.
+
+## Frontend flow wiring (all 50 matrix screens)
+
+Branch: working tree, uncommitted. Frontend only, mock data, no backend.
+
+Done:
+- `src/lib/nav.ts` navigation seam (`go`, `back`, `setNavigator`) registered only in `app/_layout.tsx`, so components never import `expo-router` (the canvas host cannot bundle it).
+- `src/lib/routes.ts` holds every matrix path as `R.*`.
+- Tap targets wired across Home, Market, Squad, Club, BidSheet and the 43 screens in `features/screens/*`; `Cta` and `Row2` accept `to`.
+- Route files created for every matrix path (56 files under `src/app/`). Staff routes sit behind `StaffGate` (dev builds only, no in-app link). The gate is a UI stand-in, not a security control; the real gate is backend role + MFA.
+- `/leagues` now renders `LeaguesHub` (matrix 21), replacing the earlier `LeaguesScreen`.
+
+Evidence (executed): `npx tsc --noEmit` clean; `npx expo lint` no warnings; `canvas_validate` valid with 0 type errors on all six canvases.
+
+Not done / risks:
+- No unit tests exist; no native device or emulator run; routes have not been tapped through in a running app.
+- Loading (`Skeleton`), empty, stale/offline, error and pending states from SCREEN_MATRIX are not yet reachable.
+- Live match Bat/Bowl/Break/Toss routes are reachable by URL only; in production they are server-driven interrupts.
+- `/live` (older route) still exists alongside `/matches/[id]`.
+- "Credits" vs rupee wording in docs/backend still needs founder sign-off.
+
+Rollback: delete the new route files under `src/app/` and revert `lib/nav.ts`, `lib/routes.ts` and the `to` props; no data or migrations involved.
+
+## Update 2026-12-30 (captain and vice-captain UI)
+- Added `features/squad/CaptainPicker.tsx` (UI-only mock) and canvas storyboard "Captain and vice-captain". Squad field now shows a VC badge next to C, with spoken labels.
+- Logic is documented in Tempo doc 10, section 10. It is **proposed for engine v4**: v3 has no leadership concept, and nothing here affects a match yet. Needs tests and a win-probability gate (about 1.5 points) first.
+- Executed: canvas screenshots of Captain and Squad rendered. `npx expo lint` printed no warnings. `npx tsc --noEmit` reports one error in the unused template file `src/components/app-tabs.web.tsx` (route `/explore`, deleted earlier). Not fixed yet. The picker is not wired to a route and has no native device test.
+
+## Update 2026-12-30 (first-session flow)
+- Added `/setup/league` (step 3 of 3), a "Your first 3 steps" card on Home for a new club, and made Home scrollable. Onboarding is now 3 steps.
+- Aligned the welcome purse to ₹40 Cr (ADR 0003) in onboarding, club and the prototype session. The other session had ₹85 Cr.
+- Added a matrix addendum rows 04b and 51 to 55.
+- Executed: tsc and expo lint clean; canvas screenshots of 04b and Home rendered before the scroll change. Home not re-screenshotted after it. No native test.
+
+## Update 2026-12-30 (gameplay focus)
+- Wrote Tempo doc 11 "Gameplay Design: core loop, decision depth, fixes" (three clocks, dominant-choice problem, v4 fixes with gate tests, decision support, explainable results, targets to measure).
+- Live screen: added a one-line "READ" situation strip (matchup, fatigue) from public state only. Compacted the layout so the lock-in and Impact buttons stay in the 780 px frame. Mock text, not computed.
+- Executed: tsc and expo lint clean; Live screenshot rendered. Engine v4 not started. No gameplay logic changed.
+
+## Update 2026-12-30 (monetization)
+- Added ADR 0005 (cosmetics-only monetization, two balances in one Wallet, flags off).
+- New `features/screens/shop.tsx`: Shop (starter bundle, sets, equipped/short states, earned-only item, gift), Coin packs (disabled), Earn (daily/weekly caps, video off). Routes /shop, /wallet/earn, /wallet/buy and canvas S04-S06 now use them. `club.tsx` untouched (other session).
+- Executed: expo lint clean for shop.tsx; tsc shows errors only in the other session's match.tsx (isWelcomeMatch, WELCOME_BONUS_COINS undefined). Not run on device. Season purse payout still a proposal only.
+
+## Update 2026-12-30 (purse income)
+- ADR 0006 (proposed): matchday stipend, season payout, release to pool, milestones, recovery grant. Placeholder amounts, flags off, economy sim required.
+- New `features/screens/purse.tsx` (Earn purse), route `/wallet/purse`, canvas S13; Wallet links to it. Executed: tsc and expo lint clean. Economy sim NOT re-run; no backend changed.
+
+## Update 2026-12-30 (friends competition)
+- ADR 0007 (proposed): friends rivalry, prestige, social cosmetic spend and gifting; paid advantage and money prizes explicitly excluded. No code changed.
+- ADR 0007 addendum: friend club card shows value band and rating tier only, never players. Design only.
+
+## Update 2026-12-30 (friends screens)
+- New `features/screens/friends.tsx`: Friends (code, add, list, request), Friend club card (value band, tier, H2H, no players), Report or block. Routes /friends, /friends/card, /friends/block; canvas S14-S16. Wallet/Club has no Friends entry point yet.
+- Executed: tsc and expo lint clean; S15 screenshot rendered (S14, S16 not captured). UI mock only; no backend, no device test.
+
+## Update 2026-12-30 (friends wiring, gift, captain route)
+- Club screen now links to Friends. Friend card has a rivalry strip and a Gift button. New Gift a cosmetic screen (/friends/gift, canvas S17). Captain picker now routed at /squad/captain and linked from Lineup.
+- Executed: tsc and expo lint clean; S15 and S17 screenshots rendered. Club and Lineup canvases not re-captured. Backend for all of this is NOT built (phase-gated); no device test.
+
+## Update 2026-12-30 (commentary)
+- Tempo doc 12 (written feed and Sarvam audio). ADR 0008 (proposed Sarvam TTS, pre-generated clips, key server-side).
+- New `features/screens/commentary.tsx`, route /commentary, canvas core-screens storyboards Commentary and CommentaryAudio. No entry point from Live yet. UI mock; no commentary engine, no Sarvam call, no key used.
+- Commentary: added a working voice on/off Switch (default off, local state only, not persisted) on the Commentary screen; Settings "Sound" row now links to it as "Voice commentary". No audio is played; real preference needs a server-side setting.
+
+## Update 2026-12-30 (experience upgrades)
+- New `features/screens/experience.tsx` (UI mocks, routes at /why /practice /first-win /missed /notifications /watch /recap /offline /age /delete-account; canvas club-wallet-and-staff S18-S27): result explanation, practice over, first win, missed-match recap, notification settings (working local switches), spectate with preset reactions, season recap card, offline/error/ended state, age gate, account deletion. Weekly card added to Home.
+- Executed: tsc and expo lint clean. Only a few storyboards screenshotted. Not wired into flows (no links to /why etc.). Not done: Hindi UI, large-text and screen-reader audit, any server logic.
+
+## Update 2026-12-30 (flows wired)
+- Sign in now goes to Age gate, then club setup. Result screen: "Why you won/lost" button; first-round win goes to First win. Season result: Season recap button. Settings: Notification settings, Replay practice over, Delete account. Friend card: Watch their live match. Activity: "You missed a match" row to the recap.
+- Executed: tsc and expo lint clean. Not run on a device or clicked through; edited files owned by the other session (match.tsx, club.tsx, onboarding.tsx) with small additive changes.
+
+## 2026-12-30 — Tutorial and Practice merged
+- One screen now: `Tutorial` in `features/screens/onboarding.tsx`. Onboarding (`/tutorial`) finishes to sign-in; Settings replay (`/practice`) renders `<Tutorial replay />` and returns to Settings.
+- Removed duplicate `PracticeOver` from `experience.tsx`; canvas S19 now renders `Tutorial replay`.
+- Checks: `tsc --noEmit` and `expo lint` run after the edit. Not clicked through on a device.
+
+## 2026-12-30 — Backend Phase 1 started (founder: "start creating backend")
+- Scope this slice: DB foundations only. Alembic `0001_foundations`: accounts, clubs, ledger_accounts, journal_tx/entries (double entry), request_receipts, feature_flags (all default false).
+- DB-enforced: journal must sum to zero per tx (deferred constraint trigger); club balances >= 0; purse and coins isolated by composite FK; balances change only via journal entries; journal and ledger edits/deletes/truncate rejected.
+- Code: `app/core/{errors,money,clock,idempotency}.py`, `app/db.py` (retrying transaction, sorted advisory-lock protocol), `app/domains/wallet/ledger.py`.
+- Evidence (executed): `pytest` 34 passed incl. 9 integration + 1 race (12 threads, one wallet, exactly 3 of 12 reserves succeed, no overspend) against REAL PostgreSQL 16.2; `ruff` and `mypy --strict` clean.
+- Caveat: Docker is not installed, so Postgres was a local pgserver binary (dev-only, not in the repo). CI must provide a Postgres service; tests skip, not pass, without `BOUNDARY_TEST_DATABASE_URL`. Phase 0 gate items (Docker, emulator) are still open.
+- Found: mobile `feeLakh` uses Math.round (half-up); contract says half-to-even. Backend follows the contract (fee 50 L: 2, mobile mock shows 3). Mobile mock needs aligning or the contract amending.
+- Not built yet: auth/JWKS, jobs/outbox, players/lineups, auctions, /v1 routes, OpenAPI export, roles/grants split, RLS. Risks: lock matrix not yet documented; no runtime/migration role split. Rollback: `alembic downgrade base` (local only).
+
+## 2026-12-30 — Backend: auth, /v1 skeleton, atomic club creation
+- Added: JWT verification (`app/security.py`, JWKS, RS256/ES256, issuer/audience/exp/sub required, fails closed to 401); account row is the source of truth for status (suspended/deleting/deleted get 403), no role trust from claims; correlation ids; error envelope; strict DTOs.
+- Routes: `GET /v1/me`, `POST /v1/clubs` (requires Idempotency-Key), `GET /v1/wallet`, `/health/live`, `/health/ready`. `scripts/export_openapi.py` writes `packages/contracts/openapi.json` (`--check` for drift).
+- Club creation: one account to one club, ₹40 Cr purse and 250 coins posted once via the ledger; retry or concurrent same-key returns the same club (8 parallel requests: one club, exactly 2 welcome journal txs).
+- Evidence (executed, real PostgreSQL 16.2): `pytest` 48 passed (incl. 14 API tests: invalid/expired/wrong-aud/wrong-iss/no-exp JWT denied, replay, key reuse 409, extra field 422, account isolation, suspended blocked). `ruff` and `mypy --strict` clean.
+- Caveats: tests use a TEST-ONLY RSA issuer; real Supabase JWKS verification is NOT exercised yet (needs a test project). `uv.lock` is stale (added `pyjwt[crypto]`; `uv` not installed here, installed with pip into the venv). Club creation does NOT yet generate the 18-player starter roster (Phase 2), and the club name is not moderated. No rate limiting yet. CI not run.
+- Rollback: revert this commit; migration unchanged since 0001.
+
+## 2026-12-30 — Backend: job queue, outbox, worker entrypoint
+- Migration `0002_jobs_outbox`: `jobs` (dedupe key unique, lease token + expiry, tries, redacted error), `outbox` (per-topic monotonic seq, lease, retry), `worker_heartbeats`.
+- `app/workers/queue.py`: enqueue inside the domain tx (rolls back with it), claim via short SKIP LOCKED tx with a 60 s lease, handler effects and completion commit together and are fenced by the lease token (stale worker gets `lease_lost`, effects rolled back), backoff 1/2/4... capped 5 min with jitter, dead-letter after 8 tries (only the exception class name is stored), heartbeat extension, at-least-once outbox dispatch with the send outside any transaction. `app/workers/runner.py` (`python -m app.workers.runner`) polls 1 s busy / 5 s idle and writes a heartbeat every 15 s. `handlers.py` is an empty registry for later phases.
+- Evidence (executed, real PostgreSQL 16.2): `pytest` 56 passed (8 new): dedupe + atomic enqueue, 8 threads claim 40 jobs with zero double claims, fencing, retry to dead letter, heartbeat loss, outbox redelivery after a failed send, 30 concurrent outbox writers get gapless seq 1..30. `ruff` and `mypy --strict` clean.
+- Bug caught on the way: a lint autofix dropped `as err`, which would have crashed the failure path; fixed and re-tested.
+- Not done: worker-stale alert (heartbeat is only written), reconcile sweeper, Broadcast sender (no Supabase project), time-sensitive priority policy, runtime/migration role split. Worker never run as a long-lived process here. CI not run.
+
+## Phase 2 slice: players, starter roster, lineup (backend)
+- Migration 0003: `players`, `lineup_members`, `player_history`, `club_secrets` (private seed). Owner-iff-owned CHECK, 0–99 attribute CHECKs, unique lineup slots.
+- `create_club` now creates the 18-player V3 starter roster + default XI/bench in the same transaction as the welcome funds (retry returns the same roster; no reroll). 28-day starter lock set.
+- `GET /v1/club/roster`, `GET /v1/club/lineup`; DTOs omit retire_age, seed, lock date. OpenAPI snapshot regenerated, drift check passed.
+- Evidence (executed, PostgreSQL 16.2 via pgserver): pytest 61 passed; ruff clean; mypy --strict clean (engine v3 module ignored, still frozen).
+- Not done: lineup PUT with expected version, training, aging, tradable-lock enforcement in trades. Rollback: alembic downgrade 0002.
+
+## Phase 2 slice: lineup save (backend)
+- `PUT /v1/club/lineup`: Idempotency-Key required; club advisory lock; `expected_roster_version` check (409 STALE_VERSION with current version); legality via frozen engine `valid_xi` plus own-squad/distinct check (422); atomic replace; `roster_version` +1. Replay returns the stored receipt.
+- Evidence (executed, PostgreSQL 16.2 via pgserver): pytest 63 passed; ruff and mypy --strict clean; OpenAPI snapshot regenerated, drift check passed.
+- Not done: captain/vice-captain and match plan storage, training, aging. Rollback: revert the route; no schema change.
+
+## Phase 2 slice: weekly training (backend)
+- Migration 0004: `training_xp`, `training_events` (UNIQUE(player_id, week)), `players.growth_cycle`.
+- `POST /v1/players/{id}/train` (Idempotency-Key, club lock) calls the frozen V3 `train` unchanged; `GET /v1/players/{id}/training` shows per-skill XP/threshold, weekly status, next eligible time, growth in the 4-week cycle. Week = UTC Monday-start, from the DB clock. Own squad only (404 otherwise). No retire_age or potential value exposed.
+- Explicit outcomes: 409 `ALREADY_TRAINED`, 409 `NO_UPGRADE_POSSIBLE` (skill at potential, or 4-growth cycle cap). Deliberate deviation from the V3 engine: those two no-op cases do NOT consume the weekly session (engine would). No gameplay numbers changed.
+- Evidence (executed, PostgreSQL 16.2 via pgserver): pytest 69 passed (training test run 8x, stable); ruff and mypy --strict clean; OpenAPI snapshot regenerated, drift check passed.
+- Not done: aging/retirement jobs, transfer-preserves-XP proof (needs trades), activity grant hook. Rollback: alembic downgrade 0003.
+
+## Frontend prototype pass: end-to-end audit, dead-control sweep, local persistence (mobile)
+- Journey: welcome, tutorial (selectable choices), sign-in, age gate, club setup, fixed-price starter squad draft, starter league, Home, five pinned tabs, lineup/captain, ball-by-ball welcome match, result, Why and Scorecard (read the real result), per-lot market, bid (upsert), sell, My bids/listings.
+- Dead controls wired: shop (buy/equip with coins, bundle), friends (share, challenge, report, block, gift), settings toggles, support, wallet (live balances), history, league invite code, delete-account steps, recap share, inbox read state, bench-to-XI.
+- Local persistence via AsyncStorage (`boundary.session.v1`) so a restart keeps the club. PROTOTYPE ONLY, not competitive truth; the server owns balances, squads and results.
+- Evidence (executed): `tsc --noEmit` and `expo lint` clean after the last change. Browser (web, 390 px) spot checks of tutorial, shop buy, settings toggle, report/block, delete-account gating, wallet, history, and persistence across reload. NOT tested on a physical device. No unit tests exist for the mobile app.
+- Still mock: match engine (client-side, not V3 weights; win rates are not balancing evidence), transfers, activity feed, outbid simulation. Not done: tab bar on deep screens, loading/empty/offline/error states, `/live` old screen, motion is OFF (`MOTION_ON=false`).
+- Open decisions: coin entry fee needs founder "approve coin entry" (conflicts with CLAUDE.md/ADR 0005, nothing built); `MIN_AGE=13` needs legal sign-off.
+
+### Frontend prototype pass, part 2 (mobile)
+- Tab bar added to 20 deep screens (Activity, Settings, Wallet, Friends, Shop, Earn, History, Promotions, Invite, Recap and others).
+- `/live` now renders the playable `LivePlay`. `Batting call`, `Bowling call`, `Innings break` and `Impact player` are now orphan prototype screens (not reachable).
+- Offline banner (`OfflineBanner`, NetInfo) mounted in the root layout. NOT verified: the browser cannot simulate offline.
+- Transfers and Activity are derived from local session state (squad, bids, listings, matches). Transfers "Sold" is always empty (no sale data).
+- Checks executed: `npx tsc --noEmit` exit 0; `npx expo lint` no errors printed; browser check of `/activity` with no console errors.
+- Still mock: match engine (not V3), outbid/won results, loading/error states, backend connection. No unit tests. Nothing tested on a physical phone.
+
+## Phase 3 slice 3a: listing, proxy bidding, escrow (backend)
+- Migration `0005_auctions` (rollback: `alembic downgrade 0004`): auctions, bid_maxima, reservations, append-only bid_history, one live listing per player (partial unique index).
+- Routes: `GET /v1/market/auctions[/{id}]`, `GET /v1/me/bids`, `GET /v1/me/listings`, `POST /v1/market/auctions`, `POST .../{id}/bids`, `POST .../{id}/cancel`. All writes need `Idempotency-Key`.
+- Rules enforced: proxy price formula, only the leader's maximum is escrowed, earliest wins ties, own max only rises, 22-player slot cap counting live reservations, anti-snipe +30 s capped at +120 s, no self-bid, cancel only before bids, roster must stay legal (>=16, valid XI) after listing.
+- Public views never expose other bidders' maxima, leader identity or escrow.
+- Fix found by the race test: the auction lock is now taken first and alone, so the leader read is stable. Before, 10 racing bidders produced 503s after 4 retries.
+- Test fix: `test_outbox_sequence_atomic_and_at_least_once` now drains the outbox, because the shared test DB holds other tests' events.
+- Evidence (executed, real PostgreSQL 16.2): full pytest 80 passed; auction tests 11 passed x10 runs; ruff clean; mypy clean; OpenAPI snapshot regenerated, drift check passes.
+- Not done: settlement (expiry, transfer, fee burn, refunds), Buy Now, system lots, direct trades. Auctions never end yet, so escrow is never released by expiry.
+- Risks: no rate limiting; the outbox has no sender yet; the fee-rounding mismatch with the mobile mock is still open.
+
+## Phase 3 slice 3b: auction settlement (backend)
+- No new migration. `app/domains/market/settlement.py`: `settle_auction` (idempotent, atomic), `handle_settle` (job `auction.settle`, registered in `HANDLERS`), `settle_due` (worker sweeper every 30 s, one transaction per auction).
+- Listing enqueues `settle:{id}:0` for the end time. If anti-snipe moved the end, the handler re-enqueues itself for the new end.
+- Sale posts ONE balanced ledger transaction: buyer escrow out, refund of (max - price) to the buyer, seller credited price - fee, fee to the `market_fee` burn account. The player moves with XP/age/id intact, `player_history` is written, the seller's saved lineup is rebuilt with the frozen engine default if the player was in it, and both rosters' `roster_version` bump.
+- No bids: auction expires. Unsafe at settle time (player gone, buyer squad full, seller squad would be invalid): auction is cancelled and escrow released, nothing else moves.
+- Lock convention for all auction writers: auction lock first and alone, then the rest in one sorted call. I corrected a wrong comment: advisory locks sort by hashed key, not by kind. Cancel now follows the same convention. Deadlocks are retried by `run_in_transaction`.
+- Evidence (executed, real PostgreSQL 16.2): full pytest 86 passed; settlement tests 6 passed x5 runs; ruff clean; mypy clean; OpenAPI drift check passes (no route changes).
+- Covered: sale money/fee/transfer/lineup, no-bid expiry, cancel+refund on unsafe state, full-squad buyer refund, job reschedule on extension, 6 concurrent settlements giving exactly one sale, global purse sum stays 0.
+- NOT done: the 45-minute pending lock for players in an active match (needs the match phase), Buy Now, system lot feeder, direct trades, notifications sender (outbox events are written, nothing sends them), the worker has still never run as a long-lived process.
+- Rollback: revert the commit; no schema change. Sold players stay with their new owners (ledger is immutable).
+
+## Phase 3 slice 3c — Buy Now + system lot feeder
+- **Built:** migration 0006 (`auctions.buy_now_lakh`, `market_cycles`, pool index); `POST /v1/market/auctions/{id}/buy-now` (escrowed bid at the owner's fixed price, then normal settlement, one transaction; only before the first bid; self-buy 403); `NewListing.buy_now_lakh` (> reserve, <= 200 Cr, peer only); system lot feeder (`market.feed` job every 15 min, deduped per bucket); system-lot sales burn the full price into `system_lot_sink`.
+- **Evidence (executed, real PostgreSQL 16.2):** full pytest 93 passed; ruff clean; mypy strict clean (38 files); OpenAPI export + drift check pass. New tests: Buy Now validation, instant sale with money conservation and idempotent replay, rejection after a bid / self / no funds / no Buy Now, feeder quota + open cap, role rotation, system sale burn and player assignment, pool reuse before minting.
+- **Deviation / risk:** quota policy is simplified (45% of free slots, capped at 60%, batch 8, max 40 open, pool 30); the contract's net-issuance feedback is not implemented. Role rotation is by lowest open supply only. Feeder and worker have not run as a long-lived process. Pool trim archives players as `released`.
+- **Not covered:** concurrent feeder runs rely on the `market:cycle` advisory lock (not stress-tested); Buy Now race against a simultaneous first bid is serialized by the auction lock but not separately race-tested.
+- **Rollback:** `alembic downgrade 0005` (drops buy_now column, `market_cycles`, pool index); remove `market.feed` from handlers.
+- **Next:** direct trades (ADR 0004) and player release.
+
+## Phase 3 slice 3d — Direct trades (ADR 0004)
+- **Built:** migration 0007 (`trade_offers`, `trade_items` with a partial unique index so a player sits in one open offer, append-only `trade_receipts`); `GET /v1/trades`, `GET /v1/trades/{id}`, `POST /v1/trades` (offer), `/accept`, `/decline`, `/cancel`, `/counter`. 1-for-1 up to 2-for-2 plus proposer-paid top-up, or pure purse-for-player. Proposer escrows top-up + 5% fee at offer time; accept pays the top-up and burns the fee (`trade_fee` account); decline/cancel/expire/counter release it. Expiry 24 h via worker sweeper `expire_due` (30 s). Accepting an expired offer closes it as expired, never executes it. Listing now refuses a player in an open offer, and offers refuse listed players. Caps: pair weekly top-up flow 15 Cr, 5 offers per proposer per 24 h. Squad of both clubs must stay 16-22 with a valid XI; lineups are rebuilt and roster versions bumped.
+- **Evidence (executed, real PostgreSQL 16.2):** full pytest 100 passed (7 new trade tests, stable x3); ruff clean; mypy strict clean (39 files); OpenAPI export + drift check pass. Covered: swap with top-up (money, receipt, immutability, global purse sum 0, idempotent replay), decline/cancel escrow release, validation and player locks vs auctions, counter flow, expiry, caps, outsider 404, 6 concurrent accepts -> exactly one execution.
+- **Risks / gaps:** no live-match lock (no match tables yet); no per-offer expiry job (sweeper only); no club directory/search endpoint, so recipients are addressed by club id; offers count toward the daily cap even when cancelled; fee is 5% of the top-up only; collusion detection and the economy simulation with trades are not done; concurrent offer-vs-listing race is covered by the shared player lock but not race-tested.
+- **Rollback:** `alembic downgrade 0006`; remove trade routes and the `expire_due` call in the runner.
+- **Next:** player release, club directory for trade targets, then Phase 3 gate review.
+
+## Phase 3 slice 3e — Player release + club directory
+- **Built:** `POST /v1/club/players/{id}/release` (body `{confirm:true}`, idempotent): irreversible, no compensation; refused for listed players, players in open trades, academy cover, or when the remaining squad (excluding live listings) would drop under 16 or lack a valid XI; rebuilds the lineup, bumps roster version, writes `player_history` (reason `release`). `GET /v1/clubs/search?q=` (min 2 chars, name prefix, escapes LIKE wildcards, excludes caller, returns only id/name/city) so trade targets can be found.
+- **Evidence (executed, real PostgreSQL 16.2):** full pytest 103 passed (3 new); ruff clean; mypy strict clean (40 files); OpenAPI export + drift check pass.
+- **Risks / gaps:** directory has no rate limit yet (enumeration by prefix is possible; needs the rate-limiting work); no live-match guard on release (no match tables yet); released players are not re-pooled for the system feeder (they stay `released`).
+- **Rollback:** remove the two routes and `release.py`; no migration.
+- **Phase 3 gate:** auctions, Buy Now, settlement, system lots, trades, release done. Missing before the gate: live-match locks (Phase 5), economy simulation with trades/collusion, rate limiting, a documented lock matrix, a long-running worker soak test, CI run. Founder approval needed to start Phase 4.
+
+## Phase 3 gate leftovers — rate limiting, lock matrix, worker process test
+- **Built:** migration 0008 + `app/core/ratelimit.py` (fixed-window counters in PostgreSQL, committed in their own transaction so rejected requests still count; per account, never per token). Limits: 120 idempotent writes/min and 30 club searches/min per account; 429 `RATE_LIMITED` with `retryable` and `retry_after_s`. Worker purges old windows. `docs/lock-matrix.md` documents lock order per operation. New test starts the real worker as a separate OS process: it settled a due auction, wrote a heartbeat, and stopped on SIGTERM.
+- **Evidence (executed, real PostgreSQL 16.2):** full pytest 107 passed (before the worker test was moved it ran alone: 1 passed); ruff clean; mypy strict clean (41 files).
+- **Not done / risks:** club creation and the read endpoints are not rate limited; limits are global constants (not yet configuration); no IP-level limiting (needs the gateway); the worker test shares the test DB and feeds system lots while running; still no CI run, no economy simulation with trades/collusion, no live-match locks, no multi-hour soak.
+- **Rollback:** `alembic downgrade 0007`; remove `hit(...)` calls.
+
+## Phase 4 slice 4a — Leagues, seasons, membership
+- **Built:** migration 0009 (`leagues`, `seasons`, `season_members`; partial unique index = one live season per league; DB trigger `season_members_guard` row-locks the season and club and rejects a full or non-recruiting season and a 4th live season per club). `app/domains/leagues/service.py` + routes: `POST /v1/leagues` (creates league + season 1, commissioner joins, invite token returned once, only its sha256 stored), `GET /v1/leagues/discover`, `GET /v1/me/leagues`, `GET /v1/seasons/{id}` and `/members`, `POST /v1/seasons/{id}/join` (public only), `/seasons/join-invite` (10/min per account), `/leave`, `/invites/rotate`, `PATCH /v1/seasons/{id}` (commissioner, only while alone). Sizes 4/6/8/10, frequency 1/2/3/7 (default 3), IANA timezone validated. Last seat sets `starts_at = now()+10 min` and writes `season.full` outbox events. Leaving clears `starts_at`; succession goes to the earliest-joined member; empty season is cancelled. Worker sweeper `cancel_due` cancels recruiting seasons past the 7-day deadline. Private seasons return 404 to non-members (no enumeration).
+- **Evidence (executed, real PostgreSQL 16.2):** full pytest 120 passed (13 new: create/discover/join/fill, all four capacities, validation, private invite + rotation + expiry, succession + empty cancel, format-edit rules, 3-season cap, 8-way last-seat race = exactly 3 winners, 6-way simultaneous join cap = exactly 3, idempotent replay, timeout sweeper); ruff clean; mypy strict clean (43 files); OpenAPI export + drift check pass.
+- **Not done / risks:** nothing starts a season yet (no fixtures; `starts_at` is only a marker) — slice 4b; no notification sender for `season.full`/`season.cancelled`; league names are not moderated; discover has no search/filter or pagination cursor; invite-token guess limiter is per account, not per IP; the 3-season cap counts only recruiting/active/playoffs.
+- **Rollback:** `alembic downgrade 0008`; remove league routes and the `cancel_due` call in the runner.
+- **Next:** 4b — fixtures, deterministic circle schedule, timezone/DST-aware 30-minute slots with clash prevention, one-live-fixture guard.
+
+## Phase 4 slice 4b — Fixtures and scheduling
+- **Built:** migration 0010 (`fixtures`, `fixture_clubs`). Deterministic circle-method round robin (6/15/28/45 fixtures for 4/6/8/10), every pair once, home/away balanced. Matchdays by frequency (1: Sat; 2: Wed+Sat; 3: Mon+Wed+Sat; 7: daily) at the commissioner's local start time, converted to UTC through `zoneinfo` (DST-aware). Slots are 30 minutes and DB-enforced: `fixture_clubs` is unique per (club, slot) across ALL seasons, slot must sit on the 30-minute grid, one live fixture per club (partial unique index, reserved for Phase 5). A clash moves the fixture forward in 30-minute steps for up to 7 days; if none is found the season is cancelled with reason `schedule_review` (explicit review, not a silent failure). Worker sweeper `start_due` starts full seasons 10+ minutes after the last seat. `GET /seasons/{id}/fixtures`, `GET /me/calendar`.
+- **Evidence (executed, PostgreSQL 16.2):** pytest 12 new tests passed (circle properties for all four sizes, DST shift, full schedules through the API, two overlapping seasons with identical settings produce zero clashes, DB rejects clash/off-grid slot, exhausted calendar -> review).
+- **Risks:** `schedule_review` cancels the season rather than letting the commissioner pick new times; there is no UI/API to reschedule a single fixture; matchday weekday patterns are my choice (contract does not fix them).
+
+## Phase 4 slice 4c — Results, standings, playoffs, rewards
+- **Built:** migration 0011 (`matches` immutable by trigger, `season_rewards`, `seasons.champion_club_id`). Until live decisions (Phase 5) the server plays each due fixture with the frozen V3 engine and each club's saved lineup (`mode='auto'`, seed from the OS CSPRNG, stored privately, never in a DTO). Exactly once: status flips under the season lock. A club that cannot field a legal XI makes the match a no-contest (1 point each). Standings: win 2, tie 1, no-contest 1, NRR = 6*RF/BF - 6*RA/BA compared as exact fractions, order points/NRR/wins/club UUID. Playoffs: 4 clubs -> final of top 2; 6/8/10 -> 1v4, 2v3 then final; ties use V3 Super Over, unresolved/no-contest advances the higher seed. Season completes with a champion; prizes (4: 150/60/20 ... 10: 500/200/50 lakh) minted through the ledger, once per (season, club), with anti-farming: players need >= half the opponents' real matches and max 3 paid seasons per rolling 30 days. `GET /seasons/{id}/standings`, `/bracket`, `POST /leagues/{id}/new-season` (commissioner opt-in). Worker sweeper `play_due`. Dev/test-only `POST /dev/seasons/{id}/fast-forward` (404 unless environment is local/test).
+- **Evidence (executed, PostgreSQL 16.2):** full pytest 137 passed; ruff and mypy strict clean (45 files); OpenAPI drift check passes. Covered: full 4- and 8-club seasons to champion (fixture counts, ranks, point arithmetic, ordering, bracket pairings, wallet gain equals paid rewards), immutability of `matches`, second fast-forward is a no-op, 6 racing workers start and play exactly once and create one final, incomplete squad -> no-contest and unpaid reward, dev route hidden outside local/test.
+- **Risks / not done:** matches are not live yet (no commands, plans or realtime: Phase 5); no caretaker policy settings; reward numbers are mine, unreviewed by the founder; NRR in the DTO is a rounded float for display only; no scorecard/commentary stored; Super Over replays are not handled beyond the no-contest fallback; rewards are not yet in the economy simulation.
+- **Rollback:** `alembic downgrade 0009` removes both slices' tables (0011, 0010).
+
+## Local dev harness (backend)
+- `backend/dev/` (local/test only; refuses to start otherwise): `python -m dev.server` (runs migrations, then the API with a git-ignored throwaway RSA key as the token verifier), `python -m dev.token <name>` (bearer token), `python -m dev.smoke` (end-to-end: 4 clubs, league, fill, start, play to champion, standings, wallets). Worker: `python -m app.workers.runner`. Database: `DATABASE_URL` (see `infra/compose.yaml`).
+- **Evidence (executed):** real uvicorn + real worker process against PostgreSQL 16.2: smoke printed `SMOKE OK` (7 fixtures played, champion 150 lakh, runner-up 60, others 20); no ERROR lines in API or worker logs.
+- **Mobile is NOT linked yet:** `apps/mobile/src/api`, `auth`, `query` are empty; every screen still reads `features/mock/data.ts`. Linking needs Supabase Auth (founder-created project), a typed client from `packages/contracts/openapi.json`, and screen-by-screen wiring.
+
+## Gap fixes (backend hardening batch 1)
+- Name moderation (`app/core/moderation.py`): leetspeak/accent/separator-folded blocklist for staff impersonation, real league/club brands and profanity; applied to club name, city, league name and rename. 422 `INVALID` with `details.field`. First line of defence only.
+- Rate limits: club creation 20/hour/account, club-scoped requests 600/min/account (Postgres counters, 429 `RATE_LIMITED`).
+- `GET /health/worker`: 503 when no worker heartbeat in 120 s (`/health/ready` unchanged).
+- Released players now return to `system_pool` so the feeder can relist them (previously a dead `released` state). Trade-off: pool-trim still retires surplus.
+- Trade daily cap intentionally counts cancelled offers (anti-spam).
+- Evidence: full pytest 155 passed on PostgreSQL 16.2, ruff clean, mypy --strict clean, OpenAPI drift check rc=0.
+- Still open: in-app inbox from outbox, captain/vice + plan storage, aging/retirement job, reconcile sweeper.
+- Rollback: revert the commit; no migrations were added in this batch.
+
+## Gap fixes (backend hardening batch 2)
+- Migration 0012: `inbox_cursor`, `club_tactics`, partial indexes for aging and club inbox topics.
+- `GET /v1/inbox`, `POST /v1/inbox/read`: read from the outbox (`club:{id}` topic) with a whitelist of kinds and payload fields (private max bids never exposed); unread count via per-club cursor.
+- `GET/PUT /v1/club/tactics`: captain, vice-captain (distinct, both in XI), bat/bowl/impact plans, optimistic version. Saved bat/bowl plans are passed to the frozen V3 engine at auto-play. **Captain/vice-captain has no simulation effect yet** (V3 has no captain concept and is frozen); the DTO says `captain_effect: false` and the app must not promise a bonus until an engine v4 ships with golden tests and balancing evidence.
+- Aging/retirement (`app/domains/players/aging.py`, worker sweep): one cycle per 364 UTC days, small batches, cycle marker as idempotency key, history rows. Retirement at the private `retire_age`, deferred while listed/in an open trade/starter-locked/academy cover, no refund; nontradable academy cover of the same role is added if the squad becomes illegal.
+- Reconcile sweeper: no new code needed. Worker sweeps already scan `auctions`, `trade_offers`, `fixtures` and `seasons` by due time directly, and expired job leases are reclaimed, so a lost job cannot strand work.
+- Evidence: full pytest 160 passed on PostgreSQL 16.2, ruff clean, mypy --strict clean (49 files), OpenAPI drift check rc=0.
+- Risks: academy cover players are not rebalanced against the economy; aging numbers use the engine's frozen v3 curve (no balancing re-run). Rollback: `alembic downgrade 0011` and revert.
+
+## Mobile ↔ API link, first slice (local dev)
+- Added `@tanstack/react-query@5.109.0` and `zod@4.6.7` (exact). New: `src/api/{config,client,schemas,hooks}.ts`, `src/auth/session.ts` (token seam; dev token only when `__DEV__`), `src/query/client.ts`, `QueryClientProvider` in `_layout.tsx`, `.env.example`.
+- Wired: Club and Market resource bar read the live wallet and club from `/v1/me` + `/v1/wallet` via `useClubSummary`; sample data when `EXPO_PUBLIC_API_URL` is unset. Home, squad, auctions, leagues, match still use sample data.
+- Evidence: `tsc --noEmit` and `expo lint` clean; Zod schemas parsed real responses from a live local server (`/v1/me`, `/v1/wallet`, status 200, 4000 lakh + 250 coins).
+- NOT done: Supabase sign-in (needs founder-created project), writes with idempotency from UI, offline cache, no Android/device run. A rendered check on a device or emulator has not happened.
+
+## Mobile ↔ API link, slice 2 (auctions)
+- Market list reads `/v1/market/auctions` (20 s refetch, loading/error states, server-clock time left); bid sheet reads the lot, uses the server's `min_next_bid_lakh`, and places the bid via an idempotent POST with one key per tap (reused on retry, reset on a non-retryable error), then refreshes lots and wallet. Sample data when `EXPO_PUBLIC_API_URL` is unset.
+- Evidence: `tsc --noEmit` and `expo lint` clean; Zod schemas parsed a real 50-lot page, a lot detail and a real bid response (200, escrow 100 lakh) from a live local server.
+- NOT done: squad/lineup, my bids/listings, leagues, buy-now, sell, trades, inbox screens still on sample data; no rendered device/emulator check; no UI test.
+
+## Mobile ↔ API link, slice 3 (leagues)
+- Added Zod `Season`/`StandingRow` and hooks `useMyBids`, `useMyListings`, `useMyLeagues`, `useStandings`.
+- `LeaguesScreen` (Leagues tab) reads the live league + standings when `EXPO_PUBLIC_API_URL` is set; sample table otherwise. Empty, loading and error states added.
+- Checks run: `tsc --noEmit` clean, `expo lint` clean; live local server (port 8768): `/v1/me/leagues` and `/v1/seasons/{id}/standings` parsed by the Zod schemas.
+- Not wired: `MyBids`/`MyListings`/`Transfers` and the league sub-screens in `features/screens/*` (owned by the other session; hooks are ready for them). Not run on a device or emulator.
+
+## Mobile ↔ API link, slice 4 (squad)
+- Zod `RosterPlayer`/`Roster`/`Lineup`, hooks `useRoster`/`useLineup`. `useXI` (`src/lib/xi.ts`) shows the server's saved XI and bench when the API is configured; sample XI otherwise. Display only: lineup edits are not yet sent (`PUT /v1/club/lineup`).
+- Checks run: `tsc`, `expo lint` clean; live server (port 8769) roster and lineup parsed by the schemas.
+- Slice 4b: `useSaveLineup` hook (PUT /v1/club/lineup, expected roster version, per-tap idempotency key) added and type-checked. Not yet called: the Lineup edit screen (`features/screens/squad.tsx`, other session) still edits a prototype selection by name and has no player ids, so it needs a small change to track ids before saving.
+- Slice 4c: live lineup editor `features/squad/LiveLineup.tsx` (bench tap proposes a swap, Save calls `useSaveLineup`, server error and stale-version states shown). `Lineup` in `features/screens/squad.tsx` renders it when the API is configured (3-line change in the other session's file); sample editor otherwise. Live check (port 8770): a swap PUT returned 200 with roster_version 2; replaying the old version with a new key returned 409 STALE_VERSION. Not run on a device.
+- Canvas fix: storyboards crashed with "No QueryClient set" once screens used react-query. `index.canvas.tsx` now wraps every storyboard in `QueryProvider` (`src/query/provider.tsx`, imported from the app so the canvas host and the app share one react-query copy). `process.env` reads are guarded for the browser. Home storyboard screenshot renders again.
+
+## Backend: privacy (export and account deletion)
+- Migration 0013 (accounts.deletion_requested_at/purge_at, check, partial index). `GET /v1/me/export` (own data only: account, club, players, ledger, own bids, listings, trades, leagues; limited to 3/hour; no seeds, tokens or other clubs' data). `POST /v1/me/delete` (idempotent, needs `confirm: true`): blocked with 409 `DELETE_BLOCKED` + `details.blockers` while the club has an open listing, an active bid, an open trade, a live match or commissions a live league; otherwise the account becomes `deleting` at once (every token refused with 403) and leaves recruiting seasons. Started seasons keep the club (caretaker).
+- Worker sweep `purge_due`: after a 14-day grace, anonymises (auth subject erased, club renamed "Former club xxxx", city cleared, stored request receipts deleted). Results, ledger and auction history stay, because other clubs' records depend on them.
+- Checks run: full pytest 164 passed (real PostgreSQL), ruff clean, mypy strict clean (50 files), OpenAPI drift check OK.
+- Not done: restore during the grace period (support-only for now, no endpoint), notification tokens (none exist yet), retention schedule review, Supabase auth user deletion (needs the Supabase project), mobile screens wired to these routes. Founder decision: grace length (14 days proposed) and whether leaderboard names should be kept.
+
+## Phase 5 (started): live matches backend — slice 5.1
+
+Started on the founder's "keep going" after the Phase 5 question; the founder has not used the word "approve", so confirm at the gate.
+
+- Migration `0014`: `live_matches` flag (default OFF), `match_attempts` (immutable origin + private seed, only progress columns move), `match_commands` and `match_overs` (append-only by trigger).
+- `app/domains/match/live.py`: replay-based engine driver. State is never stored; it is rebuilt from origin + latest accepted command per club per over with the frozen V3 engine. DB-time windows (18 s over, 20 s innings break), one over per tick, windows restart from now (no fast catch-up).
+- Pure command validator on the replayed state (intent, bowler, next batter, impact trial on a deep copy); no future ball is simulated for the client.
+- Routes: `GET /v1/fixtures/{id}/live` (participants only, 404 for others; no seed, opponent command or plan), `POST /v1/fixtures/{id}/commands` (idempotent, over_no must equal the current over, 409 `STALE_VERSION` / `MATCH_WINDOW_CLOSED`).
+- `play_fixture` starts a live attempt when the flag is on, else the unchanged auto path. Worker calls `live_due` every loop (1 s while matches are live).
+- `record_result` factored out of `play_fixture`; shared by auto and live (one `matches` row, immutable).
+- Lock order: season lock, then `("match", fixture)` lock.
+- Evidence: 5 new tests in `tests/api/test_live_match.py`; full suite 169 passed (2 runs), ruff and mypy --strict clean, OpenAPI export + check rc=0. One earlier full run showed `test_capacity_sizes[6]` failing (422) once; it passed in 3 later full runs and alone; cause not found, treat as a possible flake.
+- NOT done / risks: toss choice window (engine v3 auto-tosses), 100+ golden fixtures, worker soak with real wall-clock windows, delayed-recovery test with a stalled worker, `matches.mode='live'` rewards review, mobile live screen wiring, outbox notifications for live events, Super Over handling (check constraint allows up to 60 overs), `docs/lock-matrix.md` not yet updated.
+- Rollback: flag off (new fixtures auto-play); `alembic downgrade 0013` drops the three tables (in-flight live matches would be lost; set the flag off and drain first).
+
+## Market and economy hardening (after Phase 5 slice 5.1)
+- `MATCH_LOCKED` (409): no listing and no trade offer or accept while either club has a live fixture (ADR 0004). Auction settlement now returns `deferred` and keeps the auction open while the seller is in a live match; the worker retries (also swept by `settle_due`).
+- Collusion limit: `pair_flow` counts purse moved between two clubs in 7 days (sold auctions plus trade top-ups). Over 1500 lakh is refused with `TRADE_CAP` at bid time (using the minimum the bid would cost) and the sale is cancelled with a full refund at settlement (`pair_cap`). The first deal between two clubs is never blocked.
+- `GET /v1/market/typical-price?player_id=`: median of the last 10 peer sales in 30 days, same role, rating within 8. Below 3 sales it returns `null`; the app must then show nothing. Aggregate only.
+- Evidence: new tests for each (full suite 173 passed, ruff and mypy --strict clean, OpenAPI export + check rc=0).
+- `scripts/economy_sim.py`: a deterministic faucet/sink model, NOT a market simulation, with every input marked as assumption. With the ADR 0006 faucets as proposed, average purse reaches about 5x in 13 cycles (a year) and the 5% fee absorbs about 19% of the faucets. Matchday stipend is the largest faucet. So ADR 0006 must not ship as written: it needs larger sinks (upkeep, training costs, a purse cap) or smaller faucets, then a real simulation with agents. Founder decision.
+- NOT done: the weekly cap number (1500 lakh) and the typical-price window are untested guesses; no detection for alt accounts; trade suggestions on mobile are still hard-coded; Sell screen is not yet wired to the typical price; golden fixtures, stalled-worker test, toss, Super Over still open (Phase 5).
+- Rollback: revert `auctions.py`, `settlement.py`, `trades.py`, contract and route additions; no migration was added.
+
+## Mobile UI polish and logic audit (prototype, sample data)
+- Screens rebuilt against approved references: Auction list and card, Bid (player detail with squad suitability and abilities), Leagues (joined list, Find/Create a league), Squad "Players" tab. Club/Squad/Market/Bid title blocks removed per founder. `HeroButton` gained `inline`/`disabled` and its label is now centred. Canvas `core-screens` regrouped into four rows (tabs, auction and selling, trade results, live match).
+- Logic fixes (prototype only): duplicate ids no longer double-charged in the draft; `signSquad` idempotent; a repeat bid never lowers a private max; affordability counts the earlier reservation; bid idempotency key uses `crypto.randomUUID` and changes with the amount. Bid maths lives in `src/lib/bids.ts`.
+- Checks run: `tsc --noEmit` 0 errors, `eslint src` 0 errors, `node --experimental-strip-types --test tests/logic.test.ts` 15 pass. Backend pytest without a database: 45 passed, 124 skipped (the 164+ figure above needs real PostgreSQL; not re-run here).
+- Not tested: device or emulator, large text, screen reader, loading/empty/error states on most screens, bid and session flows end to end. No test runner for React Native yet (jest-expo needs approval).
+- Known gaps and risks: portraits are generated emblems; attributes, POT, ages and squad counts on Squad/Bid are sample values; bid LEADING/OUTBID status is sample data; match rewards and coin spending still happen on the client (`finishMatch`, `spendCoins`) and must move to the server; coin entry fees and coin gifts/bundles await founder decision (ADR 0005); client `matchSim` is not V3.
+- Rollback: all changes are uncommitted working-tree edits; revert the listed files.
+
+### Local auction settlement (prototype, sample data)
+- After each match result, `session.nextFixture()` settles open bids locally: a bid wins if its private maximum covers price plus minimum increment and fits the purse; otherwise it is released. Sample rule only: no rival ever raises. Real settlement must be server authoritative.
+- Outcomes appear in Activity ("Auction won / lost"). Won players (`session.signed`) show on Squad as UNSELECTED and are included in the XI/bench builder (`buildXI` extra pool).
+- Not tested: end-to-end bid then finish match on a device; only tsc/eslint and pure-logic tests were run.
+- Rollback: revert `lib/session.ts`, `lib/xi.ts`, `features/screens/onboarding.tsx`, `features/squad/SquadScreen.tsx`.
+
+### Decisions taken under founder delegation (2026-12-31)
+- Economy: adopt the ADR 0006 rebalance as the working design (flag off, not built).
+- Sell screen now reads the server typical price (`useTypicalPrice`); with too few sales it says so instead of showing a number. Mobile `tsc` and `expo lint` clean. Not tested on a device.
+- Next phase: Phase 5 (golden fixtures, stalled-worker test, toss window, Super Over, captain/vice-captain as engine v4). Founder delegated the gate approval; each item still ships with tests first.
+
+### Phase 5 progress: recovery and golden tests (2026-12-31)
+- `tests/api/test_queue_stall.py`: a worker that stalls past its lease is reclaimed by another; the stalled one's late completion is refused (`lease_lost`) and its effect rolled back; work persists once.
+- `tests/golden/test_v3_golden_fixtures.py` + `tests/golden/fixtures/v3_golden.json`: 106 frozen V3 replay hashes (early chase, tie, all-out, extras, failed chase), checked in-process and in a fresh process. Regenerate only to add: `scripts/make_golden.py`.
+- Evidence: full suite 177 passed (67.5 s), ruff clean, mypy --strict clean.
+- Not covered (V3 has no such behaviour, so they belong to engine v4): Super Over, toss window, captain/vice-captain, invalid Impact, command fallback. Golden fixtures for those come with v4.
+- Rollback: tests and fixtures only; delete the two test files and the fixture to revert.
+
+### Phase 5: toss window (2026-12-31)
+- Migration 0015 `match_tosses`: one immutable row per match. `POST /v1/fixtures/{id}/toss {choice: bat|field}`: only the toss winner, once, inside the 15 s first window (`TOSS_WINDOW_S`); a loser gets 403, a late or repeat choice 409, an outsider 404.
+- The choice is applied by restarting the first innings before any ball (no RNG drawn), so V3 stays frozen. With no choice the V3 automatic preference stands (spin: bat, otherwise field); the opponent cannot see the choice until play starts. `LiveView.toss` carries winner, `can_choose`, pitch and choice.
+- Evidence: `tests/api/test_toss.py` 3 tests; full suite 180 passed (69 s), ruff, mypy --strict, OpenAPI export all clean.
+- Not done: mobile toss screen (no UI yet), golden fixtures for toss choices, Super Over, captain/vice-captain.
+- Rollback: drop `match_tosses` (downgrade 0015), remove route and `submit_toss`.
+
+### Phase 5: Super Over and stuck-match guard (2026-12-31)
+- V3 already settles playoff ties with a deterministic Super Over (repeat rounds until decided); league ties stay ties. `tests/golden/test_super_over.py` freezes 7 playoff-tie seeds (one needing several rounds) and checks the same ties stay ties in a league match.
+- Gap found and fixed: a live match whose engine state was neither live nor complete (`needs_replay`, e.g. too few tie-break batters) would have been stuck forever with both clubs locked. `live.advance` now closes it as `no_contest`, frees both clubs and advances the season. Test written first and seen failing, then passing.
+- Evidence: full suite 184 passed (92 s); mypy --strict clean; ruff clean.
+- Not done: mobile display of a Super Over, captain/vice-captain (engine v4), invalid-Impact and command-fallback golden fixtures.
+
+### Phase 5: captain/vice-captain, evidence says no effect yet (2026-12-31)
+- Built `backend/app/engine/v4.py` (`apply_captaincy`): a bounded composure nudge to the XI on the snapshot, vice leads only if the captain is not in the XI, no leader returns the team unchanged (V3 golden hashes unaffected). `tests/golden/test_captaincy.py` 4 tests pass. It is **not wired** into live or auto matches and `captain_effect` stays `false`.
+- Balance evidence (`scripts/captain_balance.py`, identical squads, side-swapped, ties excluded, 95% interval): with the shipped nudge (max 6) best / median / worst captain win share is 50.3 / 50.1 / 49.7 % (+/- 1.8, n=3000 each), indistinguishable from noise. Even a nudge of 20 gives 51.1 / 49.0 (+/- 1.4) and 30 gives 51.6 / 48.6.
+- Finding: V3 only uses composure under a stress term, so a composure-based captain cannot be felt by players. Shipping it would mean promising a bonus the match does not deliver. Making it matter needs a different lever (for example the captain's influence on bowling changes or batting intent) and a new engine version with fresh evidence; not retuning V3.
+- Mobile Captain picker copy changed to say it does not change match odds yet. Mobile tsc and expo lint clean.
+- Rollback: delete `engine/v4.py`, its test and the script; revert the picker copy.
+
+### Finding: a fixed bowling tactic dominates the adaptive default (2026-12-31)
+`scripts/tactic_dominance.py` (identical squads, side-swapped, ties excluded, n about 1600 matches each, 95% interval about +/- 2.4):
+- Bowling **defend** vs adaptive: **61.7%** (breaches the RELEASE_GATES "investigate any fixed policy >= 60%" line). Bowling attack 35.9%, balanced 50.0%.
+- Batting: adaptive beats every fixed choice (attack 40.6%, balanced 40.0%, safe 12.5%), which is healthy.
+- Meaning: in frozen V3 a player who always sets bowling to defend beats the automatic bowling choice. V3 is frozen, so this is recorded, not retuned. Any captain lever on bowling would inherit it (the captain would simply always defend), so the captain lever is paused until the bowling intents are rebalanced in a new engine version with evidence. Candidate fix to test: raise the cost of defend (smaller wicket reduction, or fewer dot-ball gains) and re-run this script until no fixed bowling policy exceeds about 55%.
+- Not done: any rebalance. Needs its own version, golden fixtures and this script as the gate.
+
+### Mobile prototype: onboarding cut down, first-time tips, state boards (2026-12-31)
+- **Onboarding is now Welcome (Google or email, Terms/13+) -> Create club -> optional own squad -> Home -> one-tap "Join Starter league" on Home.** Removed screens and routes: `/sign-in`, `/setup/league`, `/tutorial`, `/practice` (and Settings "Replay practice over"). `docs/SCREEN_MATRIX.md` rows 02, 04b, 05 removed. Earlier lines in this file that mention those screens are historical. The date-of-birth step is gone, so under-18 protections have no input (open: legal sign-off on the 13+ minimum and a safe default).
+- **Squad screen:** full pickable starter list with filters, "Confirm squad" and "Use recommended squad", real header, no back (club identity is permanent). The label wording for these two buttons and "Create club" was my interpretation, not confirmed.
+- **First-time tips (`FirstTip`)** on Home, Auction, Squad, Leagues; dismissal stored in the prototype session flags. None on Club or the live match.
+- **Canvas `core-screens`:** 116+ boards grouped into sections A to K (onboarding, Home, Squad, Auction, Trades, Leagues, Match day, Results, Club, Settings, tab states). New state boards: Home x8, Squad x3, Auction x2, Leagues x3, match results/lobby/scorecard, loading/error/offline/empty for all five tabs (`components/ui/TabStatus.tsx`), sign-in expired/offline, back after weeks away, account suspended/under review. State boards use `SessionOverride` (canvas/test only) and sample data.
+- **Not wired:** the loading/error/offline/empty states and the account-locked screen are design only; the real screens still run on sample data and nothing calls the backend yet. Sign-in expired/offline messages need the auth phase.
+- **Evidence (executed):** `tsc --noEmit` and `eslint src` no output; `tests/logic.test.ts` 15 pass, 0 fail; `canvas_validate` valid. Screenshots viewed for a subset of boards only. NOT run on a device. Large-text behaviour untested.
+- **Open decisions (founder):** coin entry fees (conflicts with CLAUDE.md and ADR 0005/0007, nothing built), backend phase approval, jest-expo, account linking, reference image provenance.
+- Not committed.
+
+## Mobile prototype: information architecture and navigation (2026-12-31)
+
+Navigation audit found the Club tab was an empty placeholder, so Wallet, Shop, Friends, Settings, Support, History, Promotions, Notification settings and Delete account had no entry. Fixed in the prototype (UI only, sample data, not run on a device):
+
+- **IA:** 5 tabs. Home = next step. Auction = market, my bids, watchlist, my listings. Squad = players, lineup. Leagues = my leagues, discover, history. Club = hub for everything else.
+- **Club hub** (`features/club/ClubScreen.tsx`): identity card, then My club (History, Trade offers, Sell a player), Money (Wallet, Shop, Promotions), Social (Friends), Account (Settings, Notifications, Help). Delete account is reached from Settings.
+- Header purse and coins now open the Wallet.
+- Player profile has a "Sell this player" button.
+- Leagues "History" tab opens club history. A completed season opens Season result.
+- **Still unreachable or open:** Batting order, Batting/Bowling call and Innings break are not linked from the live screen; `/offline` is not triggered by a real connection loss; staff screens need a staff-only gate; Trade offers has no unread badge.
+- Not committed. Checks: `tsc` and `eslint` clean, canvas validate run, Club board viewed. Not tested on a native device.
+
+## Engine v4 candidate: bowling "defend" rebalance (not wired)
+- Finding (V3): a fixed bowling `defend` beat the adaptive default 61.7% (breaches the RELEASE_GATES 60% investigate rule).
+- First attempt was wrong: defend's wicket term *lowers* wickets, so removing it made defend stronger (64.5%).
+  The dominance comes from defend's dot-ball and boundary suppression.
+- v4 (`app/engine/v4/engine.py`, a V3 copy; V3 stays frozen): `DEFEND_SCALE=0.35` scales defend's effect on dot/4/6.
+  Sweep (n=800): scale 0.5 -> 55.2%, 0.25 -> 52.4%, 0 -> 48.2%. Chosen 0.35; n=1600: defend 52.6% +/- 1.7,
+  attack 36.1%, balanced 50.0%. Batting fixed policies unchanged (attack 41.1, balanced 40.4, safe 13.0).
+- Adaptive play is byte-identical to V3 (tested on 40 seeds), so v4 only changes matches with an explicit defend plan.
+- Evidence: `scripts/tactic_dominance.py` (`ENGINE=v4 SCALE=.. RELIEF=..`), `tests/golden/test_v4_engine.py`
+  (40 frozen fixtures, pinned constants, differs-from-V3-only-with-defend).
+- NOT done: no `ENGINE_VERSION` switch or flag; live matches still replay V3. Wiring needs a default-off flag, a new
+  `match_attempts.engine_version` origin value, and the old engine kept for in-flight/replay. Captain bowling lever is next.
+- Rollback: delete `app/engine/v4/`, its tests/fixtures and the pyproject exclusions; nothing else references it.
+- Follow-up: Lineup screen now links Batting order and Match plan; Activity links Trade offers. Checks re-run: `tsc`, `eslint`, 15 logic tests.
+- Canvas: added board '0 Navigation map' (left of Onboarding) showing the tab-by-tab IA and the match-day flow.
+
+## Auction simplified (2026-12-31, prototype UI only)
+
+Rule: the owner lists a player with a base price. Every listing runs 24 hours. The highest bidder wins. Private maximum kept. A bid in the last 5 minutes adds 5 minutes, up to 3 times. 5% sale fee leaves the game. No bids: the player stays with the owner. No cancel after the first bid.
+- Sell screen is one decision (base price). Removed: Quick/Best/custom presets, duration choice, instant-buy price, reserve.
+- Lot, bid sheet, My listings, Support text updated. `Listing` is now `{ name, base, dur }`.
+- **Not decided or not built:** fee rate (5%) and extension numbers need balancing evidence; minimum base price by tier, daily listing cap, system-listed free agents and lineup lock on listed players are not built; server must own the timer and the extension. The Transfers screen stays as the trade receipt. Market sort (ending soon, price, rating) kept.
+- Checks: `tsc`, `eslint` clean; 15 logic tests pass; boards D2, D5, D7 viewed.
+
+## Direct trades removed (2026-12-31, prototype UI only)
+Founder decision: players move between owners only through the 24 hour auction. Removed the /trade, /inbox, /trade-detail and rival player screens, their links (Club hub, Activity, Sell, Wallet, Friends, notification settings) and canvas boards E1-E7. The rival club page stays as a read-only profile. Transfers stays as the buy/sell record (Club hub and Wallet).
+**ADR 0004 (owner pricing and direct trades) is now partly superseded**: it still describes direct trades, reserve prices, 2/12/24 h durations and Buy Now. It has not been edited; the founder should approve a replacement ADR. SCREEN_MATRIX rows 51-53 were removed; PRODUCTION_CONTRACT, lock-matrix and PHASES may still mention trades. Backend has no trade code, so nothing to roll back there.
+
+### Captain bowling lever: no measurable edge (decision: not built)
+Tested six situational bowling policies a captain could "call" (chasing-rate based, phase based, wickets based, late defend),
+each against plain balanced play on identical cloned squads, side-swapped, v4 engine, n=500 seeds (+/-3.1):
+chase 49.0%, chase-reversed 46.9%, phase 44.0%, phase-reversed 47.2%, early-attack 42.9%, defend-from-over-16 51.6%.
+Nothing beats balanced beyond noise, so a captain bowling lever would be cosmetic. The captain stays an identity/scorecard
+feature and the picker copy already says it has no effect on odds. Revisit only with a new mechanic that has evidence.
+
+### Engine v4 wired behind a default-off flag
+- `app/engine/registry.py`: `engine_for(version)` and `new_match_version(conn)` (v4 only if flag `engine_v4` is on at match start).
+- Migration `0016_engine_v4_flag` inserts the `engine_v4` flag (off). Live matches record the version in `match_attempts`
+  (immutable origin) and ALWAYS replay with it; auto matches and `matches.engine_version` record it too.
+- Tests (`tests/api/test_engine_version.py`): flag defaults off and new matches are v3; flag on starts v4 and finishes with a
+  v4 result; a match in flight keeps v3 after the flag is turned on.
+- Checks run: full backend suite 194 passed (57 s), ruff clean, mypy --strict clean (53 files), OpenAPI check rc=0.
+- Test DB note: the scratchpad Postgres was cleared and rebuilt (pgserver in a throwaway venv); first run on a fresh DB.
+- NOT done: the flag stays off. Turning it on in staging needs (a) a staging run measuring defend usage, (b) a UI
+  note that "Defend" changed strength, (c) founder go-ahead. Rollback: turn the flag off; v4 matches in flight still replay v4.
+
+## Simplification pass (2026-12-31, prototype UI only)
+Based on the flow audit and web research (Top Eleven, EA FC Mobile, FM Mobile, Roth/Ockenfels soft-close auctions; some sources were design theory, not measured).
+- Auction rule text: a bid in the last 5 minutes restarts a 5 minute clock (was "adds 5 minutes, up to 3 times"; capped extensions invite a final-extension snipe). Needs a hard safety cap, server enforcement and balancing evidence.
+- Lineup screen: preset plan (Safe/Balanced/Attack/Adaptive) inline, other plan options under "More options", save goes straight to the lobby.
+- Removed the unlinked Batting call, Bowling call and Innings break boards, screens and routes.
+- Notifications reduced to My matches, My auctions, Quiet hours.
+- Still open: ADR superseding 0004, backend trade/buy-now trimming, coin entry approval, backend phase approval. Checks run: tsc, eslint, 15 logic tests, canvas_validate. Not run on a native device.
+
+### Live replay golden fixtures and the real toss screen
+- `scripts/make_live_golden.py` + `tests/golden/fixtures/live_golden.json`: 120 frozen live-replay hashes (v3 and v4, toss bat /
+  field / automatic, and an illegal stored command every 3rd over). `tests/golden/test_live_replay_golden.py`: coverage,
+  frozen hashes, and "an illegal stored command falls back to the plan" (equal to the clean run). `tests/golden`: 20 passed.
+- Mobile: `api/schemas.ts` (LiveView, LiveToss, TossOut; keys checked against openapi.json), `api/hooks.ts` (`useLiveView`
+  polling 2 s, `useSubmitToss` with a per-choice idempotency key), `features/match/TossScreen.tsx`, route
+  `app/matches/[id]/toss.tsx` (real screen when an API is configured, the sample `Toss` otherwise).
+  The countdown is computed from the server end time corrected by the server clock; the client never decides a window.
+  Shows pitch, bat/field buttons only for the winner while the window is open, waiting state for the other club, and
+  "too late, the automatic choice stands" on MATCH_WINDOW_CLOSED. Moves on to the live screen once play starts.
+- Checks: `npx tsc --noEmit` and `npx expo lint` clean. NOT run: any device/emulator, or the screen against a live API.
+- Known: the sample `Toss` in `features/screens/match.tsx` (other session's file) still says the default is to bowl; the
+  server default is the engine's automatic preference. Left for that session to align.
+
+## Live match screen wired to the server
+- `features/match/LiveServerScreen.tsx` (route `matches/[id]`, used when an API is configured; otherwise the offline prototype). Shows server score, over, server-clock countdown, bat/bowl intent, bowler picker, last over, saved call. `useSubmitCommand` posts `/v1/fixtures/{id}/commands` with an idempotency key.
+- Checks run: `tsc --noEmit` and `expo lint` clean; `MatchCommandOut` keys match openapi.
+- Not done: Impact substitution and next-batter picker UI (the tray is only mentioned), Super Over result screen, any device or real-API test.
+
+- Live screen update: next-batter picker (when batting) and Impact substitution (bring on / take off, once per match, between overs) added; command body now carries `next_batter` and `impact {incoming, outgoing}`. tsc and expo lint clean. Still untested against a real API or device. Super Over result screen still open.
+
+## Result and Super Over
+- Live view now returns `reason` and `super_overs` once a match is complete (test added in `test_live_match.py`; OpenAPI regenerated). The live screen shows an inline result: won/lost/tied, the reason, and a Super Over note. No more redirect to the sample result screen.
+- Checks: full backend suite 197 passed before this change; `test_live_match.py` 7 passed after; ruff, mypy, OpenAPI check clean; mobile tsc and expo lint clean.
+
+## Friction cuts and match-day countdown (2026-12-31, prototype UI only)
+- Merged "Why you won/lost" and "First win" into the Result screen (First Win badge row; actions: Back to Home, Adjust my match plan, View scorecard). Removed their screens, routes and canvas boards.
+- Removed the inert "Share my win" and "Reset" buttons. Remaining disabled buttons (shop Buy, Watch, Claim voucher) are intentionally disabled behind flags.
+- Home toss badge shows a countdown. Display only, from the device clock; the server decides the real toss.
+- Checks run: tsc, eslint, 15 logic tests, canvas_validate. Not playtested, not run on a native device.
+
+## Web app readiness (2026-12-31, founder approved web as first release channel)
+- `app.json`: web output is now `single` (static SPA, hostable on any free static host); web name, colours and description set.
+- `npm run build:web` (in apps/mobile) exports to `dist/` and links the install manifest. `public/` holds the manifest, 192/512 icons and `_redirects` (SPA fallback for Cloudflare Pages or Netlify).
+- Layout is a centred phone-width column (max 480px) on wide screens.
+- Verified by running the exported build in Chrome at 390px and 1280px: welcome screen loads, no console errors, manifest served. Deep link `/market` returned 200 under SPA fallback.
+- CLAUDE.md sentence on web vs native updated to match the decision.
+- Not done: service worker or offline cache, web push, hosting setup, backend connection (still sample data), real-phone test. Haptics are no-ops on web. A free host for the backend may sleep when idle.
+
+## Web build and Sell wiring
+- `npx expo export --platform web` completes (static export written to the scratchpad). It compiles; it has NOT been opened in a browser or tested against the API.
+- Sell is wired: `useCreateListing` posts `/v1/market/auctions` (24 h, idempotency key); `squad/[playerId]/sell` uses the real roster player when an API is configured, else the sample screen. tsc and expo lint clean. Not exercised against a running API.
+
+## Rule amendments (2026-12-31, founder delegated rule updates to the owner)
+- CLAUDE.md: clarified "no minigame" (tactics and policies allowed), "real-money league entry" banned while virtual fees are allowed behind a default-off flag pending founder approval, 3-league cap removed (configurable policy), economy values must be versioned policies simulated before activation, public profiles never expose private data, design language set to the approved brief.
+- docs/SCREEN_MATRIX.md: palette updated (cyan #10C8EF, gold #FFD039, no green CTA); routes 32/33/35 clarified as preferences, not manual play.
+- docs/PRODUCTION_CONTRACT.md section on leagues: "3 concurrent seasons max" replaced by a configurable policy.
+- Not changed: server authority, ledger and idempotency rules, no real-money features, no credit/coin conversion, phase gates. The frozen reference/ code was not touched. Code still enforces the old 3-league limit until a migration and API change land; that work is not started.
+
+## 2026-12-31 - Master PRD v3.0 traceability and economy model (documents/scripts only; no app code changed)
+- Added `docs/acceptance_addendum.csv`: 84 acceptance tests T93-T176 for requirements that had none in PRD v2.0 (T01-T92). Status of every one: **defined-not-run**.
+- Added `scripts/check_traceability.py`, which writes `docs/traceability.csv`. Executed output: requirements=205 tests=176 screens=85, uncovered=[], unknown refs=[], screens without requirements=[]. Negative test (one row removed) reported uncovered=['GX-02']. This proves coverage is DEFINED, not that any test passes.
+- Added `scripts/economy_model.py` (seeded, assumption-based). Output informs fee candidates only; it is not validation.
+- Not done and not claimed: implementation of any T93-T176 test, CI run, device test, load test, real-player data, founder approvals.
+
+## 2026-12-31 - Candidate web + app design canvas (design only; no app code changed)
+- Canvas `tempo/designs/canvases/boundary-web-and-app`: 6 desktop frames, 7 mobile frames, 1 style guide ("Whites & Pitch", candidate).
+- `canvas_validate` passed (0 type errors). Screenshots timed out (renderer had another canvas loaded), so the frames are NOT visually verified.
+- D-06 (navy/cyan/gold) stays in force until the founder approves the new palette. See Master PRD v3.0 section 5.1.
+- Not done: S01-S85 coverage, contrast/large-text/screen-reader checks, adoption into the app theme.
+
+## 2026-12-31 - Design style decided: "Whites & Pitch"
+- Owner decision (delegated). D-06 amended in CLAUDE.md and docs/SCREEN_MATRIX.md. Contrast computed: ink/paper 14.89, pitch/paper 7.04, white/pitch 7.93, ball/paper 4.72, white/ball 5.32, ink/bail 8.59; bail/paper 1.73 FAILS, so gold is never used for text on paper.
+- App theme tokens (apps/mobile/src/theme/tokens.ts) NOT yet changed; that is Phase 0 work. Frames still not visually verified.
+- 2026-12-31 follow-up: owner asked for a dark blackish background. Canvas retheme to dark base (#0B0F0D / cards #151B17 / text #EDEFE9). Computed contrast: ink/card 15.09, muted/card 6.86, pitch-text/card 9.54, white/pitch fill 4.58, white/ball 5.32. canvas_validate passed; frames still not visually verified. CLAUDE.md and SCREEN_MATRIX updated.
+- 2026-12-31 follow-up 2: owner said "no green". Style renamed "Floodlight": dark base #0B0E11/#14181D, accent blue #2E6E96 (text #82C4EC), ball red live, gold = Coins/accents. Computed: white/blue 5.55, blue text/card 9.38, ink/card 15.38, muted/card 6.98. CR chip is now blue, Coins gold. canvas_validate passed; not visually verified. Master PRD D-06 text still needs the same edit (see chat).
+
+## 2026-12-31 Floodlight second pass (candidate canvas, not product code)
+- Canvas `boundary-web-and-app` restyled: neutral black #0E0F12, slate #17191E, warm white #ECE8DF primary, steel, stitch tan, leather red for live only; 6px panels, outlined chips, dashed seam dividers, condensed display face, no shadows, no uppercase labels, no middle-dot strings.
+- Computed contrast (python, not an audit): ink/card 14.38, muted/card 6.49, steel/card 7.20, stitch/card 6.54, dark on warm-white 15.67, white on red 5.32.
+- `canvas_validate` passed (17/17 files). Screenshots taken of MobMatch and DeskHome only; the other 12 frames are not visually verified.
+- `apps/mobile/src/theme/tokens.ts` still holds the old palette (Phase 0 work). Nothing committed.
+
+## 2026-12-31 Floodlight third pass (candidate canvas)
+- Owner: "improve and use modern color". Palette now ink #0B0C12, panel #14161F, cobalt #3D63F5, amber #FFB020, coral #D93A26, hero blue #1B2557. No green.
+- Added art kit (16 icons, flat illustrations, isometric SVG ground, shaded ball) and a rules frame for where 3D is allowed.
+- Computed contrast (python, not an audit): white/cobalt 4.88, cobalt text/panel 8.44, text/panel 16.40, muted/panel 7.01, amber/panel 9.86, dark/amber 10.68, white/coral 4.58.
+- `canvas_validate` passed (19/19 files). Screenshots viewed: Visuals, DeskLanding, MobHome, MobMatch, DeskHome. Nine other frames not viewed after this pass. Fonts still use system stacks; web fonts not loaded. Nothing committed.

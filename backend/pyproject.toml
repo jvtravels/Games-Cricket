@@ -8,6 +8,7 @@ dependencies = [
     "fastapi>=0.170.4",
     "psycopg[binary]>=3",
     "pydantic-settings>=2.16.4",
+    "pyjwt[crypto]>=2.15.1",
     "sqlalchemy>=2",
     "uvicorn[standard]>=0.58.0",
 ]
@@ -15,12 +16,12 @@ dependencies = [
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-extend-exclude = ["app/engine/v3"]  # frozen verbatim port of reference engine
+extend-exclude = ["app/engine/v3", "app/engine/v4"]  # v3 frozen port; v4 = v3 copy with one constant change
 
 [tool.mypy]
 strict = true
 packages = ["app"]
-exclude = ["app/engine/v3/"]
+exclude = ["app/engine/v3/", "app/engine/v4/"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -34,3 +35,8 @@ dev = [
     "pytest>=9.2.0",
     "ruff>=0.17.8",
 ]
+
+[[tool.mypy.overrides]]
+module = ["app.engine.v3.engine", "app.engine.v4.engine"]
+ignore_errors = true
+follow_untyped_imports = true

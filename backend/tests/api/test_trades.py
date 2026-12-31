@@ -1,0 +1,180 @@
+import uuid
+from concurrent.futures import ThreadPoolExecutor
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import Engine, text
+
+from app.core.money import fee_lakh
+from app.db import run_in_transaction
+from app.domains.market.trades import expire_due
+from tests.api.conftest import auth
+from tests.api.test_auctions import Mgr
+
+
+@pytest.fixture
+def mk(client: TestClient, token):  # type: ignore[no-untyped-def]
+    def make() -> Mgr:
+        t = token()
+        r = client.post("/v1/clubs", json={"name": f"T {uuid.uuid4().hex[:10]}", "city": "Pune"},
+                        headers=auth(t, "club-key-0001"))
+        assert r.status_code == 201
+        m = Mgr(client, t, r.json()["id"])
+        return m
+    return make
+
+
+def _unlock(engine: Engine, *ms: Mgr) -> None:
+    with engine.begin() as c:
+        for m in ms:
+            c.execute(text("update players set starter_lock_until=null where club_id=:c"), {"c": m.cid})
+
+
+def _squad(client: TestClient, m: Mgr) -> list[dict[str, Any]]:
+    return client.get("/v1/club/roster", headers=auth(m.tok)).json()["players"]  # type: ignore[no-any-return]
+
+
+def _post(m: Mgr, path: str, body: dict[str, Any] | None = None, key: str | None = None) -> Any:
+    return m.c.post(path, json=body or {}, headers=auth(m.tok, key or m.key()))
+
+
+def _offer(m: Mgr, to: Mgr, give: list[str], get: list[str], topup: int = 0, key: str | None = None) -> Any:
+    return _post(m, "/v1/trades", {"to_club_id": to.cid, "give_player_ids": give,
+                                   "get_player_ids": get, "topup_lakh": topup}, key)
+
+
+def _pair(client: TestClient, mk, engine: Engine):  # type: ignore[no-untyped-def]
+    a, b = mk(), mk()
+    _unlock(engine, a, b)
+    return a, b, _squad(client, a), _squad(client, b)
+
+
+def test_swap_with_topup_moves_players_money_and_receipt(client: TestClient, mk, engine: Engine) -> None:  # type: ignore[no-untyped-def]
+    a, b, sa, sb = _pair(client, mk, engine)
+    r = _offer(a, b, [sa[-1]["id"]], [sb[-1]["id"]], topup=200)
+    assert r.status_code == 201, r.text
+    oid = r.json()["id"]
+    fee = fee_lakh(200)
+    assert a.wallet()["purse_available"] == 4000 - 200 - fee and a.wallet()["purse_reserved"] == 200 + fee
+    assert r.json()["direction"] == "sent" and r.json()["fee_lakh"] == fee
+    got = client.get(f"/v1/trades/{oid}", headers=auth(b.tok)).json()
+    assert got["direction"] == "received" and got["fee_lakh"] == 0
+    assert _post(a, f"/v1/trades/{oid}/accept").status_code == 403  # proposer cannot accept
+    acc = _post(b, f"/v1/trades/{oid}/accept", key="acc-key-00001")
+    assert acc.status_code == 200 and acc.json()["status"] == "accepted", acc.text
+    assert _post(b, f"/v1/trades/{oid}/accept", key="acc-key-00001").headers["Idempotent-Replayed"] == "true"
+    assert a.wallet()["purse_reserved"] == 0 and a.wallet()["purse_available"] == 4000 - 200 - fee
+    assert b.wallet()["purse_available"] == 4200
+    ids_a = {p["id"] for p in _squad(client, a)}
+    ids_b = {p["id"] for p in _squad(client, b)}
+    assert sb[-1]["id"] in ids_a and sa[-1]["id"] in ids_b and len(ids_a) == 18
+    with engine.begin() as c:
+        assert c.execute(text("select topup_lakh, fee_lakh from trade_receipts where offer_id=:o"),
+                         {"o": oid}).one() == (200, fee)
+        assert c.execute(text("select coalesce(sum(balance),0) from ledger_accounts where "
+                              "currency='purse'")).scalar_one() == 0
+        with pytest.raises(Exception, match="append-only"):
+            c.execute(text("delete from trade_receipts where offer_id=:o"), {"o": oid})
+    assert _post(b, f"/v1/trades/{oid}/decline").status_code == 409  # closed
+
+
+def test_decline_cancel_release_escrow_and_unlock_players(client: TestClient, mk, engine: Engine) -> None:  # type: ignore[no-untyped-def]
+    a, b, sa, sb = _pair(client, mk, engine)
+    o1 = _offer(a, b, [], [sb[-1]["id"]], topup=300).json()["id"]  # pure purchase
+    assert a.wallet()["purse_reserved"] == 300 + fee_lakh(300)
+    assert _post(b, f"/v1/trades/{o1}/decline").json()["status"] == "declined"
+    assert a.wallet()["purse_reserved"] == 0 and a.wallet()["purse_available"] == 4000
+    o2 = _offer(a, b, [sa[-1]["id"]], [sb[-1]["id"]]).json()["id"]  # player now free again
+    assert _post(b, f"/v1/trades/{o2}/cancel").status_code == 403
+    assert _post(a, f"/v1/trades/{o2}/cancel").json()["status"] == "cancelled"
+    assert _offer(a, b, [sa[-1]["id"]], [sb[-1]["id"]]).status_code == 201
+
+
+def test_validation_and_player_locks(client: TestClient, mk, engine: Engine) -> None:  # type: ignore[no-untyped-def]
+    a, b, sa, sb = _pair(client, mk, engine)
+    c = mk()
+    assert _offer(a, a, [sa[0]["id"]], [sa[1]["id"]]).status_code == 422
+    assert _offer(a, b, [], [sb[0]["id"]]).status_code == 422  # gift of nothing
+    assert _offer(a, b, [sa[0]["id"]], []).status_code == 422
+    assert _offer(a, b, [sa[0]["id"], sa[1]["id"], sa[2]["id"]], [sb[0]["id"]]).status_code == 422
+    assert _offer(a, b, [], [sb[0]["id"]], topup=1501).status_code == 422
+    assert _offer(a, b, [sb[0]["id"]], [sa[0]["id"]]).status_code == 404  # wrong owners
+    others = [mk() for _ in range(3)]
+    for o in others:
+        _unlock(engine, o)
+    codes = [_offer(a, o, [], [_squad(client, o)[0]["id"]], topup=1400).status_code for o in others]
+    assert codes == [201, 201, 409], codes  # 3 x (1400+70) exceeds the 4000 purse
+    # a player in an open offer cannot be offered again or listed
+    assert _offer(a, b, [sa[-1]["id"]], [sb[-1]["id"]]).status_code == 201
+    assert _offer(a, c, [sa[-1]["id"]], [_squad(client, c)[0]["id"]]).status_code == 409
+    r = client.post("/v1/market/auctions", headers=auth(a.tok, a.key()),
+                    json={"player_id": sa[-1]["id"], "reserve_lakh": 100, "duration_hours": 2})
+    assert r.status_code == 409
+    # a listed player cannot be offered
+    lst = client.post("/v1/market/auctions", headers=auth(b.tok, b.key()),
+                      json={"player_id": sb[-2]["id"], "reserve_lakh": 100, "duration_hours": 2})
+    assert lst.status_code == 201
+    assert _offer(a, b, [sa[-2]["id"]], [sb[-2]["id"]]).status_code == 409
+    # starter-locked players cannot be traded
+    d, e = mk(), mk()
+    assert _offer(d, e, [_squad(client, d)[0]["id"]], [_squad(client, e)[0]["id"]]).status_code == 409
+
+
+def test_counter_closes_original_and_swaps_direction(client: TestClient, mk, engine: Engine) -> None:  # type: ignore[no-untyped-def]
+    a, b, sa, sb = _pair(client, mk, engine)
+    o1 = _offer(a, b, [sa[-1]["id"]], [sb[-1]["id"]], topup=100).json()["id"]
+    r = _post(b, f"/v1/trades/{o1}/counter", {"give_player_ids": [sb[-1]["id"]],
+                                              "get_player_ids": [sa[-1]["id"]], "topup_lakh": 0})
+    assert r.status_code == 201, r.text
+    assert r.json()["direction"] == "sent" and r.json()["counter_of"] == o1
+    assert client.get(f"/v1/trades/{o1}", headers=auth(a.tok)).json()["status"] == "countered"
+    assert a.wallet()["purse_reserved"] == 0  # original escrow released
+    new = r.json()["id"]
+    assert _post(a, f"/v1/trades/{new}/accept").json()["status"] == "accepted"
+    assert len(client.get("/v1/trades", headers=auth(a.tok)).json()) == 2
+
+
+def test_expiry_releases_and_accept_after_expiry_fails(client: TestClient, mk, engine: Engine) -> None:  # type: ignore[no-untyped-def]
+    a, b, _sa, sb = _pair(client, mk, engine)
+    o1 = _offer(a, b, [], [sb[-1]["id"]], topup=100).json()["id"]
+    o2 = _offer(a, b, [], [sb[-2]["id"]], topup=100).json()["id"]
+    with engine.begin() as c:
+        c.execute(text("update trade_offers set expires_at=now()-interval '1 second' where id=:o"), {"o": o1})
+        c.execute(text("update trade_offers set expires_at=now()-interval '1 second' where id=:o"), {"o": o2})
+    r = _post(b, f"/v1/trades/{o1}/accept")
+    assert r.status_code == 200 and r.json()["status"] == "expired"  # never executes after expiry
+    assert expire_due(engine) >= 1
+    assert client.get(f"/v1/trades/{o2}", headers=auth(a.tok)).json()["status"] == "expired"
+    assert a.wallet()["purse_reserved"] == 0 and a.wallet()["purse_available"] == 4000
+    assert sb[-1]["id"] in {p["id"] for p in _squad(client, b)}
+
+
+def test_caps_squad_limits_and_outsider_access(client: TestClient, mk, engine: Engine) -> None:  # type: ignore[no-untyped-def]
+    a, b, _sa, sb = _pair(client, mk, engine)
+    o = _offer(a, b, [], [sb[0]["id"], sb[1]["id"], sb[2]["id"]][:2], topup=1000).json()["id"]
+    assert _post(b, f"/v1/trades/{o}/accept").json()["status"] == "accepted"  # a: 18 -> 20 players
+    # pair weekly purse flow now 1000; another 600 breaches the 1500 cap
+    assert _offer(a, b, [], [sb[3]["id"]], topup=600).status_code == 409
+    assert _offer(a, b, [], [sb[3]["id"]], topup=500).status_code == 201
+    # outsider cannot read it
+    x = mk()
+    assert client.get(f"/v1/trades/{o}", headers=auth(x.tok)).status_code == 404
+    # b is down to 16 players (the minimum)
+    assert len(_squad(client, b)) == 16
+
+
+def test_concurrent_accept_executes_once(client: TestClient, mk, engine: Engine) -> None:  # type: ignore[no-untyped-def]
+    a, b, sa, sb = _pair(client, mk, engine)
+    o = _offer(a, b, [sa[-1]["id"]], [sb[-1]["id"]], topup=50).json()["id"]
+
+    def go(i: int) -> int:
+        return _post(b, f"/v1/trades/{o}/accept", key=f"race-key-{i:04d}").status_code
+
+    with ThreadPoolExecutor(6) as ex:
+        codes = list(ex.map(go, range(6)))
+    assert codes.count(200) == 1 and all(c in (200, 409) for c in codes), codes
+    assert b.wallet()["purse_available"] == 4050
+    with engine.begin() as c:
+        assert c.execute(text("select count(*) from trade_receipts where offer_id=:o"), {"o": o}).scalar_one() == 1
+    run_in_transaction(engine, lambda c: None)

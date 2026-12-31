@@ -118,7 +118,7 @@ const tempoSdkRuntimeModules = {
 // the user's app already resolve them. The aliases array below is baked
 // in at scaffold time (regenerated on every ensureInitialized pass when
 // the user's tsconfig changes).
-const tempoTsconfigAliases = [{prefix:"@/assets/",target:"../apps/mobile/assets/"},{prefix:"@/",target:"../apps/mobile/src/"}].map((a) => ({
+const tempoTsconfigAliases = [].map((a) => ({
   prefix: a.prefix,
   target: path.resolve(projectRoot, a.target),
 }));

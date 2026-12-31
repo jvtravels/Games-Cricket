@@ -6,6 +6,10 @@ class Settings(BaseSettings):
 
     environment: str = "local"
     database_url: str = "postgresql+psycopg://boundary:boundary@localhost:5432/boundary"
+    # JWT validation (Supabase Auth). All three are required outside tests.
+    jwks_url: str = ""
+    jwt_issuer: str = ""
+    jwt_audience: str = "authenticated"
     # Real-money / ad / voucher features stay off until explicitly approved.
     feature_purchases: bool = False
     feature_rewarded_ads: bool = False
