@@ -16,12 +16,12 @@ dependencies = [
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-extend-exclude = ["app/engine/v3", "app/engine/v4"]  # v3 frozen port; v4 = v3 copy with one constant change
+extend-exclude = ["app/engine/v3", "app/engine/v4", "app/engine/v5"]  # v3 frozen port; v4 and v5 = v3 copies with one balance change each
 
 [tool.mypy]
 strict = true
 packages = ["app"]
-exclude = ["app/engine/v3/", "app/engine/v4/"]
+exclude = ["app/engine/v3/", "app/engine/v4/", "app/engine/v5/"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -37,6 +37,6 @@ dev = [
 ]
 
 [[tool.mypy.overrides]]
-module = ["app.engine.v3.engine", "app.engine.v4.engine"]
+module = ["app.engine.v3.engine", "app.engine.v4.engine", "app.engine.v5.engine"]
 ignore_errors = true
 follow_untyped_imports = true

@@ -57,3 +57,18 @@ def test_in_flight_match_keeps_v3_after_the_flag_is_turned_on(client: TestClient
         assert _version(engine, fid) == ("v3", "v3")
     finally:
         _set(engine, "engine_v4", False)
+
+
+def test_flag_v5_starts_v5_and_wins_over_v4(client: TestClient, mk, engine: Engine, flag) -> None:  # type: ignore[no-untyped-def]
+    with engine.begin() as c:
+        assert c.execute(text("select enabled from feature_flags where name='engine_v5'")).scalar_one() is False
+    _set(engine, "engine_v4", True)
+    _set(engine, "engine_v5", True)
+    try:
+        fid, *_ = _go_live(client, mk, engine)
+        assert _version(engine, fid)[0] == "v5"
+        _finish(engine, fid)
+        assert _version(engine, fid) == ("v5", "v5")
+    finally:
+        _set(engine, "engine_v4", False)
+        _set(engine, "engine_v5", False)

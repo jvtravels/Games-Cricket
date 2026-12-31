@@ -61,3 +61,51 @@ def test_v4_no_fixed_tactic_dominates_adaptive() -> None:
                        "balanced": {"bat": "balanced", "bowl": "balanced"}}.items():
         w, d = _wins(plan, adaptive, e4)
         assert w / d < 0.60, f"v4 {name} wins {w}/{d} vs adaptive"
+
+
+def _phase_script_wins(eng, n: int = 300) -> tuple[int, int]:  # type: ignore[no-untyped-def]
+    """A scripted manager (attack overs 1-6 and 16-20, balanced between, bowling defend) vs the adaptive default."""
+    w = d = 0
+    for seed in range(n):
+        pa, pb = eng.squad("A", seed), eng.squad("B", seed)
+        for swap in (False, True):
+            home = {"id": "A", "name": "A", "players": pa}
+            away = {"id": "B", "name": "B", "players": pb}
+            order = (away, home) if swap else (home, away)
+            m = eng.new_match(f"s{seed}{swap}", order[0], order[1], 10_000 + seed)
+            me = next(i for i, t in enumerate(order) if t["id"] == "A")
+            while m["phase"] == "live":
+                i = eng.current(m)
+                over = i["balls"] // 6
+                intent = ("attack" if over < 6 or over >= 15 else "balanced") if i["bat"] == me else "defend"
+                eng.step_over(m, {str(me): {"intent": intent}})
+            if m["winner"] is None:
+                continue
+            d += 1
+            w += order[m["winner"]]["id"] == "A"
+    return w, d
+
+
+def test_v5_phase_aware_script_is_not_dominant() -> None:
+    """On v3 this script won ~69.8% and on v4 ~63.8% (300 pairs). v5 must keep it near even."""
+    from app.engine.v5 import engine as e5
+    w, d = _phase_script_wins(e5)
+    assert w / d < 0.58, f"v5 phase script wins {w}/{d}"
+
+
+def test_v5_no_fixed_tactic_dominates_adaptive() -> None:
+    from app.engine.v5 import engine as e5
+    adaptive = {"bat": "adaptive", "bowl": "adaptive"}
+    for name, plan in {"always_attack": {"bat": "attack", "bowl": "attack"},
+                       "always_safe": {"bat": "safe", "bowl": "defend"},
+                       "balanced": {"bat": "balanced", "bowl": "balanced"},
+                       "defend_only": {"bat": "adaptive", "bowl": "defend"}}.items():
+        w, d = _wins(plan, adaptive, e5)
+        assert w / d < 0.58, f"v5 {name} wins {w}/{d} vs adaptive"
+
+
+def test_v5_equal_teams_side_symmetry() -> None:
+    from app.engine.v5 import engine as e5
+    adaptive = {"bat": "adaptive", "bowl": "adaptive"}
+    w, d = _wins(adaptive, adaptive, e5)
+    assert 0.45 <= w / d <= 0.55, f"A won {w}/{d}"
