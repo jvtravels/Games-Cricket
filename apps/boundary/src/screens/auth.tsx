@@ -5,7 +5,7 @@ import { navigate } from "../nav";
 import { useGame } from "../store";
 import { API_ENABLED } from "../api/client";
 import { useServer } from "../api/server";
-import { googleSignIn, sendCode, verifyCode } from "../auth";
+import { googleEnabled, googleSignIn, sendCode, verifyCode } from "../auth";
 
 const RESEND_WAIT = 30;
 const input = { height: 54, borderRadius: 6, padding: "0 14px", fontSize: 17, fontWeight: 600, background: "var(--card)", color: "var(--text)", border: "1px solid var(--line)", width: "100%", boxSizing: "border-box" as const, outline: "none" };
@@ -17,6 +17,8 @@ export function Welcome() {
   const [busy, setBusy] = useState(false); const [err, setErr] = useState("");
   // Each new code cancels the older one, so Resend is locked for a short countdown after a send.
   const [wait, setWait] = useState(0);
+  const [hasGoogle, setHasGoogle] = useState(false);
+  useEffect(() => { void googleEnabled().then(setHasGoogle); }, []);
   useEffect(() => {
     if (wait <= 0) return;
     const t = setTimeout(() => setWait((w) => w - 1), 1000);
@@ -64,10 +66,13 @@ export function Welcome() {
 
       {step === "start" ? (
         <div style={{ display: "grid", gap: 12 }}>
+          {hasGoogle && (<>
           <button className="btn" disabled={busy} onClick={google} aria-label="Continue with Google" style={{ minHeight: 54, fontSize: 16, fontWeight: 700, background: "#fff", color: "#0B0C12", border: "none", borderRadius: 6, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 10 }}>
             <span style={{ width: 22, height: 22, borderRadius: 22, background: "#0B0C12", color: "#fff", fontWeight: 800, fontSize: 13, display: "grid", placeItems: "center" }}>G</span>Continue with Google
           </button>
           <div className="row" style={{ gap: 10, color: "var(--muted)", fontSize: 12 }}><div className="div" style={{ flex: 1 }} />or use email<div className="div" style={{ flex: 1 }} /></div>
+          </>)}
+
           <input aria-label="Email address" type="email" inputMode="email" autoComplete="email" placeholder="you@example.com" value={email} onChange={(e) => setEmail(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} style={input} />
           <button className="btn p" disabled={busy || !email} onClick={send} style={{ minHeight: 54, fontSize: 16, opacity: busy || !email ? 0.6 : 1 }}>{busy ? "Sending…" : "Email me a code"}</button>
         </div>

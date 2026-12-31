@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { Roster } from "../../../api/client";
 import { ApiError } from "../../../api/client";
 import { useServer } from "../../../api/server";
+import { navigate } from "../../../nav";
 
 export type P = Roster["players"][number];
 
@@ -42,6 +43,6 @@ export const Status = ({ error, loading, what, onRetry }: { error: string | null
     <div className="card" role="alert" style={{ padding: 12, borderColor: "var(--ball)", display: "grid", gap: 8 }}>
       <div style={{ fontWeight: 700, fontSize: 14 }}>Couldn't load {what}.</div>
       <div style={{ fontSize: 12, color: "var(--muted)" }}>{error}</div>
-      <button className="btn s" onClick={onRetry}>Try again</button>
+      {/^Sign in/i.test(error) ? <button className="btn p" onClick={() => navigate("s01")}>Sign in</button> : <button className="btn s" onClick={onRetry}>Try again</button>}
     </div>
   ) : loading ? <div style={{ color: "var(--muted)" }} role="status">Loading {what}…</div> : null;

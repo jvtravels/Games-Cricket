@@ -25,6 +25,14 @@ export async function verifyCode(email: string, code: string): Promise<AuthResul
   if (error || !data.user) ({ data, error } = await sb.auth.verifyOtp({ email: email.trim(), token: code, type: "signup" }));
   return error || !data.user ? { ok: false, error: error?.message ?? "That code is not right." } : { ok: true, email: data.user.email ?? email.trim() };
 }
+// Google is only offered when the project has it switched on, so nobody lands on a raw provider error.
+export async function googleEnabled(): Promise<boolean> {
+  if (!sb) return true; // demo mode
+  try {
+    const r = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: key! } });
+    return !!(await r.json())?.external?.google;
+  } catch { return false; }
+}
 export async function googleSignIn(): Promise<AuthResult | { ok: "redirect" }> {
   if (!sb) return { ok: true, email: "demo.google@boundary.test" };
   const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: typeof window !== "undefined" ? window.location.origin + "/s03" : undefined } });
