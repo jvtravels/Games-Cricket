@@ -166,7 +166,7 @@ def erase_auth_users(engine: Engine, base_url: str, service_key: str, limit: int
                 ok = True
         except urllib.error.HTTPError as exc:
             ok = exc.code == 404
-        except Exception:
+        except OSError:  # network failure or timeout; retried later
             ok = False
         if ok:
             with engine.begin() as c:
