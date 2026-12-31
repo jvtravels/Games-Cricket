@@ -86,7 +86,7 @@ export function S09AuctionDetail() {
         <Skill l="Stamina" v={72} />
         <Skill l="Batting" v={34} />
       </Raise>
-      <Raise glow style={{ padding: 12 }}>
+      <Raise style={{ padding: 12 }}>
         <div className="row" style={{ gap: 12 }}>
           <Credit3 size={40} />
           <div style={{ flex: 1 }}>
@@ -347,7 +347,7 @@ export function S17TrainPlayer() {
         </div>
       </Raise>
       <div className="row" style={{ gap: 8, alignItems: "stretch" }}>
-        <Raise glow style={{ flex: 1, padding: 10 }}>
+        <Raise style={{ flex: 1, padding: 10 }}>
           <div className="row" style={{ gap: 6, color: "var(--pitch-t)", fontWeight: 800, fontSize: 13 }}><Ico n="chart" size={16} />Success</div>
           <div style={{ fontSize: 13, fontWeight: 700 }}>+60 XP, Timing 82</div>
         </Raise>

@@ -22,7 +22,7 @@ export default function MobHome() {
         <div className="serif num" style={{ fontSize: 40, fontWeight: 800, lineHeight: 1 }}>02:14:08</div>
         <span className="btn p" style={{ marginTop: 12, width: "100%", boxShadow: "0 0 0 1.5px #8FB0FF inset" }}>Prepare match</span>
       </div>
-      <div className="row" style={{ gap: 8 }}><Cr v="400" big /><Coins v="250" big /><span style={{ fontSize: 12, color: "var(--muted)", marginLeft: 2 }}>Separate balances</span></div>
+      <div className="row" style={{ gap: 8 }}><Cr v="400" big /><Coins v="250" big /></div>
       <Raise style={{ padding: "10px 10px 8px" }}>
         <div className="row" style={{ justifyContent: "space-between", margin: "0 2px 8px" }}><span style={{ fontWeight: 800, fontSize: 14 }}>Top of your XI</span><span style={{ fontSize: 12, color: "var(--pitch-t)", fontWeight: 700 }}>See squad</span></div>
         <div className="row" style={{ gap: 8, alignItems: "flex-start" }}>
@@ -51,7 +51,6 @@ export default function MobHome() {
           </div>
         ))}
       </Raise>
-      <div style={{ fontSize: 13, color: "var(--muted)", padding: "0 2px" }}>Everything else is optional this week. Skipping a week costs nothing.</div>
     </Phone>
   );
 }

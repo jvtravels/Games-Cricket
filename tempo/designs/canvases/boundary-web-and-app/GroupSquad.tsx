@@ -145,7 +145,7 @@ export function S18Lineup() {
           <div style={{ fontSize: 12, color: "var(--muted)" }}>The XI needs one keeper and at least 5 bowlers. Bowlers: 6 ready, enough. Keeper: none yet.</div>
         </div>
       </div>
-      <div style={{ borderRadius: 10, padding: "12px 6px 10px", display: "grid", gap: 14, background: "#1B2557", border: "1px dashed rgba(255,176,32,.45)" }} aria-label="Starting XI, 11 slots, 10 filled">
+      <div style={{ borderRadius: 6, padding: "12px 6px 10px", display: "grid", gap: 14, background: "#1B2557", border: "1px dashed rgba(255,176,32,.45)" }} aria-label="Starting XI, 11 slots, 10 filled">
         <div style={{ ...rowStyle }}>{["Aarav Nandal", "Kofi Mensah", "Rohan Tiwari", "Mateo Salgado"].map((n) => <Slot key={n} p={byName(n)} />)}</div>
         <div style={{ ...rowStyle }}>
           <Slot empty label="Keeper" />

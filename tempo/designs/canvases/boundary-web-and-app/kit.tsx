@@ -46,14 +46,15 @@ export const Logo = ({ light = false }: { light?: boolean }) => (
   </div>
 );
 
-// Currency marks: CR is a cobalt cut gem (square family), Coins is an amber round coin with a stamped C.
+// Currency marks: CR is a cobalt milled coin with a stamped C, amounts use Indian grouping (square family), Coins is an amber round coin with a stamped C.
 // Flat lit mini versions of Credit3 and Coin3 so the chip and the 3D object read as the same thing.
 export const GemMark = ({ s = 18 }: { s?: number }) => (
   <svg width={s} height={s} viewBox="0 0 24 24" aria-hidden style={{ flex: "none" }}>
-    <polygon points="12,1.500 21,6.500 21,16.500 12,22.500 3,16.500 3,6.500" fill="#1B2557" />
-    <polygon points="12,1.500 21,6.500 12,12" fill="#8FB0FF" /><polygon points="12,1.500 3,6.500 12,12" fill="#B7CBFF" />
-    <polygon points="3,6.500 12,12 3,16.500" fill="#5B7BFF" /><polygon points="21,6.500 12,12 21,16.500" fill="#2C47B8" />
-    <polygon points="3,16.500 12,12 12,22.500" fill="#3D63F5" /><polygon points="21,16.500 12,12 12,22.500" fill="#233A9E" />
+    <circle cx="12" cy="12" r="11" fill="#2C47B8" />
+    <circle cx="12" cy="12" r="11" fill="none" stroke="#8FB0FF" strokeWidth="1" strokeDasharray="1.400 1.600" />
+    <circle cx="12" cy="12" r="8.200" fill="#3D63F5" stroke="#B7CBFF" strokeOpacity=".7" strokeWidth="1" />
+    <path d="M14.800 9.200a3.600 3.600 0 100 5.600" fill="none" stroke="#F2F4FA" strokeWidth="1.900" strokeLinecap="round" />
+    <path d="M5.500 8.500A8 8 0 0112 4" fill="none" stroke="#fff" strokeOpacity=".5" strokeWidth="1.200" strokeLinecap="round" />
   </svg>
 );
 export const CoinMark = ({ s = 18 }: { s?: number }) => (
@@ -63,9 +64,10 @@ export const CoinMark = ({ s = 18 }: { s?: number }) => (
     <path d="M14.800 9.200a3.600 3.600 0 100 5.600" fill="none" stroke="#6A4000" strokeWidth="1.800" strokeLinecap="round" />
   </svg>
 );
+const inr = (v: string | number) => { const n = typeof v === "number" ? v : /^[\d,]+$/.test(v) ? Number(v.replace(/,/g, "")) : NaN; return Number.isFinite(n) ? n.toLocaleString("en-IN") : String(v); };
 export const Cr = ({ v, big }: { v: string | number; big?: boolean }) => (
   <span className="chip num" style={{ background: "transparent", border: "1px solid var(--line)", height: big ? 34 : 28, fontSize: big ? 14 : 12, gap: 6, paddingLeft: 6, whiteSpace: "nowrap", flex: "none" }} aria-label={`${v} credits`}>
-    <GemMark s={big ? 22 : 18} />CR {v}
+    <GemMark s={big ? 22 : 18} />CR {inr(v)}
   </span>
 );
 export const Coins = ({ v, big }: { v: string | number; big?: boolean }) => (

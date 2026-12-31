@@ -43,7 +43,7 @@ const SRow = ({ icon, title, sub, right, first }: { icon: string; title: string;
 export function S01Welcome() {
   return (
     <Phone active="" noTabs>
-      <div style={{ borderRadius: 12, padding: "34px 0 26px", background: "#1B2557", border: "1px dashed rgba(255,176,32,.4)", display: "flex", justifyContent: "center", alignItems: "flex-end", gap: 0, marginTop: 8 }} aria-label="Ball, bat and stumps">
+      <div style={{ borderRadius: 6, padding: "34px 0 26px", background: "#1B2557", border: "1px dashed rgba(255,176,32,.4)", display: "flex", justifyContent: "center", alignItems: "flex-end", gap: 0, marginTop: 8 }} aria-label="Ball, bat and stumps">
         <span style={{ marginRight: -14, marginBottom: 6 }}><Bat3 size={112} /></span>
         <Ball3 size={190} />
         <span style={{ marginLeft: -14, marginBottom: 6 }}><Stumps3 size={112} /></span>

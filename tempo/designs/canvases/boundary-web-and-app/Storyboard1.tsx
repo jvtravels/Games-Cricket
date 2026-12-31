@@ -8,8 +8,8 @@ export default function Landing() {
   const pillars = [
     ["gavel", "Win at the auction", "Bid your private maximum. The winner pays one step of 5 above the runner-up."],
     ["bat", "Set the plan, not the ball", "Choose tactics each over or save a policy. The server plays every delivery."],
-    ["trophy", "Own it for good", "One franchise per manager with permanent history. No rerolls."],
-    ["shield", "Free, fairly", "Nothing you can buy makes your team stronger. Ever."],
+    ["trophy", "One club, kept for good", "One franchise per manager with permanent history. No rerolls."],
+    ["coin", "Nothing to buy", "Nothing you can buy makes your team stronger."],
   ];
   const facts = [
     ["Management only", "You pick the squad, the tactics and the bids. You never bowl or bat a ball."],
@@ -25,10 +25,10 @@ export default function Landing() {
           <span className="btn s" style={{ minHeight: 44 }}>Sign in</span>
         </nav>
       </header>
-      <section style={{ margin: "0 64px", borderRadius: 12, background: "#1B2557", padding: "64px 64px 56px", display: "grid", gridTemplateColumns: "1fr 600px", gap: 32, position: "relative", overflow: "hidden" }}>
+      <section style={{ margin: "0 64px", borderRadius: 6, background: "#1B2557", padding: "64px 64px 56px", display: "grid", gridTemplateColumns: "1fr 600px", gap: 32, position: "relative", overflow: "hidden" }}>
         <div style={{ position: "relative", alignSelf: "center" }}>
           <span className="chip" style={{ background: "rgba(255,255,255,.12)", borderColor: "transparent", color: "#fff" }}>T20 franchise manager, free to play</span>
-          <h1 className="serif" style={{ fontSize: 88, lineHeight: 1, margin: "22px 0 18px", fontWeight: 800 }}>Build the club.<br />Win the over.</h1>
+          <h1 className="serif" style={{ fontSize: 72, lineHeight: 1, margin: "22px 0 18px", whiteSpace: "nowrap", fontWeight: 800 }}>Run a T20 club.<br />Call every over.</h1>
           <p style={{ fontSize: 19, maxWidth: 520, color: "#D5DCF7", margin: 0 }}>A persistent cricket franchise you manage in short, meaningful moments: auctions, lineups and one decision at a time between overs.</p>
           <div className="row" style={{ gap: 20, marginTop: 32 }}>
             <span className="btn p" style={{ minHeight: 60, fontSize: 18, padding: "0 36px" }}>Create your club</span>

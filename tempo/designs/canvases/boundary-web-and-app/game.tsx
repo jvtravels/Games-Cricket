@@ -9,6 +9,7 @@ const hash = (s: string) => Array.from(s).reduce((a, c) => (a * 31 + c.charCodeA
 const SKIN = ["#F1C9A5", "#E0A878", "#C68A5B", "#A9693F", "#8A5232", "#6B3E26"];
 const HAIR = ["#14110F", "#2B1B12", "#4A2E1B", "#0E0E14", "#6B4A2B"];
 const KIT = ["#3D63F5", "#2C47B8", "#5B7BFF", "#233A9E"];
+const BG = ["#1B2557", "#232842", "#1A1F33", "#2A3366", "#18204A"];
 
 /* ---------- Portrait: generated from the name so every player is stable and distinct ---------- */
 export function Portrait({ n, size = 64, round = false }: { n: string; size?: number; round?: boolean }) {
@@ -18,24 +19,30 @@ export function Portrait({ n, size = 64, round = false }: { n: string; size?: nu
   const kit = KIT[(h >> 5) % KIT.length];
   const style = (h >> 7) % 4;
   const beard = (h >> 9) % 3 === 0;
-  const id = `pt${h}`;
+  const glasses = (h >> 11) % 5 === 0;
+  const wide = (h >> 13) % 3;
+  const mouth = (h >> 15) % 3;
+  const brow = (h >> 17) % 2;
+  const bg = BG[(h >> 19) % BG.length];
+  const rx = 11 + wide;
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" role="img" aria-label={`Portrait of ${n}`} style={{ borderRadius: round ? size : 6, flex: "none", display: "block" }}>
-      <defs>
-        <linearGradient id={id} x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#2A3366" /><stop offset="1" stopColor="#141A3D" /></linearGradient>
-      </defs>
-      <rect width="64" height="64" fill={`url(#${id})`} />
+      <rect width="64" height="64" fill={bg} />
       <path d="M4 66c2-14 12-20 28-20s26 6 28 20z" fill={kit} />
       <path d="M26 48l6 7 6-7" fill="none" stroke="#fff" strokeOpacity=".7" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
       <rect x="27" y="38" width="10" height="10" rx="3" fill={skin} />
-      <ellipse cx="32" cy="29" rx="12" ry="14" fill={skin} />
+      <ellipse cx="32" cy="29" rx={rx} ry="14" fill={skin} />
       {style === 0 && <path d="M19.5 28c0-11 6-15 12.5-15s12.5 4 12.5 15c-3-6-7-8-12.5-8s-9.500 2-12.500 8z" fill={hair} />}
       {style === 1 && <path d="M19 30c-1-12 5-17 13-17s14 5 13 17c-1-7-5-10-13-10s-12 3-13 10z" fill={hair} />}
       {style === 2 && <path d="M20 26c1-9 6-13 12-13s11 4 12 13c-4-3-8-4-12-4s-8 1-12 4z" fill={hair} />}
       {style === 3 && <><path d="M19.5 28c0-11 6-15 12.5-15s12.5 4 12.5 15c-3-5-7-7-12.5-7s-9.500 2-12.500 7z" fill={hair} /><rect x="29" y="9" width="6" height="5" rx="2.500" fill={hair} /></>}
       {beard && <path d="M21 31c1 9 5 13 11 13s10-4 11-13c-2 5-6 7-11 7s-9-2-11-7z" fill={hair} opacity=".9" />}
       <circle cx="27.500" cy="29" r="1.200" fill="#1A1210" /><circle cx="36.500" cy="29" r="1.200" fill="#1A1210" />
-      <path d="M29 35.500c2 1.200 4 1.200 6 0" fill="none" stroke="#1A1210" strokeOpacity=".55" strokeWidth="1.200" strokeLinecap="round" />
+      {mouth === 0 && <path d="M29 35.500c2 1.200 4 1.200 6 0" fill="none" stroke="#1A1210" strokeOpacity=".55" strokeWidth="1.200" strokeLinecap="round" />}
+      {mouth === 1 && <path d="M29.500 36h5" fill="none" stroke="#1A1210" strokeOpacity=".55" strokeWidth="1.200" strokeLinecap="round" />}
+      {mouth === 2 && <path d="M28.500 35c2.500 2.500 4.500 2.500 7 0" fill="none" stroke="#1A1210" strokeOpacity=".6" strokeWidth="1.300" strokeLinecap="round" />}
+      <path d={brow ? "M24 25l6-1.500M34 23.500l6 1.500" : "M24 24.500h6M34 24.500h6"} stroke={hair} strokeWidth="1.300" strokeLinecap="round" fill="none" />
+      {glasses && <g fill="none" stroke="#F2F4FA" strokeOpacity=".85" strokeWidth="1.200"><circle cx="27.500" cy="29" r="4" /><circle cx="36.500" cy="29" r="4" /><path d="M31.500 29h1" /></g>}
     </svg>
   );
 }
@@ -55,8 +62,8 @@ export function PlayerCard({ n, role, ovr, age, form = "flat", icon = "bat", w =
   const t = tierOf(ovr);
   const h = Math.round(w * (w < 130 ? 1.8 : 1.4));
   return (
-    <div style={{ width: w, height: h, borderRadius: 10, padding: 1.500, background: selected ? "var(--pitch-t)" : t.name === "Elite" ? "#FFB020" : t.name === "Rising" ? "linear-gradient(160deg,#7C97FF,#3D63F5 50%,#1B2557)" : "linear-gradient(160deg,#3A4264,#262B40)", flex: "none" }} aria-label={`${n}, ${role}, rating ${ovr}, ${t.name}`}>
-      <div style={{ width: "100%", height: "100%", borderRadius: 9, background: "linear-gradient(180deg,#1C2038,#0F1220)", overflow: "hidden", position: "relative", display: "flex", flexDirection: "column" }}>
+    <div style={{ width: w, height: h, borderRadius: 6, padding: 1.500, background: selected ? "var(--pitch-t)" : t.name === "Elite" ? "#FFB020" : t.name === "Rising" ? "linear-gradient(160deg,#7C97FF,#3D63F5 50%,#1B2557)" : "linear-gradient(160deg,#3A4264,#262B40)", flex: "none" }} aria-label={`${n}, ${role}, rating ${ovr}, ${t.name}`}>
+      <div style={{ width: "100%", height: "100%", borderRadius: 5, background: "#14161F", overflow: "hidden", position: "relative", display: "flex", flexDirection: "column" }}>
         <div style={{ position: "relative", height: h * 0.58, overflow: "hidden", flex: "none" }}>
           <div style={{ position: "absolute", inset: 0 }}><Portrait n={n} size={w - 3} /></div>
           <div className="serif num" style={{ position: "absolute", left: 6, top: 4, fontSize: w * 0.26, fontWeight: 800, lineHeight: 1, color: "#fff", textShadow: "0 1px 0 rgba(0,0,0,.6)" }}>{ovr}</div>

@@ -595,7 +595,7 @@ export function E19LargeText() {
           <div style={{ fontSize: 24, color: "var(--muted)", fontWeight: 600 }}>Next fixture</div>
           <div className="serif" style={{ fontSize: 38, fontWeight: 800, lineHeight: 1.1, overflowWrap: "anywhere" }}>Marlow XI v Harbour Hawks</div>
           <div className="num" style={{ fontSize: 30, lineHeight: 1.2 }}>Sat 7:30 pm</div>
-          <div className="row" style={{ gap: 8, fontSize: 24, color: "var(--pitch-t)", fontWeight: 700 }}><Ico n="shield" size={30} />Lineup saved</div>
+          <div className="row" style={{ gap: 8, fontSize: 24, color: "var(--pitch-t)", fontWeight: 700 }}><Ico n="check" size={30} />Lineup saved</div>
         </div>
         <button className="btn p" style={{ width: "100%", minHeight: 88, fontSize: 30, textAlign: "center", lineHeight: 1.15 }}>Check lineup</button>
         <div className="card" style={{ padding: 16, fontSize: 28, lineHeight: 1.25 }}>

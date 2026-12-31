@@ -9,6 +9,7 @@ export const ICONS: Record<string, ReactNode> = {
   ball: <><circle cx="12" cy="12" r="9" /><path d="M4.5 8.5c4 2.2 11 2.2 15 0M4.5 15.5c4-2.2 11-2.2 15 0" strokeDasharray="1.6 2.2" /></>,
   stumps: <><path d="M8 20V8M12 20V8M16 20V8M7 20h10" /><path d="M8 6h4M12 6h4" /></>,
   bat: <><path d="M14.5 3.5l6 6-9 9-3.2-.4-.8-3.2z" /><path d="M7.5 15l-4 4.5" /></>,
+  check: <><path d="M5 12.5l4.500 4.500L19 7.500" /></>,
   gavel: <><path d="M13 5l4 4M9.5 8.5l4 4M7 11l5-5 6 6-5 5z" /><path d="M4 20h9" /></>,
   clock: <><circle cx="12" cy="12" r="9" /><path d="M12 7v5l3 2" /></>,
   swap: <><path d="M4 8h14l-3-3M20 16H6l3 3" /></>,

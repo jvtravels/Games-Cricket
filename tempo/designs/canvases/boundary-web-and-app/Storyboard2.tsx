@@ -50,7 +50,7 @@ export default function Dashboard() {
           </section>
           <section className="card" style={{ padding: 22 }}>
             <div className="serif" style={{ fontSize: 22, fontWeight: 800, marginBottom: 6 }}>Needs attention</div>
-            {[["You were outbid", "Sami Karlsen, now CR 58", "Bid again", "gavel"], ["Training ready", "Aarav Nandal, power hitting", "Train", "train"], ["Lineup saved", "Round 7 policy confirmed", "View", "shield"]].map(([a, b, c, ic], i) => (
+            {[["You were outbid", "Sami Karlsen, now CR 58", "Bid again", "gavel"], ["Training ready", "Aarav Nandal, power hitting", "Train", "train"], ["Lineup saved", "Round 7 policy confirmed", "View", "check"]].map(([a, b, c, ic], i) => (
               <div key={a} className="row" style={{ gap: 12, padding: "12px 0", borderTop: i ? "1px solid var(--line)" : 0 }}>
                 <span style={{ width: 36, height: 36, borderRadius: 6, background: "var(--field)", display: "grid", placeItems: "center", color: i === 0 ? "var(--ball-t)" : "var(--pitch-x)" }}><Ico n={ic} size={20} /></span>
                 <div style={{ flex: 1 }}><div style={{ fontWeight: 700 }}>{a}</div><div style={{ fontSize: 13, color: "var(--muted)" }}>{b}</div></div><span style={{ color: "var(--pitch-t)", fontWeight: 700 }}>{c}</span>
@@ -64,7 +64,6 @@ export default function Dashboard() {
           <section className="card" style={{ padding: 22 }}>
             <div className="serif" style={{ fontSize: 22, fontWeight: 800, marginBottom: 8 }}>This week, optional</div>
             {["Train one skill", "Check lineup against the market", "Prepare Round 8 plan"].map((t, i) => <div key={t} className="row" style={{ gap: 10, padding: "6px 0" }}><span style={{ width: 18, height: 18, borderRadius: 5, border: "1.5px solid var(--pitch)", background: i === 0 ? "var(--pitch)" : "transparent" }} />{t}</div>)}
-            <div className="row" style={{ fontSize: 12, color: "var(--muted)", marginTop: 8, gap: 6 }}>Skipping a week costs nothing. <Cr v="0" /></div>
           </section>
         </aside>
       </main>
