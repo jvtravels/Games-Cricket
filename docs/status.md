@@ -592,3 +592,21 @@ Not run / open:
 - The ₹ glyph is not in the bundled Latin font subsets; it falls back to the system font. Not visually verified across devices.
 - Trade Accept has no confirmation step before an irreversible action.
 - Native Android testing, founder decisions (economy values, engine v4, staff screens, legal) remain open.
+
+## Update 2026-12-31 (confirmations, idempotency tests, signed-in e2e, icons)
+
+Executed:
+- Confirmation step before Accept and Decline on trades and before Buy now; verified in a browser against a local API (confirm shown, Go back keeps the auction, Yes completes the purchase).
+- Bid placed through the UI (200, "You are leading"); auction detail and buy-now result screens seen in the browser.
+- The rupee sign now comes from a bundled Inter latin-ext subset (OFL, loaded only when needed); Chromium reported the font as loaded.
+- Five new backend tests (trade offer and accept replay, key reuse with a changed body, same key from two principals, concurrent buy-now, concurrent listing). Full suite: 237 passed on a fresh database; ruff clean.
+- Signed-in Playwright suite `e2e-api` (5 tests: squad, market, bid, buy-now confirm, offline banner): 5 passed locally against a local API. New CI job `e2e-api` (Postgres service, dev server, seed script); the workflow has NOT run on GitHub. Local-mode smoke suite re-run: 5 passed.
+- Release dry run on an empty database: migrations to 0018, downgrade -1 then upgrade, `/health/live` and `/health/ready` ok, worker entrypoint starts. See docs/staging-runbook.md.
+- PWA: replaced the stock template icon with a Floodlight mark, added a maskable icon, cache headers for fonts and icons.
+- Full economy simulation (5 seeds): appended to docs/economy-sim-report.md. All 7 scenarios fail affordability and top-decile gates; conservation passes. Proposals only; nothing changed.
+- Bundle measured: about 300 KB gzip entry, 250 KB common, 153 KB route chunk; no optimisation made.
+
+Not done:
+- Staff screens s49 and s50 (needs founder access rules). s34, s43, s45, s46, s48 stay partial by design (flags off or device-local).
+- Docker, Render, Supabase, Lighthouse, iOS and Android install checks.
+- The new icon is a simple placeholder mark, not a brand-reviewed logo.
