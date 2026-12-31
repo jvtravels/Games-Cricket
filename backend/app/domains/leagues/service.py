@@ -1,7 +1,7 @@
 """Leagues and seasons: create, discover, join (public or by invite), leave, rotate invite,
 recruiting-phase edits, timeouts. Fixtures/schedule come in the next slice.
 
-Locks: season first and alone, then the clubs involved. Capacity and the 3-concurrent-seasons cap
+Locks: season first and alone, then the clubs involved. Capacity and the per-club live-season cap (settings.max_live_seasons)
 are also enforced by a database trigger (see migration 0009) as a backstop.
 Invite tokens are random, returned once, stored only as sha256; an unknown or expired token and a
 private season the caller is not in are both a plain 404 (no enumeration)."""
@@ -13,6 +13,7 @@ from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 from sqlalchemy import Connection, Engine, text
 
+from app.config import settings
 from app.core.errors import ApiError, Reason
 from app.core.moderation import check_name
 from app.db import lock_resources, run_in_transaction
@@ -20,7 +21,6 @@ from app.workers.queue import outbox_add
 
 CAPACITIES = (4, 6, 8, 10)
 FREQUENCIES = (1, 2, 3, 7)
-MAX_LIVE_SEASONS = 3
 INVITE_DAYS = 7
 RECRUIT_DAYS = 7
 START_DELAY_MIN = 10
@@ -102,8 +102,8 @@ def create_league(conn: Connection, club: UUID, name: str, visibility: str, capa
         raise ApiError(422, Reason.INVALID, "Visibility must be public or private.")
     _validate(capacity, frequency, tz, start_minute)
     lock_resources(conn, [("club", str(club))])
-    if _live_count(conn, club) >= MAX_LIVE_SEASONS:
-        raise ApiError(409, Reason.SEASON_CAP, "You can be in at most 3 live seasons.")
+    if _live_count(conn, club) >= settings.max_live_seasons:
+        raise ApiError(409, Reason.SEASON_CAP, f"You can be in at most {settings.max_live_seasons} live seasons.")
     lid = conn.execute(text("insert into leagues (name, commissioner_club_id, visibility) "
                             "values (:n,:c,:v) returning id"),
                        {"n": name, "c": club, "v": visibility}).scalar_one()
@@ -132,8 +132,8 @@ def _join(conn: Connection, club: UUID, season_id: UUID) -> dict[str, Any]:
                      {"s": season_id}).scalar_one()
     if n >= s.capacity:
         raise ApiError(409, Reason.SEASON_FULL, "This season is full.")
-    if _live_count(conn, club) >= MAX_LIVE_SEASONS:
-        raise ApiError(409, Reason.SEASON_CAP, "You can be in at most 3 live seasons.")
+    if _live_count(conn, club) >= settings.max_live_seasons:
+        raise ApiError(409, Reason.SEASON_CAP, f"You can be in at most {settings.max_live_seasons} live seasons.")
     conn.execute(text("insert into season_members (season_id, club_id) values (:s,:c)"),
                  {"s": season_id, "c": club})
     if n + 1 == s.capacity:  # the last seat: schedule the start at least 10 minutes out
@@ -281,8 +281,8 @@ def new_season(conn: Connection, club: UUID, league_id: UUID) -> dict[str, Any]:
                         {"l": league_id}).mappings().one()
     if last["status"] not in ("completed", "cancelled"):
         raise ApiError(409, Reason.SEASON_CLOSED, "The current season is still live.")
-    if _live_count(conn, club) >= MAX_LIVE_SEASONS:
-        raise ApiError(409, Reason.SEASON_CAP, "You can be in at most 3 live seasons.")
+    if _live_count(conn, club) >= settings.max_live_seasons:
+        raise ApiError(409, Reason.SEASON_CAP, f"You can be in at most {settings.max_live_seasons} live seasons.")
     sid = conn.execute(text(
         "insert into seasons (league_id, number, capacity, frequency, timezone, start_minute, recruiting_deadline) "
         "values (:l,:n,:cap,:f,:tz,:sm, now() + make_interval(days => :d)) returning id"),

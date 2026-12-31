@@ -128,12 +128,15 @@ def test_format_edit_rules(client: TestClient, mk) -> None:  # type: ignore[no-u
     assert r.status_code == 403
 
 
-def test_three_season_cap(client: TestClient, mk) -> None:  # type: ignore[no-untyped-def]
+def test_live_season_cap_is_a_policy(client: TestClient, mk, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from app.config import settings
+    assert settings.max_live_seasons == 50  # platform default
+    monkeypatch.setattr(settings, "max_live_seasons", 3)
     a = mk()
     for _ in range(3):
         assert _create(a).status_code == 201
     r = _create(a)
-    assert r.status_code == 409 and r.json()["code"] == "SEASON_CAP"
+    assert r.status_code == 409 and r.json()["code"] == "SEASON_CAP" and "at most 3" in r.json()["message"]
     other = _create(mk()).json()["id"]
     assert _post(a, f"/v1/seasons/{other}/join").json()["code"] == "SEASON_CAP"
 
@@ -148,7 +151,9 @@ def test_last_seat_race(client: TestClient, mk) -> None:  # type: ignore[no-unty
     assert client.get(f"/v1/seasons/{sid}", headers=auth(owner.tok)).json()["member_count"] == 4
 
 
-def test_simultaneous_join_cap(client: TestClient, mk) -> None:  # type: ignore[no-untyped-def]
+def test_simultaneous_join_cap(client: TestClient, mk, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    from app.config import settings
+    monkeypatch.setattr(settings, "max_live_seasons", 3)
     me = mk()
     sids = [_create(mk()).json()["id"] for _ in range(6)]
     with ThreadPoolExecutor(6) as ex:

@@ -17,6 +17,8 @@ class Settings(BaseSettings):
     feature_rewarded_ads: bool = False
     feature_sponsors: bool = False
     feature_vouchers: bool = False
+    # Per-club limit on live seasons (a policy, not a rule: CLAUDE.md amendment b). Platform default 50.
+    max_live_seasons: int = 50
     # Shared secret for the rewarded-video callback. Empty = the callback endpoint is disabled.
     ads_callback_secret: str = ""
     # Server-only. Lets the deletion job remove a person's login record from Supabase Auth. Empty = the job
