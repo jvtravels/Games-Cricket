@@ -47,3 +47,29 @@ def test_writes_are_limited(client: TestClient, token, monkeypatch) -> None:  # 
     codes = [client.post(f"/v1/club/players/{uuid.uuid4()}/release", json={"confirm": True},
                          headers=auth(t, f"rel-key-{i:05d}")).status_code for i in range(3)]
     assert codes == [404, 404, 429], codes
+
+
+def test_club_create_is_limited_per_account(client: TestClient, token, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    monkeypatch.setattr(v1, "CLUB_CREATE_LIMIT", 2)
+    t = token()
+    codes = [client.post("/v1/clubs", json={"name": f"C {uuid.uuid4().hex[:10]}", "city": "Pune"},
+                         headers=auth(t, f"club-key-{i:05d}")).status_code for i in range(4)]
+    assert codes[0] == 201 and codes[-1] == 429, codes
+
+
+def test_export_is_limited_to_three_per_hour(client: TestClient, token) -> None:  # type: ignore[no-untyped-def]
+    t = token()
+    client.post("/v1/clubs", json={"name": f"E {uuid.uuid4().hex[:10]}", "city": "Pune"},
+                headers=auth(t, "club-key-0001"))
+    codes = [client.get("/v1/me/export", headers=auth(t)).status_code for _ in range(5)]
+    assert codes == [200, 200, 200, 429, 429], codes
+    assert client.get("/v1/me/export", headers=auth(token())).status_code in (200, 404)
+
+
+def test_per_account_api_limit(client: TestClient, token, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    monkeypatch.setattr(v1, "ACCOUNT_LIMIT", 3)
+    t = token()
+    client.post("/v1/clubs", json={"name": f"A {uuid.uuid4().hex[:10]}", "city": "Pune"},
+                headers=auth(t, "club-key-0001"))
+    codes = [client.get("/v1/me/bids", headers=auth(t)).status_code for _ in range(5)]
+    assert codes[:3] == [200, 200, 200] and codes[3:] == [429, 429], codes
