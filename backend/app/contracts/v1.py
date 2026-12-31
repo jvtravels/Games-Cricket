@@ -15,6 +15,13 @@ class CreateClub(Strict):
     city: str = Field(min_length=2, max_length=32)
 
 
+class NameCheck(Strict):
+    available: bool
+    reason: Literal["ok", "taken", "invalid"]
+    message: str
+    suggestions: list[str]
+
+
 class ClubOut(Strict):
     id: UUID
     name: str
@@ -496,6 +503,19 @@ class LiveView(Strict):
     winner_club_id: UUID | None = None
     reason: str | None = None
     super_overs: int = 0
+
+
+class GrantStatus(Strict):
+    policy_version: str
+    amount_lakh: int
+    available: bool
+    next_cycle_in_seconds: int
+
+
+class GrantClaimOut(Strict):
+    amount_lakh: int
+    cycle: int
+    next_cycle_in_seconds: int
 
 
 class AdOfferIn(Strict):

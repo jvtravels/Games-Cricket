@@ -103,5 +103,30 @@ def feed_system_lots(conn: Connection) -> dict[str, Any]:
             "trimmed": _trim_pool(conn)}
 
 
+SEED_TARGET, SEED_HOURS = 100, 168
+
+
+def seed_initial_lots(conn: Connection, target: int = SEED_TARGET, hours: int = SEED_HOURS) -> dict[str, Any]:
+    """Launch seeding: top the market up to `target` open system lots, ignoring the weekly quota (one-off,
+    run by hand like migrations). Idempotent: a second run adds only what is missing. Lots run `hours`
+    long (default 7 days) so a market without a worker is not empty the next day."""
+    lock_resources(conn, [("market", "cycle")])
+    open_sys = int(conn.execute(text("select count(*) from auctions where kind='system' and "
+                                     "status='open'")).scalar_one())
+    added = 0
+    for _ in range(max(0, target - open_sys)):
+        pid = _take_player(conn, _next_role(conn))
+        lock_resources(conn, [("player", str(pid))])
+        a = conn.execute(text(
+            "insert into auctions (player_id, seller_club_id, kind, reserve_lakh, current_price_lakh, "
+            "original_end_at, end_at) values (:p, null, 'system', :r, :r, "
+            "now() + make_interval(hours => :h), now() + make_interval(hours => :h)) returning id"),
+            {"p": pid, "r": SYSTEM_RESERVE_LAKH, "h": hours}).scalar_one()
+        enqueue(conn, kind="auction.settle", dedupe_key=f"settle:{a}:0", ref=str(a),
+                run_in_seconds=hours * 3600)
+        added += 1
+    return {"open_before": open_sys, "added": added, "open_after": open_sys + added}
+
+
 def handle_feed(conn: Connection, job: Job) -> None:
     feed_system_lots(conn)

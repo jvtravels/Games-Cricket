@@ -10,7 +10,7 @@ from tests.api.conftest import auth
 
 
 def _setup(client: TestClient, tok: str) -> tuple[str, str]:
-    body = {"name": f"T {uuid.uuid4().hex[:10]}", "city": "Pune"}
+    body = {"name": f"Club {uuid.uuid4().hex[:10]}", "city": "Pune"}
     assert client.post("/v1/clubs", json=body, headers=auth(tok, "club-key-0001")).status_code == 201
     pid = client.get("/v1/club/roster", headers=auth(tok)).json()["players"][0]["id"]
     st = client.get(f"/v1/players/{pid}/training", headers=auth(tok)).json()

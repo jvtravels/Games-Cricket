@@ -24,6 +24,8 @@ from app.contracts.v1 import (
     EditSeason,
     FastForwardOut,
     FixtureOut,
+    GrantClaimOut,
+    GrantStatus,
     InboxOut,
     JoinInvite,
     LeaveOut,
@@ -33,6 +35,7 @@ from app.contracts.v1 import (
     MatchCommand,
     MatchCommandOut,
     Me,
+    NameCheck,
     NewLeague,
     NewListing,
     NewTradeOffer,
@@ -65,7 +68,7 @@ from app.domains.accounts.privacy import export_data, request_deletion
 from app.domains.ads import rewards as ads
 from app.domains.clubs.inbox import inbox as inbox_view
 from app.domains.clubs.inbox import mark_read as inbox_read
-from app.domains.clubs.service import create_club
+from app.domains.clubs.service import create_club, name_check
 from app.domains.clubs.tactics import get_tactics, put_tactics
 from app.domains.leagues import schedule as sch
 from app.domains.leagues import season_run as sr
@@ -76,6 +79,7 @@ from app.domains.match import live as lm
 from app.domains.players.release import release_player, search_clubs
 from app.domains.players.starter import set_lineup
 from app.domains.players.training import train_player, training_state
+from app.domains.wallet import grants
 from app.security import CurrentPrincipal
 
 router = APIRouter(prefix="/v1")
@@ -93,6 +97,12 @@ def me(request: Request, p: CurrentPrincipal) -> Me:
     def work(c: Any) -> Me:
         return Me(account_id=p.account_id, status=p.status, club=_club(c, p.account_id))
     return run_in_transaction(request.app.state.engine, work)
+
+
+@router.get("/clubs/name-check", response_model=NameCheck)
+def get_name_check(request: Request, p: CurrentPrincipal, name: Annotated[str, Query(min_length=1, max_length=64)]) -> Any:
+    hit(request.app.state.engine, f"name_check:{p.account_id}", NAME_CHECK_LIMIT, 60)
+    return run_in_transaction(request.app.state.engine, lambda c: name_check(c, name))
 
 
 @router.post("/clubs", response_model=ClubOut, status_code=201)
@@ -258,6 +268,7 @@ def me_listings(request: Request, p: CurrentPrincipal) -> Any:
     return _with_club(request, p, mk.my_listings)
 
 
+NAME_CHECK_LIMIT = 60  # availability checks per account per minute
 CLUB_CREATE_LIMIT = 20  # club-create attempts per account per hour
 ACCOUNT_LIMIT = 600  # club-scoped requests per account per minute
 WRITE_LIMIT = 120  # mutations per account per minute
@@ -612,6 +623,19 @@ def fixture_command(fixture_id: UUID, body: MatchCommand, request: Request, resp
         return lm.submit_command(c, fixture_id, club_id, body.over_no, cmd)
     return _idem_write(request, response, p, idempotency_key, f"POST /v1/fixtures/{fixture_id}/commands",
                        body.model_dump(mode="json"), fn)
+
+
+@router.get("/grants/status", response_model=GrantStatus)
+def grants_status(request: Request, p: CurrentPrincipal) -> Any:
+    return run_in_transaction(request.app.state.engine,
+                              lambda c: grants.status(c, _my_club_id(c, p.account_id).id))
+
+
+@router.post("/grants/claim", response_model=GrantClaimOut)
+def grants_claim(request: Request, response: Response, p: CurrentPrincipal,
+                 idempotency_key: IdemKey = None) -> Any:
+    return _idem_write(request, response, p, idempotency_key, "POST /v1/grants/claim", {},
+                       lambda c, club: grants.claim(c, club))
 
 
 @router.get("/ads/status")

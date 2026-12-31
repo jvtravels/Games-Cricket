@@ -82,7 +82,7 @@ def test_accounts_are_isolated_and_names_unique(client: TestClient, token) -> No
                      headers=auth(a, "key-12345678")).json()
     assert client.get("/v1/me", headers=auth(b)).json()["club"] is None
     assert client.get("/v1/wallet", headers=auth(b)).status_code == 404
-    dup = client.post("/v1/clubs", json={"name": ca["name"].upper(), "city": "X1"},
+    dup = client.post("/v1/clubs", json={"name": ca["name"].upper(), "city": "Xanadu"},
                       headers=auth(b, "key-87654321"))
     assert dup.status_code == 409
 

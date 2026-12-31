@@ -7,6 +7,7 @@ from sqlalchemy import Connection, text
 
 from app.core.errors import ApiError, Reason
 from app.core.moderation import check_name
+from app.core.names import check_shape, skeleton
 from app.db import lock_resources
 from app.domains.players.starter import create_starter_roster
 from app.domains.wallet.ledger import Entry, ensure_club_accounts, post, system_account
@@ -19,6 +20,44 @@ def normalize(name: str) -> str:
     return re.sub(r"\s+", " ", name.strip()).casefold()
 
 
+def _ensure_free(conn: Connection, norm: str, skel: str) -> None:
+    row = conn.execute(text("select name_normalized from clubs where name_skeleton=:k"), {"k": skel}).first()
+    if row is None:
+        return
+    if row.name_normalized == norm:
+        raise ApiError(409, Reason.INVALID, "That club name is taken.", details={"field": "name"})
+    raise ApiError(409, Reason.INVALID, "That name is too close to an existing club. Try something more distinct.",
+                   details={"field": "name"})
+
+
+def name_check(conn: Connection, name: str) -> dict[str, Any]:
+    """Availability for the sign-up form. Never raises for a bad name; says why instead."""
+    try:
+        v = check_shape(name, "name")
+        check_name(v, "name")
+        _ensure_free(conn, normalize(v), skeleton(v))
+    except ApiError as e:
+        if e.status == 409:
+            return {"available": False, "reason": "taken", "message": e.message, "suggestions": _suggest(conn, v)}
+        return {"available": False, "reason": "invalid", "message": e.message, "suggestions": []}
+    return {"available": True, "reason": "ok", "message": "Available.", "suggestions": []}
+
+
+def _suggest(conn: Connection, v: str) -> list[str]:
+    out: list[str] = []
+    for tail in (" XI", " United", " 2", " Royals", " Rising"):
+        cand = (v[: 32 - len(tail)].rstrip() + tail)
+        if conn.execute(text("select 1 from clubs where name_skeleton=:k"), {"k": skeleton(cand)}).first() is None:
+            try:
+                check_name(cand, "name")
+            except ApiError:
+                continue
+            out.append(cand)
+        if len(out) == 3:
+            break
+    return out
+
+
 def create_club(conn: Connection, account_id: UUID, name: str, city: str) -> dict[str, Any]:
     lock_resources(conn, [("account", str(account_id))])
     existing = conn.execute(text("select id,name,city,version from clubs where account_id=:a"),
@@ -26,16 +65,18 @@ def create_club(conn: Connection, account_id: UUID, name: str, city: str) -> dic
     if existing is not None:  # retry-safe: same club, funds already posted once
         return {"id": existing.id, "name": existing.name, "city": existing.city,
                 "version": existing.version}
+    name = check_shape(name, "name")
+    city = check_shape(city, "city")
     check_name(name, "name")
     check_name(city, "city")
     norm = normalize(name)
-    taken = conn.execute(text("select 1 from clubs where name_normalized=:n"), {"n": norm}).first()
-    if taken:
-        raise ApiError(409, Reason.INVALID, "That club name is taken.", details={"field": "name"})
+    skel = skeleton(name)
+    lock_resources(conn, [("clubname", skel)])  # two sign-ups racing for one name serialise here
+    _ensure_free(conn, norm, skel)
     club = conn.execute(
-        text("insert into clubs (account_id,name,name_normalized,city) values (:a,:n,:nn,:c) "
-             "returning id,name,city,version"),
-        {"a": account_id, "n": name.strip(), "nn": norm, "c": city.strip()}).one()
+        text("insert into clubs (account_id,name,name_normalized,name_skeleton,city) "
+             "values (:a,:n,:nn,:sk,:c) returning id,name,city,version"),
+        {"a": account_id, "n": name, "nn": norm, "sk": skel, "c": city}).one()
     accts = ensure_club_accounts(conn, club.id)
     for cur, amount in (("purse", WELCOME_PURSE), ("coins", WELCOME_COINS)):
         mint = system_account(conn, "mint", cur, "mint")

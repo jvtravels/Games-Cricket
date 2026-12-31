@@ -89,6 +89,8 @@ export const Live = z.object({
 });
 export const Inbox = z.object({ unread: z.number(), last_read_seq: z.number(), items: z.array(z.object({ seq: z.number(), kind: z.string(), title: z.string(), body: z.string(), resource_id: z.string().nullable().optional(), data: z.record(z.string(), z.unknown()), created_at: z.string() })) });
 
+export const NameCheck = z.object({ available: z.boolean(), reason: z.enum(["ok", "taken", "invalid"]), message: z.string(), suggestions: z.array(z.string()) });
+export type NameCheck = z.infer<typeof NameCheck>;
 export type Me = z.infer<typeof Me>;
 export type Wallet = z.infer<typeof Wallet>;
 export type Roster = z.infer<typeof Roster>;
@@ -107,6 +109,7 @@ const q = (o: Record<string, string | number | undefined>) => { const p = Object
 
 export const api = {
   me: () => call(Me, "GET", "/me"),
+  nameCheck: (name: string) => call(NameCheck, "GET", `/clubs/name-check${q({ name })}`),
   createClub: (name: string, city: string) => call(Club, "POST", "/clubs", { name, city }, true),
   wallet: () => call(Wallet, "GET", "/wallet"),
   roster: () => call(Roster, "GET", "/club/roster"),

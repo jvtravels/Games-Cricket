@@ -1,6 +1,54 @@
 {
   "components": {
     "schemas": {
+      "AdCallback": {
+        "additionalProperties": false,
+        "properties": {
+          "offer_id": {
+            "format": "uuid",
+            "title": "Offer Id",
+            "type": "string"
+          },
+          "provider_txn": {
+            "maxLength": 200,
+            "minLength": 4,
+            "title": "Provider Txn",
+            "type": "string"
+          },
+          "signature": {
+            "maxLength": 200,
+            "minLength": 16,
+            "title": "Signature",
+            "type": "string"
+          }
+        },
+        "required": [
+          "offer_id",
+          "provider_txn",
+          "signature"
+        ],
+        "title": "AdCallback",
+        "type": "object"
+      },
+      "AdOfferIn": {
+        "additionalProperties": false,
+        "properties": {
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "placement": {
+            "title": "Placement",
+            "type": "string"
+          }
+        },
+        "required": [
+          "currency",
+          "placement"
+        ],
+        "title": "AdOfferIn",
+        "type": "object"
+      },
       "AuctionOut": {
         "additionalProperties": false,
         "properties": {
@@ -734,6 +782,59 @@
         "title": "FixtureOut",
         "type": "object"
       },
+      "GrantClaimOut": {
+        "additionalProperties": false,
+        "properties": {
+          "amount_lakh": {
+            "title": "Amount Lakh",
+            "type": "integer"
+          },
+          "cycle": {
+            "title": "Cycle",
+            "type": "integer"
+          },
+          "next_cycle_in_seconds": {
+            "title": "Next Cycle In Seconds",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "amount_lakh",
+          "cycle",
+          "next_cycle_in_seconds"
+        ],
+        "title": "GrantClaimOut",
+        "type": "object"
+      },
+      "GrantStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "amount_lakh": {
+            "title": "Amount Lakh",
+            "type": "integer"
+          },
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "next_cycle_in_seconds": {
+            "title": "Next Cycle In Seconds",
+            "type": "integer"
+          },
+          "policy_version": {
+            "title": "Policy Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "policy_version",
+          "amount_lakh",
+          "available",
+          "next_cycle_in_seconds"
+        ],
+        "title": "GrantStatus",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -1413,6 +1514,43 @@
         "title": "Me",
         "type": "object"
       },
+      "NameCheck": {
+        "additionalProperties": false,
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "ok",
+              "taken",
+              "invalid"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "suggestions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Suggestions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "available",
+          "reason",
+          "message",
+          "suggestions"
+        ],
+        "title": "NameCheck",
+        "type": "object"
+      },
       "NewLeague": {
         "additionalProperties": false,
         "properties": {
@@ -1764,6 +1902,194 @@
           "players"
         ],
         "title": "Roster",
+        "type": "object"
+      },
+      "ScoreBatter": {
+        "additionalProperties": false,
+        "properties": {
+          "balls": {
+            "title": "Balls",
+            "type": "integer"
+          },
+          "dismissal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dismissal"
+          },
+          "fours": {
+            "title": "Fours",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "out": {
+            "title": "Out",
+            "type": "boolean"
+          },
+          "runs": {
+            "title": "Runs",
+            "type": "integer"
+          },
+          "sixes": {
+            "title": "Sixes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "runs",
+          "balls",
+          "fours",
+          "sixes",
+          "out"
+        ],
+        "title": "ScoreBatter",
+        "type": "object"
+      },
+      "ScoreBowler": {
+        "additionalProperties": false,
+        "properties": {
+          "balls": {
+            "title": "Balls",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "runs": {
+            "title": "Runs",
+            "type": "integer"
+          },
+          "wickets": {
+            "title": "Wickets",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "balls",
+          "runs",
+          "wickets"
+        ],
+        "title": "ScoreBowler",
+        "type": "object"
+      },
+      "ScoreInnings": {
+        "additionalProperties": false,
+        "properties": {
+          "balls": {
+            "title": "Balls",
+            "type": "integer"
+          },
+          "batters": {
+            "items": {
+              "$ref": "#/components/schemas/ScoreBatter"
+            },
+            "title": "Batters",
+            "type": "array"
+          },
+          "batting_club_id": {
+            "format": "uuid",
+            "title": "Batting Club Id",
+            "type": "string"
+          },
+          "bowlers": {
+            "items": {
+              "$ref": "#/components/schemas/ScoreBowler"
+            },
+            "title": "Bowlers",
+            "type": "array"
+          },
+          "extras": {
+            "title": "Extras",
+            "type": "integer"
+          },
+          "runs": {
+            "title": "Runs",
+            "type": "integer"
+          },
+          "wickets": {
+            "title": "Wickets",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "batting_club_id",
+          "runs",
+          "wickets",
+          "balls",
+          "extras",
+          "batters",
+          "bowlers"
+        ],
+        "title": "ScoreInnings",
+        "type": "object"
+      },
+      "Scorecard": {
+        "additionalProperties": false,
+        "properties": {
+          "fixture_id": {
+            "format": "uuid",
+            "title": "Fixture Id",
+            "type": "string"
+          },
+          "innings": {
+            "items": {
+              "$ref": "#/components/schemas/ScoreInnings"
+            },
+            "title": "Innings",
+            "type": "array"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "winner_club_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Winner Club Id"
+          }
+        },
+        "required": [
+          "fixture_id",
+          "winner_club_id",
+          "reason",
+          "innings"
+        ],
+        "title": "Scorecard",
         "type": "object"
       },
       "SeasonMember": {
@@ -2536,6 +2862,121 @@
         "summary": "Worker"
       }
     },
+    "/v1/ads/callback": {
+      "post": {
+        "description": "Server-to-server from the ad network. Authenticated by signature, not by a user token.",
+        "operationId": "ads_callback_v1_ads_callback_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdCallback"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response Ads Callback V1 Ads Callback Post"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ads Callback"
+      }
+    },
+    "/v1/ads/offers": {
+      "post": {
+        "operationId": "ads_offer_v1_ads_offers_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdOfferIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response Ads Offer V1 Ads Offers Post"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ads Offer"
+      }
+    },
+    "/v1/ads/status": {
+      "get": {
+        "operationId": "ads_status_v1_ads_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response Ads Status V1 Ads Status Get"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Ads Status"
+      }
+    },
     "/v1/club/lineup": {
       "get": {
         "operationId": "lineup_v1_club_lineup_get",
@@ -2828,6 +3269,47 @@
         "summary": "Post Club"
       }
     },
+    "/v1/clubs/name-check": {
+      "get": {
+        "operationId": "get_name_check_v1_clubs_name_check_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "maxLength": 64,
+              "minLength": 1,
+              "title": "Name",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NameCheck"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Name Check"
+      }
+    },
     "/v1/clubs/search": {
       "get": {
         "operationId": "clubs_search_v1_clubs_search_get",
@@ -2870,6 +3352,51 @@
           }
         },
         "summary": "Clubs Search"
+      }
+    },
+    "/v1/clubs/{club_id}/players": {
+      "get": {
+        "description": "Another club's players that can be asked for in a trade (owned, not starter-locked or non-tradable).",
+        "operationId": "club_tradable_players_v1_clubs__club_id__players_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "club_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Club Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PlayerOut"
+                  },
+                  "title": "Response Club Tradable Players V1 Clubs  Club Id  Players Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Club Tradable Players"
       }
     },
     "/v1/dev/seasons/{season_id}/fast-forward": {
@@ -3021,6 +3548,46 @@
         "summary": "Fixture Live"
       }
     },
+    "/v1/fixtures/{fixture_id}/scorecard": {
+      "get": {
+        "operationId": "fixture_scorecard_v1_fixtures__fixture_id__scorecard_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fixture_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Fixture Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Scorecard"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Fixture Scorecard"
+      }
+    },
     "/v1/fixtures/{fixture_id}/toss": {
       "post": {
         "operationId": "fixture_toss_v1_fixtures__fixture_id__toss_post",
@@ -3087,6 +3654,72 @@
           }
         },
         "summary": "Fixture Toss"
+      }
+    },
+    "/v1/grants/claim": {
+      "post": {
+        "operationId": "grants_claim_v1_grants_claim_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GrantClaimOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Grants Claim"
+      }
+    },
+    "/v1/grants/status": {
+      "get": {
+        "operationId": "grants_status_v1_grants_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GrantStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Grants Status"
       }
     },
     "/v1/inbox": {

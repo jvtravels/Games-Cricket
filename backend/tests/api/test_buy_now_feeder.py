@@ -16,7 +16,7 @@ from tests.api.test_auctions import Mgr
 def mk(client: TestClient, token):  # type: ignore[no-untyped-def]
     def make() -> Mgr:
         t = token()
-        r = client.post("/v1/clubs", json={"name": f"B {uuid.uuid4().hex[:10]}", "city": "Pune"},
+        r = client.post("/v1/clubs", json={"name": f"Club {uuid.uuid4().hex[:10]}", "city": "Pune"},
                         headers=auth(t, "club-key-0001"))
         assert r.status_code == 201
         return Mgr(client, t, r.json()["id"])
@@ -170,3 +170,21 @@ def test_unbid_system_lot_returns_player_to_pool_and_is_reused(client: TestClien
 
 def _role(c, pid):  # type: ignore[no-untyped-def]
     return c.execute(text("select role from players where id=:p"), {"p": pid}).scalar_one()
+
+
+def test_seed_initial_lots_fills_to_target_idempotently(engine: Engine) -> None:
+    def seed(n: int) -> dict:  # type: ignore[type-arg]
+        return run_in_transaction(engine, lambda c: feeder.seed_initial_lots(c, n))
+
+    with engine.begin() as c:  # clean slate: other tests leave open system lots behind
+        c.execute(text("update auctions set status='cancelled' where kind='system' and status='open'"))
+    r = seed(100)
+    assert r["open_before"] == 0 and r["added"] == 100 and r["open_after"] == 100
+    assert seed(100)["added"] == 0  # idempotent
+    assert seed(105)["added"] == 5
+    with engine.begin() as c:
+        roles = c.execute(text("select p.role, count(*) n from auctions a join players p on p.id=a.player_id "
+                               "where a.kind='system' and a.status='open' group by p.role")).all()
+        dup = c.execute(text("select count(*) from (select player_id from auctions where status='open' "
+                             "group by player_id having count(*)>1) t")).scalar_one()
+    assert len(roles) >= 3 and max(r.n for r in roles) - min(r.n for r in roles) <= 1 and dup == 0

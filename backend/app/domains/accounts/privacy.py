@@ -100,7 +100,7 @@ def purge_due(engine: Engine, limit: int = 20) -> int:
             club = c.execute(text("select id from clubs where account_id=:a"), {"a": a}).scalar()
             if club is not None:
                 tag = str(club).replace("-", "")[:8]
-                c.execute(text("update clubs set name=:n, name_normalized=:nn, city='-', updated_at=now() "
+                c.execute(text("update clubs set name=:n, name_normalized=:nn, name_skeleton=null, city='-', updated_at=now() "
                                "where id=:c"), {"n": f"Former club {tag}", "nn": f"formerclub{tag}", "c": club})
             c.execute(text("delete from request_receipts where principal=:a"), {"a": a})
             c.execute(text("update accounts set status='deleted', auth_subject=null, updated_at=now() "

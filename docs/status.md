@@ -652,3 +652,24 @@ Not done, with reasons:
 - Open risk 1: `MIN_AGE=13` vs DPDP under-18 parental consent (children's rules expected about May 2027). Needs a founder decision (18+, parental consent, or non-India first) and counsel sign-off. No code changed.
 - Open risk 2: the default-off league joining-fee flag under the Online Gaming Act. Keep off until counsel opines.
 - Placeholders still needed: company name, grievance officer, contact, retention periods, ad provider.
+
+## Update 2026-12-31 (cycle purse grant)
+Executed:
+- New faucet: `purse_grant` flag (default OFF, migration 0020), policy `grant-v1` = 100 L per 28-day cycle counted from club creation on the DB clock, current cycle only (no stacking), ledger source `purse_grant` from the mint account, primary key (club, cycle) plus an advisory lock. `GET /v1/grants/status`, `POST /v1/grants/claim` (idempotent). 6 new tests passed (off by default, once per cycle, same-key replay, missed cycles do not stack, 8 concurrent claims grant once, balanced ledger and coins untouched). ruff, mypy (57 files) and the OpenAPI check are clean.
+- Web: `GrantCard` on the Wallet screen, hidden while the flag is off. `npm run typecheck` clean; not run in a browser.
+- Full backend run: 257 passed, 2 to 5 failures that vary between runs. `test_v1::test_accounts_are_isolated_and_names_unique` fails (duplicate club name returns 422, not 409) and comes from the uncommitted club-name work (`core/names.py`, `clubs/service.py`, migration 0019), not from this change. `test_listing_rules` passed when run alone.
+- The flag must stay off: 100 L per cycle is the proposal in `docs/economy-sim-report.md`, and affordability is still below the 0.85 gate in some scenarios. Needs founder approval of the report.
+
+## Launch market seeding (2026-12-31)
+Why the deployed market showed 0 live auctions: the system lot feeder only runs inside the worker, and the free Render staging blueprint has no worker (see render.yaml). Its weekly quota is also tiny with few clubs.
+Added `feeder.seed_initial_lots` and `python -m app.domains.market.seed [target]` (default 100 open system lots, 7-day duration, idempotent, role-balanced, no duplicate players, same 400 L reserve). Run it by hand against staging after migrations, like alembic. Test: `test_seed_initial_lots_fills_to_target_idempotently` (8 passed in the feeder file; ruff and mypy clean).
+Not verified: running it against the live staging database (needs the founder's go-ahead and DATABASE_URL). Lots only settle with a worker running; without one, unbid lots stay open until a worker exists.
+
+## Update 2026-12-31 (club names and home city)
+- Club names: Latin letters, digits, space and `. ' & -` only (2 to 32 chars, at least 2 letters), so Cyrillic or Greek lookalikes and emoji are refused (422).
+- Uniqueness uses a confusable "skeleton" (accents stripped, case, spacing and punctuation folded, digit-for-letter swaps like 0/o, repeated letters, trailing z/s). A unique index `clubs.name_skeleton` (migration 0019) enforces it; an advisory lock serialises two sign-ups racing for one name. Exact match gives 409 "taken", a lookalike gives 409 "too close". The skeleton rule is our own design, not a sourced standard.
+- `GET /v1/clubs/name-check?name=` (auth needed, 60 per minute per account) returns available / taken / invalid plus up to 3 free suggestions. Club names are public by design, so enumeration risk is low; the rate limit follows common practice (e.g. GitLab limits its username check).
+- Home city: searchable list of about 90 Indian cities with an "Other" free-text option; the server still validates the shape.
+- Evidence (executed): backend suite 281 passed, ruff and mypy clean; migration 0019 downgrade to 0018 and upgrade to head round trip on a fresh DB; browser run against a local API checked available, lookalike (409 copy plus suggestion chips), invalid script, city "Other", no horizontal overflow at 390 px.
+- Risks: names that are valid for real users but use accents or non-Latin scripts are refused for now; revisit when localisation is scoped. Existing test fixtures were changed to use letter-prefixed club names (random hex alone could be all digits).
+- Rollback: `alembic downgrade 0018` drops the column and index; revert the commit.

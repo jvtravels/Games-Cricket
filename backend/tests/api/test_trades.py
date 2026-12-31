@@ -17,7 +17,7 @@ from tests.api.test_auctions import Mgr
 def mk(client: TestClient, token):  # type: ignore[no-untyped-def]
     def make() -> Mgr:
         t = token()
-        r = client.post("/v1/clubs", json={"name": f"T {uuid.uuid4().hex[:10]}", "city": "Pune"},
+        r = client.post("/v1/clubs", json={"name": f"Club {uuid.uuid4().hex[:10]}", "city": "Pune"},
                         headers=auth(t, "club-key-0001"))
         assert r.status_code == 201
         m = Mgr(client, t, r.json()["id"])

@@ -11,7 +11,7 @@ from tests.api.conftest import auth
 
 
 def _club(client: TestClient, tok: str, key: str = "key-12345678") -> dict:  # type: ignore[type-arg]
-    body = {"name": f"R {uuid.uuid4().hex[:10]}", "city": "Pune"}
+    body = {"name": f"Club {uuid.uuid4().hex[:10]}", "city": "Pune"}
     r = client.post("/v1/clubs", json=body, headers=auth(tok, key))
     assert r.status_code == 201
     return r.json()  # type: ignore[no-any-return]
@@ -67,7 +67,7 @@ def test_rosters_are_private_and_retry_does_not_reroll(client: TestClient, token
 
 def test_concurrent_creation_makes_exactly_one_roster(client: TestClient, token, engine: Engine) -> None:  # type: ignore[no-untyped-def]
     t = token()
-    body = {"name": f"C {uuid.uuid4().hex[:10]}", "city": "Pune"}
+    body = {"name": f"Club {uuid.uuid4().hex[:10]}", "city": "Pune"}
 
     def go(i: int) -> int:
         return client.post("/v1/clubs", json=body, headers=auth(t, f"key-par-{i:04d}")).status_code
