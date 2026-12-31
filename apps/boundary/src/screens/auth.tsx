@@ -73,9 +73,9 @@ export function Welcome() {
         </div>
       ) : (
         <div style={{ display: "grid", gap: 12 }}>
-          <div style={{ fontSize: 15 }}>We sent a code to <b>{email}</b>.</div>
-          <input aria-label="Code from your email" inputMode="numeric" autoComplete="one-time-code" maxLength={8} placeholder="Code from email" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} onKeyDown={(e) => e.key === "Enter" && code.length >= 6 && verify()} autoFocus style={{ ...input, letterSpacing: 6, textAlign: "center", fontSize: 24 }} />
-          <button className="btn p" disabled={busy || code.length < 6} onClick={verify} style={{ minHeight: 54, fontSize: 16, opacity: busy || code.length < 6 ? 0.6 : 1 }}>{busy ? "Checking…" : "Verify and continue"}</button>
+          <div style={{ fontSize: 15 }}>We sent a 6-digit code to <b>{email}</b>.</div>
+          <input aria-label="6-digit code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="000000" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} onKeyDown={(e) => e.key === "Enter" && code.length === 6 && verify()} autoFocus style={{ ...input, letterSpacing: 10, textAlign: "center", fontSize: 24 }} />
+          <button className="btn p" disabled={busy || code.length !== 6} onClick={verify} style={{ minHeight: 54, fontSize: 16, opacity: busy || code.length !== 6 ? 0.6 : 1 }}>{busy ? "Checking…" : "Verify and continue"}</button>
           <div className="row" style={{ justifyContent: "space-between" }}>
             <button className="btn g" onClick={() => { setStep("start"); setErr(""); }} style={{ minHeight: 44 }}>‹ Change email</button>
             <button className="btn g" disabled={busy || wait > 0} onClick={send} aria-label={wait > 0 ? `Resend code available in ${wait} seconds` : "Resend code"} style={{ minHeight: 44, opacity: wait > 0 ? 0.6 : 1 }}>{wait > 0 ? `Resend in ${wait}s` : "Resend code"}</button>
