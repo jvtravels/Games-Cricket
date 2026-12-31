@@ -629,3 +629,19 @@ Not done / still open:
 - Not run this batch: local-mode `npm run e2e`, economy sim. Both unchanged by this work.
 - Founder items unchanged: economy values (sim fails affordability), engine v4, staff screens s49/s50, Supabase and Render staging (paid), legal sign-off, native Android testing, ADR 0004 replacement, brand review of the icon.
 - Risk: the live-match checks use a local fixture; not verified against a real staging worker.
+
+## Update 2026-12-31 (follow-up batch: items 5 to 10 of the next-10 list)
+
+Correction: earlier notes in this file and in chat said engine v4 "is not started" and that a dominant script remains. The repo already has a v5 candidate (commit 986b2cb, default-off `engine_v5` flag, migration 0017). Items 5 and 6 below re-checked that state instead of starting from scratch.
+
+Executed:
+- Engine tactics grid on FRESH seeds (offset 5000, 300 pairs, sides swapped, 600 matches per cell, standard error about 0.02), phase scripts vs the adaptive default. Highest win rate per engine across 6 scripts: v3 0.662, v4 0.595, v5 0.518. v5 per script: 0.517, 0.468, 0.337, 0.358, 0.267, 0.518. Script: `backend/dev/tactics_grid.py`. Limits: 6 hand-written scripts, not an optimizer search; evidence for the founder gate, not a certification. `engine_v5` stays off until the founder approves.
+- Offline cold start (Playwright, service worker on, then offline, new tab per screen): squad, market, s20, s16, s41, leagues, club and s55 all render with the "Offline. Showing data saved ..." banner and no page errors. `s40` is not a routed id (404 page).
+- Load measurement (Playwright, emulated 1.6 Mbps / 150 ms latency, 412 px, no service worker): first contentful paint and LCP about 4.9 s (about 5.1 s with 4x CPU slowdown), CLS 0.01. This is slow on a weak mobile connection. Code splitting only saved about 5% earlier, so the entry bundle (about 300 KB gzip) is the main cost; no fix made.
+- PWA metadata: manifest has name, standalone display, start_url, 192, 512 and maskable 512 icons, theme and background colours; viewport, theme-color, apple-touch-icon, lang and description are present.
+- Backend: 3 more rate-limit tests (club creation, export 3 per hour, per-account API cap). Worker queue and outbox already have tests (claim races, fencing, retry to dead letter, outbox sequence and at-least-once), so I added none there.
+
+Not done, with reasons:
+- Lighthouse itself: `lighthouse@12` reported NO_FCP (no first paint) in three headless launch modes against this build, although Playwright paints it. No Lighthouse scores exist; the measurements above are a substitute, not equivalent.
+- Economy proposals: `docs/economy-sim-report.md` already holds the proposals and sensitivity runs (for example a flat 100 L grant per cycle gives affordability 0.953 and top-decile share 0.194 in the sim). Nothing is implemented: there is no policy table or grant faucet in the backend, and the amounts are a founder decision.
+- Staff dashboard s49/s50: not built. It needs roles, MFA and an immutable audit trail, which is a security design that needs your access rules first.
