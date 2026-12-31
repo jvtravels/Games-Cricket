@@ -555,3 +555,40 @@ Based on the flow audit and web research (Top Eleven, EA FC Mobile, FM Mobile, R
 - Not committed.
 - Engine v4 balance evidence (executed, 500 seed pairs, sides swapped, adaptive opponent): bowling "defend" only wins 60.6% on v3 and 52.0% on v4; always-attack 33.3% on both; safe-bat plus defend 19.1% (v3) and 15.0% (v4). Guard tests added for v4 (`tests/properties/test_balance.py`, 4 passed). v4 stays behind the default-off `engine_v4` flag. NOT yet measured on v4: the phase-aware script (attack/balanced/attack batting) that won about 62% on v3 in the earlier study; `engine_v4` must stay off until that and the founder gate pass.
 - Engine v4 phase-aware script (executed, 300 seed pairs, sides swapped, adaptive opponent; batting attack in overs 1-6 and 16-20, balanced 7-15, bowling defend): v3 wins 69.8%, v4 wins 63.8%. v4 only partly closes the gap. This still breaks the "no guaranteed winning intent" gate, so `engine_v4` must stay OFF. The second exploit (auto/adaptive too passive in the powerplay) is not fixed. Next: a tuned engine version (v4 is unreleased, so it may be retuned and its frozen hashes regenerated, or a v5 added) with tests and balancing evidence; needs a decision on how strong adaptive/auto should be.
+
+## Update 2026-12-31 (CI: integration tests could skip silently)
+- Finding: `ci.yml` set only `DATABASE_URL`, but tests read `BOUNDARY_TEST_DATABASE_URL`, so 138 Postgres tests would skip in CI while the job stayed green.
+- Fix: CI now sets `BOUNDARY_TEST_DATABASE_URL`; `tests/conftest.py` fails (not skips) when `CI` is set and the URL is missing; added a `web` job (apps/boundary `npm ci` + `tsc`).
+- Executed locally (pgserver Postgres 16): full backend suite 205 passed, 0 skipped; ruff and mypy --strict clean. With `CI=1` and no URL the tests error as intended; with the URL they pass.
+- NOT executed: the workflow itself (needs a push to GitHub). Not committed.
+
+## Update 2026-12-31 (browser verification, accessibility sweep, offline shell)
+Executed against a local Postgres 16 + local API + worker + `expo export` web build (demo auth, dev token; not staging, not Supabase).
+- Browser flows verified (Playwright): sign-in, club create, squad, Home, leagues hub, toss, live over command (POST commands 200, over advanced), result, scorecard, fixture lobby, season screen, market list with countdown, trades screen states, API-down error states on Home and Market.
+- Fixes found by that walk: Home had no way into a live match (button added); live header said "batting first" before the toss (now "Toss pending"); unwired or unknown routes silently redirected Home (now an explicit "Not available yet" / "Page not found" state); no screen had an h1 (Phone title is now h1); 36px touch targets raised to 44px.
+- Accessibility sweep, 27 routes at 360/390/430 and 180px width: 0 unnamed controls, 0 horizontal overflow, 0 images without alt, 0 targets under 44px after fixes. Keyboard tab order and Enter activation checked on Home.
+- Offline: added `apps/boundary/public/sw.js` (app shell only; never caches `/v1` or cross-origin; production only, registered in `_layout.tsx`, build-stamped by `web-postbuild.js`). Offline cold load of the app now renders the shell (checked in Chromium with the network cut). The server screens still need the API, so they show their error states offline; true read-only cached data is NOT implemented.
+- `tsc --noEmit` clean in apps/boundary.
+Not run / still open: real screen reader and OS large-text pass; a trade offer actually sent and accepted; a won auction close; Supabase auth; hosted staging API; Docker build; the GitHub workflow itself; native Android; Playwright smoke in CI (the scripts are local only).
+Owned by other work in this tree, not touched here: engine v4/v5 balancing and `backend/dev/economy_sim.py` (untracked, 6 unit tests pass); infra files (`infra/Dockerfile`, `infra/compose.yaml`, `render.yaml`) already exist and were not re-verified.
+Rollback: delete `public/sw.js`, the register effect in `_layout.tsx` and the stamp lines in `web-postbuild.js`; users with an installed worker need a worker that unregisters itself, so ship that first if rolling back. Nothing is committed.
+Phase gate: founder approval needed for the next phase.
+
+## Update 2026-12-31 (offline cache, large text, flows, CI smoke tests, infra, reports)
+
+Executed:
+- Offline read-only cache (whitelisted GETs only, cleared on sign-out) with an "Offline, showing data saved <time>" banner; verified in a browser with Playwright.
+- Larger-text pref (web zoom 1.3) and a tab bar that fits at 360px; no horizontal scroll across 9 routes at 360/430 (Playwright).
+- Trade accept flow verified in the browser (API + dev DB). Auction list, bid, settle verified at API level with the worker; ledger sums 0 per currency, 0 unbalanced journals. Auction UI itself not browser-verified.
+- Playwright smoke suite: 5 passed against a local-mode build. New CI `e2e` job; the workflow has NOT run on GitHub.
+- Backend: 232 passed on a fresh DB, ruff and mypy clean. Traceability check: no uncovered requirements. No new backend tests added.
+- `tsc --noEmit` clean in apps/boundary.
+- Visual fixes: Elite card no longer uses amber (amber is reserved for Coins and seams); gavel icon redrawn.
+- docs/economy-sim-report.md (proposals only, no values or flags changed; only the `--quick` run executed) and docs/screen-matrix-status.md (44 of 51 rows wired; s34/s43/s45/s46/s48 partial; s49/s50 staff screens not built).
+
+Not run / open:
+- Docker build, compose up and Render apply (no Docker here). Added `preDeployCommand: alembic upgrade head` and a staging deploy path fix, both unexecuted.
+- API-mode browser check of the new s09/s30/s32/s33/s55 aliases.
+- The ₹ glyph is not in the bundled Latin font subsets; it falls back to the system font. Not visually verified across devices.
+- Trade Accept has no confirmation step before an irreversible action.
+- Native Android testing, founder decisions (economy values, engine v4, staff screens, legal) remain open.
