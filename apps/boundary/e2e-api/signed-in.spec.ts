@@ -1,0 +1,65 @@
+import { expect, test } from "@playwright/test";
+import { readFileSync } from "node:fs";
+
+const seed = JSON.parse(readFileSync(process.env.E2E_SEED ?? "e2e-seed.json", "utf8")) as {
+  alice_club: string; bid_auction: string; buy_auction: string;
+};
+const noHorizontalScroll = (p: import("@playwright/test").Page) =>
+  p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
+
+test.beforeEach(async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  (page as unknown as { __errors: string[] }).__errors = errors;
+  // Demo auth (no Supabase env): any email plus 123456. The build's dev token becomes the session.
+  await page.goto("/");
+  await page.locator("input:visible").first().fill("e2e@example.test");
+  await page.getByRole("button", { name: /Email me a code/i }).click();
+  await page.locator("input:visible").first().fill("123456");
+  await page.getByRole("button", { name: /Verify and continue/i }).click();
+  await expect(page.getByRole("navigation", { name: "Primary" })).toBeVisible({ timeout: 15_000 });
+});
+test.afterEach(async ({ page }) => {
+  expect((page as unknown as { __errors: string[] }).__errors).toEqual([]);
+});
+
+test("signed in: home and squad show the club and its players", async ({ page }) => {
+  await page.goto("/squad");
+  await expect(page.getByText(/Squad/).first()).toBeVisible();
+  await expect(page.getByRole("img", { name: /^Portrait of / }).first()).toBeVisible();
+  expect(await noHorizontalScroll(page)).toBe(true);
+});
+
+test("market lists live auctions with Crore prices", async ({ page }) => {
+  await page.goto("/market");
+  await expect(page.getByText(/live auctions/)).toBeVisible();
+  await expect(page.getByText(/₹\d/).first()).toBeVisible();
+});
+
+test("place a private maximum bid", async ({ page }) => {
+  await page.goto(`/bid?l=${seed.bid_auction}`);
+  await page.getByRole("button", { name: "Place bid" }).click();
+  await expect(page.getByText("Bid placed.")).toBeVisible();
+  await expect(page.getByText("You are leading").first()).toBeVisible();
+});
+
+test("buy now needs a confirmation and can be backed out of", async ({ page }) => {
+  await page.goto(`/bid?l=${seed.buy_auction}`);
+  await page.getByRole("button", { name: /Buy now for/ }).click();
+  await expect(page.getByText(/This cannot be undone/)).toBeVisible();
+  await page.getByRole("button", { name: "Go back" }).click();
+  await expect(page.getByRole("button", { name: /Buy now for/ })).toBeVisible();
+  await page.getByRole("button", { name: /Buy now for/ }).click();
+  await page.getByRole("button", { name: "Yes, buy now" }).click();
+  await expect(page.getByText(/is yours/)).toBeVisible();
+});
+
+test("offline: cached squad stays readable with the banner", async ({ page, context }) => {
+  await page.goto("/squad");
+  await expect(page.getByRole("img", { name: /^Portrait of / }).first()).toBeVisible();
+  await page.goto("/club");
+  await context.setOffline(true);
+  await page.getByRole("button", { name: /Squad/ }).last().click();
+  await expect(page.getByRole("status").filter({ hasText: /Offline/ })).toBeVisible({ timeout: 15_000 });
+  await context.setOffline(false);
+});
