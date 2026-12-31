@@ -44,7 +44,7 @@ export function ClubScreen() {
         ))}
       </div>
       <div className="raise" style={{ padding: 12, display: "grid", gap: 8 }}>
-        <div className="serif" style={{ fontSize: 17, fontWeight: 800 }}>Demo data</div>
+        <div className="serif" style={{ fontSize: 17, fontWeight: 800 }}>Account</div>
         {confirm ? (
           <>
             <div style={{ fontSize: 13 }}>This erases your club, squad, bids and results on this device and restarts onboarding.</div>
@@ -54,7 +54,7 @@ export function ClubScreen() {
             </div>
           </>
         ) : (
-          <Btn kind="s" label="Reset demo data" onClick={() => setConfirm(true)}>Reset demo data</Btn>
+          <Btn kind="s" label="Reset club" onClick={() => setConfirm(true)}>Reset club</Btn>
         )}
       </div>
     </Phone>

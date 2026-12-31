@@ -24,7 +24,6 @@ export default function ScreenRoute() {
       if (to === cur) return;
       if (to) { if (cur === "s04" && to === "home") finish(); navigate(to); return; }
     }
-    say("Not available yet.");
   };
 
   const real = !!OVERRIDES[cur];
