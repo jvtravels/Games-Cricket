@@ -27,8 +27,8 @@ export async function call<T>(schema: z.ZodType<T>, method: string, path: string
   const cid = res.headers.get("x-correlation-id") ?? undefined;
   const json: unknown = await res.json().catch(() => null);
   if (!res.ok) {
-    const e = (json ?? {}) as { reason?: string; message?: string };
-    throw new ApiError(res.status, e.reason ?? "error", e.message ?? "Something went wrong. Try again.", cid);
+    const e = (json ?? {}) as { reason?: string; code?: string; message?: string };
+    throw new ApiError(res.status, e.reason ?? e.code ?? "error", e.message ?? "Something went wrong. Try again.", cid);
   }
   return schema.parse(json);
 }

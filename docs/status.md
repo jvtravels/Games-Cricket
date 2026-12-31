@@ -537,3 +537,12 @@ Based on the flow audit and web research (Top Eleven, EA FC Mobile, FM Mobile, R
 - With `EXPO_PUBLIC_API_URL` set, the web app reads server state: create club (s03, idempotent POST /v1/clubs), starting squad (s04) and Squad tab from GET /v1/club/roster, Wallet (s41) and header chip from GET /v1/wallet (purse in lakh, Coins). After sign-in the app loads /v1/me and skips club creation if a club exists. `useServer` store is read-only server state.
 - Executed in a real browser against the local API (dev token, local Postgres): sign-in, create club, 18-player squad, wallet ₹40 Cr and 250 Coins, reload keeps server state, no console errors. `tsc` clean.
 - NOT done: Home, Lineup/order/captain/plan, Market, Leagues, Live and Club still use the local store and engine; real Supabase sign-in untested (no project); no automated web tests; no hosted API.
+
+## Update 2026-12-31 (web slice: server-backed screens)
+- Web (Expo web / PWA) is the first release channel. Squad, market, league, live match, trades and wallet screens read and write through the API. Desktop layout (>= 900px) for Landing, Home, Market, Bid, Squad, Leagues and Live.
+- Backend: `unique_names` gives each starter squad distinct display names (engine untouched); `GET /v1/clubs/{id}/players` lists another club's tradable players for the trade composer.
+- Executed: backend pytest 203 passed (local Postgres), ruff and mypy strict clean (last run before the final trades endpoint: trades tests 8 passed, ruff and mypy clean after); web `tsc --noEmit` clean.
+- Executed in a browser against the local API (dev token): club creation, squad, market, a real bid, league hub, Home inbox.
+- NOT verified: live match, toss, over-boundary command and result screens in a browser; trades screens in a browser; real Supabase auth; hosted backend; two real players; Docker build; native Android; web automated tests. Staging (Cloudflare) still serves an older local-only build with no API.
+- Known gaps: no scorecard endpoint (result shows team totals); invite-clubs screen (s24) not built; desktop versions of league discover/create/calendar/bracket not built.
+- Engine v3 dominant-script finding and the economy simulation are still open.
