@@ -20,7 +20,9 @@ export async function sendCode(email: string): Promise<{ ok: true } | { ok: fals
 export async function verifyCode(email: string, code: string): Promise<AuthResult> {
   if (!/^\d{6}$/.test(code)) return { ok: false, error: "Enter the 6-digit code." };
   if (!sb) return code === DEMO_CODE ? { ok: true, email: email.trim() } : { ok: false, error: "That code is not right. Try again." };
-  const { data, error } = await sb.auth.verifyOtp({ email: email.trim(), token: code, type: "email" });
+  // A brand-new (still unconfirmed) account gets a "signup" code; a returning one gets an "email" code.
+  let { data, error } = await sb.auth.verifyOtp({ email: email.trim(), token: code, type: "email" });
+  if (error || !data.user) ({ data, error } = await sb.auth.verifyOtp({ email: email.trim(), token: code, type: "signup" }));
   return error || !data.user ? { ok: false, error: error?.message ?? "That code is not right." } : { ok: true, email: data.user.email ?? email.trim() };
 }
 export async function googleSignIn(): Promise<AuthResult | { ok: "redirect" }> {
