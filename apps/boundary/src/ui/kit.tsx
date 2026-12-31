@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { navigate } from "../nav";
 import { useGame } from "../store";
@@ -54,10 +55,11 @@ export const Logo = ({ light = false }: { light?: boolean }) => (
 // Flat lit mini versions of Credit3 and Coin3 so the chip and the 3D object read as the same thing.
 export const GemMark = ({ s = 18 }: { s?: number }) => (
   <svg width={s} height={s} viewBox="0 0 24 24" aria-hidden style={{ flex: "none" }}>
-    <polygon points="12,1.500 21,6.500 21,16.500 12,22.500 3,16.500 3,6.500" fill="#1B2557" />
-    <polygon points="12,1.500 21,6.500 12,12" fill="#8FB0FF" /><polygon points="12,1.500 3,6.500 12,12" fill="#B7CBFF" />
-    <polygon points="3,6.500 12,12 3,16.500" fill="#5B7BFF" /><polygon points="21,6.500 12,12 21,16.500" fill="#2C47B8" />
-    <polygon points="3,16.500 12,12 12,22.500" fill="#3D63F5" /><polygon points="21,16.500 12,12 12,22.500" fill="#233A9E" />
+    <circle cx="12" cy="12" r="11" fill="#2C47B8" />
+    <circle cx="12" cy="12" r="11" fill="none" stroke="#8FB0FF" strokeWidth="1" strokeDasharray="1.400 1.600" />
+    <circle cx="12" cy="12" r="8.200" fill="#3D63F5" stroke="#B7CBFF" strokeOpacity=".7" strokeWidth="1" />
+    <path d="M14.800 9.200a3.600 3.600 0 100 5.600" fill="none" stroke="#F2F4FA" strokeWidth="1.900" strokeLinecap="round" />
+    <path d="M5.500 8.500A8 8 0 0112 4" fill="none" stroke="#fff" strokeOpacity=".5" strokeWidth="1.200" strokeLinecap="round" />
   </svg>
 );
 export const CoinMark = ({ s = 18 }: { s?: number }) => (
@@ -67,9 +69,10 @@ export const CoinMark = ({ s = 18 }: { s?: number }) => (
     <path d="M14.800 9.200a3.600 3.600 0 100 5.600" fill="none" stroke="#6A4000" strokeWidth="1.800" strokeLinecap="round" />
   </svg>
 );
+const inr = (v: string | number) => { const n = typeof v === "number" ? v : /^[\d,]+$/.test(v) ? Number(v.replace(/,/g, "")) : NaN; return Number.isFinite(n) ? n.toLocaleString("en-IN") : String(v); };
 export const Cr = ({ v, big }: { v: string | number; big?: boolean }) => (
   <span className="chip num" style={{ background: "transparent", border: "1px solid var(--line)", height: big ? 34 : 28, fontSize: big ? 14 : 12, gap: 6, paddingLeft: 6, whiteSpace: "nowrap", flex: "none" }} aria-label={`${v} credits`}>
-    <GemMark s={big ? 22 : 18} />{typeof v === "string" && v.startsWith("₹") ? v : `CR ${v}`}
+    <GemMark s={big ? 22 : 18} />{typeof v === "string" && v.startsWith("₹") ? v : `CR ${inr(v)}`}
   </span>
 );
 export const Coins = ({ v, big }: { v: string | number; big?: boolean }) => (
@@ -90,19 +93,29 @@ export const Icon = ({ n, c = "currentColor" }: { n: string; c?: string }) => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" aria-hidden><path d={ICON[n]} /></svg>
 );
 
-export function DeskNav({ active }: { active: (typeof TABS)[number] | "" }) {
+function useWide() {
+  const get = () => (typeof window === "undefined" ? false : window.innerWidth >= 900);
+  const [w, setW] = useState(get);
+  useEffect(() => {
+    const f = () => setW(get());
+    window.addEventListener("resize", f);
+    return () => window.removeEventListener("resize", f);
+  }, []);
+  return w;
+}
+
+export function DeskNav({ active, purse }: { active: (typeof TABS)[number] | ""; purse?: ReactNode }) {
   return (
-    <header className="row" style={{ height: 68, padding: "0 40px", background: "var(--card)", borderBottom: "1px solid var(--line)", gap: 40 }}>
+    <header className="row" style={{ height: 64, flex: "none", padding: "0 32px", background: "var(--card)", borderBottom: "1px solid var(--line)", gap: 32 }}>
       <Logo />
       <nav className="row" style={{ gap: 4, flex: 1 }} aria-label="Primary">
         {TABS.map((t) => (
-          <span key={t} className="row" style={{ gap: 8, height: 68, padding: "0 16px", fontWeight: 700, fontSize: 15, color: t === active ? "var(--pitch-t)" : "var(--muted)", borderBottom: t === active ? "3px solid var(--pitch)" : "3px solid transparent" }}>
+          <button key={t} onClick={() => navigate(t.toLowerCase())} aria-current={t === active ? "page" : undefined} className="row" style={{ all: "unset", cursor: "pointer", boxSizing: "border-box", display: "flex", alignItems: "center", gap: 8, height: 64, padding: "0 16px", fontWeight: 700, fontSize: 15, color: t === active ? "var(--pitch-t)" : "var(--muted)", borderBottom: t === active ? "3px solid var(--pitch)" : "3px solid transparent" }}>
             <Icon n={t} />{t}
-          </span>
+          </button>
         ))}
       </nav>
-      <div className="row" style={{ gap: 8 }}><Cr v="400" big /><Coins v="250" big /></div>
-      <div style={{ width: 38, height: 38, borderRadius: 38, background: "var(--pitch)", color: "var(--on-pitch)", display: "grid", placeItems: "center", fontWeight: 800 }} aria-label="Manager profile">HK</div>
+      {purse}
     </header>
   );
 }
@@ -110,19 +123,26 @@ export function DeskNav({ active }: { active: (typeof TABS)[number] | "" }) {
 export function Phone({ active, title, children, noTabs, sub }: { active: (typeof TABS)[number] | ""; title?: string; sub?: string; children: ReactNode; noTabs?: boolean }) {
   const localCr = useGame((s) => s.cr);
   const purse = useServer((s) => s.wallet?.purse_available);
+  const wide = useWide();
+  const chip = API_ENABLED ? (purse === undefined ? null : <Cr v={purse >= 100 ? `₹${(purse / 100).toFixed(purse % 100 ? 2 : 0)} Cr` : `₹${purse} L`} />) : <Cr v={localCr} />;
   return (
-    <Bp className="appphone" style={{ width: "100%", maxWidth: 480, height: "100dvh", margin: "0 auto", display: "flex", flexDirection: "column", overflow: "hidden", position: "relative" }}>
+    <Bp className="appphone" style={{ width: "100%", maxWidth: wide ? undefined : 480, height: "100dvh", margin: "0 auto", display: "flex", flexDirection: "column", overflow: "hidden", position: "relative" }}>
+      {wide && !noTabs && <DeskNav active={active} purse={chip} />}
       {title && (
-        <div className="row" style={{ padding: "calc(env(safe-area-inset-top) + 16px) 20px 8px", justifyContent: "space-between" }}>
-          <div><div className="serif" style={{ fontSize: 26, fontWeight: 800 }}>{title}</div>{sub && <div style={{ fontSize: 13, color: "var(--muted)" }}>{sub}</div>}</div>
-          <div className="row" style={{ gap: 6 }}>{API_ENABLED ? (purse === undefined ? null : <Cr v={purse >= 100 ? `₹${(purse / 100).toFixed(purse % 100 ? 2 : 0)} Cr` : `₹${purse} L`} />) : <Cr v={localCr} />}</div>
+        <div style={{ width: "100%", maxWidth: wide ? 960 : undefined, margin: "0 auto", boxSizing: "border-box" }}>
+          <div className="row" style={{ padding: wide ? "24px 24px 8px" : "calc(env(safe-area-inset-top) + 16px) 20px 8px", justifyContent: "space-between" }}>
+            <div><div className="serif" style={{ fontSize: 26, fontWeight: 800 }}>{title}</div>{sub && <div style={{ fontSize: 13, color: "var(--muted)" }}>{sub}</div>}</div>
+            {!wide && <div className="row" style={{ gap: 6 }}>{chip}</div>}
+          </div>
         </div>
       )}
-      <div className="appscroll" style={{ flex: 1, overflowY: "auto", overflowX: "hidden", padding: title ? "4px 20px 16px" : "calc(env(safe-area-inset-top) + 8px) 20px 16px", display: "flex", flexDirection: "column", gap: 12 }}>{children}</div>
-      {!noTabs && (
+      <div className="appscroll" style={{ flex: 1, overflowY: "auto", overflowX: "hidden" }}>
+        <div style={{ width: "100%", maxWidth: wide ? 960 : undefined, margin: "0 auto", boxSizing: "border-box", padding: title ? (wide ? "4px 24px 24px" : "4px 20px 16px") : "calc(env(safe-area-inset-top) + 8px) 20px 16px", display: "flex", flexDirection: "column", gap: 12 }}>{children}</div>
+      </div>
+      {!noTabs && !wide && (
         <nav className="row" style={{ minHeight: 76, background: "var(--card)", borderTop: "1px solid var(--line)", justifyContent: "space-around", paddingBottom: "max(12px, env(safe-area-inset-bottom))" }} aria-label="Primary">
           {TABS.map((t) => (
-            <button key={t} onClick={() => navigate(t.toLowerCase())} aria-current={t === active ? "page" : undefined} style={{ all: "unset", cursor: "pointer", display: "grid", justifyItems: "center", gap: 3, minWidth: 56, minHeight: 48, color: t === active ? "var(--pitch-t)" : "var(--muted)", fontSize: 11, fontWeight: 700, alignContent: "center" }}>
+            <button key={t} onClick={() => navigate(t.toLowerCase())} aria-current={t === active ? "page" : undefined} style={{ all: "unset", cursor: "pointer", display: "grid", justifyItems: "center", gap: 3, minWidth: 56, minHeight: 48, color: t === active ? "var(--pitch-t)" : "var(--muted)", fontSize: 12, fontWeight: 700, alignContent: "center" }}>
               <div style={{ padding: "3px 14px", borderRadius: 6, background: t === active ? "var(--field)" : "transparent" }}><Icon n={t} /></div>{t}
             </button>
           ))}
