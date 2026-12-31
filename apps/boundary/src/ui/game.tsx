@@ -64,7 +64,7 @@ export function PlayerCard({ n, role, ovr, age, form, icon = "bat", w = 148, sel
   const t = tierOf(ovr);
   const h = Math.round(w * (w < 130 ? 1.7 : 1.4));
   return (
-    <div style={{ width: w, height: h, borderRadius: 10, padding: 1.500, background: selected ? "var(--pitch-t)" : t.name === "Elite" ? "linear-gradient(160deg,#FFD27A,#FFB020 45%,#9A6200)" : t.name === "Rising" ? "linear-gradient(160deg,#7C97FF,#3D63F5 50%,#1B2557)" : "linear-gradient(160deg,#3A4264,#262B40)", flex: "none" }} aria-label={`${n}, ${role}, rating ${ovr}, ${t.name}`}>
+    <div style={{ width: w, height: h, borderRadius: 10, padding: 1.500, background: selected ? "var(--pitch-t)" : t.name === "Elite" ? "linear-gradient(160deg,#E6EDFF,#8FB0FF 45%,#3D63F5)" : t.name === "Rising" ? "linear-gradient(160deg,#7C97FF,#3D63F5 50%,#1B2557)" : "linear-gradient(160deg,#3A4264,#262B40)", flex: "none" }} aria-label={`${n}, ${role}, rating ${ovr}, ${t.name}`}>
       <div style={{ width: "100%", height: "100%", borderRadius: 9, background: "linear-gradient(180deg,#1C2038,#0F1220)", overflow: "hidden", position: "relative", display: "flex", flexDirection: "column" }}>
         <div style={{ position: "relative", height: h * 0.58, overflow: "hidden", flex: "none" }}>
           <div style={{ position: "absolute", inset: 0 }}><Portrait n={n} size={w - 3} kit={kit} /></div>

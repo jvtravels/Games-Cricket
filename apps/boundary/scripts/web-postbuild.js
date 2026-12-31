@@ -11,3 +11,6 @@ if (!html.includes('rel="manifest"')) {
   fs.writeFileSync(file, html);
 }
 console.log('web-postbuild: manifest linked');
+
+const sw = path.join(__dirname, '..', 'dist', 'sw.js');
+if (fs.existsSync(sw)) { fs.writeFileSync(sw, fs.readFileSync(sw, 'utf8').replace('__BUILD__', String(Date.now()))); console.log('web-postbuild: service worker stamped'); }

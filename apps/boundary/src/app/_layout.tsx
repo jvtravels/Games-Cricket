@@ -18,7 +18,10 @@ export default function Layout() {
   useEffect(() => { if (API_ENABLED && useGame.getState().user) void useServer.getState().load(); }, []);
   useEffect(() => { const t = setInterval(() => useGame.getState().tick(Date.now()), 1000); return () => clearInterval(t); }, []);
   const rm = usePrefs((p) => p.reduceMotion);
+  const lt = usePrefs((p) => p.largeText);
+  useEffect(() => { if (Platform.OS === "web") (document.documentElement.style as CSSStyleDeclaration & { zoom: string }).zoom = lt ? "1.3" : ""; document.documentElement.style.setProperty("--zoom", lt ? "1.3" : "1"); }, [lt]);
   useEffect(() => { if (Platform.OS === "web") { if (rm) document.documentElement.setAttribute("data-rm", ""); else document.documentElement.removeAttribute("data-rm"); } }, [rm]);
+  useEffect(() => { if (Platform.OS === "web" && !__DEV__ && "serviceWorker" in navigator) navigator.serviceWorker.register("/sw.js").catch(() => {}); }, []);
   useEffect(() => {
     if (Platform.OS !== "web") return;
     const s = document.createElement("style");

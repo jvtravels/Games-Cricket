@@ -1,3 +1,4 @@
+import { clearOffline } from "./offline";
 import { create } from "zustand";
 import { api, ApiError, setTokenProvider, type Me, type Roster, type Wallet, type Lineup, type Tactics, type Inbox, type CalendarItem } from "./client";
 import { accessToken } from "../auth";
@@ -31,7 +32,7 @@ export const useServer = create<ServerState>((set, get) => ({
     try { const [wallet, calendar, inbox] = await Promise.all([api.wallet(), api.calendar(), api.inbox()]); set({ wallet, calendar, inbox }); return null; }
     catch (e) { return msg(e); }
   },
-  clear: () => set({ status: "idle", error: null, me: null, wallet: null, roster: null, lineup: null, tactics: null, inbox: null, calendar: null }),
+  clear: () => { clearOffline(); set({ status: "idle", error: null, me: null, wallet: null, roster: null, lineup: null, tactics: null, inbox: null, calendar: null }); },
   load: async () => {
     set({ status: "loading", error: null });
     try {

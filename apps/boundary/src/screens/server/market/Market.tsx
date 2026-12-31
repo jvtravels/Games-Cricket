@@ -42,7 +42,7 @@ export function ServerMarket() {
         <button type="button" className="btn s" style={{ flex: 1 }} onClick={() => navigate("s12")}>Sell</button>
       </div>
       <div className="row" style={{ gap: 6, flexWrap: "wrap" }} role="group" aria-label="Filter by role">
-        {ROLES.map((r) => <button type="button" key={r} className={role === r ? "btn p" : "btn s"} aria-pressed={role === r} style={{ minHeight: 36, padding: "0 12px", fontSize: 13 }} onClick={() => setRole(r)}>{r}</button>)}
+        {ROLES.map((r) => <button type="button" key={r} className={role === r ? "btn p" : "btn s"} aria-pressed={role === r} style={{ minHeight: 44, padding: "0 12px", fontSize: 13 }} onClick={() => setRole(r)}>{r}</button>)}
       </div>
       {page.loading && !page.data && <div style={{ color: "var(--muted)" }}>Loading the market…</div>}
       {page.error && !page.data && <State tone="err" icon="clock" label="Couldn't load" title="The market didn't load">{page.error}<div style={{ marginTop: 8 }}><button type="button" className="btn s" onClick={() => void page.reload()}>Try again</button></div></State>}

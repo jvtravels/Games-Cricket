@@ -37,7 +37,7 @@ export function Header({ lv, fx, myName }: { lv: Live; fx: Fixture; myName: stri
     <div className="card" style={{ padding: "12px 16px", background: "linear-gradient(160deg,#243170,#1B2557 60%,#141B45)", color: "#fff", border: 0, marginTop: 4 }}>
       <div className="row" style={{ justifyContent: "space-between", gap: 8 }}>
         <span className={lv.status === "live" ? "chip live" : "chip"}>{lv.status === "live" ? `Live, innings ${lv.innings}, over ${overs(s.balls)}` : "Match complete"}</span>
-        <span style={{ fontSize: 12, opacity: 0.85, textAlign: "right" }}>{s.target !== null ? `${bat} chasing ${s.target}` : `${bat} batting first`}</span>
+        <span style={{ fontSize: 12, opacity: 0.85, textAlign: "right" }}>{s.target !== null ? `${bat} chasing ${s.target}` : lv.toss.choice === null && lv.over_no === 0 && s.balls === 0 ? "Toss pending" : `${bat} batting first`}</span>
       </div>
       <div className="row" style={{ justifyContent: "space-between", alignItems: "flex-end" }}>
         <div className="serif num" style={{ fontSize: 52, fontWeight: 800, lineHeight: 1.05 }} aria-label={`Score ${s.runs} for ${s.wickets}, ${overs(s.balls)} overs`}>{s.runs}/{s.wickets}<span style={{ fontSize: 16, opacity: 0.8 }}> ({overs(s.balls)})</span></div>

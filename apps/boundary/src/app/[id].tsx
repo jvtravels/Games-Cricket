@@ -8,11 +8,12 @@ import { OVERRIDES } from "../screens";
 // One route renders any screen by id. Taps are resolved to the next screen by the registry rules until each screen is wired to real state.
 export default function ScreenRoute() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const want = typeof id === "string" && S[id] ? id : "home";
+  const known = typeof id === "string" && !!S[id];
+  const want = known ? (id as string) : "home";
   // Screens not yet connected to the backend are not reachable; only wired screens and onboarding render.
   const wired = !!OVERRIDES[want] || S[want].group === "Onboarding" || S[want].group === "Tabs";
   const cur = wired ? want : "home";
-  useEffect(() => { if (!wired) navigate("home"); }, [wired]);
+  const missing = !known || !wired;
   const [toast, setToast] = useState("");
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const finish = useGame((s) => s.finish);
@@ -34,6 +35,15 @@ export default function ScreenRoute() {
   const gtoast = useGame((st) => st.toast);
   useEffect(() => { if (!gtoast) return; const t = setTimeout(() => useGame.getState().say(null), 2400); return () => clearTimeout(t); }, [gtoast]);
   const { C } = S[cur];
+  if (missing) return (
+    <div role="main" style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 24, background: "var(--bg, #0B0C12)", color: "#F2F4FA", textAlign: "center" }}>
+      <div style={{ maxWidth: 360 }}>
+        <h1 style={{ fontSize: 28, margin: "0 0 8px", fontWeight: 800 }}>{known ? "Not available yet" : "Page not found"}</h1>
+        <p style={{ fontSize: 15, opacity: 0.8, margin: "0 0 20px" }}>{known ? "This screen is not part of this build." : "That link does not lead anywhere in Boundary."}</p>
+        <button onClick={() => navigate("home")} style={{ minHeight: 48, padding: "0 24px", borderRadius: 6, border: 0, background: "#3D63F5", color: "#fff", fontWeight: 700, fontSize: 16, cursor: "pointer" }}>Back to Home</button>
+      </div>
+    </div>
+  );
   return (
     <div onClickCapture={real ? undefined : (e) => { e.stopPropagation(); onTap(e); }} style={{ position: "relative" }}>
       <C />

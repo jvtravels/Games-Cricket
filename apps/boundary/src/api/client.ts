@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { cacheable, loadRead, markStale, saveRead } from "./offline";
 
 // Typed client for the Boundary API (backend/app/contracts/v1.py). The server is the only source of
 // competitive truth: balances, rosters, auctions and matches are read from it, never computed here.
@@ -23,14 +24,23 @@ export async function call<T>(schema: z.ZodType<T>, method: string, path: string
   if (idempotent) headers["Idempotency-Key"] = idem();
   let res: Response;
   try { res = await fetch(`${API_URL}/v1${path}`, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) }); }
-  catch { throw new ApiError(0, "network", "Can't reach the server. Check your connection and try again."); }
+  catch {
+    if (cacheable(method, path)) {
+      const hit = loadRead(path);
+      const ok = hit ? schema.safeParse(hit.json) : null;
+      if (hit && ok?.success) { markStale(hit.t); return ok.data; }
+    }
+    throw new ApiError(0, "network", "Can't reach the server. Check your connection and try again.");
+  }
   const cid = res.headers.get("x-correlation-id") ?? undefined;
   const json: unknown = await res.json().catch(() => null);
   if (!res.ok) {
     const e = (json ?? {}) as { reason?: string; code?: string; message?: string };
     throw new ApiError(res.status, e.reason ?? e.code ?? "error", e.message ?? "Something went wrong. Try again.", cid);
   }
-  return schema.parse(json);
+  const out = schema.parse(json);
+  if (cacheable(method, path)) saveRead(path, json);
+  return out;
 }
 
 const Club = z.object({ id: z.string(), name: z.string(), city: z.string(), version: z.number() });

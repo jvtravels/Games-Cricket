@@ -51,7 +51,7 @@ export function DesktopMarket() {
         <div style={{ display: "grid", gap: 16, alignContent: "start", minWidth: 0 }}>
           <div><h1 className="serif" style={{ margin: 0, fontSize: 40 }}>Market</h1><Muted>{page.data ? `${all.length} live auction${all.length === 1 ? "" : "s"}, peer to peer` : ""}</Muted></div>
           <div className="row" style={{ gap: 8, flexWrap: "wrap" }} role="group" aria-label="Filter by role">
-            {ROLES.map((r) => <button type="button" key={r} className={role === r ? "btn p" : "btn s"} aria-pressed={role === r} style={{ minHeight: 36, padding: "0 14px", fontSize: 13 }} onClick={() => setRole(r)}>{r}</button>)}
+            {ROLES.map((r) => <button type="button" key={r} className={role === r ? "btn p" : "btn s"} aria-pressed={role === r} style={{ minHeight: 44, padding: "0 14px", fontSize: 13 }} onClick={() => setRole(r)}>{r}</button>)}
           </div>
           {page.loading && !page.data && <Loading what="the market" />}
           {page.error && !page.data && <Err message={page.error} onRetry={() => void page.reload()} />}

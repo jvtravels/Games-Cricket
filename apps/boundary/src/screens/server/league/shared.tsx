@@ -28,7 +28,7 @@ export const ErrorBox = ({ message, onRetry }: { message: string; onRetry?: () =
 );
 
 export const BackLink = ({ label = "Back", onClick }: { label?: string; onClick?: () => void }) => (
-  <button type="button" onClick={onClick ?? back} aria-label={label} className="row" style={{ all: "unset", cursor: "pointer", minHeight: 36, display: "flex", alignItems: "center", gap: 6, color: "var(--pitch-t)", fontWeight: 700, fontSize: 15 }}>
+  <button type="button" onClick={onClick ?? back} aria-label={label} className="row" style={{ all: "unset", cursor: "pointer", minHeight: 44, display: "flex", alignItems: "center", gap: 6, color: "var(--pitch-t)", fontWeight: 700, fontSize: 15 }}>
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M15 5l-7 7 7 7" /></svg>
     {label}
   </button>

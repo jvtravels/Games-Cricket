@@ -4,6 +4,7 @@ import { navigate } from "../nav";
 import { useGame } from "../store";
 import { API_ENABLED } from "../api/client";
 import { useServer } from "../api/server";
+import { useStaleAt } from "../api/offline";
 
 
 /* Boundary "Floodlight", third pass: ink black, electric cobalt, amber, coral red, one seam motif.
@@ -130,26 +131,28 @@ export function Phone({ active, title, children, noTabs, sub, wideMax = 960 }: {
   const localCr = useGame((s) => s.cr);
   const purse = useServer((s) => s.wallet?.purse_available);
   const wide = useWide();
+  const staleAt = useStaleAt();
   const chip = API_ENABLED ? (purse === undefined ? null : <Cr v={purse >= 100 ? `₹${(purse / 100).toFixed(purse % 100 ? 2 : 0)} Cr` : `₹${purse} L`} />) : <Cr v={localCr} />;
   return (
-    <Bp className="appphone" style={{ width: "100%", maxWidth: wide ? undefined : 480, height: "100dvh", margin: "0 auto", display: "flex", flexDirection: "column", overflow: "hidden", position: "relative" }}>
+    <Bp className="appphone" style={{ width: "100%", maxWidth: wide ? undefined : 480, height: "calc(100dvh / var(--zoom, 1))", margin: "0 auto", display: "flex", flexDirection: "column", overflow: "hidden", position: "relative" }}>
       {wide && !noTabs && <DeskNav active={active} purse={chip} />}
       {title && (
         <div style={{ width: "100%", maxWidth: wide ? wideMax : undefined, margin: "0 auto", boxSizing: "border-box" }}>
           <div className="row" style={{ padding: wide ? "24px 24px 8px" : "calc(env(safe-area-inset-top) + 16px) 20px 8px", justifyContent: "space-between" }}>
-            <div><div className="serif" style={{ fontSize: 26, fontWeight: 800 }}>{title}</div>{sub && <div style={{ fontSize: 13, color: "var(--muted)" }}>{sub}</div>}</div>
+            <div><h1 className="serif" style={{ fontSize: 26, fontWeight: 800, margin: 0 }}>{title}</h1>{sub && <div style={{ fontSize: 13, color: "var(--muted)" }}>{sub}</div>}</div>
             {!wide && <div className="row" style={{ gap: 6 }}>{chip}</div>}
           </div>
         </div>
       )}
+      {API_ENABLED && staleAt !== null && <div role="status" style={{ padding: "8px 20px", fontSize: 13, background: "var(--panel2, #1E2130)", borderBottom: "1px dashed var(--seam, #FFB020)" }}>Offline. Showing data saved {new Date(staleAt).toLocaleString([], { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" })}. Actions need a connection.</div>}
       <div className="appscroll" style={{ flex: 1, overflowY: "auto", overflowX: "hidden" }}>
         <div style={{ width: "100%", maxWidth: wide ? wideMax : undefined, margin: "0 auto", boxSizing: "border-box", padding: title ? (wide ? "4px 24px 24px" : "4px 20px 16px") : wide ? "24px 32px 32px" : "calc(env(safe-area-inset-top) + 8px) 20px 16px", display: "flex", flexDirection: "column", gap: 12 }}>{children}</div>
       </div>
       {!noTabs && !wide && (
         <nav className="row" style={{ minHeight: 76, background: "var(--card)", borderTop: "1px solid var(--line)", justifyContent: "space-around", paddingBottom: "max(12px, env(safe-area-inset-bottom))" }} aria-label="Primary">
           {TABS.map((t) => (
-            <button key={t} onClick={() => navigate(t.toLowerCase())} aria-current={t === active ? "page" : undefined} style={{ all: "unset", cursor: "pointer", display: "grid", justifyItems: "center", gap: 3, minWidth: 56, minHeight: 48, color: t === active ? "var(--pitch-t)" : "var(--muted)", fontSize: 12, fontWeight: 700, alignContent: "center", boxSizing: "border-box", borderTop: t === active ? "3px solid var(--pitch)" : "3px solid transparent" }}>
-              <div style={{ padding: "3px 14px", borderRadius: 6, background: t === active ? "var(--field)" : "transparent" }}><Icon n={t} /></div>{t}
+            <button key={t} onClick={() => navigate(t.toLowerCase())} aria-current={t === active ? "page" : undefined} style={{ all: "unset", cursor: "pointer", display: "grid", justifyItems: "center", gap: 3, flex: 1, minWidth: 0, minHeight: 48, color: t === active ? "var(--pitch-t)" : "var(--muted)", fontSize: 12, fontWeight: 700, alignContent: "center", boxSizing: "border-box", borderTop: t === active ? "3px solid var(--pitch)" : "3px solid transparent" }}>
+              <div style={{ padding: "3px 10px", borderRadius: 6, background: t === active ? "var(--field)" : "transparent" }}><Icon n={t} /></div>{t}
             </button>
           ))}
         </nav>

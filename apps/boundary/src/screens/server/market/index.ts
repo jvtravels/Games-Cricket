@@ -5,4 +5,4 @@ import { ServerMyBids } from "./MyBids";
 import { ServerSell } from "./Sell";
 import { ServerListings } from "./Listings";
 
-export const SERVER_MARKET: Record<string, ComponentType> = { market: ServerMarket, bid: ServerBid, s11: ServerMyBids, s12: ServerSell, s13: ServerListings };
+export const SERVER_MARKET: Record<string, ComponentType> = { market: ServerMarket, bid: ServerBid, s09: ServerBid, s11: ServerMyBids, s12: ServerSell, s13: ServerListings };

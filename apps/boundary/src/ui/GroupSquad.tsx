@@ -38,7 +38,7 @@ export const Crest = ({ n, size = 40, tone = 0 }: { n: string; size?: number; to
 };
 
 const Back = ({ label = "Back" }: { label?: string }) => (
-  <div className="row" style={{ minHeight: 36, gap: 6, color: "var(--pitch-t)", fontWeight: 700, fontSize: 15 }} role="button" aria-label={label}>
+  <div className="row" style={{ minHeight: 44, gap: 6, color: "var(--pitch-t)", fontWeight: 700, fontSize: 15 }} role="button" aria-label={label}>
     <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M15 5l-7 7 7 7" /></svg>
     {label}
   </div>

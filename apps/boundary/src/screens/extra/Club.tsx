@@ -63,6 +63,7 @@ export function Settings() {
       <Back to="club" />
       <Switch label="Sound" on={p.sound} set={(v) => p.set("sound", v)} hint="Match and auction sounds" />
       <Switch label="Reduce motion" on={p.reduceMotion} set={(v) => p.set("reduceMotion", v)} hint="Turns off animations" />
+      <Switch label="Larger text" on={p.largeText} set={(v) => p.set("largeText", v)} hint="Scales the whole app on the web. Phones also follow system text size" />
       <Switch label="Match reminders" on={p.notify} set={(v) => p.set("notify", v)} hint="Needs notifications on the online service" />
       <div className="card" style={{ padding: 12, fontSize: 13, color: "var(--muted)" }}>Text size follows your device setting.</div>
       <div className="lbl">Help and data</div>

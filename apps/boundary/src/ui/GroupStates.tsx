@@ -40,7 +40,7 @@ const KV = ({ k, v, style }: { k: string; v: ReactNode; style?: CSSProperties })
 
 function Back({ to }: { to: string }) {
   return (
-    <span className="row" role="button" aria-label={`Back to ${to}`} style={{ gap: 4, color: "var(--pitch-t)", fontWeight: 700, fontSize: 15, minHeight: 36 }}>
+    <span className="row" role="button" aria-label={`Back to ${to}`} style={{ gap: 4, color: "var(--pitch-t)", fontWeight: 700, fontSize: 15, minHeight: 44, display: "inline-flex", alignItems: "center" }}>
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M15 5l-7 7 7 7" /></svg>
       Back to {to}
     </span>
