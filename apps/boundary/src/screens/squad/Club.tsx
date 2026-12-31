@@ -15,7 +15,7 @@ export function ClubScreen() {
   const reset = useGame((s) => s.reset);
   const [confirm, setConfirm] = useState(false);
   const reserved = listings.filter((l) => l.status === "live" && l.leader === "user").reduce((a, l) => a + l.userMax, 0);
-  const links: [string, string, string][] = [["coin", "Wallet and ledger", "s41"], ["swap", "Match plan", "s20"]];
+  const links: [string, string, string][] = [["coin", "Wallet and ledger", "s41"], ["swap", "Match plan", "s20"], ["bell", "Activity", "s07"], ["trophy", "Club history", "s39"], ["shield", "Club colours", "s42"], ["coin", "Earn Coins", "s44"], ["user", "Settings", "s47"], ["lock", "Support", "s48"]];
   return (
     <Phone active="Club">
       <div className="row" style={{ gap: 14, paddingTop: 10 }}>

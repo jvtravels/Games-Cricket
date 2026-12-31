@@ -442,6 +442,42 @@ class LiveToss(Strict):
     choice: str | None
 
 
+class ScoreBatter(Strict):
+    id: str
+    name: str
+    runs: int
+    balls: int
+    fours: int
+    sixes: int
+    out: bool
+    dismissal: str | None = None
+
+
+class ScoreBowler(Strict):
+    id: str
+    name: str
+    balls: int
+    runs: int
+    wickets: int
+
+
+class ScoreInnings(Strict):
+    batting_club_id: UUID
+    runs: int
+    wickets: int
+    balls: int
+    extras: int
+    batters: list[ScoreBatter]
+    bowlers: list[ScoreBowler]
+
+
+class Scorecard(Strict):
+    fixture_id: UUID
+    winner_club_id: UUID | None
+    reason: str | None
+    innings: list[ScoreInnings]
+
+
 class LiveView(Strict):
     fixture_id: UUID
     status: str

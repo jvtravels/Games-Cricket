@@ -293,3 +293,32 @@ def view(conn: Connection, club: UUID, fid: UUID) -> dict[str, Any]:
         out["last_over"] = {"over_no": lo["over_no"], "innings": lo["innings"], "outcomes": lo["outcomes"],
                             "score": lo["score"]}
     return out
+
+
+def scorecard(conn: Connection, club: UUID, fid: UUID) -> dict[str, Any]:
+    """Full scorecard of a COMPLETED live match, for its two clubs only. Rebuilt by deterministic replay
+    from the stored seed and accepted commands; nothing is exposed while the match is in progress."""
+    f = conn.execute(text("select home_club_id h, away_club_id a from fixtures where id=:f"), {"f": fid}).one_or_none()
+    if f is None or club not in (f.h, f.a):
+        raise ApiError(404, Reason.NOT_FOUND, "Match not found.")
+    st = conn.execute(text("select status from match_attempts where fixture_id=:f"), {"f": fid}).scalar()
+    if st is None:
+        raise ApiError(404, Reason.NOT_FOUND, "No scorecard for this match.")
+    if st != "complete":
+        raise ApiError(409, Reason.MATCH_LOCKED, "The scorecard is available once the match ends.")
+    s, _ = replay(conn, fid)
+    names = s["teams"][0]["players"] | s["teams"][1]["players"]
+    clubs = (f.h, f.a)
+    inns = []
+    for i in s["innings"]:
+        inns.append({
+            "batting_club_id": clubs[i["bat"]], "runs": i["runs"], "wickets": i["wickets"], "balls": i["balls"],
+            "extras": i["extras"],
+            "batters": [{"id": pid, "name": names[pid]["name"], "runs": b["runs"], "balls": b["balls"],
+                         "fours": b["fours"], "sixes": b["sixes"], "out": bool(b["out"]),
+                         "dismissal": b.get("dismissal")} for pid, b in i["batters"].items()],
+            "bowlers": [{"id": pid, "name": names[pid]["name"], "balls": b["balls"], "runs": b["runs"],
+                         "wickets": b["wickets"]} for pid, b in i["bowlers"].items()],
+        })
+    return {"fixture_id": fid, "winner_club_id": None if s["winner"] is None else clubs[s["winner"]],
+            "reason": s["reason"], "innings": inns}

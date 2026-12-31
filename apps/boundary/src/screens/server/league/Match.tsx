@@ -308,6 +308,43 @@ export function ServerResult() {
   );
 }
 
+const ovs = (balls: number) => `${Math.floor(balls / 6)}.${balls % 6}`;
+
+function Figures({ fid, home, homeName, awayName }: { fid: string; home: string; homeName: string; awayName: string }) {
+  const sc = useLoad(() => leagueApi.scorecard(fid), [fid]);
+  if (sc.loading && !sc.data) return <Loading what="batter and bowler figures" />;
+  if (sc.error) return <div className="card" style={{ padding: 12, borderStyle: "dashed", fontSize: 13, color: "var(--muted)" }}>Batter and bowler figures are recorded for live matches. This match has team totals only.</div>;
+  return (
+    <>
+      {sc.data?.innings.map((i, k) => (
+        <div key={k} className="raise" style={{ padding: 14, display: "grid", gap: 10 }}>
+          <div className="row num" style={{ justifyContent: "space-between" }}>
+            <span className="serif" style={{ fontSize: 18, fontWeight: 800 }}>{i.batting_club_id === home ? homeName : awayName}</span>
+            <span className="serif" style={{ fontSize: 20, fontWeight: 800 }}>{i.runs}/{i.wickets} <span style={{ fontSize: 13, color: "var(--muted)" }}>({ovs(i.balls)} ov)</span></span>
+          </div>
+          <div style={{ display: "grid", gap: 4 }}>
+            {i.batters.map((b) => (
+              <div key={b.id} className="row num" style={{ justifyContent: "space-between", fontSize: 14, gap: 8 }}>
+                <span style={{ flex: 1 }}>{b.name}<span style={{ color: "var(--muted)", fontSize: 12 }}> {b.out ? (b.dismissal ?? "out") : "not out"}</span></span>
+                <span>{b.runs} ({b.balls})</span><span style={{ color: "var(--muted)", width: 52, textAlign: "right" }}>{b.fours}x4 {b.sixes}x6</span>
+              </div>
+            ))}
+            <div className="row num" style={{ justifyContent: "space-between", fontSize: 13, color: "var(--muted)" }}><span>Extras</span><span>{i.extras}</span></div>
+          </div>
+          <div className="lbl">Bowling</div>
+          <div style={{ display: "grid", gap: 4 }}>
+            {i.bowlers.map((b) => (
+              <div key={b.id} className="row num" style={{ justifyContent: "space-between", fontSize: 14, gap: 8 }}>
+                <span style={{ flex: 1 }}>{b.name}</span><span>{ovs(b.balls)}-{b.runs}-{b.wickets}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </>
+  );
+}
+
 export function ServerScorecard() {
   const { f, leagueName, lv, loading, error, reload } = useDone();
   const finished = !!f && DONE.has(f.status);
@@ -326,7 +363,7 @@ export function ServerScorecard() {
             {f.result_text && <div style={{ fontSize: 14 }}>{f.result_text}</div>}
           </div>
           {lv?.last_over && <OverStrip label={`Final over, ${lv.last_over.score}`} items={lv.last_over.outcomes.map(outcomeSym)} />}
-          <div className="card" style={{ padding: 12, borderStyle: "dashed", fontSize: 12, color: "var(--muted)" }}>Batter and bowler figures are not published yet. The server currently shares team totals and the final over.</div>
+          <Figures fid={f.id} home={f.home_club_id} homeName={f.home_name} awayName={f.away_name} />
         </>
       )}
     </Phone>

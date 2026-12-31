@@ -41,6 +41,7 @@ from app.contracts.v1 import (
     ReleaseOut,
     ReleasePlayer,
     Roster,
+    Scorecard,
     SeasonMember,
     SeasonOut,
     StandingRow,
@@ -585,6 +586,11 @@ def post_delete_account(body: DeleteAccount, request: Request, response: Respons
 @router.get("/fixtures/{fixture_id}/live", response_model=LiveView)
 def fixture_live(fixture_id: UUID, request: Request, p: CurrentPrincipal) -> Any:
     return _with_club(request, p, lambda c, me: lm.view(c, me, fixture_id))
+
+
+@router.get("/fixtures/{fixture_id}/scorecard", response_model=Scorecard)
+def fixture_scorecard(fixture_id: UUID, request: Request, p: CurrentPrincipal) -> Any:
+    return _with_club(request, p, lambda c, me: lm.scorecard(c, me, fixture_id))
 
 
 @router.post("/fixtures/{fixture_id}/toss", response_model=TossOut)

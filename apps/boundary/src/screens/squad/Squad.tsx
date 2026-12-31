@@ -10,7 +10,7 @@ export function SquadScreen() {
   const issues = issueNotices(squad, saved);
   const xi = new Set(saved.xi);
   const sorted = [...squad].sort((a, b) => Number(xi.has(b.id)) - Number(xi.has(a.id)) || b.ovr - a.ovr);
-  const links: [string, string][] = [["Lineup", "s18"], ["Batting order", "s19"], ["Match plan", "s20"], ["Captain", "s54"]];
+  const links: [string, string][] = [["Lineup", "s18"], ["Batting order", "s19"], ["Match plan", "s20"], ["Captain", "s54"], ["Profiles", "s16"]];
   return (
     <Phone active="Squad" title="Squad" sub={`${squad.length} players, 16 to 22 allowed`}>
       {issues.slice(0, 1).map((n) => <Notice key={n.i} icon="lock" tone="warn" title={n.title} body={n.body} />)}

@@ -56,6 +56,10 @@ export function LeaguesHub() {
         <Btn kind="s" grow label="League table" onClick={() => navigate("s27")}>Table</Btn>
         <Btn kind="s" grow label="Fixture calendar" onClick={() => navigate("s26")}>Calendar</Btn>
       </div>
+      <div className="row" style={{ gap: 8 }}>
+        <Btn kind="s" grow label="Season details" onClick={() => navigate("s25")}>Season</Btn>
+        <Btn kind="s" grow label="Find a league" onClick={() => navigate("s22")}>Find a league</Btn>
+      </div>
       <div className="card row" style={{ padding: "10px 12px", gap: 10, borderStyle: "dashed", fontSize: 12, color: "var(--muted)" }}>
         Only one fixture can be live for your club at a time.
       </div>

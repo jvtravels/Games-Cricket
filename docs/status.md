@@ -544,5 +544,12 @@ Based on the flow audit and web research (Top Eleven, EA FC Mobile, FM Mobile, R
 - Executed: backend pytest 203 passed (local Postgres), ruff and mypy strict clean (last run before the final trades endpoint: trades tests 8 passed, ruff and mypy clean after); web `tsc --noEmit` clean.
 - Executed in a browser against the local API (dev token): club creation, squad, market, a real bid, league hub, Home inbox.
 - NOT verified: live match, toss, over-boundary command and result screens in a browser; trades screens in a browser; real Supabase auth; hosted backend; two real players; Docker build; native Android; web automated tests. Staging (Cloudflare) still serves an older local-only build with no API.
-- Known gaps: no scorecard endpoint (result shows team totals); invite-clubs screen (s24) not built; desktop versions of league discover/create/calendar/bracket not built.
+- Scorecard: `GET /v1/fixtures/{id}/scorecard` (completed live matches, participants only, rebuilt by replay); web shows batter and bowler figures. Parsed a real response with the web Zod schema; rendering not seen in a browser. Auto-played (non-live) matches have totals only.
+- Known gaps: invite-clubs screen (s24) not built; desktop versions of league discover/create/calendar/bracket not built.
 - Engine v3 dominant-script finding and the economy simulation are still open.
+
+## Update 2026-12-31 (web: remaining screens wired in local mode)
+- Added local, store-bound screens for 24 routes: 07, 12, 13, 14, 16, 17, 22, 23, 24, 25, 28, 30, 32, 33, 34, 39, 42, 43, 44, 45, 46, 47, 48, 55 (apps/boundary/src/screens/extra, prefs.ts). Device-local prefs and report drafts only; no competitive state.
+- Off by design (states shown, no actions): selling/listing (12, 13), training (17), Impact (34), league creation submit (23), paid store, purchases (43), offers and vouchers (45, 46), ads (44). Each needs backend, a new engine version, or founder approval first.
+- Checks run (executed): tsc --noEmit clean; web build; Playwright walk of all 24 routes at 390px: none redirect, no horizontal scroll, 0 page errors. NOT run: large text, screen reader, offline, keyboard walk, 360/430 widths, server-backed variants, native Android.
+- Not committed.

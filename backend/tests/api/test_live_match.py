@@ -214,3 +214,31 @@ def test_settlement_waits_while_the_seller_is_in_a_live_match(client: TestClient
     with engine.begin() as c:  # the match ends: now it settles
         c.execute(text("update fixture_clubs set live=false where club_id=:c"), {"c": out1.cid})
     assert run_in_transaction(engine, lambda c: settle_auction(c, uuid.UUID(aid))) == "sold"
+
+
+def test_scorecard_only_after_completion_and_only_for_participants(client: TestClient, mk, engine: Engine, flag) -> None:  # type: ignore[no-untyped-def]
+    fid, h, a, out1, _ = _go_live(client, mk, engine)
+    # still live: no scorecard (nothing about unplayed balls is exposed)
+    assert h.c.get(f"/v1/fixtures/{fid}/scorecard", headers=auth(h.tok)).status_code == 409
+    for _ in range(80):
+        _due(engine, fid)
+        live.live_due(engine)
+        with engine.begin() as c:
+            st = c.execute(text("select status from match_attempts where fixture_id=:f"), {"f": fid}).scalar_one()
+        if st == "complete":
+            break
+    assert st == "complete"
+    r = h.c.get(f"/v1/fixtures/{fid}/scorecard", headers=auth(h.tok))
+    assert r.status_code == 200, r.text
+    sc = r.json()
+    assert len(sc["innings"]) >= 2
+    with engine.begin() as c:
+        m = c.execute(text("select * from matches where fixture_id=:f"), {"f": fid}).mappings().one()
+    home = next(i for i in sc["innings"] if i["batting_club_id"] == str(h.cid))
+    assert (home["runs"], home["wickets"]) == (m["home_runs"], m["home_wickets"])
+    first = sc["innings"][0]
+    assert first["batters"] and first["bowlers"]
+    assert {"name", "runs", "balls", "fours", "sixes", "out", "dismissal"} <= set(first["batters"][0])
+    assert {"name", "balls", "runs", "wickets"} <= set(first["bowlers"][0])
+    assert "seed" not in str(sc).lower()
+    assert out1.c.get(f"/v1/fixtures/{fid}/scorecard", headers=auth(out1.tok)).status_code == 404

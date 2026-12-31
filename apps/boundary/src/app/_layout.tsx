@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { Platform } from "react-native";
 import { setNav } from "../nav";
 import { useGame } from "../store";
+import { usePrefs } from "../prefs";
 
 // Tabs replace each other, everything else pushes so the browser back button works.
 const TAB_IDS = ["home", "market", "squad", "leagues", "club"];
@@ -16,10 +17,12 @@ setNav({
 export default function Layout() {
   useEffect(() => { if (API_ENABLED && useGame.getState().user) void useServer.getState().load(); }, []);
   useEffect(() => { const t = setInterval(() => useGame.getState().tick(Date.now()), 1000); return () => clearInterval(t); }, []);
+  const rm = usePrefs((p) => p.reduceMotion);
+  useEffect(() => { if (Platform.OS === "web") { if (rm) document.documentElement.setAttribute("data-rm", ""); else document.documentElement.removeAttribute("data-rm"); } }, [rm]);
   useEffect(() => {
     if (Platform.OS !== "web") return;
     const s = document.createElement("style");
-    s.textContent = "@font-face{font-family:'Barlow Condensed';font-weight:600;font-style:normal;font-display:swap;src:url(/fonts/barlow-condensed-latin-600-normal.woff2) format('woff2')}@font-face{font-family:'Barlow Condensed';font-weight:700;font-style:normal;font-display:swap;src:url(/fonts/barlow-condensed-latin-700-normal.woff2) format('woff2')}@font-face{font-family:'Barlow Condensed';font-weight:800;font-style:normal;font-display:swap;src:url(/fonts/barlow-condensed-latin-800-normal.woff2) format('woff2')}@font-face{font-family:'Inter';font-weight:400;font-style:normal;font-display:swap;src:url(/fonts/inter-latin-400-normal.woff2) format('woff2')}@font-face{font-family:'Inter';font-weight:500;font-style:normal;font-display:swap;src:url(/fonts/inter-latin-500-normal.woff2) format('woff2')}@font-face{font-family:'Inter';font-weight:700;font-style:normal;font-display:swap;src:url(/fonts/inter-latin-700-normal.woff2) format('woff2')}html,body,#root{height:100%;background:#0B0C12;margin:0}body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}.appscroll::-webkit-scrollbar{display:none}.appphone .btn,.appphone .row,.appphone .card,.appphone .raise,.appphone .chip{cursor:pointer}.appphone .btn:active{filter:brightness(1.15)}:focus-visible{outline:2px solid #8FB0FF!important;outline-offset:2px}@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}";
+    s.textContent = "@font-face{font-family:'Barlow Condensed';font-weight:600;font-style:normal;font-display:swap;src:url(/fonts/barlow-condensed-latin-600-normal.woff2) format('woff2')}@font-face{font-family:'Barlow Condensed';font-weight:700;font-style:normal;font-display:swap;src:url(/fonts/barlow-condensed-latin-700-normal.woff2) format('woff2')}@font-face{font-family:'Barlow Condensed';font-weight:800;font-style:normal;font-display:swap;src:url(/fonts/barlow-condensed-latin-800-normal.woff2) format('woff2')}@font-face{font-family:'Inter';font-weight:400;font-style:normal;font-display:swap;src:url(/fonts/inter-latin-400-normal.woff2) format('woff2')}@font-face{font-family:'Inter';font-weight:500;font-style:normal;font-display:swap;src:url(/fonts/inter-latin-500-normal.woff2) format('woff2')}@font-face{font-family:'Inter';font-weight:700;font-style:normal;font-display:swap;src:url(/fonts/inter-latin-700-normal.woff2) format('woff2')}html,body,#root{height:100%;background:#0B0C12;margin:0}body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent}.appscroll::-webkit-scrollbar{display:none}.appphone .btn,.appphone .row,.appphone .card,.appphone .raise,.appphone .chip{cursor:pointer}.appphone .btn:active{filter:brightness(1.15)}:focus-visible{outline:2px solid #8FB0FF!important;outline-offset:2px}html[data-rm] *,html[data-rm] *::before,html[data-rm] *::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}";
     document.head.appendChild(s);
     return () => { s.remove(); };
   }, []);

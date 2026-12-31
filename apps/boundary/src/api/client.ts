@@ -135,7 +135,17 @@ export const BracketItem = z.object({
 });
 export type SeasonMember = z.infer<typeof SeasonMember>;
 export type BracketItem = z.infer<typeof BracketItem>;
+export const Scorecard = z.object({
+  fixture_id: z.string(), winner_club_id: z.string().nullable(), reason: z.string().nullable(),
+  innings: z.array(z.object({
+    batting_club_id: z.string(), runs: z.number(), wickets: z.number(), balls: z.number(), extras: z.number(),
+    batters: z.array(z.object({ id: z.string(), name: z.string(), runs: z.number(), balls: z.number(), fours: z.number(), sixes: z.number(), out: z.boolean(), dismissal: z.string().nullable().optional() })),
+    bowlers: z.array(z.object({ id: z.string(), name: z.string(), balls: z.number(), runs: z.number(), wickets: z.number() })),
+  })),
+});
+export type Scorecard = z.infer<typeof Scorecard>;
 export const leagueApi = {
+  scorecard: (fixtureId: string) => call(Scorecard, "GET", `/fixtures/${fixtureId}/scorecard`),
   createLeague: (b: { name: string; visibility: "public" | "private"; capacity: number; frequency: number; timezone: string; start_minute: number }) => call(Season, "POST", "/leagues", b, true),
   joinInvite: (token: string) => call(Season, "POST", "/seasons/join-invite", { token: token.trim() }, true),
   members: (id: string) => call(z.array(SeasonMember), "GET", `/seasons/${id}/members`),

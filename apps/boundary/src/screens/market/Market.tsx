@@ -35,6 +35,10 @@ export default function Market() {
     <Phone active="Market" title="Market" sub={`${live.length} live auctions`}>
       <div className="card" style={{ padding: "6px 14px" }}><KV k="Available credits" v={`CR ${available}`} /></div>
       <button type="button" className="btn s" onClick={() => navigate("s11")} style={{ width: "100%" }}>My bids{mineCount ? ` (${mineCount} open)` : ""}</button>
+      <div style={{ display: "flex", gap: 8 }}>
+        <button type="button" className="btn s" onClick={() => navigate("s14")} style={{ flex: 1 }}>Transfers</button>
+        <button type="button" className="btn s" onClick={() => navigate("s13")} style={{ flex: 1 }}>My listings</button>
+      </div>
       <div role="list" style={{ display: "grid", gap: 12 }}>
         {live.map((l) => <div role="listitem" key={l.id}><Row l={l} now={now} /></div>)}
         {live.length === 0 && <div className="card" style={{ padding: 14, color: "var(--muted)" }}>No live auctions right now. New players are listed in a moment.</div>}
