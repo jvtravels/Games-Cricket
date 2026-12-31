@@ -17,14 +17,20 @@ from app.contracts.v1 import (
     CalendarItem,
     ClubHit,
     ClubOut,
+    CompareOut,
     CounterTrade,
     CreateClub,
+    DailyClaimOut,
+    DailyStatus,
     DeleteAccount,
     DeleteOut,
     DeletionState,
     EditSeason,
     FastForwardOut,
     FixtureOut,
+    FriendActionOut,
+    FriendRequestIn,
+    FriendsOut,
     GrantClaimOut,
     GrantStatus,
     InboxOut,
@@ -50,6 +56,9 @@ from app.contracts.v1 import (
     Scorecard,
     SeasonMember,
     SeasonOut,
+    ShopBuyOut,
+    ShopEquipOut,
+    ShopOut,
     StandingRow,
     TacticsOut,
     TossChoice,
@@ -76,6 +85,7 @@ from app.domains.clubs.inbox import inbox as inbox_view
 from app.domains.clubs.inbox import mark_read as inbox_read
 from app.domains.clubs.service import create_club, name_check
 from app.domains.clubs.tactics import get_tactics, put_tactics
+from app.domains.friends import service as friends
 from app.domains.leagues import schedule as sch
 from app.domains.leagues import season_run as sr
 from app.domains.leagues import service as lg
@@ -85,7 +95,8 @@ from app.domains.match import live as lm
 from app.domains.players.release import release_player, search_clubs
 from app.domains.players.starter import set_lineup
 from app.domains.players.training import train_player, training_state
-from app.domains.wallet import grants
+from app.domains.shop import service as shop
+from app.domains.wallet import daily, grants
 from app.security import CurrentPrincipal, DeletingPrincipal
 
 router = APIRouter(prefix="/v1")
@@ -603,10 +614,6 @@ def post_delete_account(body: DeleteAccount, request: Request, response: Respons
     return payload
 
 
-@router.get("/fixtures/{fixture_id}/live", response_model=LiveView)
-def fixture_live(fixture_id: UUID, request: Request, p: CurrentPrincipal) -> Any:
-    return _with_club(request, p, lambda c, me: lm.view(c, me, fixture_id))
-
 @router.get("/me/deletion", response_model=DeletionState)
 def get_deletion_state(request: Request, p: DeletingPrincipal) -> Any:
     return run_in_transaction(request.app.state.engine, lambda c: deletion_state(c, p.account_id))
@@ -629,6 +636,10 @@ def post_cancel_deletion(request: Request, response: Response, p: DeletingPrinci
     response.headers["Idempotent-Replayed"] = str(replayed).lower()
     return payload
 
+
+@router.get("/fixtures/{fixture_id}/live", response_model=LiveView)
+def fixture_live(fixture_id: UUID, request: Request, p: CurrentPrincipal) -> Any:
+    return _with_club(request, p, lambda c, me: lm.view(c, me, fixture_id))
 
 
 @router.get("/fixtures/{fixture_id}/scorecard", response_model=Scorecard)
@@ -665,6 +676,73 @@ def grants_claim(request: Request, response: Response, p: CurrentPrincipal,
                  idempotency_key: IdemKey = None) -> Any:
     return _idem_write(request, response, p, idempotency_key, "POST /v1/grants/claim", {},
                        lambda c, club: grants.claim(c, club))
+
+
+@router.get("/shop", response_model=ShopOut)
+def shop_items(request: Request, p: CurrentPrincipal) -> Any:
+    return run_in_transaction(request.app.state.engine,
+                              lambda c: shop.catalogue(c, _my_club_id(c, p.account_id).id))
+
+
+@router.post("/shop/{sku}/buy", response_model=ShopBuyOut)
+def shop_buy(sku: str, request: Request, response: Response, p: CurrentPrincipal,
+             idempotency_key: IdemKey = None) -> Any:
+    return _idem_write(request, response, p, idempotency_key, f"POST /v1/shop/{sku}/buy", {},
+                       lambda c, club: shop.buy(c, club, sku))
+
+
+@router.post("/shop/{sku}/equip", response_model=ShopEquipOut)
+def shop_equip(sku: str, request: Request, response: Response, p: CurrentPrincipal,
+               idempotency_key: IdemKey = None) -> Any:
+    return _idem_write(request, response, p, idempotency_key, f"POST /v1/shop/{sku}/equip", {},
+                       lambda c, club: shop.equip(c, club, sku))
+
+
+@router.get("/daily/status", response_model=DailyStatus)
+def daily_status(request: Request, p: CurrentPrincipal) -> Any:
+    return run_in_transaction(request.app.state.engine,
+                              lambda c: daily.status(c, _my_club_id(c, p.account_id).id))
+
+
+@router.post("/daily/claim", response_model=DailyClaimOut)
+def daily_claim(request: Request, response: Response, p: CurrentPrincipal,
+                idempotency_key: IdemKey = None) -> Any:
+    return _idem_write(request, response, p, idempotency_key, "POST /v1/daily/claim", {},
+                       lambda c, club: daily.claim(c, club))
+
+
+@router.get("/friends", response_model=FriendsOut)
+def friends_list(request: Request, p: CurrentPrincipal) -> Any:
+    return run_in_transaction(request.app.state.engine,
+                              lambda c: friends.list_all(c, _my_club_id(c, p.account_id).id))
+
+
+@router.post("/friends/requests", response_model=FriendActionOut)
+def friends_request(body: FriendRequestIn, request: Request, response: Response, p: CurrentPrincipal,
+                    idempotency_key: IdemKey = None) -> Any:
+    return _idem_write(request, response, p, idempotency_key, "POST /v1/friends/requests",
+                       body.model_dump(mode="json"), lambda c, club: friends.request(c, club, body.club_name))
+
+
+@router.post("/friends/{club_id}/accept", response_model=FriendActionOut)
+def friends_accept(club_id: UUID, request: Request, response: Response, p: CurrentPrincipal,
+                   idempotency_key: IdemKey = None) -> Any:
+    return _idem_write(request, response, p, idempotency_key, f"POST /v1/friends/{club_id}/accept", {},
+                       lambda c, club: friends.accept(c, club, club_id))
+
+
+@router.post("/friends/{club_id}/decline", response_model=FriendActionOut)
+@router.post("/friends/{club_id}/remove", response_model=FriendActionOut)
+def friends_remove(club_id: UUID, request: Request, response: Response, p: CurrentPrincipal,
+                   idempotency_key: IdemKey = None) -> Any:
+    return _idem_write(request, response, p, idempotency_key, f"POST /v1/friends/{club_id}/remove", {},
+                       lambda c, club: friends.remove(c, club, club_id))
+
+
+@router.get("/friends/{club_id}/compare", response_model=CompareOut)
+def friends_compare(club_id: UUID, request: Request, p: CurrentPrincipal) -> Any:
+    return run_in_transaction(request.app.state.engine,
+                              lambda c: friends.compare(c, _my_club_id(c, p.account_id).id, club_id))
 
 
 @router.get("/ads/status")

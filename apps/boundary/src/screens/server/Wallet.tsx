@@ -4,6 +4,8 @@ import { useServer } from "../../api/server";
 import { BackBtn } from "../squad/common";
 import { RewardCard } from "./ads/RewardCard";
 import { GrantCard } from "./GrantCard";
+import { ShopCard } from "./ShopCard";
+import { DailyCard } from "./DailyCard";
 
 const lakh = (n: number) => (n >= 100 ? `₹${(n / 100).toFixed(n % 100 ? 2 : 0)} Cr` : `₹${n} L`);
 
@@ -26,7 +28,9 @@ export function ServerWallet() {
           </div>
         </div>
       )}
+      <DailyCard />
       <GrantCard />
+      <ShopCard />
       <RewardCard placement="wallet" currencies={["purse"]} />
       <div style={{ fontSize: 12, color: "var(--muted)" }}>No conversion between the purse and Coins, ever. Reserved funds are held for a live bid and return if you lose it.</div>
     </Phone>

@@ -503,6 +503,68 @@
         "title": "ClubOut",
         "type": "object"
       },
+      "CompareOut": {
+        "additionalProperties": false,
+        "properties": {
+          "me": {
+            "$ref": "#/components/schemas/CompareSide"
+          },
+          "them": {
+            "$ref": "#/components/schemas/CompareSide"
+          }
+        },
+        "required": [
+          "me",
+          "them"
+        ],
+        "title": "CompareOut",
+        "type": "object"
+      },
+      "CompareSide": {
+        "additionalProperties": false,
+        "properties": {
+          "age_days": {
+            "title": "Age Days",
+            "type": "integer"
+          },
+          "city": {
+            "title": "City",
+            "type": "string"
+          },
+          "club_id": {
+            "format": "uuid",
+            "title": "Club Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "squad_size": {
+            "title": "Squad Size",
+            "type": "integer"
+          },
+          "top11_average": {
+            "title": "Top11 Average",
+            "type": "integer"
+          },
+          "top11_total": {
+            "title": "Top11 Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "club_id",
+          "name",
+          "city",
+          "squad_size",
+          "top11_total",
+          "top11_average",
+          "age_days"
+        ],
+        "title": "CompareSide",
+        "type": "object"
+      },
       "CounterTrade": {
         "additionalProperties": false,
         "properties": {
@@ -558,6 +620,64 @@
         "title": "CreateClub",
         "type": "object"
       },
+      "DailyClaimOut": {
+        "additionalProperties": false,
+        "properties": {
+          "amount_coins": {
+            "title": "Amount Coins",
+            "type": "integer"
+          },
+          "next_in_seconds": {
+            "title": "Next In Seconds",
+            "type": "integer"
+          },
+          "streak": {
+            "title": "Streak",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "amount_coins",
+          "streak",
+          "next_in_seconds"
+        ],
+        "title": "DailyClaimOut",
+        "type": "object"
+      },
+      "DailyStatus": {
+        "additionalProperties": false,
+        "properties": {
+          "amount_coins": {
+            "title": "Amount Coins",
+            "type": "integer"
+          },
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "next_in_seconds": {
+            "title": "Next In Seconds",
+            "type": "integer"
+          },
+          "policy_version": {
+            "title": "Policy Version",
+            "type": "string"
+          },
+          "streak": {
+            "title": "Streak",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "policy_version",
+          "available",
+          "streak",
+          "amount_coins",
+          "next_in_seconds"
+        ],
+        "title": "DailyStatus",
+        "type": "object"
+      },
       "DeleteAccount": {
         "additionalProperties": false,
         "properties": {
@@ -590,6 +710,32 @@
           "purge_at"
         ],
         "title": "DeleteOut",
+        "type": "object"
+      },
+      "DeletionState": {
+        "additionalProperties": false,
+        "properties": {
+          "purge_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Purge At"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status"
+        ],
+        "title": "DeletionState",
         "type": "object"
       },
       "EditSeason": {
@@ -780,6 +926,100 @@
           "status"
         ],
         "title": "FixtureOut",
+        "type": "object"
+      },
+      "FriendActionOut": {
+        "additionalProperties": false,
+        "properties": {
+          "club_id": {
+            "format": "uuid",
+            "title": "Club Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "club_id",
+          "status"
+        ],
+        "title": "FriendActionOut",
+        "type": "object"
+      },
+      "FriendClub": {
+        "additionalProperties": false,
+        "properties": {
+          "city": {
+            "title": "City",
+            "type": "string"
+          },
+          "club_id": {
+            "format": "uuid",
+            "title": "Club Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "club_id",
+          "name",
+          "city"
+        ],
+        "title": "FriendClub",
+        "type": "object"
+      },
+      "FriendRequestIn": {
+        "additionalProperties": false,
+        "properties": {
+          "club_name": {
+            "maxLength": 32,
+            "minLength": 2,
+            "title": "Club Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "club_name"
+        ],
+        "title": "FriendRequestIn",
+        "type": "object"
+      },
+      "FriendsOut": {
+        "additionalProperties": false,
+        "properties": {
+          "friends": {
+            "items": {
+              "$ref": "#/components/schemas/FriendClub"
+            },
+            "title": "Friends",
+            "type": "array"
+          },
+          "incoming": {
+            "items": {
+              "$ref": "#/components/schemas/FriendClub"
+            },
+            "title": "Incoming",
+            "type": "array"
+          },
+          "outgoing": {
+            "items": {
+              "$ref": "#/components/schemas/FriendClub"
+            },
+            "title": "Outgoing",
+            "type": "array"
+          }
+        },
+        "required": [
+          "friends",
+          "incoming",
+          "outgoing"
+        ],
+        "title": "FriendsOut",
         "type": "object"
       },
       "GrantClaimOut": {
@@ -2264,6 +2504,100 @@
         "title": "SeasonOut",
         "type": "object"
       },
+      "ShopBuyOut": {
+        "additionalProperties": false,
+        "properties": {
+          "price_coins": {
+            "title": "Price Coins",
+            "type": "integer"
+          },
+          "sku": {
+            "title": "Sku",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sku",
+          "price_coins"
+        ],
+        "title": "ShopBuyOut",
+        "type": "object"
+      },
+      "ShopEquipOut": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "sku": {
+            "title": "Sku",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sku",
+          "kind"
+        ],
+        "title": "ShopEquipOut",
+        "type": "object"
+      },
+      "ShopItem": {
+        "additionalProperties": false,
+        "properties": {
+          "equipped": {
+            "title": "Equipped",
+            "type": "boolean"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "owned": {
+            "title": "Owned",
+            "type": "boolean"
+          },
+          "price_coins": {
+            "title": "Price Coins",
+            "type": "integer"
+          },
+          "sku": {
+            "title": "Sku",
+            "type": "string"
+          }
+        },
+        "required": [
+          "sku",
+          "kind",
+          "name",
+          "price_coins",
+          "owned",
+          "equipped"
+        ],
+        "title": "ShopItem",
+        "type": "object"
+      },
+      "ShopOut": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ShopItem"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "ShopOut",
+        "type": "object"
+      },
       "SkillState": {
         "additionalProperties": false,
         "properties": {
@@ -3399,6 +3733,72 @@
         "summary": "Club Tradable Players"
       }
     },
+    "/v1/daily/claim": {
+      "post": {
+        "operationId": "daily_claim_v1_daily_claim_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyClaimOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Daily Claim"
+      }
+    },
+    "/v1/daily/status": {
+      "get": {
+        "operationId": "daily_status_v1_daily_status_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DailyStatus"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Daily Status"
+      }
+    },
     "/v1/dev/seasons/{season_id}/fast-forward": {
       "post": {
         "description": "DEV/TEST ONLY: 404 everywhere except local/test environments.",
@@ -3654,6 +4054,296 @@
           }
         },
         "summary": "Fixture Toss"
+      }
+    },
+    "/v1/friends": {
+      "get": {
+        "operationId": "friends_list_v1_friends_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FriendsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Friends List"
+      }
+    },
+    "/v1/friends/requests": {
+      "post": {
+        "operationId": "friends_request_v1_friends_requests_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FriendRequestIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FriendActionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Friends Request"
+      }
+    },
+    "/v1/friends/{club_id}/accept": {
+      "post": {
+        "operationId": "friends_accept_v1_friends__club_id__accept_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "club_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Club Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FriendActionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Friends Accept"
+      }
+    },
+    "/v1/friends/{club_id}/compare": {
+      "get": {
+        "operationId": "friends_compare_v1_friends__club_id__compare_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "club_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Club Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompareOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Friends Compare"
+      }
+    },
+    "/v1/friends/{club_id}/decline": {
+      "post": {
+        "operationId": "friends_remove_v1_friends__club_id__decline_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "club_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Club Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FriendActionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Friends Remove"
+      }
+    },
+    "/v1/friends/{club_id}/remove": {
+      "post": {
+        "operationId": "friends_remove_v1_friends__club_id__remove_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "club_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Club Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FriendActionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Friends Remove"
       }
     },
     "/v1/grants/claim": {
@@ -4514,6 +5204,72 @@
         "summary": "Post Delete Account"
       }
     },
+    "/v1/me/delete/cancel": {
+      "post": {
+        "operationId": "post_cancel_deletion_v1_me_delete_cancel_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletionState"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Cancel Deletion"
+      }
+    },
+    "/v1/me/deletion": {
+      "get": {
+        "operationId": "get_deletion_state_v1_me_deletion_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletionState"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Deletion State"
+      }
+    },
     "/v1/me/export": {
       "get": {
         "description": "Everything we hold about the caller. Heavily limited: it reads the whole account history.",
@@ -5197,6 +5953,138 @@
           }
         },
         "summary": "Season Standings"
+      }
+    },
+    "/v1/shop": {
+      "get": {
+        "operationId": "shop_items_v1_shop_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Shop Items"
+      }
+    },
+    "/v1/shop/{sku}/buy": {
+      "post": {
+        "operationId": "shop_buy_v1_shop__sku__buy_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sku",
+            "required": true,
+            "schema": {
+              "title": "Sku",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopBuyOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Shop Buy"
+      }
+    },
+    "/v1/shop/{sku}/equip": {
+      "post": {
+        "operationId": "shop_equip_v1_shop__sku__equip_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sku",
+            "required": true,
+            "schema": {
+              "title": "Sku",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ShopEquipOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Shop Equip"
       }
     },
     "/v1/trades": {

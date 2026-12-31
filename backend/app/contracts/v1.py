@@ -523,6 +523,79 @@ class GrantClaimOut(Strict):
     next_cycle_in_seconds: int
 
 
+class ShopItem(Strict):
+    sku: str
+    kind: str
+    name: str
+    price_coins: int
+    owned: bool
+    equipped: bool
+
+
+class ShopOut(Strict):
+    items: list[ShopItem]
+
+
+class ShopBuyOut(Strict):
+    sku: str
+    price_coins: int
+
+
+class ShopEquipOut(Strict):
+    sku: str
+    kind: str
+
+
+class DailyStatus(Strict):
+    policy_version: str
+    available: bool
+    streak: int
+    amount_coins: int
+    next_in_seconds: int
+
+
+class DailyClaimOut(Strict):
+    amount_coins: int
+    streak: int
+    next_in_seconds: int
+
+
+class FriendClub(Strict):
+    club_id: UUID
+    name: str
+    city: str
+
+
+class FriendsOut(Strict):
+    friends: list[FriendClub]
+    incoming: list[FriendClub]
+    outgoing: list[FriendClub]
+
+
+class FriendRequestIn(Strict):
+    club_name: str = Field(min_length=2, max_length=32)
+
+
+class FriendActionOut(Strict):
+    club_id: UUID
+    status: str
+
+
+class CompareSide(Strict):
+    club_id: UUID
+    name: str
+    city: str
+    squad_size: int
+    top11_total: int
+    top11_average: int
+    age_days: int
+
+
+class CompareOut(Strict):
+    me: CompareSide
+    them: CompareSide
+
+
 class AdOfferIn(Strict):
     currency: str  # 'purse' | 'coins'
     placement: str

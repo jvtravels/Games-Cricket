@@ -8,6 +8,7 @@ import { signOut } from "../../../auth";
 import { useServer } from "../../../api/server";
 import { Btn } from "../../squad/common";
 import { lakh } from "./shared";
+import { FriendsCard } from "../FriendsCard";
 
 export function ServerClub() {
   const club = useServer((s) => s.me?.club);
@@ -44,6 +45,7 @@ export function ServerClub() {
           </button>
         ))}
       </div>
+      <FriendsCard />
       <div className="raise" style={{ padding: 12, display: "grid", gap: 8 }}>
         <div className="serif" style={{ fontSize: 17, fontWeight: 800 }}>Account</div>
         <Btn kind="s" label="Sign out" disabled={busy} onClick={out}>{busy ? "Signing out…" : "Sign out"}</Btn>
