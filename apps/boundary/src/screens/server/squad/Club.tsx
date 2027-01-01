@@ -45,6 +45,7 @@ export function ServerClub() {
         </div>
       </button>
       <div style={{ fontSize: 12, color: "var(--muted)", marginTop: -4 }}>The purse and Coins are kept apart and never convert.</div>
+      <ScoutCard />
       <div className="raise" style={{ padding: "0 12px" }}>
         {links.map(([i, x, id], k) => (
           <button key={id} onClick={() => navigate(id)} aria-label={x} className="row" style={{ all: "unset", cursor: "pointer", boxSizing: "border-box", width: "100%", display: "flex", alignItems: "center", minHeight: 48, gap: 12, borderTop: k ? "1px solid var(--line)" : "none", fontWeight: 700, fontSize: 15 }}>
@@ -55,7 +56,6 @@ export function ServerClub() {
       <GuestCard />
       <ProfileCard />
       <IdentityCard name={club?.name} onChange={setIdent} />
-      <ScoutCard />
       <FriendsCard />
       <div className="raise" style={{ padding: 12, display: "grid", gap: 8 }}>
         <div className="serif" style={{ fontSize: 17, fontWeight: 800 }}>Account</div>

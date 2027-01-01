@@ -1382,3 +1382,22 @@ Risks
   off, so no player used them); table scout_offers is kept read-only.
 - Rollback: `alembic downgrade 0045` (drops scout_trips and scout_prospects, restores the ad_offers currency
   check) and revert the branch. With the flag off there is nothing to undo for players.
+- Separate Scouting screen (founder request "i want a seprate scouting screen please with all navigations and
+  stuffs sorted", 2027-01-01):
+  - Route `/scout` (registry id `scout`, group Club), a tool screen without the tab bar: summary (weekly trip,
+    Coins, week resets), "Where to look" (5 choices, Send scout for 20 Coins, the extra trip when unlocked),
+    "This week's prospects" (sign one; a signed player shows "Signed" and "Open profile"), "How scouting works".
+    Loading, flag-off ("Scouting is not open yet"), error with Try again, empty and squad-full states.
+  - The Club tab card is now a single button to `/scout`, placed under Purse and Coins, with one status line
+    (ready / prospects waiting / next trip in N days). Hidden while the flag is off.
+  - Navigation: "Back to Club" on Scouting; the squad player profile's back button is now "Back" and returns to
+    the screen it was opened from (squad, scouting, line-up), falling back to Home when opened directly (it used
+    to always go to Squad). The success note now appears only after the list refreshes.
+  - Changed files: apps/boundary/src/screens/server/Scout.tsx (new); ScoutCard.tsx; squad/Club.tsx;
+    squad/index.ts; profile/Profile.tsx; src/registry.ts; e2e-api/signed-in.spec.ts.
+  - Evidence (executed, local API, flag on in the local database only, fresh seeded club): e2e "scouting: open
+    from the Club tab, choose what to look for, send for Coins, sign one, open his profile, back to Club" passed
+    (profile Back returns to /scout, Back to Club returns to /club); new axe check "Scouting" passed; full
+    signed-in e2e 34 passed, 2 skipped; tsc pass; Floodlight colour check pass (175 files); lint 0 errors
+    (99 warnings, existing pattern); unit 28 passed. Backend unchanged in this step.
+  - Risk: profile Back opened from a shared link goes Home instead of Squad. Rollback: revert these files.

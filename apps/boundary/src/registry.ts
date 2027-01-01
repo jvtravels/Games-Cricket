@@ -68,6 +68,8 @@ export const S: Record<string, Entry> = {
   s46: { name: "Claim voucher", C: S46Claim, group: "Club" },
   s07: { name: "Activity", C: S07Activity, group: "Club" },
   s39: { name: "Club history", C: S39ClubHistory, group: "Club" },
+  // Server only (no prototype screen): without a backend the route shows "Not available yet".
+  scout: { name: "Scouting", C: () => null, group: "Club" },
   s47: { name: "Settings", C: S47Settings, group: "Club" },
   s48: { name: "Support", C: S48Support, group: "Club" },
   s01: { name: "Welcome", C: S01Welcome, group: "Onboarding" },
