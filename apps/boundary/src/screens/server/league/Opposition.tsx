@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { useLocalSearchParams } from "expo-router";
+import { useParams } from "../../../nav";
 import { Phone } from "../../../ui/kit";
 import { ClubBadge } from "../../../ui/ClubBadge";
 import { navigate } from "../../../nav";
@@ -194,7 +194,7 @@ function Body({ r }: { r: OppositionReport }) {
 }
 
 export function ServerOpposition() {
-  const { c } = useLocalSearchParams<{ c?: string }>();
+  const { c } = useParams<{ c?: string }>();
   const id = typeof c === "string" ? c : "";
   const r = useLoad(() => (id ? clubsApi.analysis(id) : Promise.resolve(null)), [id]);
   return (
