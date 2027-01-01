@@ -5,7 +5,7 @@ from uuid import UUID
 
 from pydantic import Field, model_validator
 
-from app.contracts.v1 import Strict
+from app.contracts.v1 import AuctionOut, AuctionPage, Strict
 
 Role = Literal["Opener", "Anchor", "Middle order", "Finisher", "Wicketkeeper", "All-rounder", "Fast bowler",
                "Spinner"]
@@ -64,9 +64,25 @@ class SavedSearchOut(Strict):
     last_seen_at: datetime
 
 
+class WatchIn(Strict):
+    """Optional body of PUT .../watch. Watching opts in to the "ending soon" reminder unless switched off."""
+    ending_alert: bool = True
+
+
 class WatchOut(Strict):
     auction_id: UUID
     watched: bool
+    ending_alert: bool
+
+
+class WatchedAuctionOut(AuctionOut):
+    ending_alert: bool
+
+
+class MarketPage(AuctionPage):
+    """A search page. `needs` (roles the club is short of, most needed first) is filled only when the
+    search used squad fit, so the client can explain an empty "fits my squad" result."""
+    needs: list[str] | None = None
 
 
 class MarketQuery(MarketCriteria):

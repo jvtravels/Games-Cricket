@@ -114,6 +114,7 @@ def cancel_listing(conn: Connection, club_id: UUID, auction_id: UUID) -> None:
         raise ApiError(409, Reason.BIDS_EXIST, "A listing cannot be cancelled once it has a bid.")
     conn.execute(text("update auctions set status='cancelled', revision=revision+1, "
                       "updated_at=now() where id=:a"), {"a": auction_id})
+    notify(conn, followers(conn, auction_id), "auction.withdrawn", auction_id)  # only watchers: no bids exist
 
 
 def followers(conn: Connection, auction_id: UUID, *, exclude: set[UUID] | None = None) -> list[UUID]:
@@ -332,14 +333,6 @@ def get_auction(conn: Connection, me: UUID, auction_id: UUID) -> dict[str, Any]:
     if r is None or (r.status != "open" and not involved):
         raise ApiError(404, Reason.NOT_FOUND, "Auction not found.")
     return _project(r, me)
-
-
-def list_open(conn: Connection, me: UUID, *, role: str | None, limit: int,
-              cursor: str | None) -> tuple[list[dict[str, Any]], str | None]:
-    """Kept for callers that only filter by role; the market screen uses discovery.search."""
-    from app.domains.market.discovery import search
-
-    return search(conn, me, {"role": role} if role else {}, limit=limit, cursor=cursor)
 
 
 def my_bids(conn: Connection, me: UUID) -> list[dict[str, Any]]:

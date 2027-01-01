@@ -18,7 +18,7 @@ from tests.api.test_auctions import Mgr
 def mk(client: TestClient, token):  # type: ignore[no-untyped-def]
     def make() -> Mgr:
         t = token()
-        r = client.post("/v1/clubs", json={"name": f"Club {uuid.uuid4().hex[:10]}", "city": "Pune"},
+        r = client.post("/v1/clubs", json={"name": f"Club {uuid.uuid4().int % 10**12:012d}", "city": "Pune"},
                         headers=auth(t, "club-key-0001"))
         assert r.status_code == 201
         return Mgr(client, t, r.json()["id"])
@@ -112,12 +112,12 @@ def test_status_filters_ending_soon_and_leading(client: TestClient, mk, engine: 
 def test_system_lots_are_identified_and_filterable(client: TestClient, mk, engine: Engine) -> None:  # type: ignore[no-untyped-def]
     s, b = mk(), mk()
     peer = _list_player(client, engine, s, 1)
+    q = text("select id::text from auctions where kind='system' and status='open'")
     with engine.begin() as c:  # other tests may already have left system lots open; add exactly one more
-        open_sys = int(c.execute(text("select count(*) from auctions where kind='system' and status='open'")).scalar_one())
-    run_in_transaction(engine, lambda c: seed_initial_lots(c, target=open_sys + 1, hours=2))
+        before = set(c.execute(q).scalars())
+    run_in_transaction(engine, lambda c: seed_initial_lots(c, target=len(before) + 1, hours=2))
     with engine.begin() as c:
-        sys_id = str(c.execute(text("select id from auctions where kind='system' and status='open' "
-                                    "order by created_at desc limit 1")).scalar_one())
+        (sys_id,) = set(c.execute(q).scalars()) - before  # the one new lot, whatever else is open
     got = b.auction(sys_id)
     assert got["is_system"] is True and got["seller_name"] is None
     assert b.auction(peer)["is_system"] is False and b.auction(peer)["seller_name"]
@@ -272,3 +272,46 @@ def test_squad_fit_prefers_roles_the_club_is_short_of(client: TestClient, mk, en
     flt = {"age_min": 43, "age_max": 43, "rating_max": 1}
     assert _ids(_search(b, **flt, fit="true")) == [spin]
     assert _ids(_search(b, **flt, sort="fit"))[0] == spin and bat in _ids(_search(b, **flt, sort="fit"))
+    # The page tells the client which roles drive "fit", so an empty result can be explained.
+    page = _search(b, **flt, fit="true").json()
+    assert page["needs"][0] == "Spinner"
+    assert _search(mk(), **flt, fit="true").json()["needs"] == []  # a fresh, full squad: nothing to fit
+    assert _search(b, **flt).json()["needs"] is None  # not asked for, not computed
+
+
+def test_ending_reminder_is_configurable_per_watch(client: TestClient, mk, engine: Engine) -> None:  # type: ignore[no-untyped-def]
+    s, on, off, bidder = mk(), mk(), mk(), mk()
+    aid = _list_player(client, engine, s, 1)
+    r = client.put(f"/v1/market/auctions/{aid}/watch", headers=auth(on.tok, on.key()))
+    assert r.json() == {"auction_id": aid, "watched": True, "ending_alert": True}  # watching opts in by default
+    r = client.put(f"/v1/market/auctions/{aid}/watch", json={"ending_alert": False}, headers=auth(off.tok, off.key()))
+    assert r.status_code == 200 and r.json()["ending_alert"] is False
+    # A bidder who also watches with the reminder off is not reminded either: the switch is theirs.
+    assert bidder.bid(aid, 150).status_code == 200
+    client.put(f"/v1/market/auctions/{aid}/watch", json={"ending_alert": False}, headers=auth(bidder.tok, bidder.key()))
+    assert [i["ending_alert"] for i in client.get("/v1/me/watchlist", headers=auth(off.tok)).json()] == [False]
+    with engine.begin() as c:
+        c.execute(text("update auctions set end_at=now()+interval '5 minutes', "
+                       "original_end_at=now()+interval '5 minutes' where id=:a"), {"a": aid})
+    dv.notify_ending(engine)
+    assert "auction.ending" in _inbox_kinds(on)
+    assert "auction.ending" not in _inbox_kinds(off) and "auction.ending" not in _inbox_kinds(bidder)
+    # Turning it back on is the same PUT; the watch is not duplicated and the cap is not charged twice.
+    r = client.put(f"/v1/market/auctions/{aid}/watch", json={"ending_alert": True}, headers=auth(off.tok, off.key()))
+    assert r.json()["ending_alert"] is True
+    assert len(client.get("/v1/me/watchlist", headers=auth(off.tok)).json()) == 1
+
+
+def test_watchers_hear_when_a_listing_is_withdrawn(client: TestClient, mk, engine: Engine) -> None:  # type: ignore[no-untyped-def]
+    s, w = mk(), mk()
+    aid = _list_player(client, engine, s, 1)
+    client.put(f"/v1/market/auctions/{aid}/watch", headers=auth(w.tok, w.key()))
+    assert client.post(f"/v1/market/auctions/{aid}/cancel", headers=auth(s.tok, s.key())).status_code == 200
+    assert "auction.withdrawn" in _inbox_kinds(w)
+    assert "auction.withdrawn" not in _inbox_kinds(s)
+    item = next(i for i in client.get("/v1/inbox?limit=50", headers=auth(w.tok)).json()["items"]
+                if i["kind"] == "auction.withdrawn")
+    assert item["data"] == {"auction_id": aid} and item["title"] == "Listing withdrawn"
+    # The watchlist keeps it, marked cancelled, so the star does not silently vanish.
+    got = client.get("/v1/me/watchlist", headers=auth(w.tok)).json()
+    assert [(g["id"], g["status"]) for g in got] == [(aid, "cancelled")]

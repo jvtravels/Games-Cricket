@@ -20,6 +20,7 @@ _TEXT: dict[str, tuple[str, str]] = {
     "auction.updated": ("Auction updated", "An auction you follow changed."),
     "auction.closed": ("Auction closed", "An auction you took part in has ended."),
     "auction.cancelled": ("Auction cancelled", "Your funds were released."),
+    "auction.withdrawn": ("Listing withdrawn", "The seller took a player you were watching off the market."),
     "trade.offered": ("New trade offer", "A manager sent you a trade offer."),
     "trade.accepted": ("Trade accepted", "Your trade offer was accepted."),
     "trade.declined": ("Trade declined", "Your trade offer was declined."),

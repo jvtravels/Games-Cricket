@@ -97,7 +97,8 @@ export const Auction = z.object({
   my_max_lakh: z.number().nullable(), buy_now_lakh: z.number().nullable(), seller_name: z.string().nullable(), player: Listed,
   is_system: z.boolean().default(false), watched: z.boolean().default(false), my_state: z.string().nullable().default(null), listed_at: z.string().nullable().default(null),
 });
-export const AuctionPage = z.object({ items: z.array(Auction), next_cursor: z.string().nullable() });
+export const AuctionPage = z.object({ items: z.array(Auction), next_cursor: z.string().nullable(), needs: z.array(z.string()).nullable().default(null) });
+export const WatchedAuction = Auction.extend({ ending_alert: z.boolean().default(true) });
 export type MarketCriteria = {
   role?: string; age_min?: number; age_max?: number; rating_min?: number; rating_max?: number; potential_min?: number; potential_max?: number;
   price_min?: number; price_max?: number; batting_min?: number; bowling_min?: number; fielding_min?: number; power_min?: number; accuracy_min?: number;
@@ -107,7 +108,7 @@ export type MarketCriteria = {
 };
 export const SavedSearch = z.object({ id: z.string(), name: z.string(), criteria: z.record(z.string(), z.unknown()), new_count: z.number(), match_count: z.number(), created_at: z.string(), last_seen_at: z.string() });
 export type SavedSearch = z.infer<typeof SavedSearch>;
-const Watch = z.object({ auction_id: z.string(), watched: z.boolean() });
+const Watch = z.object({ auction_id: z.string(), watched: z.boolean(), ending_alert: z.boolean().default(false) });
 export const Bid = z.object({ auction_id: z.string(), status: z.string(), current_price_lakh: z.number(), end_at: z.string(), leading: z.boolean(), my_max_lakh: z.number(), my_escrow_lakh: z.number(), min_next_bid_lakh: z.number(), extended: z.boolean(), revision: z.number() });
 export const Tactics = z.object({ captain_id: z.string().nullable().optional(), vice_id: z.string().nullable().optional(), bat_plan: z.string(), bowl_plan: z.string(), impact_plan: z.string(), version: z.number(), captain_effect: z.boolean() });
 export const Season = z.object({
@@ -163,9 +164,9 @@ export const api = {
   tactics: () => call(Tactics, "GET", "/club/tactics"),
   putTactics: (t: { expected_version: number; captain_id?: string | null; vice_id?: string | null; bat_plan: string; bowl_plan: string; impact_plan: string }) => call(Tactics, "PUT", "/club/tactics", t, true),
   auctions: (o: MarketCriteria & { cursor?: string; limit?: number } = {}) => call(AuctionPage, "GET", `/market/auctions${q(Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === "boolean" ? String(v) : v])))}`),
-  watch: (id: string) => call(Watch, "PUT", `/market/auctions/${id}/watch`, {}, true),
+  watch: (id: string, endingAlert = true) => call(Watch, "PUT", `/market/auctions/${id}/watch`, { ending_alert: endingAlert }, true),
   unwatch: (id: string) => call(Watch, "DELETE", `/market/auctions/${id}/watch`, undefined, true),
-  watchlist: () => call(z.array(Auction), "GET", "/me/watchlist"),
+  watchlist: () => call(z.array(WatchedAuction), "GET", "/me/watchlist"),
   savedSearches: () => call(z.array(SavedSearch), "GET", "/me/saved-searches"),
   saveSearch: (name: string, criteria: MarketCriteria) => call(SavedSearch, "POST", "/me/saved-searches", { name, criteria }, true),
   deleteSearch: (id: string) => call(z.array(SavedSearch), "DELETE", `/me/saved-searches/${id}`, undefined, true),

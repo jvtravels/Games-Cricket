@@ -194,35 +194,6 @@
         "title": "AuctionOut",
         "type": "object"
       },
-      "AuctionPage": {
-        "additionalProperties": false,
-        "properties": {
-          "items": {
-            "items": {
-              "$ref": "#/components/schemas/AuctionOut"
-            },
-            "title": "Items",
-            "type": "array"
-          },
-          "next_cursor": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Next Cursor"
-          }
-        },
-        "required": [
-          "items",
-          "next_cursor"
-        ],
-        "title": "AuctionPage",
-        "type": "object"
-      },
       "BidOut": {
         "additionalProperties": false,
         "properties": {
@@ -1952,6 +1923,50 @@
         "title": "MarketCriteria",
         "type": "object"
       },
+      "MarketPage": {
+        "additionalProperties": false,
+        "description": "A search page. `needs` (roles the club is short of, most needed first) is filled only when the\nsearch used squad fit, so the client can explain an empty \"fits my squad\" result.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/AuctionOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "needs": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Needs"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "MarketPage",
+        "type": "object"
+      },
       "MatchCommand": {
         "additionalProperties": false,
         "properties": {
@@ -3517,6 +3532,19 @@
         "title": "Wallet",
         "type": "object"
       },
+      "WatchIn": {
+        "additionalProperties": false,
+        "description": "Optional body of PUT .../watch. Watching opts in to the \"ending soon\" reminder unless switched off.",
+        "properties": {
+          "ending_alert": {
+            "default": true,
+            "title": "Ending Alert",
+            "type": "boolean"
+          }
+        },
+        "title": "WatchIn",
+        "type": "object"
+      },
       "WatchOut": {
         "additionalProperties": false,
         "properties": {
@@ -3525,6 +3553,10 @@
             "title": "Auction Id",
             "type": "string"
           },
+          "ending_alert": {
+            "title": "Ending Alert",
+            "type": "boolean"
+          },
           "watched": {
             "title": "Watched",
             "type": "boolean"
@@ -3532,9 +3564,160 @@
         },
         "required": [
           "auction_id",
-          "watched"
+          "watched",
+          "ending_alert"
         ],
         "title": "WatchOut",
+        "type": "object"
+      },
+      "WatchedAuctionOut": {
+        "additionalProperties": false,
+        "properties": {
+          "bid_count": {
+            "title": "Bid Count",
+            "type": "integer"
+          },
+          "buy_now_lakh": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Buy Now Lakh"
+          },
+          "current_price_lakh": {
+            "title": "Current Price Lakh",
+            "type": "integer"
+          },
+          "end_at": {
+            "format": "date-time",
+            "title": "End At",
+            "type": "string"
+          },
+          "ending_alert": {
+            "title": "Ending Alert",
+            "type": "boolean"
+          },
+          "i_am_leading": {
+            "title": "I Am Leading",
+            "type": "boolean"
+          },
+          "i_am_seller": {
+            "title": "I Am Seller",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_system": {
+            "default": false,
+            "title": "Is System",
+            "type": "boolean"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "listed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Listed At"
+          },
+          "min_next_bid_lakh": {
+            "title": "Min Next Bid Lakh",
+            "type": "integer"
+          },
+          "my_max_lakh": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "My Max Lakh"
+          },
+          "my_state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "My State"
+          },
+          "player": {
+            "$ref": "#/components/schemas/ListedPlayer"
+          },
+          "reserve_lakh": {
+            "title": "Reserve Lakh",
+            "type": "integer"
+          },
+          "revision": {
+            "title": "Revision",
+            "type": "integer"
+          },
+          "seller_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seller Name"
+          },
+          "server_time": {
+            "format": "date-time",
+            "title": "Server Time",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "watched": {
+            "default": false,
+            "title": "Watched",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "kind",
+          "reserve_lakh",
+          "current_price_lakh",
+          "min_next_bid_lakh",
+          "end_at",
+          "server_time",
+          "bid_count",
+          "revision",
+          "i_am_seller",
+          "i_am_leading",
+          "my_max_lakh",
+          "buy_now_lakh",
+          "seller_name",
+          "player",
+          "ending_alert"
+        ],
+        "title": "WatchedAuctionOut",
         "type": "object"
       }
     }
@@ -5619,7 +5802,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/AuctionPage"
+                  "$ref": "#/components/schemas/MarketPage"
                 }
               }
             },
@@ -6008,6 +6191,23 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/WatchIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
         "responses": {
           "200": {
             "content": {
@@ -6529,7 +6729,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/AuctionOut"
+                    "$ref": "#/components/schemas/WatchedAuctionOut"
                   },
                   "title": "Response Me Watchlist V1 Me Watchlist Get",
                   "type": "array"

@@ -6,26 +6,34 @@ from uuid import UUID
 from fastapi import APIRouter, Query, Request, Response
 
 from app.api.v1 import IdemKey, _idem_write, _with_club
-from app.contracts.market import MarketQuery, NewSavedSearch, SavedSearchOut, WatchOut
-from app.contracts.v1 import AuctionOut, AuctionPage
+from app.contracts.market import (
+    MarketPage,
+    MarketQuery,
+    NewSavedSearch,
+    SavedSearchOut,
+    WatchedAuctionOut,
+    WatchIn,
+    WatchOut,
+)
 from app.domains.market import discovery as dv
 from app.security import CurrentPrincipal
 
 router = APIRouter(prefix="/v1")
 
 
-@router.get("/market/auctions", response_model=AuctionPage)
+@router.get("/market/auctions", response_model=MarketPage)
 def market_search(request: Request, p: CurrentPrincipal, q: Annotated[MarketQuery, Query()]) -> Any:
     crit = q.model_dump(exclude={"limit", "cursor"})
-    items, nxt = _with_club(request, p, lambda c, me: dv.search(c, me, crit, limit=q.limit, cursor=q.cursor))
-    return {"items": items, "next_cursor": nxt}
+    items, nxt, needs = _with_club(request, p, lambda c, me: dv.search(c, me, crit, limit=q.limit, cursor=q.cursor))
+    return {"items": items, "next_cursor": nxt, "needs": needs}
 
 
 @router.put("/market/auctions/{auction_id}/watch", response_model=WatchOut)
 def market_watch(auction_id: UUID, request: Request, response: Response, p: CurrentPrincipal,
-                 idempotency_key: IdemKey = None) -> Any:
-    return _idem_write(request, response, p, idempotency_key, f"PUT /v1/market/auctions/{auction_id}/watch", {},
-                       lambda c, me: dv.watch(c, me, auction_id))
+                 body: WatchIn | None = None, idempotency_key: IdemKey = None) -> Any:
+    w = body or WatchIn()
+    return _idem_write(request, response, p, idempotency_key, f"PUT /v1/market/auctions/{auction_id}/watch",
+                       w.model_dump(), lambda c, me: dv.watch(c, me, auction_id, w.ending_alert))
 
 
 @router.delete("/market/auctions/{auction_id}/watch", response_model=WatchOut)
@@ -35,7 +43,7 @@ def market_unwatch(auction_id: UUID, request: Request, response: Response, p: Cu
                        {}, lambda c, me: dv.unwatch(c, me, auction_id))
 
 
-@router.get("/me/watchlist", response_model=list[AuctionOut])
+@router.get("/me/watchlist", response_model=list[WatchedAuctionOut])
 def me_watchlist(request: Request, p: CurrentPrincipal) -> Any:
     return _with_club(request, p, dv.watchlist)
 

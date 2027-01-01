@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Phone } from "../../../ui/kit";
 import { navigate } from "../../../nav";
 import { api, type Auction, type MarketCriteria, type SavedSearch } from "../../../api/client";
@@ -10,6 +10,8 @@ import { Filters, SORTS, STATUSES, clean, countActive, describe } from "./Filter
 // Market: every filter and sort runs on the server, so paging stays correct and nothing is hidden client-side.
 export function ServerMarket() {
   const wallet = useServer((s) => s.wallet);
+  // Opened straight from a link, the purse may not be loaded yet: fetch it rather than show "…" forever.
+  useEffect(() => { const s = useServer.getState(); if (!s.wallet && s.status !== "loading") void s.load(); }, []);
   const clock = useServerClock();
   const [crit, setCrit] = useState<MarketCriteria>({});
   const [panel, setPanel] = useState(false);
@@ -54,6 +56,8 @@ export function ServerMarket() {
   const now = clock.now();
   const status = crit.status ?? "all";
   const sort = crit.sort ?? "ending";
+  const needs = page.data?.needs ?? null;
+  const needLine = needs == null ? null : needs.length ? `Your squad is short of: ${needs.join(", ")}.` : "Your squad already covers every role.";
 
   return (
     <Phone active="Market" title="Market" sub={page.data ? `${items.length}${cursor ? "+" : ""} auction${items.length === 1 ? "" : "s"}${active ? " match your filters" : " live"}` : ""}>
@@ -101,7 +105,7 @@ export function ServerMarket() {
 
       {active > 0 && !panel && (
         <div className="card" style={{ padding: 12, display: "grid", gap: 8 }}>
-          <div style={{ fontSize: 13, color: "var(--muted)" }}>{describe(crit)}</div>
+          <div style={{ fontSize: 13, color: "var(--muted)" }}>{describe(crit)}{needLine && ` ${needLine}`}</div>
           {saving === null ? (
             <div className="row" style={{ gap: 8 }}>
               <button type="button" className="btn s" style={{ flex: 1, minHeight: 44 }} onClick={() => { setSaving(""); setSaveMsg(null); }}>Save this search</button>
@@ -127,8 +131,12 @@ export function ServerMarket() {
           {items.map((a) => <div role="listitem" key={a.id}><AuctionRow a={a} now={now} onWatch={() => { if (status === "watched") void page.reload(); }} /></div>)}
           {items.length === 0 && (
             <div className="card" style={{ padding: 14, color: "var(--muted)", display: "grid", gap: 8 }}>
-              {active || status !== "all" ? "No live auctions match this search. Widen a range or clear the filters." : "No live auctions right now. New players are listed regularly, check back soon."}
-              {(active > 0 || status !== "all") && <div><button type="button" className="btn s" onClick={() => apply({})}>Clear filters</button></div>}
+              {crit.fit && needs?.length === 0 ? "Your squad already covers every role, so \u201cFits my squad\u201d has nothing to show. Switch it off to see every player."
+                : active || status !== "all" ? "No live auctions match this search. Widen a range or clear the filters." : "No live auctions right now. New players are listed regularly, check back soon."}
+              {(active > 0 || status !== "all") && <div className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+                {crit.fit && <button type="button" className="btn p" onClick={() => apply({ ...crit, fit: false })}>Switch off &ldquo;Fits my squad&rdquo;</button>}
+                <button type="button" className="btn s" onClick={() => apply({})}>Clear filters</button>
+              </div>}
             </div>
           )}
         </div>

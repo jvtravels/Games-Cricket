@@ -29,3 +29,30 @@ export function WatchBtn({ id, watched, name, big = false, onChange }: { id: str
     </span>
   );
 }
+
+// "Remind me before it ends" for one watched auction. Like the star, it only shows the new setting once the server has saved it.
+export function ReminderSwitch({ id, on: given, name }: { id: string; on: boolean; name: string }) {
+  const [mine, setMine] = useState<{ from: boolean; to: boolean } | null>(null);
+  const on = mine && mine.from === given ? mine.to : given;
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const flip = async () => {
+    setBusy(true); setErr(null);
+    try { const r = await api.watch(id, !on); setMine({ from: given, to: r.ending_alert }); }
+    catch (e) { setErr(errMsg(e)); }
+    finally { setBusy(false); }
+  };
+  return (
+    <div style={{ display: "grid", gap: 4 }}>
+      <button type="button" role="switch" aria-checked={on} disabled={busy} onClick={() => void flip()}
+        aria-label={`Remind me 10 minutes before the ${name} auction ends`}
+        style={{ all: "unset", cursor: "pointer", display: "flex", alignItems: "center", gap: 10, minHeight: 44, padding: "0 12px", borderRadius: 6, border: "1px dashed var(--line)" }}>
+        <span aria-hidden style={{ width: 36, height: 20, boxSizing: "border-box", borderRadius: 10, flex: "none", position: "relative", background: on ? "var(--pitch)" : "transparent", border: on ? "1px solid var(--pitch)" : "1px solid var(--muted)", transition: "background .15s" }}>
+          <span style={{ position: "absolute", top: 1, left: on ? 17 : 1, width: 16, height: 16, borderRadius: 8, background: on ? "#fff" : "var(--muted)", transition: "left .15s" }} />
+        </span>
+        <span style={{ fontSize: 13 }}>{busy ? "Saving…" : on ? "Reminder on: 10 minutes before it ends" : "No reminder before it ends"}</span>
+      </button>
+      {err && <span role="alert" style={{ fontSize: 12, color: "var(--ball-t)" }}>{err}</span>}
+    </div>
+  );
+}

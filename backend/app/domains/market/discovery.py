@@ -94,7 +94,7 @@ def _dec(cursor: str) -> Any:
 
 
 def search(conn: Connection, me: UUID, crit: dict[str, Any], *, limit: int,
-           cursor: str | None) -> tuple[list[dict[str, Any]], str | None]:
+           cursor: str | None) -> tuple[list[dict[str, Any]], str | None, list[str] | None]:
     """One page of open auctions. The default sort pages by (end_at, id) so a live list never repeats
     a row; other sorts page by position (a listing may shift by one between pages, never leak)."""
     limit = max(1, min(limit, 50))
@@ -131,7 +131,8 @@ def search(conn: Connection, me: UUID, crit: dict[str, Any], *, limit: int,
             nxt = _enc([page[-1].end_at.isoformat(), str(page[-1].id)])
         elif offset + limit <= MAX_OFFSET:
             nxt = _enc({"o": offset + limit})
-    return [_project(r, me) for r in page], nxt
+    used_fit = bool(crit.get("fit")) or sort == "fit"
+    return [_project(r, me) for r in page], nxt, (needs if used_fit else None)
 
 
 def _count(conn: Connection, me: UUID, crit: dict[str, Any], since: Any = None) -> int:
@@ -147,30 +148,32 @@ def _count(conn: Connection, me: UUID, crit: dict[str, Any], since: Any = None) 
 
 # ---------- watchlist ----------
 
-def watch(conn: Connection, me: UUID, auction_id: UUID) -> dict[str, Any]:
+def watch(conn: Connection, me: UUID, auction_id: UUID, ending_alert: bool = True) -> dict[str, Any]:
+    """Watch an auction, or change the reminder on one already watched (the same PUT, never a second row)."""
     lock_resources(conn, [("club", str(me))])  # serialises this club's cap check; no auction lock taken
     a = conn.execute(text("select status, (now() >= end_at) as ended from auctions where id=:a"),
                      {"a": auction_id}).one_or_none()
     if a is None:
         raise ApiError(404, Reason.NOT_FOUND, "Auction not found.")
-    if conn.execute(text("select 1 from auction_watches where club_id=:c and auction_id=:a"),
-                    {"c": me, "a": auction_id}).first():
-        return {"auction_id": auction_id, "watched": True}
+    out = {"auction_id": auction_id, "watched": True, "ending_alert": ending_alert}
+    if conn.execute(text("update auction_watches set ending_alert=:e where club_id=:c and auction_id=:a "
+                         "returning 1"), {"c": me, "a": auction_id, "e": ending_alert}).first():
+        return out
     if a.status != "open" or a.ended:
         raise ApiError(409, Reason.AUCTION_CLOSED, "This auction has closed.")
     n = conn.execute(text("select count(*) from auction_watches where club_id=:c"), {"c": me}).scalar_one()
     if n >= MAX_WATCHES:
         raise ApiError(422, Reason.INVALID, f"Your watchlist is full ({MAX_WATCHES}). Remove one first.",
                        details={"limit": MAX_WATCHES})
-    conn.execute(text("insert into auction_watches (club_id, auction_id) values (:c,:a) on conflict do nothing"),
-                 {"c": me, "a": auction_id})
-    return {"auction_id": auction_id, "watched": True}
+    conn.execute(text("insert into auction_watches (club_id, auction_id, ending_alert) values (:c,:a,:e) "
+                      "on conflict do nothing"), {"c": me, "a": auction_id, "e": ending_alert})
+    return out
 
 
 def unwatch(conn: Connection, me: UUID, auction_id: UUID) -> dict[str, Any]:
     conn.execute(text("delete from auction_watches where club_id=:c and auction_id=:a"),
                  {"c": me, "a": auction_id})
-    return {"auction_id": auction_id, "watched": False}
+    return {"auction_id": auction_id, "watched": False, "ending_alert": False}
 
 
 def watchlist(conn: Connection, me: UUID) -> list[dict[str, Any]]:
@@ -180,7 +183,9 @@ def watchlist(conn: Connection, me: UUID) -> list[dict[str, Any]]:
         f"interval '{WATCH_KEEP_DAYS} days') order by (a.status='open' and a.end_at > now()) desc, "
         "case when a.status='open' and a.end_at > now() then a.end_at end, a.end_at desc, a.id "
         f"limit {MAX_WATCHES}"), {"me": me}).all()
-    return [_project(r, me) for r in rows]
+    alerts = {r.auction_id: r.ending_alert for r in conn.execute(text(
+        "select auction_id, ending_alert from auction_watches where club_id=:c"), {"c": me})}
+    return [{**_project(r, me), "ending_alert": alerts.get(r.id, True)} for r in rows]
 
 
 # ---------- saved searches ----------
@@ -244,7 +249,10 @@ def notify_ending(engine: Engine, limit: int = 200) -> int:
             "end_at <= now() + make_interval(secs => :w) order by end_at limit :n for update skip locked) "
             "returning id"), {"w": ENDING_NOTICE_S, "n": limit})]
         for aid in sorted(ids, key=str):
-            notify(c, followers(c, aid), "auction.ending", aid)
+            # A watch with the reminder switched off mutes it for that club, even if the club also bid.
+            muted = {r.club_id for r in c.execute(text(
+                "select club_id from auction_watches where auction_id=:a and not ending_alert"), {"a": aid})}
+            notify(c, [f for f in followers(c, aid) if f not in muted], "auction.ending", aid)
         return len(ids)
     return int(run_in_transaction(engine, work))
 

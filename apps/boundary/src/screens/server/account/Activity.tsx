@@ -8,7 +8,7 @@ import { Row } from "../../extra/parts";
 
 // Only kinds the backend inbox emits (backend/app/domains/clubs/inbox.py). Others fall back to the server title.
 const LABEL: Record<string, string> = {
-  "bid.outbid": "Auction", "bid.leading": "Auction", "auction.ending": "Auction", "auction.extended": "Auction", "auction.ended": "Auction", "auction.won": "Auction", "auction.sold": "Auction", "auction.updated": "Auction", "auction.closed": "Auction", "auction.cancelled": "Auction",
+  "bid.outbid": "Auction", "bid.leading": "Auction", "auction.ending": "Auction", "auction.extended": "Auction", "auction.ended": "Auction", "auction.won": "Auction", "auction.sold": "Auction", "auction.updated": "Auction", "auction.closed": "Auction", "auction.cancelled": "Auction", "auction.withdrawn": "Auction",
   "trade.offered": "Trade", "trade.accepted": "Trade", "trade.declined": "Trade", "trade.expired": "Trade",
   "season.full": "League", "season.started": "League", "season.completed": "League", "season.cancelled": "League",
 };
