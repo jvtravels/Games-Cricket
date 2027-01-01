@@ -7,11 +7,17 @@ import { useServer } from "../../../api/server";
 import { BackBtn, Btn, Notice } from "../../squad/common";
 import { errMsg, lineupProblems, surname, useSquadData, Status, type P } from "./shared";
 
+const firstName = (n: string) => (n.includes(" ") ? n.split(" ")[0] : "");
+
 const Chip = ({ p, sel, onClick, tag }: { p: P; sel: boolean; onClick: () => void; tag?: string }) => (
   <button onClick={onClick} aria-pressed={sel} aria-label={`${tag ?? "Player"}: ${p.name}, ${p.role}, rating ${p.rating}${sel ? ", selected" : ""}`}
     style={{ all: "unset", cursor: "pointer", boxSizing: "border-box", width: 70, padding: "6px 2px 5px", display: "grid", justifyItems: "center", gap: 3, borderRadius: 6, background: "var(--card)", border: sel ? "2px solid var(--pitch-x)" : "1px solid var(--line)" }}>
     <Portrait n={p.name} size={40} round />
-    <span style={{ fontSize: 12, fontWeight: 700, maxWidth: 66, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{surname(p.name)}</span>
+    {/* First name too, so players who share a surname can be told apart (and the visible text matches the label). */}
+    <span style={{ display: "grid", justifyItems: "center", maxWidth: 66, lineHeight: 1.15 }}>
+      {firstName(p.name) && <span style={{ fontSize: 11, color: "var(--muted)", maxWidth: 66, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{firstName(p.name)} </span>}
+      <span style={{ fontSize: 12, fontWeight: 700, maxWidth: 66, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{surname(p.name)}</span>
+    </span>
     <span className="num" style={{ fontSize: 12, color: "var(--muted)" }}>{p.rating}</span>
   </button>
 );
@@ -24,7 +30,7 @@ export function ServerLineup() {
   const [sel, setSel] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
-  // A new saved lineup from the server resets the draft (during render, not in an effect).
+  // A new saved line-up from the server resets the draft (during render, not in an effect).
   const [synced, setSynced] = useState<typeof lineup>(null);
   if (lineup && lineup !== synced) { setSynced(lineup); setXi(lineup.xi); setBench(lineup.bench); setSel(null); }
 
@@ -60,15 +66,15 @@ export function ServerLineup() {
     try {
       await api.putLineup(roster.roster_version, xi, bench);
       const e = await useServer.getState().refreshSquad();
-      setMsg(e ? { ok: false, t: e } : { ok: true, t: "Lineup saved." });
+      setMsg(e ? { ok: false, t: e } : { ok: true, t: "Line-up saved." });
     } catch (e) { setMsg({ ok: false, t: errMsg(e) }); }
     setSaving(false);
   };
 
   return (
-    <Phone active="" noTabs title="Lineup" sub={clubName}>
+    <Phone active="" noTabs title="Line-up" sub={clubName}>
       <BackBtn />
-      <Status error={error} loading={loading && !ready} what="your lineup" onRetry={reload} />
+      <Status error={error} loading={loading && !ready} what="your line-up" onRetry={reload} />
       {ready && (
         <>
           {problems.map((t) => <Notice key={t} icon="lock" tone="warn" title={t} body="Fix this before saving." />)}
@@ -93,7 +99,7 @@ export function ServerLineup() {
           <div style={{ flex: 1 }} />
           <div className="row" style={{ gap: 8 }}>
             <Btn kind="s" flex={1} label="Reload latest" disabled={saving} onClick={() => { setMsg(null); void reload(); }}>Reload latest</Btn>
-            <Btn flex={1.3} label="Save lineup" disabled={saving || problems.length > 0 || !changed} onClick={save}>{saving ? "Saving…" : "Save lineup"}</Btn>
+            <Btn flex={1.3} label="Save line-up" disabled={saving || problems.length > 0 || !changed} onClick={save}>{saving ? "Saving…" : "Save line-up"}</Btn>
           </div>
         </>
       )}
