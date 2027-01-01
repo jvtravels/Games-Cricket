@@ -810,3 +810,30 @@ Founder decision 2027-01-01: stay on free Render. Free Render has no background 
 - Not covered: no real worker process was run against staging (staging has no worker). The outbox Realtime consumer is still missing; the in-app inbox reads the outbox directly, so inbox notices are unaffected.
 - Risks: a row that always fails is now retried every 30 min per worker and logged instead of stopping everything; watch the `sweep item failed` log line. An auction, fixture or account could sit unprocessed longer than before if its failure is permanent, so that log needs an alert once monitoring exists (phase 7).
 - Rollback: revert the commit. No schema or data change.
+
+## 2027-01-01: Money simulation for the launch money features (report only; every flag stays off)
+- What: the offline economy simulator now models rewarded video (ads-v1), host clubs' welcome money and the "hosted season pays no reward" rule, grant-v1, daily-v1, the Coin shop, scout-v1 and the receive cap. It uses the real policy constants from `backend/app`. New `--launch` mode runs 18 scenarios with 5 seeds each. Results and founder decisions: `docs/economy-sim-report.md`, section "Launch policies (2027-01-01)".
+- Headline:
+  - grant-v1 alone passes every gate.
+  - ads-v1 purse videos at 20 per 28 days are too generous; the candidate is 8, and only with the grant.
+  - Hosted seasons paying nothing breaks affordability unless the grant is on.
+  - Host welcome money is inert.
+  - The Coin shop is bought out by daily and Coin videos.
+  - scout-v1 is an unmatched sink.
+- No policy value, flag, migration or app code changed.
+- Changed files:
+  - `backend/dev/economy_sim.py`
+  - `backend/tests/unit/test_economy_sim.py`
+  - `docs/economy-sim-report.md`
+  - `docs/status.md`
+- Evidence (executed):
+  - `pytest tests/unit/test_economy_sim.py`: 15 passed in the worktree; 14 passed + 1 skipped in a clean copy of the commit (the scouting check skips until that module is committed).
+  - `ruff check`: clean.
+  - The full `--launch` run exited 0, with conservation PASS in all 18 scenarios × 5 seeds.
+  - The flags-off baseline is identical to the previous full report.
+- Risks:
+  - Synthetic engagement and hosted-share assumptions.
+  - Prices do not react to money held, so inflation is under-stated.
+  - Not a forecast and not a certification.
+- Rollback: revert this commit. It only touches the dev tool, its tests and docs.
+- Gate: founder to choose the decisions listed in the report. Each chosen number becomes a new versioned policy and is re-simulated before its flag is turned on.

@@ -448,3 +448,517 @@ MITIGATION SENSITIVITY (parameters changed in the SIM ONLY, 3 seeds; production 
   sens_normal_grant_50               liquid 0.850  full 0.011  top10 0.232  gini 0.382  median move 0.024  purse/club 4122
   sens_normal_grant750_flat          liquid 1.000  full 0.022  top10 0.126  gini 0.116  median move 0.024  purse/club 43242
 ```
+
+## Launch policies (2027-01-01): ads-v1, host clubs, grant-v1, daily-v1, shop, scout-v1, receive cap
+
+Status: PROPOSAL for founder review. Every flag stays OFF; no value, policy or flag was changed. This section covers the money features that are built but not yet simulated: rewarded video (`ads-v1`) and the welcome money minted for computer-run host clubs. It also covers the other built, flag-off faucets and sinks, one at a time and together.
+
+Run: `cd backend && .venv/bin/python -m dev.economy_sim --launch --out report.txt`. Full run, executed: 18 scenarios, 5 seeds each, 1,000 player clubs over 5 years (100 clubs over 2 years for the early-launch cases). The real constants are imported from `backend/app`: `ads.rewards.POLICY`, `wallet.grants.POLICY`, `wallet.daily.POLICY`, `scouting.service.POLICY`, `settings.receive_cap_lakh`, and the host-league rule in `season_run`. The shop prices are copied from migration 0022, and a unit test checks that copy.
+
+Evidence:
+- Simulator unit tests: 15 in the worktree, all passed. In a clean copy of this commit: 14 passed, 1 skipped (the scouting price check waits until the scouting module is committed; scouting numbers are copied, not imported).
+- Conservation was asserted every cycle in all 18 scenarios × 5 seeds: PASS. Host purse and video money are included.
+- The flags-off baseline is identical to the earlier full run (affordability mean 0.484, worst seed 0.461).
+
+### What it says (synthetic, not a forecast)
+1. **Host clubs' welcome money is inert.** Each host is minted 4,000 L and 250 Coins and can never spend them: there is no login, bid, listing or trade (`trades.py` refuses host recipients). With 250 hosts, 1,000,000 L sits idle. That is 72% to 84% of all purse when players are few. The real harm is elsewhere: **a season with a host pays no reward to anyone**. At 50% hosted seasons, the season-reward faucet halves, from 827 to 409 L per club-year, and affordability collapses from 0.48 to 0.06. At early launch (100 players, 250 hosts, 90% hosted) players earn 89 L per club-year from seasons. Host clubs' free slots also count in the feeder quota, but at 1,000 clubs the quota is already capped at 280 lots per week, so this changes nothing measurable.
+2. **ads-v1 purse videos (25 L, 3 per day, 20 per 28 days) are the biggest faucet built.**
+   - With the assumed engagement mix: 2,558 L per club-year. That is 3× the grant and 3× season rewards.
+   - Everyone at the maximum: 5,711 L per club-year.
+   - Purse per club rises from 4,000 to 14,285 L (mix) or 30,059 L (max) over 5 years.
+   - It rewards watching, not playing: half the clubs (non-watchers) get nothing. Affordability still fails (0.820 worst seed) and the top-decile share sits on the limit (0.250).
+   - The sim's bidders value players by rating, not by money held, so **price inflation from this much new money is under-estimated here**.
+   - With collusion: sybil donors each farm 500 L per 28 days from videos. Even with the 600 L receive cap, 20 rings funnel 768,000 L per run. Each beneficiary ends with 99,507 L against a normal median of 6,155 L, with a top-16 rating of 79.1 against 75.4.
+3. **grant-v1 (100 L per 28 days, claimed by 80%) alone passes all four gates**: affordability 0.914 worst seed, top decile 0.213. It is flat, so it reaches the clubs that need it.
+4. **Coins: daily-v1 plus Coin videos issue far more than the shop can absorb.** Daily gives about 2,200 Coins and videos about 1,030 Coins per club-year. The shop is 8 items, 720 Coins in total, each bought once. After 5 years, 96% of active clubs own the whole shop, and the median club holds 7,264 unspendable Coins. Coins are cosmetic and isolated, so this causes no competitive harm, but the currency loses meaning unless the catalogue grows.
+5. **scout-v1 (150 L) is a sink with no matching faucet.** On its own it drops affordability from 0.48 to 0.08, and it mints about 11,000 extra players per run. Releases and pool trims roughly triple. Paired with grant and Coins it still fails (0.523).
+6. **Candidate switch-on orders that pass all four gates (worst seed):**
+   - `cand_grant_coins`: grant + daily + shop + Coin videos + receive cap. Affordability 0.928, top decile 0.209.
+   - `cand_grant_coins_hosts_ads8`: the above + host clubs (50% hosted) + purse videos capped at **8 per 28 days** (200 L max). Affordability 0.919, top decile 0.223.
+   - `cand_small_launch_grant_ads8`: early launch (100 players, 250 hosts, 90% hosted) + grant + purse videos capped at 8. Affordability 0.872, top decile 0.229. The grant alone fails at early launch (0.628).
+   - Everything on at today's numbers (`launch_bundle`) fails: affordability 0.672, top decile 0.273.
+
+### Gate summary (worst seed)
+| Scenario | Affordability | Full squads | Price move | Top decile |
+|---|---|---|---|---|
+| normal (flags off) | FAIL | PASS | PASS | FAIL |
+| hosts (50% hosted) | FAIL | PASS | PASS | FAIL |
+| hosts_small_launch | FAIL | PASS | PASS | FAIL |
+| grant_v1 | PASS | PASS | PASS | PASS |
+| ads_v1_purse (mix) | FAIL | PASS | PASS | PASS |
+| ads_v1_purse_max | PASS | PASS | PASS | PASS |
+| ads_purse_8_per_cycle | FAIL | PASS | PASS | FAIL |
+| coins_real | FAIL | PASS | PASS | FAIL |
+| scout_v1 | FAIL | PASS | PASS | FAIL |
+| launch_bundle | FAIL | PASS | PASS | FAIL |
+| launch_bundle_ads8 | FAIL | PASS | PASS | FAIL |
+| launch_bundle_collusion | FAIL | PASS | PASS | FAIL |
+| cand_grant_coins | PASS | PASS | PASS | PASS |
+| cand_grant_coins_hosts | FAIL | PASS | PASS | FAIL |
+| cand_grant_coins_hosts_ads8 | PASS | PASS | PASS | PASS |
+| cand_grant_coins_scout | FAIL | PASS | PASS | FAIL |
+| cand_small_launch_grant | FAIL | PASS | PASS | FAIL |
+| cand_small_launch_grant_ads8 | PASS | PASS | PASS | PASS |
+
+### Limits
+- Synthetic; there is no real play data.
+- Engagement (who opens the app, who watches videos) is an assumption: 50% rarely, 30% most days with 1 video, 20% daily with 3.
+- The share of hosted seasons is an assumption (50%, or 90% at early launch).
+- The sim's 28-day ad window is aligned to the sim cycle rather than rolling.
+- Host clubs' 18 starters are not modelled as players.
+- Skill and rewards are uncorrelated.
+- Bid prices do not react to how much money clubs hold, so inflation is under-stated.
+- This does not certify production.
+
+### Decisions needed from the founder (nothing is switched on)
+1. **Grant first.** Approve grant-v1 (100 L per 28 days) as the first money flag to turn on. It is the only single change that passes every gate.
+2. **Hosted leagues.** Keep "hosted league pays no reward" (it protects against farming host clubs) only if the grant is on. Alternatively, approve a reduced participation reward in hosted seasons; that is a new versioned policy needing its own run.
+3. **Host welcome money.** It is inert and harmless to players, but it swells any "total money" number. Choose one:
+   - (a) Keep it, and exclude host clubs from every economy dashboard.
+   - (b) Change host creation to mint 0. That is a code change plus a migration for existing hosts.
+4. **Rewarded video purse amount.** ads-v1 at 20 videos per 28 days is too generous and feeds collusion. The candidate is **8 per 28 days (200 L max)**, only after the grant is on, with the receive cap on. This would become `ads-v2`, re-simulated before use. Coin videos: keep off until the shop grows.
+5. **Coins.** Either grow the shop (an approximate rule: new items worth about 1,000 Coins every quarter) or reduce daily-v1 before turning on daily and Coin videos.
+6. **Scouting.** Keep scouting off, or pair it with the grant and a lower price or longer cycle (needs a new run).
+7. Every chosen number becomes a versioned policy and is re-run with this tool before its flag is turned on.
+
+### Raw output (`--launch`, full run)
+```
+LAUNCH POLICIES (implemented in backend/app, every flag OFF; SYNTHETIC)
+  grant grant-v1: 100 L / 28 days; daily daily-v1: (10, 10, 15, 15, 20, 20, 40) Coins; ads ads-v1: purse 25 L x 3/day, 20/28 days, Coins 10 x 5/day, 20/28 days; scout scout-v1: 150 L / 28 days; shop (60, 60, 80, 80, 100, 100, 120, 120); receive cap 600 L / 28 days
+
+=== normal  [5 seeds, 25,000 club-years, 1000 clubs]
+  Baseline: reference-style normal play, no launch policy on.
+  GATE METRICS (final 13 cycles; verdict uses the worst seed)
+  FAIL  Purse affordability: active clubs with purse >= 1000 L (target >= 85%)
+        mean 0.484  worst-seed 0.461  (threshold >=0.85)
+  PASS  Active clubs with full squads of 22 (target < 40%)
+        mean 0.005  worst-seed 0.007  (threshold <0.40)
+  PASS  Median |price move| per 28-day cycle (target <= 20%)
+        mean 0.027  worst-seed 0.034  (threshold <=0.20)
+  FAIL  Top-decile purse share, all clubs (target <= 25%)
+        mean 0.335  worst-seed 0.353  (threshold <=0.25)
+  Other: afford typical lot 0.523 | share of cycles within +-20%: 1.000 | worst cycle move 0.117 | system-lot median move 0.107
+  Top-decile share (active only) 0.334 | Gini 0.503 | dormant clubs hold 0.167 of all purse | median purse 967 L | median sale price 895 L
+  Purse per club: start 4000 L -> end 1449 L (mean over seeds, includes dormant)
+  Purse minted (mean/seed): welcome 4,000,000 + season rewards 4,133,926 + grant 0 + videos 0 = 8,133,926 L
+  Purse burned (mean/seed): peer fee 955,987 + trade fee 28,868 + system-lot sales 5,700,046 + scouting 0 = 6,684,901 L; net 1,449,025 L
+  Coins (mean/seed): issued 10,439,691 (welcome 250,000, assumed earn 10,189,691) vs sunk 7,678,350; held at end 2,761,341
+  Activity (mean/seed): system lots sold 7237 / unsold 65563; peer sold 19415 / unsold 4281 / pair-cap cancelled 3; trades 1584; releases 6771; players minted 24889, pool-trim retired 6393; season rewards blocked by 30-day cap 0
+  Conservation: PASS (asserted every cycle in every seed: purse == minted - burned, coins balanced, no negative balance, players unique and minted == owned + pool + retired, roster 16..22)
+  Launch faucets (mean/seed): ad purse 0 L (0 videos), grant 0 L (0 claims), season rewards 4,133,926 L (hosted, unpaid 0); scouting burned 0 L (0 prospects)
+  Per club-year: ad purse 0 L, grant 0 L, season rewards 827 L
+
+=== hosts  [5 seeds, 25,000 club-years, 1000 clubs]
+  Host clubs (1 per 4 player clubs) + half of player seasons hosted (pay nothing).
+  GATE METRICS (final 13 cycles; verdict uses the worst seed)
+  FAIL  Purse affordability: active clubs with purse >= 1000 L (target >= 85%)
+        mean 0.055  worst-seed 0.041  (threshold >=0.85)
+  PASS  Active clubs with full squads of 22 (target < 40%)
+        mean 0.003  worst-seed 0.004  (threshold <0.40)
+  PASS  Median |price move| per 28-day cycle (target <= 20%)
+        mean 0.035  worst-seed 0.043  (threshold <=0.20)
+  FAIL  Top-decile purse share, all clubs (target <= 25%)
+        mean 0.360  worst-seed 0.372  (threshold <=0.25)
+  Other: afford typical lot 0.196 | share of cycles within +-20%: 0.997 | worst cycle move 0.200 | system-lot median move 0.053
+  Top-decile share (active only) 0.324 | Gini 0.499 | dormant clubs hold 0.227 of all purse | median purse 275 L | median sale price 549 L
+  Purse per club: start 4000 L -> end 365 L (mean over seeds, includes dormant)
+  Purse minted (mean/seed): welcome 5,000,000 + season rewards 2,046,456 + grant 0 + videos 0 = 7,046,456 L
+  Purse burned (mean/seed): peer fee 803,078 + trade fee 22,459 + system-lot sales 4,855,955 + scouting 0 = 5,681,493 L; net 1,364,963 L
+  Coins (mean/seed): issued 10,476,273 (welcome 312,500, assumed earn 10,163,773) vs sunk 7,658,820; held at end 2,754,953
+  Activity (mean/seed): system lots sold 6754 / unsold 66046; peer sold 18470 / unsold 6050 / pair-cap cancelled 2; trades 1265; releases 5967; players minted 24420, pool-trim retired 5603; season rewards blocked by 30-day cap 0
+  Conservation: PASS (asserted every cycle in every seed: purse == minted - burned, coins balanced, no negative balance, players unique and minted == owned + pool + retired, roster 16..22)
+  Launch faucets (mean/seed): ad purse 0 L (0 videos), grant 0 L (0 claims), season rewards 2,046,456 L (hosted, unpaid 24,073); scouting burned 0 L (0 prospects)
+  Per club-year: ad purse 0 L, grant 0 L, season rewards 409 L
+  Host clubs: 250 hold 1,000,000 L that can never be spent (0.716 of all purse); top-decile share counting hosts 0.361 vs player clubs only 0.360
+
+=== hosts_small_launch  [5 seeds, 1,000 club-years, 100 clubs]
+  Early launch: 100 player clubs, 250 host clubs, 90% of seasons hosted.
+  GATE METRICS (final 13 cycles; verdict uses the worst seed)
+  FAIL  Purse affordability: active clubs with purse >= 1000 L (target >= 85%)
+        mean 0.616  worst-seed 0.474  (threshold >=0.85)
+  PASS  Active clubs with full squads of 22 (target < 40%)
+        mean 0.006  worst-seed 0.009  (threshold <0.40)
+  PASS  Median |price move| per 28-day cycle (target <= 20%)
+        mean 0.063  worst-seed 0.083  (threshold <=0.20)
+  FAIL  Top-decile purse share, all clubs (target <= 25%)
+        mean 0.279  worst-seed 0.335  (threshold <=0.25)
+  Other: afford typical lot 0.619 | share of cycles within +-20%: 0.965 | worst cycle move 0.232 | system-lot median move 0.386
+  Top-decile share (active only) 0.267 | Gini 0.450 | dormant clubs hold 0.176 of all purse | median purse 1586 L | median sale price 998 L
+  Purse per club: start 4000 L -> end 1424 L (mean over seeds, includes dormant)
+  Purse minted (mean/seed): welcome 1,400,000 + season rewards 17,896 + grant 0 + videos 0 = 1,417,896 L
+  Purse burned (mean/seed): peer fee 42,290 + trade fee 1,474 + system-lot sales 231,700 + scouting 0 = 275,464 L; net 1,142,432 L
+  Coins (mean/seed): issued 502,246 (welcome 87,500, assumed earn 414,746) vs sunk 286,870; held at end 152,876
+  Activity (mean/seed): system lots sold 273 / unsold 28847; peer sold 799 / unsold 164 / pair-cap cancelled 0; trades 75; releases 230; players minted 2066, pool-trim retired 193; season rewards blocked by 30-day cap 0
+  Conservation: PASS (asserted every cycle in every seed: purse == minted - burned, coins balanced, no negative balance, players unique and minted == owned + pool + retired, roster 16..22)
+  Launch faucets (mean/seed): ad purse 0 L (0 videos), grant 0 L (0 claims), season rewards 17,896 L (hosted, unpaid 1,780); scouting burned 0 L (0 prospects)
+  Per club-year: ad purse 0 L, grant 0 L, season rewards 89 L
+  Host clubs: 250 hold 1,000,000 L that can never be spent (0.837 of all purse); top-decile share counting hosts 0.130 vs player clubs only 0.279
+
+=== grant_v1  [5 seeds, 25,000 club-years, 1000 clubs]
+  grant-v1: 100 L per 28 days, claimed by 80% of active clubs.
+  GATE METRICS (final 13 cycles; verdict uses the worst seed)
+  PASS  Purse affordability: active clubs with purse >= 1000 L (target >= 85%)
+        mean 0.929  worst-seed 0.914  (threshold >=0.85)
+  PASS  Active clubs with full squads of 22 (target < 40%)
+        mean 0.016  worst-seed 0.021  (threshold <0.40)
+  PASS  Median |price move| per 28-day cycle (target <= 20%)
+        mean 0.024  worst-seed 0.028  (threshold <=0.20)
+  PASS  Top-decile purse share, all clubs (target <= 25%)
+        mean 0.206  worst-seed 0.213  (threshold <=0.25)
+  Other: afford typical lot 0.929 | share of cycles within +-20%: 1.000 | worst cycle move 0.109 | system-lot median move 0.091
+  Top-decile share (active only) 0.204 | Gini 0.326 | dormant clubs hold 0.141 of all purse | median purse 5281 L | median sale price 1009 L
+  Purse per club: start 4000 L -> end 5795 L (mean over seeds, includes dormant)
+  Purse minted (mean/seed): welcome 4,000,000 + season rewards 4,100,296 + grant 4,435,840 + videos 0 = 12,536,136 L
+  Purse burned (mean/seed): peer fee 949,537 + trade fee 33,496 + system-lot sales 5,757,726 + scouting 0 = 6,740,759 L; net 5,795,377 L
+  Coins (mean/seed): issued 10,391,809 (welcome 250,000, assumed earn 10,141,809) vs sunk 7,639,620; held at end 2,752,189
+  Activity (mean/seed): system lots sold 6909 / unsold 65891; peer sold 18028 / unsold 3713 / pair-cap cancelled 1; trades 1794; releases 6970; players minted 24549, pool-trim retired 6579; season rewards blocked by 30-day cap 0
+  Conservation: PASS (asserted every cycle in every seed: purse == minted - burned, coins balanced, no negative balance, players unique and minted == owned + pool + retired, roster 16..22)
+  Launch faucets (mean/seed): ad purse 0 L (0 videos), grant 4,435,840 L (44,358 claims), season rewards 4,100,296 L (hosted, unpaid 0); scouting burned 0 L (0 prospects)
+  Per club-year: ad purse 0 L, grant 887 L, season rewards 820 L
+
+=== ads_v1_purse  [5 seeds, 25,000 club-years, 1000 clubs]
+  ads-v1 purse videos (25 L, 3/day, 20 per 28 days) with the assumed engagement mix.
+  GATE METRICS (final 13 cycles; verdict uses the worst seed)
+  FAIL  Purse affordability: active clubs with purse >= 1000 L (target >= 85%)
+        mean 0.837  worst-seed 0.820  (threshold >=0.85)
+  PASS  Active clubs with full squads of 22 (target < 40%)
+        mean 0.013  worst-seed 0.014  (threshold <0.40)
+  PASS  Median |price move| per 28-day cycle (target <= 20%)
+        mean 0.026  worst-seed 0.031  (threshold <=0.20)
+  PASS  Top-decile purse share, all clubs (target <= 25%)
+        mean 0.242  worst-seed 0.250  (threshold <=0.25)
+  Other: afford typical lot 0.838 | share of cycles within +-20%: 1.000 | worst cycle move 0.109 | system-lot median move 0.119
+  Top-decile share (active only) 0.239 | Gini 0.495 | dormant clubs hold 0.136 of all purse | median purse 8727 L | median sale price 993 L
+  Purse per club: start 4000 L -> end 14285 L (mean over seeds, includes dormant)
+  Purse minted (mean/seed): welcome 4,000,000 + season rewards 4,103,740 + grant 0 + videos 12,791,410 = 20,895,150 L
+  Purse burned (mean/seed): peer fee 953,833 + trade fee 33,139 + system-lot sales 5,623,350 + scouting 0 = 6,610,322 L; net 14,284,828 L
+  Coins (mean/seed): issued 10,428,715 (welcome 250,000, assumed earn 10,178,715) vs sunk 7,654,680; held at end 2,774,035
+  Activity (mean/seed): system lots sold 6791 / unsold 66009; peer sold 18251 / unsold 3730 / pair-cap cancelled 1; trades 1772; releases 6761; players minted 24437, pool-trim retired 6378; season rewards blocked by 30-day cap 0
+  Conservation: PASS (asserted every cycle in every seed: purse == minted - burned, coins balanced, no negative balance, players unique and minted == owned + pool + retired, roster 16..22)
+  Launch faucets (mean/seed): ad purse 12,791,410 L (511,656 videos), grant 0 L (0 claims), season rewards 4,103,740 L (hosted, unpaid 0); scouting burned 0 L (0 prospects)
+  Per club-year: ad purse 2,558 L, grant 0 L, season rewards 821 L
+
+=== ads_v1_purse_max  [5 seeds, 25,000 club-years, 1000 clubs]
+  ads-v1 purse videos, every active club watches the maximum (upper bound).
+  GATE METRICS (final 13 cycles; verdict uses the worst seed)
+  PASS  Purse affordability: active clubs with purse >= 1000 L (target >= 85%)
+        mean 1.000  worst-seed 0.999  (threshold >=0.85)
+  PASS  Active clubs with full squads of 22 (target < 40%)
+        mean 0.019  worst-seed 0.021  (threshold <0.40)
+  PASS  Median |price move| per 28-day cycle (target <= 20%)
+        mean 0.024  worst-seed 0.033  (threshold <=0.20)
+  PASS  Top-decile purse share, all clubs (target <= 25%)
+        mean 0.131  worst-seed 0.133  (threshold <=0.25)
+  Other: afford typical lot 1.000 | share of cycles within +-20%: 1.000 | worst cycle move 0.127 | system-lot median move 0.111
+  Top-decile share (active only) 0.128 | Gini 0.123 | dormant clubs hold 0.135 of all purse | median purse 28579 L | median sale price 1026 L
+  Purse per club: start 4000 L -> end 30059 L (mean over seeds, includes dormant)
+  Purse minted (mean/seed): welcome 4,000,000 + season rewards 4,114,940 + grant 0 + videos 28,552,900 = 36,667,840 L
+  Purse burned (mean/seed): peer fee 940,773 + trade fee 34,426 + system-lot sales 5,633,476 + scouting 0 = 6,608,675 L; net 30,059,165 L
+  Coins (mean/seed): issued 10,451,394 (welcome 250,000, assumed earn 10,201,394) vs sunk 7,688,710; held at end 2,762,684
+  Activity (mean/seed): system lots sold 6643 / unsold 66157; peer sold 17596 / unsold 3536 / pair-cap cancelled 1; trades 1837; releases 6905; players minted 24297, pool-trim retired 6529; season rewards blocked by 30-day cap 0
+  Conservation: PASS (asserted every cycle in every seed: purse == minted - burned, coins balanced, no negative balance, players unique and minted == owned + pool + retired, roster 16..22)
+  Launch faucets (mean/seed): ad purse 28,552,900 L (1,142,116 videos), grant 0 L (0 claims), season rewards 4,114,940 L (hosted, unpaid 0); scouting burned 0 L (0 prospects)
+  Per club-year: ad purse 5,711 L, grant 0 L, season rewards 823 L
+
+=== ads_purse_8_per_cycle  [5 seeds, 25,000 club-years, 1000 clubs]
+  PROPOSAL: purse videos capped at 8 per 28 days (200 L max), engagement mix.
+  GATE METRICS (final 13 cycles; verdict uses the worst seed)
+  FAIL  Purse affordability: active clubs with purse >= 1000 L (target >= 85%)
+        mean 0.827  worst-seed 0.815  (threshold >=0.85)
+  PASS  Active clubs with full squads of 22 (target < 40%)
+        mean 0.013  worst-seed 0.015  (threshold <0.40)
+  PASS  Median |price move| per 28-day cycle (target <= 20%)
+        mean 0.023  worst-seed 0.031  (threshold <=0.20)
+  FAIL  Top-decile purse share, all clubs (target <= 25%)
+        mean 0.248  worst-seed 0.255  (threshold <=0.25)
+  Other: afford typical lot 0.829 | share of cycles within +-20%: 1.000 | worst cycle move 0.089 | system-lot median move 0.095
+  Top-decile share (active only) 0.245 | Gini 0.460 | dormant clubs hold 0.138 of all purse | median purse 5376 L | median sale price 983 L
+  Purse per club: start 4000 L -> end 7086 L (mean over seeds, includes dormant)
+  Purse minted (mean/seed): welcome 4,000,000 + season rewards 4,127,972 + grant 0 + videos 5,731,925 = 13,859,897 L
+  Purse burned (mean/seed): peer fee 959,904 + trade fee 31,751 + system-lot sales 5,782,053 + scouting 0 = 6,773,708 L; net 7,086,189 L
+  Coins (mean/seed): issued 10,454,783 (welcome 250,000, assumed earn 10,204,783) vs sunk 7,684,540; held at end 2,770,243
+  Activity (mean/seed): system lots sold 7006 / unsold 65794; peer sold 18518 / unsold 3784 / pair-cap cancelled 1; trades 1721; releases 6973; players minted 24667, pool-trim retired 6605; season rewards blocked by 30-day cap 0
+  Conservation: PASS (asserted every cycle in every seed: purse == minted - burned, coins balanced, no negative balance, players unique and minted == owned + pool + retired, roster 16..22)
+  Launch faucets (mean/seed): ad purse 5,731,925 L (229,277 videos), grant 0 L (0 claims), season rewards 4,127,972 L (hosted, unpaid 0); scouting burned 0 L (0 prospects)
+  Per club-year: ad purse 1,146 L, grant 0 L, season rewards 826 L
+
+=== coins_real  [5 seeds, 25,000 club-years, 1000 clubs]
+  Coins from real daily-v1 + ads-v1 Coin videos; real 8-item shop is the only sink.
+  GATE METRICS (final 13 cycles; verdict uses the worst seed)
+  FAIL  Purse affordability: active clubs with purse >= 1000 L (target >= 85%)
+        mean 0.505  worst-seed 0.459  (threshold >=0.85)
+  PASS  Active clubs with full squads of 22 (target < 40%)
+        mean 0.006  worst-seed 0.008  (threshold <0.40)
+  PASS  Median |price move| per 28-day cycle (target <= 20%)
+        mean 0.025  worst-seed 0.030  (threshold <=0.20)
+  FAIL  Top-decile purse share, all clubs (target <= 25%)
+        mean 0.329  worst-seed 0.344  (threshold <=0.25)
+  Other: afford typical lot 0.539 | share of cycles within +-20%: 1.000 | worst cycle move 0.129 | system-lot median move 0.098
+  Top-decile share (active only) 0.327 | Gini 0.500 | dormant clubs hold 0.162 of all purse | median purse 1038 L | median sale price 902 L
+  Purse per club: start 4000 L -> end 1567 L (mean over seeds, includes dormant)
+  Purse minted (mean/seed): welcome 4,000,000 + season rewards 4,108,064 + grant 0 + videos 0 = 8,108,064 L
+  Purse burned (mean/seed): peer fee 950,725 + trade fee 28,877 + system-lot sales 5,561,286 + scouting 0 = 6,540,888 L; net 1,567,176 L
+  Coins (mean/seed): issued 16,388,912 (welcome 250,000, real daily/video earn 16,138,912) vs sunk 710,780; held at end 15,678,132
+  Activity (mean/seed): system lots sold 7009 / unsold 65791; peer sold 19252 / unsold 4194 / pair-cap cancelled 2; trades 1591; releases 6590; players minted 24693, pool-trim retired 6244; season rewards blocked by 30-day cap 0
+  Conservation: PASS (asserted every cycle in every seed: purse == minted - burned, coins balanced, no negative balance, players unique and minted == owned + pool + retired, roster 16..22)
+  Launch faucets (mean/seed): ad purse 0 L (0 videos), grant 0 L (0 claims), season rewards 4,108,064 L (hosted, unpaid 0); scouting burned 0 L (0 prospects)
+  Per club-year: ad purse 0 L, grant 0 L, season rewards 822 L
+  Coins: daily 10,999,476 + videos 5,139,436 issued, shop sank 710,780 (7,897 items); median active club holds 7,264 Coins; 0.959 of active clubs own the whole shop (720 Coins)
+
+=== scout_v1  [5 seeds, 25,000 club-years, 1000 clubs]
+  scout-v1: 150 L offer per 28 days taken by 25% of clubs that can.
+  GATE METRICS (final 13 cycles; verdict uses the worst seed)
+  FAIL  Purse affordability: active clubs with purse >= 1000 L (target >= 85%)
+        mean 0.081  worst-seed 0.060  (threshold >=0.85)
+  PASS  Active clubs with full squads of 22 (target < 40%)
+        mean 0.022  worst-seed 0.030  (threshold <0.40)
+  PASS  Median |price move| per 28-day cycle (target <= 20%)
+        mean 0.049  worst-seed 0.054  (threshold <=0.20)
+  FAIL  Top-decile purse share, all clubs (target <= 25%)
+        mean 0.320  worst-seed 0.331  (threshold <=0.25)
+  Other: afford typical lot 0.233 | share of cycles within +-20%: 0.994 | worst cycle move 0.262 | system-lot median move 0.048
+  Top-decile share (active only) 0.304 | Gini 0.461 | dormant clubs hold 0.171 of all purse | median purse 318 L | median sale price 594 L
+  Purse per club: start 4000 L -> end 417 L (mean over seeds, includes dormant)
+  Purse minted (mean/seed): welcome 4,000,000 + season rewards 4,134,648 + grant 0 + videos 0 = 8,134,648 L
+  Purse burned (mean/seed): peer fee 810,986 + trade fee 21,825 + system-lot sales 5,216,657 + scouting 1,667,820 = 7,717,287 L; net 417,361 L
+  Coins (mean/seed): issued 10,481,223 (welcome 250,000, assumed earn 10,231,223) vs sunk 7,693,300; held at end 2,787,923
+  Activity (mean/seed): system lots sold 7183 / unsold 65617; peer sold 20072 / unsold 5740 / pair-cap cancelled 2; trades 1149; releases 17053; players minted 35542, pool-trim retired 16262; season rewards blocked by 30-day cap 0
+  Conservation: PASS (asserted every cycle in every seed: purse == minted - burned, coins balanced, no negative balance, players unique and minted == owned + pool + retired, roster 16..22)
+  Launch faucets (mean/seed): ad purse 0 L (0 videos), grant 0 L (0 claims), season rewards 4,134,648 L (hosted, unpaid 0); scouting burned 1,667,820 L (11,119 prospects)
+  Per club-year: ad purse 0 L, grant 0 L, season rewards 827 L
+
+=== launch_bundle  [5 seeds, 25,000 club-years, 1000 clubs]
+  Everything implemented switched on together: hosts, grant, daily, shop, purse and Coin videos, scouting, receive cap 600 L.
+  GATE METRICS (final 13 cycles; verdict uses the worst seed)
+  FAIL  Purse affordability: active clubs with purse >= 1000 L (target >= 85%)
+        mean 0.720  worst-seed 0.672  (threshold >=0.85)
+  PASS  Active clubs with full squads of 22 (target < 40%)
+        mean 0.113  worst-seed 0.128  (threshold <0.40)
+  PASS  Median |price move| per 28-day cycle (target <= 20%)
+        mean 0.032  worst-seed 0.038  (threshold <=0.20)
+  FAIL  Top-decile purse share, all clubs (target <= 25%)
+        mean 0.256  worst-seed 0.273  (threshold <=0.25)
+  Other: afford typical lot 0.730 | share of cycles within +-20%: 1.000 | worst cycle move 0.143 | system-lot median move 0.295
+  Top-decile share (active only) 0.252 | Gini 0.527 | dormant clubs hold 0.143 of all purse | median purse 6550 L | median sale price 956 L
+  Purse per club: start 4000 L -> end 11879 L (mean over seeds, includes dormant)
+  Purse minted (mean/seed): welcome 5,000,000 + season rewards 2,051,224 + grant 4,424,040 + videos 12,843,460 = 24,318,724 L
+  Purse burned (mean/seed): peer fee 1,118,915 + trade fee 23,270 + system-lot sales 8,519,420 + scouting 1,777,770 = 11,439,375 L; net 12,879,349 L
+  Coins (mean/seed): issued 16,438,905 (welcome 312,500, real daily/video earn 16,126,405) vs sunk 712,104; held at end 15,664,301
+  Activity (mean/seed): system lots sold 10245 / unsold 62555; peer sold 21972 / unsold 3351 / pair-cap cancelled 1; trades 1420; releases 20705; players minted 39112, pool-trim retired 19691; season rewards blocked by 30-day cap 0
+  Conservation: PASS (asserted every cycle in every seed: purse == minted - burned, coins balanced, no negative balance, players unique and minted == owned + pool + retired, roster 16..22)
+  Launch faucets (mean/seed): ad purse 12,843,460 L (513,738 videos), grant 4,424,040 L (44,240 claims), season rewards 2,051,224 L (hosted, unpaid 23,909); scouting burned 1,777,770 L (11,852 prospects)
+  Per club-year: ad purse 2,569 L, grant 885 L, season rewards 410 L
+  Host clubs: 250 hold 1,000,000 L that can never be spent (0.085 of all purse); top-decile share counting hosts 0.287 vs player clubs only 0.256
+  Coins: daily 10,989,021 + videos 5,137,384 issued, shop sank 712,104 (7,912 items); median active club holds 7,263 Coins; 0.963 of active clubs own the whole shop (720 Coins)
+
+=== launch_bundle_ads8  [5 seeds, 25,000 club-years, 1000 clubs]
+  Bundle with the PROPOSED 8 purse videos per 28 days.
+  GATE METRICS (final 13 cycles; verdict uses the worst seed)
+  FAIL  Purse affordability: active clubs with purse >= 1000 L (target >= 85%)
+        mean 0.730  worst-seed 0.678  (threshold >=0.85)
+  PASS  Active clubs with full squads of 22 (target < 40%)
+        mean 0.121  worst-seed 0.138  (threshold <0.40)
+  PASS  Median |price move| per 28-day cycle (target <= 20%)
+        mean 0.029  worst-seed 0.034  (threshold <=0.20)
+  FAIL  Top-decile purse share, all clubs (target <= 25%)
+        mean 0.279  worst-seed 0.293  (threshold <=0.25)
+  Other: afford typical lot 0.739 | share of cycles within +-20%: 1.000 | worst cycle move 0.141 | system-lot median move 0.216
+  Top-decile share (active only) 0.276 | Gini 0.499 | dormant clubs hold 0.142 of all purse | median purse 3240 L | median sale price 958 L
+  Purse per club: start 4000 L -> end 4781 L (mean over seeds, includes dormant)
+  Purse minted (mean/seed): welcome 5,000,000 + season rewards 2,058,906 + grant 4,442,180 + videos 5,712,630 = 17,213,716 L
+  Purse burned (mean/seed): peer fee 1,128,619 + trade fee 23,505 + system-lot sales 8,488,609 + scouting 1,792,080 = 11,432,813 L; net 5,780,903 L
+  Coins (mean/seed): issued 16,395,901 (welcome 312,500, real daily/video earn 16,083,401) vs sunk 711,072; held at end 15,622,329
+  Activity (mean/seed): system lots sold 10228 / unsold 62572; peer sold 22050 / unsold 3282 / pair-cap cancelled 1; trades 1422; releases 20506; players minted 39194, pool-trim retired 19495; season rewards blocked by 30-day cap 0
+  Conservation: PASS (asserted every cycle in every seed: purse == minted - burned, coins balanced, no negative balance, players unique and minted == owned + pool + retired, roster 16..22)
+  Launch faucets (mean/seed): ad purse 5,712,630 L (228,505 videos), grant 4,442,180 L (44,422 claims), season rewards 2,058,906 L (hosted, unpaid 23,912); scouting burned 1,792,080 L (11,947 prospects)
+  Per club-year: ad purse 1,143 L, grant 888 L, season rewards 412 L
+  Host clubs: 250 hold 1,000,000 L that can never be spent (0.180 of all purse); top-decile share counting hosts 0.275 vs player clubs only 0.279
+  Coins: daily 10,959,019 + videos 5,124,382 issued, shop sank 711,072 (7,901 items); median active club holds 7,231 Coins; 0.960 of active clubs own the whole shop (720 Coins)
+
+=== launch_bundle_collusion  [5 seeds, 25,000 club-years, 1000 clubs]
+  Bundle + 20 collusion rings whose sybil donors watch every video and claim every grant; receive cap 600 L.
+  GATE METRICS (final 13 cycles; verdict uses the worst seed)
+  FAIL  Purse affordability: active clubs with purse >= 1000 L (target >= 85%)
+        mean 0.728  worst-seed 0.689  (threshold >=0.85)
+  PASS  Active clubs with full squads of 22 (target < 40%)
+        mean 0.137  worst-seed 0.159  (threshold <0.40)
+  PASS  Median |price move| per 28-day cycle (target <= 20%)
+        mean 0.030  worst-seed 0.033  (threshold <=0.20)
+  FAIL  Top-decile purse share, all clubs (target <= 25%)
+        mean 0.323  worst-seed 0.335  (threshold <=0.25)
+  Other: afford typical lot 0.740 | share of cycles within +-20%: 1.000 | worst cycle move 0.142 | system-lot median move 0.201
+  Top-decile share (active only) 0.327 | Gini 0.559 | dormant clubs hold 0.105 of all purse | median purse 10055 L | median sale price 933 L
+  Purse per club: start 4000 L -> end 13751 L (mean over seeds, includes dormant)
+  Purse minted (mean/seed): welcome 5,000,000 + season rewards 2,085,300 + grant 4,633,140 + videos 14,697,435 = 26,415,875 L
+  Purse burned (mean/seed): peer fee 1,115,929 + trade fee 61,155 + system-lot sales 8,686,375 + scouting 1,801,590 = 11,665,050 L; net 14,750,825 L
+  Coins (mean/seed): issued 19,408,848 (welcome 312,500, real daily/video earn 19,096,348) vs sunk 711,412; held at end 18,634,936
+  Activity (mean/seed): system lots sold 10520 / unsold 62280; peer sold 21958 / unsold 3470 / pair-cap cancelled 1; trades 5551; releases 20911; players minted 39548, pool-trim retired 19898; season rewards blocked by 30-day cap 0
+  Conservation: PASS (asserted every cycle in every seed: purse == minted - burned, coins balanced, no negative balance, players unique and minted == owned + pool + retired, roster 16..22)
+  COLLUSION: 20 rings, 100 clubs. Funnelled by top-up swaps (mean/seed): 768,000 L; beneficiary purse end 99,507 L vs normal median 6,155 L; donors end 16,541 L; beneficiaries hold 0.145 of all purse; value moved by zero-top-up lopsided swaps 135,818 L-equivalent
+           top-16 squad rating beneficiary 79.1 vs normal club 75.4
+  Launch faucets (mean/seed): ad purse 14,697,435 L (587,897 videos), grant 4,633,140 L (46,331 claims), season rewards 2,085,300 L (hosted, unpaid 24,202); scouting burned 1,801,590 L (12,011 prospects)
+  Per club-year: ad purse 2,939 L, grant 927 L, season rewards 417 L
+  Host clubs: 250 hold 1,000,000 L that can never be spent (0.073 of all purse); top-decile share counting hosts 0.346 vs player clubs only 0.323
+  Coins: daily 13,217,374 + videos 5,878,974 issued, shop sank 711,412 (7,905 items); median active club holds 17,020 Coins; 0.963 of active clubs own the whole shop (720 Coins)
+
+=== cand_grant_coins  [5 seeds, 25,000 club-years, 1000 clubs]
+  CANDIDATE: grant + daily + shop + Coin videos + receive cap (no purse videos, no scouting, no hosts).
+  GATE METRICS (final 13 cycles; verdict uses the worst seed)
+  PASS  Purse affordability: active clubs with purse >= 1000 L (target >= 85%)
+        mean 0.935  worst-seed 0.928  (threshold >=0.85)
+  PASS  Active clubs with full squads of 22 (target < 40%)
+        mean 0.015  worst-seed 0.018  (threshold <0.40)
+  PASS  Median |price move| per 28-day cycle (target <= 20%)
+        mean 0.025  worst-seed 0.026  (threshold <=0.20)
+  PASS  Top-decile purse share, all clubs (target <= 25%)
+        mean 0.203  worst-seed 0.209  (threshold <=0.25)
+  Other: afford typical lot 0.935 | share of cycles within +-20%: 1.000 | worst cycle move 0.083 | system-lot median move 0.107
+  Top-decile share (active only) 0.201 | Gini 0.319 | dormant clubs hold 0.157 of all purse | median purse 5378 L | median sale price 1008 L
+  Purse per club: start 4000 L -> end 5882 L (mean over seeds, includes dormant)
+  Purse minted (mean/seed): welcome 4,000,000 + season rewards 4,101,716 + grant 4,437,440 + videos 0 = 12,539,156 L
+  Purse burned (mean/seed): peer fee 951,187 + trade fee 26,158 + system-lot sales 5,679,436 + scouting 0 = 6,656,782 L; net 5,882,374 L
+  Coins (mean/seed): issued 16,323,283 (welcome 250,000, real daily/video earn 16,073,283) vs sunk 711,504; held at end 15,611,779
+  Activity (mean/seed): system lots sold 6839 / unsold 65961; peer sold 18076 / unsold 3723 / pair-cap cancelled 1; trades 1581; releases 6921; players minted 24486, pool-trim retired 6538; season rewards blocked by 30-day cap 0
+  Conservation: PASS (asserted every cycle in every seed: purse == minted - burned, coins balanced, no negative balance, players unique and minted == owned + pool + retired, roster 16..22)
+  Launch faucets (mean/seed): ad purse 0 L (0 videos), grant 4,437,440 L (44,374 claims), season rewards 4,101,716 L (hosted, unpaid 0); scouting burned 0 L (0 prospects)
+  Per club-year: ad purse 0 L, grant 887 L, season rewards 820 L
+  Coins: daily 10,951,931 + videos 5,121,352 issued, shop sank 711,504 (7,905 items); median active club holds 6,995 Coins; 0.961 of active clubs own the whole shop (720 Coins)
+
+=== cand_grant_coins_hosts  [5 seeds, 25,000 club-years, 1000 clubs]
+  CANDIDATE: the above + host clubs with half of seasons hosted.
+  GATE METRICS (final 13 cycles; verdict uses the worst seed)
+  FAIL  Purse affordability: active clubs with purse >= 1000 L (target >= 85%)
+        mean 0.822  worst-seed 0.780  (threshold >=0.85)
+  PASS  Active clubs with full squads of 22 (target < 40%)
+        mean 0.011  worst-seed 0.015  (threshold <0.40)
+  PASS  Median |price move| per 28-day cycle (target <= 20%)
+        mean 0.024  worst-seed 0.035  (threshold <=0.20)
+  FAIL  Top-decile purse share, all clubs (target <= 25%)
+        mean 0.241  worst-seed 0.256  (threshold <=0.25)
+  Other: afford typical lot 0.824 | share of cycles within +-20%: 1.000 | worst cycle move 0.113 | system-lot median move 0.120
+  Top-decile share (active only) 0.241 | Gini 0.399 | dormant clubs hold 0.153 of all purse | median purse 3248 L | median sale price 989 L
+  Purse per club: start 4000 L -> end 3811 L (mean over seeds, includes dormant)
+  Purse minted (mean/seed): welcome 5,000,000 + season rewards 2,062,334 + grant 4,448,500 + videos 0 = 11,510,834 L
+  Purse burned (mean/seed): peer fee 961,989 + trade fee 25,399 + system-lot sales 5,712,438 + scouting 0 = 6,699,825 L; net 4,811,009 L
+  Coins (mean/seed): issued 16,472,868 (welcome 312,500, real daily/video earn 16,160,368) vs sunk 711,368; held at end 15,699,000
+  Activity (mean/seed): system lots sold 6932 / unsold 65868; peer sold 18552 / unsold 3852 / pair-cap cancelled 1; trades 1540; releases 6892; players minted 24593, pool-trim retired 6523; season rewards blocked by 30-day cap 0
+  Conservation: PASS (asserted every cycle in every seed: purse == minted - burned, coins balanced, no negative balance, players unique and minted == owned + pool + retired, roster 16..22)
+  Launch faucets (mean/seed): ad purse 0 L (0 videos), grant 4,448,500 L (44,485 claims), season rewards 2,062,334 L (hosted, unpaid 23,959); scouting burned 0 L (0 prospects)
+  Per club-year: ad purse 0 L, grant 890 L, season rewards 412 L
+  Host clubs: 250 hold 1,000,000 L that can never be spent (0.216 of all purse); top-decile share counting hosts 0.227 vs player clubs only 0.241
+  Coins: daily 11,016,290 + videos 5,144,078 issued, shop sank 711,368 (7,905 items); median active club holds 7,754 Coins; 0.960 of active clubs own the whole shop (720 Coins)
+
+=== cand_grant_coins_hosts_ads8  [5 seeds, 25,000 club-years, 1000 clubs]
+  CANDIDATE: the above + purse videos capped at 8 per 28 days.
+  GATE METRICS (final 13 cycles; verdict uses the worst seed)
+  PASS  Purse affordability: active clubs with purse >= 1000 L (target >= 85%)
+        mean 0.928  worst-seed 0.919  (threshold >=0.85)
+  PASS  Active clubs with full squads of 22 (target < 40%)
+        mean 0.014  worst-seed 0.017  (threshold <0.40)
+  PASS  Median |price move| per 28-day cycle (target <= 20%)
+        mean 0.025  worst-seed 0.030  (threshold <=0.20)
+  PASS  Top-decile purse share, all clubs (target <= 25%)
+        mean 0.219  worst-seed 0.223  (threshold <=0.25)
+  Other: afford typical lot 0.927 | share of cycles within +-20%: 1.000 | worst cycle move 0.087 | system-lot median move 0.100
+  Top-decile share (active only) 0.216 | Gini 0.388 | dormant clubs hold 0.132 of all purse | median purse 7819 L | median sale price 1008 L
+  Purse per club: start 4000 L -> end 9527 L (mean over seeds, includes dormant)
+  Purse minted (mean/seed): welcome 5,000,000 + season rewards 2,058,576 + grant 4,457,820 + videos 5,700,260 = 17,216,656 L
+  Purse burned (mean/seed): peer fee 954,828 + trade fee 26,041 + system-lot sales 5,708,462 + scouting 0 = 6,689,331 L; net 10,527,325 L
+  Coins (mean/seed): issued 16,430,212 (welcome 312,500, real daily/video earn 16,117,712) vs sunk 710,760; held at end 15,656,952
+  Activity (mean/seed): system lots sold 6816 / unsold 65984; peer sold 18115 / unsold 3690 / pair-cap cancelled 1; trades 1577; releases 6939; players minted 24448, pool-trim retired 6541; season rewards blocked by 30-day cap 0
+  Conservation: PASS (asserted every cycle in every seed: purse == minted - burned, coins balanced, no negative balance, players unique and minted == owned + pool + retired, roster 16..22)
+  Launch faucets (mean/seed): ad purse 5,700,260 L (228,010 videos), grant 4,457,820 L (44,578 claims), season rewards 2,058,576 L (hosted, unpaid 24,000); scouting burned 0 L (0 prospects)
+  Per club-year: ad purse 1,140 L, grant 892 L, season rewards 412 L
+  Host clubs: 250 hold 1,000,000 L that can never be spent (0.102 of all purse); top-decile share counting hosts 0.240 vs player clubs only 0.219
+  Coins: daily 11,001,112 + videos 5,116,600 issued, shop sank 710,760 (7,896 items); median active club holds 6,493 Coins; 0.964 of active clubs own the whole shop (720 Coins)
+
+=== cand_grant_coins_scout  [5 seeds, 25,000 club-years, 1000 clubs]
+  CANDIDATE: grant + Coins + receive cap + scouting (no hosts, no purse videos).
+  GATE METRICS (final 13 cycles; verdict uses the worst seed)
+  FAIL  Purse affordability: active clubs with purse >= 1000 L (target >= 85%)
+        mean 0.571  worst-seed 0.523  (threshold >=0.85)
+  PASS  Active clubs with full squads of 22 (target < 40%)
+        mean 0.101  worst-seed 0.110  (threshold <0.40)
+  PASS  Median |price move| per 28-day cycle (target <= 20%)
+        mean 0.035  worst-seed 0.042  (threshold <=0.20)
+  FAIL  Top-decile purse share, all clubs (target <= 25%)
+        mean 0.299  worst-seed 0.304  (threshold <=0.25)
+  Other: afford typical lot 0.596 | share of cycles within +-20%: 1.000 | worst cycle move 0.148 | system-lot median move 0.355
+  Top-decile share (active only) 0.298 | Gini 0.458 | dormant clubs hold 0.164 of all purse | median purse 1229 L | median sale price 929 L
+  Purse per club: start 4000 L -> end 1663 L (mean over seeds, includes dormant)
+  Purse minted (mean/seed): welcome 4,000,000 + season rewards 4,113,758 + grant 4,434,460 + videos 0 = 12,548,218 L
+  Purse burned (mean/seed): peer fee 1,106,155 + trade fee 23,318 + system-lot sales 7,929,071 + scouting 1,826,460 = 10,885,004 L; net 1,663,214 L
+  Coins (mean/seed): issued 16,384,943 (welcome 250,000, real daily/video earn 16,134,943) vs sunk 712,320; held at end 15,672,623
+  Activity (mean/seed): system lots sold 9614 / unsold 63186; peer sold 22039 / unsold 3327 / pair-cap cancelled 2; trades 1418; releases 20275; players minted 38840, pool-trim retired 19295; season rewards blocked by 30-day cap 0
+  Conservation: PASS (asserted every cycle in every seed: purse == minted - burned, coins balanced, no negative balance, players unique and minted == owned + pool + retired, roster 16..22)
+  Launch faucets (mean/seed): ad purse 0 L (0 videos), grant 4,434,460 L (44,345 claims), season rewards 4,113,758 L (hosted, unpaid 0); scouting burned 1,826,460 L (12,176 prospects)
+  Per club-year: ad purse 0 L, grant 887 L, season rewards 823 L
+  Coins: daily 11,002,251 + videos 5,132,692 issued, shop sank 712,320 (7,915 items); median active club holds 7,978 Coins; 0.963 of active clubs own the whole shop (720 Coins)
+
+=== cand_small_launch_grant  [5 seeds, 1,000 club-years, 100 clubs]
+  CANDIDATE, early launch: 100 player clubs, 250 hosts, 90% hosted, + grant.
+  GATE METRICS (final 13 cycles; verdict uses the worst seed)
+  FAIL  Purse affordability: active clubs with purse >= 1000 L (target >= 85%)
+        mean 0.737  worst-seed 0.628  (threshold >=0.85)
+  PASS  Active clubs with full squads of 22 (target < 40%)
+        mean 0.019  worst-seed 0.036  (threshold <0.40)
+  PASS  Median |price move| per 28-day cycle (target <= 20%)
+        mean 0.071  worst-seed 0.083  (threshold <=0.20)
+  FAIL  Top-decile purse share, all clubs (target <= 25%)
+        mean 0.250  worst-seed 0.275  (threshold <=0.25)
+  Other: afford typical lot 0.732 | share of cycles within +-20%: 0.991 | worst cycle move 0.238 | system-lot median move 0.261
+  Top-decile share (active only) 0.244 | Gini 0.418 | dormant clubs hold 0.130 of all purse | median purse 2292 L | median sale price 1028 L
+  Purse per club: start 4000 L -> end 2528 L (mean over seeds, includes dormant)
+  Purse minted (mean/seed): welcome 1,400,000 + season rewards 18,078 + grant 184,040 + videos 0 = 1,602,118 L
+  Purse burned (mean/seed): peer fee 42,557 + trade fee 1,410 + system-lot sales 305,396 + scouting 0 = 349,363 L; net 1,252,755 L
+  Coins (mean/seed): issued 508,612 (welcome 87,500, assumed earn 421,112) vs sunk 293,010; held at end 153,102
+  Activity (mean/seed): system lots sold 347 / unsold 28773; peer sold 798 / unsold 167 / pair-cap cancelled 1; trades 74; releases 307; players minted 2141, pool-trim retired 271; season rewards blocked by 30-day cap 0
+  Conservation: PASS (asserted every cycle in every seed: purse == minted - burned, coins balanced, no negative balance, players unique and minted == owned + pool + retired, roster 16..22)
+  Launch faucets (mean/seed): ad purse 0 L (0 videos), grant 184,040 L (1,840 claims), season rewards 18,078 L (hosted, unpaid 1,802); scouting burned 0 L (0 prospects)
+  Per club-year: ad purse 0 L, grant 920 L, season rewards 90 L
+  Host clubs: 250 hold 1,000,000 L that can never be spent (0.785 of all purse); top-decile share counting hosts 0.145 vs player clubs only 0.250
+
+=== cand_small_launch_grant_ads8  [5 seeds, 1,000 club-years, 100 clubs]
+  CANDIDATE, early launch: the above + purse videos capped at 8 per 28 days.
+  GATE METRICS (final 13 cycles; verdict uses the worst seed)
+  PASS  Purse affordability: active clubs with purse >= 1000 L (target >= 85%)
+        mean 0.887  worst-seed 0.872  (threshold >=0.85)
+  PASS  Active clubs with full squads of 22 (target < 40%)
+        mean 0.020  worst-seed 0.029  (threshold <0.40)
+  PASS  Median |price move| per 28-day cycle (target <= 20%)
+        mean 0.057  worst-seed 0.078  (threshold <=0.20)
+  PASS  Top-decile purse share, all clubs (target <= 25%)
+        mean 0.216  worst-seed 0.229  (threshold <=0.25)
+  Other: afford typical lot 0.882 | share of cycles within +-20%: 0.965 | worst cycle move 0.368 | system-lot median move 0.308
+  Top-decile share (active only) 0.204 | Gini 0.362 | dormant clubs hold 0.095 of all purse | median purse 4537 L | median sale price 1061 L
+  Purse per club: start 4000 L -> end 5412 L (mean over seeds, includes dormant)
+  Purse minted (mean/seed): welcome 1,400,000 + season rewards 16,672 + grant 180,880 + videos 257,645 = 1,855,197 L
+  Purse burned (mean/seed): peer fee 43,442 + trade fee 1,641 + system-lot sales 268,899 + scouting 0 = 313,982 L; net 1,541,215 L
+  Coins (mean/seed): issued 505,702 (welcome 87,500, assumed earn 418,202) vs sunk 288,930; held at end 154,272
+  Activity (mean/seed): system lots sold 306 / unsold 28814; peer sold 798 / unsold 157 / pair-cap cancelled 0; trades 81; releases 294; players minted 2096, pool-trim retired 254; season rewards blocked by 30-day cap 0
+  Conservation: PASS (asserted every cycle in every seed: purse == minted - burned, coins balanced, no negative balance, players unique and minted == owned + pool + retired, roster 16..22)
+  Launch faucets (mean/seed): ad purse 257,645 L (10,306 videos), grant 180,880 L (1,809 claims), season rewards 16,672 L (hosted, unpaid 1,828); scouting burned 0 L (0 prospects)
+  Per club-year: ad purse 1,288 L, grant 904 L, season rewards 83 L
+  Host clubs: 250 hold 1,000,000 L that can never be spent (0.671 of all purse); top-decile share counting hosts 0.199 vs player clubs only 0.216
+
+LAUNCH GATE SUMMARY (worst seed; PASS/FAIL)
+  scenario                     liquid_active     full_squads     median_move     top10_share
+  normal                                FAIL            PASS            PASS            FAIL
+  hosts                                 FAIL            PASS            PASS            FAIL
+  hosts_small_launch                    FAIL            PASS            PASS            FAIL
+  grant_v1                              PASS            PASS            PASS            PASS
+  ads_v1_purse                          FAIL            PASS            PASS            PASS
+  ads_v1_purse_max                      PASS            PASS            PASS            PASS
+  ads_purse_8_per_cycle                 FAIL            PASS            PASS            FAIL
+  coins_real                            FAIL            PASS            PASS            FAIL
+  scout_v1                              FAIL            PASS            PASS            FAIL
+  launch_bundle                         FAIL            PASS            PASS            FAIL
+  launch_bundle_ads8                    FAIL            PASS            PASS            FAIL
+  launch_bundle_collusion               FAIL            PASS            PASS            FAIL
+  cand_grant_coins                      PASS            PASS            PASS            PASS
+  cand_grant_coins_hosts                FAIL            PASS            PASS            FAIL
+  cand_grant_coins_hosts_ads8            PASS            PASS            PASS            PASS
+  cand_grant_coins_scout                FAIL            PASS            PASS            FAIL
+  cand_small_launch_grant               FAIL            PASS            PASS            FAIL
+  cand_small_launch_grant_ads8            PASS            PASS            PASS            PASS
+```
