@@ -16,7 +16,7 @@ import pytest
 from app.domains.match import policy
 from app.engine.registry import engine_for
 
-VERSIONS = ("v3", "v4", "v5", "v6")
+VERSIONS = ("v3", "v4", "v5", "v6", "v7")
 
 
 def _team(eng, prefix: str, seed: int):  # type: ignore[no-untyped-def]

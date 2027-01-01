@@ -1401,3 +1401,18 @@ Founder decision 2027-01-01: screen 48 is an in-app report stored on the server 
 - Risks: an absent guest gets no warning before release. Friendships of a released club are kept (it may still show in a friend's list). Data export lists only the current club, not a released one. A released guest's old club keeps its name in histories next to any new club with the same name. Lock order (account, club, then trade/season) can deadlock with a concurrent trade cancel; `run_in_transaction` retries.
 - Rollback: turn `guest_release` off (stops warnings and releases at once). Code: revert the commit. Schema: `alembic downgrade 0045` (released clubs are re-attached to placeholder accounts with status `deleted`; players already returned to the pool stay there).
 - Phase gate: turning the flag on in staging or production needs founder approval and the human check.
+
+## Feature flags: friends, staff_console on; bowling_plans kept off after balance check (2027-01-01)
+
+- Founder asked for friends, staff_console and bowling_plans to be handled ("you take care of this"); bowling plans was to be balance-checked first.
+- Staging flags turned on: `friends`, `staff_console` (no code deploy; the deployed API already serves both). `staff_members` is empty, so the staff API still answers 404 to everyone; it also needs an aal2 (MFA) token and has no web screen yet.
+- `bowling_plans` kept OFF. Balance check `python -m dev.bowling_plan_balance --matches 4000` (engine v7, paired seeds, home side with plan vs the engine choosing):
+  - best at death: home win 50.7% -> 47.0% (-3.6 pp +/- 1.0)
+  - spin first: 50.7% -> 47.0% (-3.7 pp +/- 1.0)
+  - pace only: 50.7% -> 49.4% (-1.3 pp +/- 0.9)
+  - weakest everywhere: 50.7% -> 43.7% (-7.0 pp +/- 1.1) FAIL (gate |shift| <= 5 pp)
+  - Reading: no plan gives an advantage (no exploit), but every plan tested makes the side slightly worse than the engine's own choices, so a manager who uses the feature in good faith loses matches. Not turned on; needs a design decision (e.g. warn in the screen, or only apply the plan among the engine's top choices) and a new balance run.
+- Changed files: `backend/tests/golden/test_bowling_plan.py` (adds engine v7; it is the live engine), new `backend/dev/bowling_plan_balance.py`, `docs/status.md`.
+- Evidence (executed): golden bowling-plan tests with v7: 16 passed. `test_friends`, `test_league_invites`, `test_staff_console`, `test_squad_management`, golden bowling plan on a fresh local DB: 42 passed. ruff and mypy clean on the new script. Local browser check with both flags on (friend request sent, "Waiting" shown, unknown club answered "No club with that name."; Bowlers by phase shows "Used in matches"; no page errors). Human check on boundary-web.pages.dev: Friends box shows on the Club screen of the real club (looked only, nothing pressed).
+- Risks: friends lets managers find clubs by exact name and compare totals (aggregate only, rule d). Receive cap stays on against purse passing between friends.
+- Rollback: set `friends` / `staff_console` back to false in `feature_flags`.
