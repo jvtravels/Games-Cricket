@@ -682,11 +682,17 @@ def put_club_tactics(body: PutTactics, request: Request, response: Response, p: 
                      idempotency_key: IdemKey = None) -> Any:
     def apply(c: Any, me: Any) -> Any:
         lock_resources(c, [("club", str(me))])
+        sent = body.model_fields_set
+        extra: dict[str, Any] = {}
+        if "keeper_id" in sent:
+            extra["keeper_id"] = body.keeper_id
+        if "bowl_phases" in sent:
+            extra["bowl_phases"] = body.bowl_phases.model_dump() if body.bowl_phases else {}
         return put_tactics(c, me, expected_version=body.expected_version, captain_id=body.captain_id,
                            vice_id=body.vice_id, bat_plan=body.bat_plan, bowl_plan=body.bowl_plan,
-                           impact_plan=body.impact_plan)
+                           impact_plan=body.impact_plan, **extra)
     return _idem_write(request, response, p, idempotency_key, "PUT /v1/club/tactics",
-                       body.model_dump(mode="json"), apply)
+                       body.model_dump(mode="json", exclude_unset=True), apply)
 
 
 @router.get("/me/export")

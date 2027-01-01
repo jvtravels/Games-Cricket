@@ -430,23 +430,37 @@ class MarkRead(Strict):
     up_to_seq: int
 
 
+class BowlPhases(Strict):
+    """Preferred bowlers per phase, first choice first: powerplay overs 1-6, middle 7-15, death 16-20."""
+    powerplay: list[UUID] = Field(default_factory=list, max_length=3)
+    middle: list[UUID] = Field(default_factory=list, max_length=3)
+    death: list[UUID] = Field(default_factory=list, max_length=3)
+
+
 class TacticsOut(Strict):
     captain_id: UUID | None = None
     vice_id: UUID | None = None
+    keeper_id: UUID | None = None  # designated wicketkeeper; display only
     bat_plan: str
     bowl_plan: str
     impact_plan: str
+    bowl_phases: BowlPhases = Field(default_factory=BowlPhases)
+    bowling_plan_active: bool = False  # false while the bowling_plans flag is off: saved but not yet used
     version: int
     captain_effect: bool  # false until a new engine version gives the captain a gameplay effect
 
 
 class PutTactics(Strict):
+    """keeper_id and bowl_phases are optional: leave them out to keep what is saved (send null to clear the
+    keeper)."""
     expected_version: int
     captain_id: UUID | None = None
     vice_id: UUID | None = None
+    keeper_id: UUID | None = None
     bat_plan: str = "adaptive"
     bowl_plan: str = "adaptive"
     impact_plan: str = "manual"
+    bowl_phases: BowlPhases | None = None
 
 
 class DeleteAccount(Strict):

@@ -28,6 +28,10 @@ _TEXT: dict[str, tuple[str, str]] = {
     "league.invited": ("League invitation", "A friend invited you to join their league."),
     "friend.requested": ("Friend request", "A manager wants to add you as a friend."),
     "friend.accepted": ("Friend request accepted", "You are now friends. Compare squads from the Club tab."),
+    "lineup.preset_unusable": ("League line-up not used", ("A player in the line-up saved for this league has "
+                               "left your squad, so your main line-up played. Update it in Squad.")),
+    "lineup.auto": ("Automatic line-up used", ("Your saved line-up wasn't legal, so the best legal XI was "
+                    "picked for you. Fix it in Squad.")),
     "season.full": ("Season is full", "Your league is full and will start soon."),
     "season.started": ("Season started", "Your league's fixtures are set."),
     "season.completed": ("Season finished", "Check the final standings."),

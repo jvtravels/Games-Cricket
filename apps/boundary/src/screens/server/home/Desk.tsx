@@ -98,13 +98,13 @@ export function Attention({ items }: { items: Desk["attention"] }) {
       <Lbl>Needs your attention{items.length ? `, ${items.length}` : ""}</Lbl>
       {items.length === 0 && <div style={{ fontSize: 13, color: "var(--muted)", paddingBottom: 6 }}>All clear. Nothing needs you right now.</div>}
       {items.map((a, i) => (
-        <button key={a.key} onClick={() => navigate(a.route)} aria-label={`${a.title}. ${a.reason} ${a.action_label}`} style={{ all: "unset", cursor: "pointer", boxSizing: "border-box", width: "100%", display: "flex", gap: 10, alignItems: "center", minHeight: 52, padding: "6px 0", borderTop: i ? "1px dashed var(--line)" : "none" }}>
+        <button key={a.key} onClick={() => navigate(a.route)} style={{ all: "unset", cursor: "pointer", boxSizing: "border-box", width: "100%", display: "flex", gap: 10, alignItems: "center", minHeight: 52, padding: "6px 0", borderTop: i ? "1px dashed var(--line)" : "none" }}>
           <span aria-hidden style={{ width: 4, alignSelf: "stretch", borderRadius: 2, background: PRI_COLOR[a.priority] }} />
           <span style={{ flex: 1 }}>
             <span style={{ display: "block", fontWeight: 700, fontSize: 14 }}>{a.title}</span>
             <span style={{ display: "block", fontSize: 12, color: "var(--muted)" }}>{a.reason}</span>
           </span>
-          <span style={{ fontSize: 12, fontWeight: 700, color: "#8FB0FF", whiteSpace: "nowrap" }}>{a.action_label} ›</span>
+          <span style={{ fontSize: 12, fontWeight: 700, color: "#8FB0FF", whiteSpace: "nowrap" }}>{a.action_label}<span aria-hidden> ›</span></span>
         </button>
       ))}
     </section>

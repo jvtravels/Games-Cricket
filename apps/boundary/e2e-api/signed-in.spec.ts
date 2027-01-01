@@ -135,12 +135,59 @@ test("match plan: change the batting plan and save it", async ({ page }) => {
   await expect(page.getByText("Match plan saved.")).toBeVisible({ timeout: 10_000 });
 });
 
+test("squad analysis: size, balance, bench cover and a recommended XI", async ({ page }) => {
+  await page.goto("/analysis");
+  await expect(page.getByRole("meter", { name: "Squad size" })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("region", { name: "Bench cover" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Recommended XI" })).toBeVisible();
+  await page.getByRole("radiogroup", { name: "Recommendation" }).getByRole("radio", { name: "Spin" }).click();
+  await expect(page.getByText(/current XI/).first()).toBeVisible({ timeout: 10_000 });
+  expect(await noHorizontalScroll(page)).toBe(true);
+});
+
+test("saved line-ups: save the current XI, rename it, then delete it", async ({ page }) => {
+  await page.goto("/lineups");
+  const name = `E2E ${Date.now() % 100000}`;
+  await page.getByLabel("Save your current line-up as").fill(name);
+  await page.getByRole("button", { name: "Save", exact: true }).click();
+  await expect(page.getByRole("heading", { name })).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole("listitem", { name }).getByText("Main line-up")).toBeVisible();
+  await page.getByRole("button", { name: `Rename ${name}` }).click();
+  await page.getByRole("textbox", { name: `New name for ${name}`, exact: true }).fill(`${name} b`);
+  await page.getByRole("button", { name: `Save new name for ${name}` }).click();
+  await expect(page.getByRole("heading", { name: `${name} b` })).toBeVisible({ timeout: 10_000 });
+  await page.getByRole("button", { name: `Delete ${name} b` }).click();
+  await page.getByRole("button", { name: "Delete", exact: true }).click();
+  await expect(page.getByRole("heading", { name: `${name} b` })).toHaveCount(0, { timeout: 10_000 });
+});
+
+test("bowlers by phase: pick a powerplay bowler and save", async ({ page }) => {
+  await page.goto("/bowlplan");
+  const pp = page.getByRole("region", { name: "Powerplay" });
+  await expect(pp).toBeVisible({ timeout: 15_000 });
+  const first = pp.getByRole("button", { pressed: false }).first();
+  await first.click();
+  await page.getByRole("button", { name: "Save bowling plan" }).click();
+  await expect(page.getByText("Bowling plan saved.")).toBeVisible({ timeout: 10_000 });
+});
+
+test("squad: compare two of my players side by side", async ({ page }) => {
+  await page.goto("/squad");
+  await page.getByRole("button", { name: "Compare players" }).click();
+  const rows = page.getByRole("button", { name: /select to compare$/i });
+  await rows.nth(0).click();
+  await rows.nth(1).click();
+  await page.getByRole("button", { name: "Compare", exact: true }).click();
+  await expect(page).toHaveURL(/compare\?ids=/);
+});
+
 // Accessibility scan (axe-core) of the five main signed-in screens. Fails on serious or critical issues only;
 // moderate and minor ones are printed so they stay visible without blocking.
-for (const [name, path] of [["Home", "/home"], ["Squad", "/squad"], ["Market", "/market"], ["League", "/leagues"], ["Wallet", "/s41"]] as const) {
+// Tab screens show the primary navigation; squad tool screens (no tabs) show their Back button instead.
+for (const [name, path, tabs] of [["Home", "/home", true], ["Squad", "/squad", true], ["Market", "/market", true], ["League", "/leagues", true], ["Wallet", "/s41", true], ["Squad analysis", "/analysis", false], ["Saved line-ups", "/lineups", false], ["Bowlers by phase", "/bowlplan", false], ["Captaincy", "/s54", false]] as const) {
   test(`accessibility: ${name} has no serious or critical axe violations`, async ({ page }) => {
     await page.goto(path);
-    await expect(page.getByRole("navigation", { name: "Primary" })).toBeVisible();
+    await expect(tabs ? page.getByRole("navigation", { name: "Primary" }) : page.getByRole("button", { name: /^Back/ }).first()).toBeVisible({ timeout: 15_000 });
     await page.waitForLoadState("networkidle");
     await expect(page.getByText(/^Loading/).filter({ visible: true })).toHaveCount(0, { timeout: 15_000 });
     const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();

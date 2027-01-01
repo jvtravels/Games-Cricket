@@ -27,6 +27,7 @@ from app.domains.leagues.season_run import (
     advance_season,
     record_result,
 )
+from app.domains.match import policy
 from app.domains.match.snapshots import CACHE, SnapshotCache, chain_keys
 from app.engine.registry import engine_for, new_match_version
 from app.engine.v3 import engine as v3
@@ -46,7 +47,7 @@ def enabled(conn: Connection) -> bool:
 
 def start_live(conn: Connection, f: Any) -> str:
     """Caller holds the season lock and the fixture row. Returns 'live' or 'no_contest'."""
-    home, away = _team(conn, f["home_club_id"]), _team(conn, f["away_club_id"])
+    home, away = _team(conn, f["home_club_id"], f["season_id"]), _team(conn, f["away_club_id"], f["season_id"])
     if home is None or away is None:
         return _no_contest(conn, f["id"], "squad_incomplete")
     plans = [plan_for_engine(conn, f["home_club_id"]), plan_for_engine(conn, f["away_club_id"])]
@@ -140,9 +141,10 @@ def replay(conn: Connection, fid: UUID, upto: int | None = None) -> tuple[dict[s
 def _apply(s: dict[str, Any], step: dict[str, Any], version: str = "v3") -> None:
     eng = engine_for(version)
     try:
-        eng.step_over(s, step)
+        eng.step_over(s, policy.with_bowling_plan(eng, s, step))
     except ValueError:
-        eng.step_over(s, {})  # a stored command that became illegal falls back to the plan
+        # a stored command that became illegal falls back to the plan
+        eng.step_over(s, policy.with_bowling_plan(eng, s, {}))
 
 
 def validate(s: dict[str, Any], side: int, cmd: dict[str, Any]) -> None:
