@@ -26,15 +26,14 @@ test.afterEach(async ({ page }) => {
 test("signed in: home and squad show the club and its players", async ({ page }) => {
   await page.goto("/squad");
   await expect(page.getByText(/Squad/).first()).toBeVisible();
-  await expect(page.getByRole("button", { name: /^Open profile: / }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: /open profile$/i }).first()).toBeVisible();
   expect(await noHorizontalScroll(page)).toBe(true);
 });
 
 test("tapping a squad row opens that player's profile", async ({ page }) => {
   await page.goto("/squad");
-  const row = page.getByRole("button", { name: /^Open profile: / }).first();
-  const label = (await row.getAttribute("aria-label")) ?? "";
-  const name = label.replace(/^Open profile: /, "").split(",")[0];
+  const row = page.getByRole("button", { name: /open profile$/i }).first();
+  const name = (await row.innerText()).split("\n")[0].trim();
   await row.click();
   await expect(page.getByText("Player profile").first()).toBeVisible();
   await expect(page.getByText(name).filter({ visible: true }).first()).toBeVisible();
@@ -86,12 +85,12 @@ test("a live match opens from the match screens with its score and decision stat
 
 test("keyboard: Tab reaches a squad row with a visible focus ring and Enter opens it", async ({ page }) => {
   await page.goto("/squad");
-  await expect(page.getByRole("button", { name: /^Open profile: / }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: /open profile$/i }).first()).toBeVisible();
   for (let i = 0; i < 20; i++) {
     await page.keyboard.press("Tab");
     const on = await page.evaluate(() => {
       const e = document.activeElement as HTMLElement;
-      return /^Open profile: /.test(e.getAttribute("aria-label") ?? "") ? getComputedStyle(e).outlineStyle : "";
+      return /open profile$/i.test(e.textContent ?? "") ? getComputedStyle(e).outlineStyle : "";
     });
     if (on) { expect(on).not.toBe("none"); break; }
     if (i === 19) throw new Error("Tab never reached a squad row");

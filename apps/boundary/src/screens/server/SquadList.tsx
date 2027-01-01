@@ -12,9 +12,11 @@ export function ServerSquad() {
     <Phone active="Squad" title="Squad" sub={roster ? `${players.length} players` : ""}>
       {!roster && <div style={{ color: "var(--muted)" }}>{status === "error" ? "Couldn't load your squad." : "Loading your squad…"}</div>}
       {players.map((p) => (
-        <button key={p.id} type="button" aria-label={`Open profile: ${p.name}, ${p.role}, rating ${p.rating}`} onClick={() => { useFocus.getState().set(p.id); navigate("s16"); }}
-          style={{ all: "unset", cursor: "pointer", display: "block", width: "100%", boxSizing: "border-box" }}>
+        <button key={p.id} type="button" onClick={() => { useFocus.getState().set(p.id); navigate("s16"); }}
+          style={{ all: "unset", cursor: "pointer", position: "relative", display: "block", width: "100%", boxSizing: "border-box" }}>
           <PlayerRow n={p.name} role={`${p.role}, ${p.age}`} ovr={p.rating} h={60} sub={<span style={{ fontSize: 12, color: "var(--muted)" }}>Potential {p.potential}</span>} />
+          {/* The row's own text is its accessible name (WCAG 2.5.3 label in name); this only adds the action. */}
+          <span style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" }}>, open profile</span>
         </button>
       ))}
     </Phone>

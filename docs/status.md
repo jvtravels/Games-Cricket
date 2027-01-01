@@ -747,3 +747,10 @@ Migration 0026 (`scout_offers`, flag `scouting` default off). `domains/scouting/
 - Operator grants: `python -m app.domains.staff.admin grant|revoke <account-uuid> --reason "..."`. Needs an active account and a reason; the change and reason are audited in the same transaction. No app route can grant staff.
 - Evidence (executed): test_staff_console 4 passed; ruff, mypy, eslint and web typecheck clean for these files; web export builds; browser check at 390 px against a local API (granted, refreshed, revoked, no overflow). Full backend suite 380 passed, 0 failed. CI green on 3821340.
 - Not done: real Supabase MFA sign-in, staging, screen 49 (economy lab), remedies (own ADR), roles beyond `viewer` (founder decision).
+
+## Update 2027-01-01 (signed-in Lighthouse: squad label in name, robots.txt)
+- Squad rows: the accessible name is now the row's own text plus a hidden ", open profile" (WCAG 2.5.3 label in name). The old `aria-label` started with "Open profile:" and did not contain the visible text.
+- `public/robots.txt` added (it was missing, so the SPA fallback returned HTML and Lighthouse marked it invalid). The staff page keeps its own `noindex` meta; robots.txt does not list `/staff/`, so the address is not advertised.
+- Evidence (executed, local API + static build, Lighthouse mobile): Squad accessibility 100, best practices 100, SEO 100 (was 91 SEO and a label failure on 9 rows). e2e-api against the local API: 9 passed, 1 skipped, 1 failed. The failure is "market lists live auctions": the uncommitted Market.tsx copy now says "2 auctions live", so the test's `/live auctions/` needs updating with that change.
+- Still open: Home desk and tutorial buttons (uncommitted home work) have 6 label-in-name failures; their aria-labels add punctuation and drop the visible "›". Performance on signed-in screens was not traced.
+- Files: apps/boundary/src/screens/server/SquadList.tsx, apps/boundary/e2e-api/signed-in.spec.ts, apps/boundary/public/robots.txt, docs/status.md. Rollback: revert the commit.
