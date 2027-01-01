@@ -163,3 +163,15 @@ def test_callback_disabled_without_secret(p: P, flag, monkeypatch: pytest.Monkey
     flag(True)
     monkeypatch.setattr(settings, "ads_callback_secret", "")
     assert p.cb(str(uuid.uuid4())).status_code == 404
+
+
+def test_unsigned_spam_does_not_block_a_signed_callback(p: P, flag, engine: Engine) -> None:  # type: ignore[no-untyped-def]
+    """The signature is checked before the shared rate limit, so forged callbacks cannot use it up."""
+    flag(True)
+    with engine.begin() as c:  # test-only: start from an empty bucket so the count is exact
+        c.execute(text("delete from rate_limits where bucket='ads_callback'"))
+    o = p.offer().json()
+    for _ in range(600):
+        assert p.cb(o["offer_id"], sig="0" * 64).status_code == 401
+    r = p.cb(o["offer_id"])
+    assert r.status_code == 200 and r.json()["granted"] is True
