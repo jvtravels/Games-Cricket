@@ -266,6 +266,7 @@ export function ServerLobby() {
             <Btn kind="s" grow label="Match plan" onClick={() => navigate("s20")}>Match plan</Btn>
             <Btn kind="s" grow label="League table" onClick={() => navigate(`s27?s=${cur.season_id}`)}>Table</Btn>
           </div>
+          <Btn kind="s" label={`Opposition report on ${home ? cur.away_name : cur.home_name}`} onClick={() => navigate(`opp?c=${home ? cur.away_club_id : cur.home_club_id}`)}>Opposition report</Btn>
         </>
       )}
     </Phone>

@@ -19,6 +19,7 @@ from app.db import lock_resources, run_in_transaction
 from app.domains.clubs.tactics import plan_for_engine
 from app.domains.leagues.schedule import _place, matchdays
 from app.domains.match import conditions, policy
+from app.domains.opposition import splits
 from app.domains.players import career, form
 from app.domains.wallet.ledger import Entry, ensure_club_accounts, post, system_account
 from app.engine.registry import engine_for, new_match_version
@@ -78,6 +79,7 @@ def record_result(conn: Connection, f: Any, s: dict[str, Any], seed: str, mode: 
          "ab": 120 if ia["wickets"] == 10 else ia["balls"]})
     conn.execute(text("update fixtures set status='completed' where id=:f"), {"f": f["id"]})
     career.record_match(conn, f, s)  # per-player stats, careers, awards and milestones, same transaction
+    splits.record(conn, f, s)  # team phase and pace/spin splits for opposition analysis, same transaction
 
 
 def play_fixture(conn: Connection, fixture_id: UUID) -> str:
