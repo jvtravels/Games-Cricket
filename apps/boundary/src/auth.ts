@@ -38,6 +38,40 @@ export async function googleSignIn(): Promise<AuthResult | { ok: "redirect" }> {
   const { error } = await sb.auth.signInWithOAuth({ provider: "google", options: { redirectTo: typeof window !== "undefined" ? window.location.origin + "/s03" : undefined } });
   return error ? { ok: false, error: error.message } : { ok: "redirect" };
 }
+// Guest mode: a Supabase anonymous session. The guest can build a club and look around; the API refuses
+// anything that spends, trades or touches other clubs until an email is added (same user id, same club).
+export async function guestEnabled(): Promise<boolean> {
+  if (!sb) return false;
+  try {
+    const r = await fetch(`${url}/auth/v1/settings`, { headers: { apikey: key! } });
+    return !!(await r.json())?.external?.anonymous_users;
+  } catch { return false; }
+}
+export async function guestSignIn(): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!sb) return { ok: false, error: "Guest mode needs a live sign-in service." };
+  const { error } = await sb.auth.signInAnonymously();
+  return error ? { ok: false, error: error.message } : { ok: true };
+}
+export async function isGuest(): Promise<boolean> {
+  if (!sb) return false;
+  const { data } = await sb.auth.getSession();
+  return data.session?.user?.is_anonymous === true;
+}
+/** Step 1 of keeping a guest club: attach an email. Supabase sends a code; confirm it with confirmGuestEmail. */
+export async function startGuestUpgrade(email: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!validEmail(email)) return { ok: false, error: "Enter a valid email address." };
+  if (!sb) return { ok: false, error: "Not available." };
+  const { error } = await sb.auth.updateUser({ email: email.trim() });
+  return error ? { ok: false, error: error.message } : { ok: true };
+}
+export async function confirmGuestEmail(email: string, code: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!/^\d{6}$/.test(code)) return { ok: false, error: "Enter the 6-digit code." };
+  if (!sb) return { ok: false, error: "Not available." };
+  const { error } = await sb.auth.verifyOtp({ email: email.trim(), token: code, type: "email_change" });
+  if (error) return { ok: false, error: error.message };
+  await sb.auth.refreshSession(); // the new token no longer carries is_anonymous
+  return { ok: true };
+}
 export async function signOut() { await sb?.auth.signOut(); }
 
 // Bearer token for the API. Real sessions come from Supabase. EXPO_PUBLIC_DEV_TOKEN is for a local API only

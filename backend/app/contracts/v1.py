@@ -128,6 +128,10 @@ class ListedPlayer(Strict):
     power: int
     accuracy: int
     composure: int
+    bat_hand: Literal["left", "right"]
+    # None for specialist batters and keepers, who do not bowl regularly. Display only: no engine reads it.
+    bowl_style: Literal["right_arm_fast", "left_arm_fast", "right_arm_medium", "off_spin", "leg_spin",
+                        "left_arm_orthodox", "left_arm_wrist"] | None
 
 
 class AuctionOut(Strict):
@@ -155,7 +159,41 @@ class AuctionOut(Strict):
 
 class TypicalPrice(Strict):
     typical_lakh: int | None
+    low_lakh: int | None
+    high_lakh: int | None
+    confidence: Literal["none", "low", "normal"]
     sample_size: int
+    window_days: int
+
+
+class WalletTx(Strict):
+    id: UUID
+    at: datetime
+    currency: Literal["purse", "coins"]
+    source: str
+    label: str
+    available_delta: int
+    reserved_delta: int
+    ref: str | None
+
+
+class WalletTxPage(Strict):
+    items: list[WalletTx]
+    next_cursor: str | None
+
+
+class PlayerHistoryEvent(Strict):
+    kind: str
+    label: str
+    at: datetime
+    club_name: str | None
+    price_lakh: int | None
+
+
+class PlayerHistoryOut(Strict):
+    player_id: UUID
+    name: str
+    events: list[PlayerHistoryEvent]
 
 
 class AuctionPage(Strict):
@@ -310,8 +348,18 @@ class FixtureOut(Strict):
     result_text: str | None = None
 
 
+class ClubBadge(Strict):
+    name: str
+    crest: str
+    kit_primary: str
+    kit_secondary: str
+    kit_pattern: str
+
+
 class CalendarItem(FixtureOut):
     league_name: str
+    home_badge: ClubBadge
+    away_badge: ClubBadge
 
 
 class StandingRow(Strict):
@@ -592,6 +640,33 @@ class FriendActionOut(Strict):
     status: str
 
 
+class LeagueInviteIn(Strict):
+    club_id: UUID
+
+
+class LeagueInviteAction(Strict):
+    id: UUID
+    status: str
+
+
+class LeagueInvite(Strict):
+    id: UUID
+    season_id: UUID
+    league_name: str
+    from_name: str
+    capacity: int
+    members: int
+    seats_left: int
+    frequency: int
+    private: bool
+    recruiting_deadline: datetime | None
+    created_at: datetime
+
+
+class LeagueInvitesOut(Strict):
+    items: list[LeagueInvite]
+
+
 class CompareSide(Strict):
     club_id: UUID
     name: str
@@ -602,9 +677,25 @@ class CompareSide(Strict):
     age_days: int
 
 
+class H2HMatch(Strict):
+    fixture_id: UUID
+    at: datetime
+    result_text: str | None
+    won: bool | None
+
+
+class HeadToHead(Strict):
+    played: int
+    my_wins: int
+    their_wins: int
+    other: int
+    recent: list[H2HMatch]
+
+
 class CompareOut(Strict):
     me: CompareSide
     them: CompareSide
+    head_to_head: HeadToHead
 
 
 class AdOfferIn(Strict):
@@ -616,3 +707,435 @@ class AdCallback(Strict):
     offer_id: UUID
     provider_txn: str = Field(min_length=4, max_length=200)
     signature: str = Field(min_length=16, max_length=200)
+
+
+class ScoutOffer(Strict):
+    id: str
+    status: str
+    name: str
+    role: str
+    age: int
+    rating: int
+    batting: int
+    bowling: int
+    fielding: int
+    potential_low: int
+    potential_high: int
+    price_lakh: int
+    policy_version: str
+    expires_in_seconds: int
+    next_cycle_in_seconds: int
+
+
+class ScoutOut(Strict):
+    offer: ScoutOffer
+
+
+class ScoutAcceptOut(Strict):
+    offer_id: str
+    player_id: str
+    price_lakh: int
+
+
+class ScoutDeclineOut(Strict):
+    offer_id: str
+    status: str
+
+
+class IdentityOptions(Strict):
+    crests: list[str]
+    colors: list[str]
+    patterns: list[str]
+    avatars: list[str]
+
+
+class IdentityOut(Strict):
+    crest: str
+    kit_primary: str
+    kit_secondary: str
+    kit_pattern: str
+    avatar: str
+    options: IdentityOptions
+
+
+class IdentityIn(Strict):
+    crest: str | None = None
+    kit_primary: str | None = None
+    kit_secondary: str | None = None
+    kit_pattern: str | None = None
+    avatar: str | None = None
+
+
+class TutorialStep(Strict):
+    key: str
+    title: str
+    hint: str
+    tab: str
+    state: str  # done | todo | locked
+
+
+class TutorialOut(Strict):
+    policy_version: str
+    steps: list[TutorialStep]
+    done: int
+    total: int
+
+
+class Reputation(Strict):
+    score: int
+    tier: str
+    next_tier_at: int | None
+
+
+class ClubRecord(Strict):
+    played: int
+    wins: int
+    ties: int
+    titles: int
+
+
+class Achievement(Strict):
+    key: str
+    title: str
+    how: str
+    earned: bool
+    earned_at: datetime | None
+
+
+class ProfileOut(Strict):
+    policy_version: str
+    reputation: Reputation
+    record: ClubRecord
+    achievements: list[Achievement]
+
+
+class PublicRecord(ClubRecord):
+    runner_ups: int
+    win_pct: int | None
+
+
+class Trophy(Strict):
+    kind: Literal["champion", "runner_up"]
+    league_name: str
+    season_number: int
+    at: datetime
+
+
+class EarnedAchievement(Strict):
+    key: str
+    title: str
+    earned_at: datetime | None
+
+
+class PublicResult(Strict):
+    fixture_id: UUID
+    at: datetime
+    opponent_id: UUID
+    opponent_name: str
+    result_text: str | None
+    won: bool | None
+
+
+class PublicPlayer(Strict):
+    id: UUID
+    name: str
+    role: str
+    age: int
+    rating: int
+
+
+class ClubPublicOut(Strict):
+    """Never balances, transactions, account ids, email, potential or retirement age (CLAUDE.md d)."""
+    id: UUID
+    name: str
+    city: str
+    founded_at: datetime
+    is_me: bool
+    badge: ClubBadge
+    reputation: Reputation
+    record: PublicRecord
+    trophies: list[Trophy]
+    achievements: list[EarnedAchievement]
+    recent: list[PublicResult]
+    top_players: list[PublicPlayer]
+    head_to_head: HeadToHead | None
+
+
+class MatchPrep(Strict):
+    xi_ok: bool
+    keeper_ok: bool
+    bowlers_ok: bool
+    tactics_saved: bool
+    ready: bool
+
+
+class DeskNextMatch(Strict):
+    fixture_id: UUID
+    season_id: UUID
+    league_name: str
+    stage: str
+    round: int
+    scheduled_at: datetime
+    status: str
+    side: str
+    home_name: str
+    away_name: str
+    opponent_name: str
+    opponent_abbr: str
+    opponent_badge: ClubBadge
+    prep: MatchPrep
+
+
+class DeskLastResult(Strict):
+    fixture_id: UUID
+    season_id: UUID
+    league_name: str
+    opponent_name: str
+    outcome: str
+    my_score: str
+    their_score: str
+    at: datetime
+
+
+class DeskAttention(Strict):
+    key: str
+    priority: int
+    title: str
+    reason: str
+    action_label: str
+    route: str
+    count: int
+
+
+class DeskOverview(Strict):
+    squad_size: int
+    max_squad: int
+    purse_available: int
+    purse_reserved: int
+    coins: int
+    form: list[str]
+    active_competitions: int
+    reputation_tier: str
+    reputation_score: int
+
+
+class DeskActivity(Strict):
+    kind: str
+    title: str
+    detail: str
+    at: datetime
+    route: str | None
+    player_id: UUID | None
+
+
+class DeskRecommendation(Strict):
+    key: str
+    title: str
+    reason: str
+    action_label: str
+    route: str
+
+
+class DeskQuickAction(Strict):
+    key: str
+    label: str
+    route: str
+
+
+class DeskOut(Strict):
+    badge: ClubBadge
+    next_match: DeskNextMatch | None
+    last_result: DeskLastResult | None
+    attention: list[DeskAttention]
+    overview: DeskOverview
+    activity: list[DeskActivity]
+    recommendations: list[DeskRecommendation]
+    quick_actions: list[DeskQuickAction]
+
+
+# Market intelligence (MI-01..12): read-only buyer guidance. Aggregate prices only; no club, bidder or
+# maximum of anyone else, and never a player's private retirement age.
+class Comparable(Strict):
+    player_id: UUID
+    name: str
+    role: str
+    age: int
+    rating: int
+    price_lakh: int
+    sold_at: datetime
+
+
+class InsightBudget(Strict):
+    purse_available: int
+    purse_reserved: int
+    held_here: int
+    min_next_bid_lakh: int
+    squad_size: int
+    squad_max: int
+
+
+class InsightDevelopment(Strict):
+    rating: int
+    potential: int
+    room: int
+    xp_per_session: int
+    prime_years_left: int
+    declining: bool
+    max_gain_per_cycle: int
+    note: str
+
+
+class InsightFit(Strict):
+    role: str
+    owned_in_role: int
+    template_in_role: int
+    rank_in_role: int
+
+
+class InsightReplacement(Strict):
+    player_id: UUID
+    name: str
+    age: int
+    rating: int
+    deltas: dict[str, int]
+
+
+class InsightSignal(Strict):
+    key: str
+    label: str
+    why: str
+    value: float
+    squad_best: float | None
+    rank: int
+
+
+class InsightRisk(Strict):
+    code: str
+    severity: Literal["info", "warn"]
+    text: str
+
+
+class AuctionInsight(Strict):
+    auction_id: UUID
+    player_id: UUID
+    valuation: TypicalPrice
+    comparables: list[Comparable]
+    budget: InsightBudget
+    development: InsightDevelopment
+    fit: InsightFit
+    replacement: InsightReplacement | None
+    signals: list[InsightSignal]
+    risks: list[InsightRisk]
+
+
+class ComparePlayer(Strict):
+    id: UUID
+    name: str
+    role: str
+    age: int
+    rating: int
+    potential: int
+    batting: int
+    bowling: int
+    fielding: int
+    pace_handling: int
+    spin_handling: int
+    power: int
+    accuracy: int
+    composure: int
+    mine: bool
+    auction_id: UUID | None
+
+
+class PlayerCompareOut(Strict):
+    players: list[ComparePlayer]
+
+
+class TrendWeek(Strict):
+    weeks_ago: int
+    sales: int
+    median_lakh: int | None
+
+
+class TrendCell(Strict):
+    role: str
+    band: str
+    sales: int
+    median_lakh: int | None
+    by_week: list[TrendWeek]
+
+
+class MarketTrends(Strict):
+    weeks: int
+    min_sales: int
+    cells: list[TrendCell]
+
+
+class TransferReviewItem(Strict):
+    player_id: UUID
+    name: str
+    role: str
+    age: int
+    rating_now: int
+    bought_lakh: int
+    bought_at: datetime
+    status: Literal["in_squad", "sold", "left"]
+    skill_points_gained: int
+    sold_lakh: int | None
+    sold_at: datetime | None
+    net_lakh: int | None
+    value_now_lakh: int | None
+
+
+class TransferReview(Strict):
+    items: list[TransferReviewItem]
+    note: str
+
+
+# Detailed player profile. Potential and the attribute values are null unless the player is the caller's
+# own or in an open auction. Hand, bowling style and region are derived identity, with no match effect.
+class ProfileAttr(Strict):
+    key: str
+    label: str
+    value: int | None
+    effect: str
+
+
+class ProfileGroup(Strict):
+    name: str
+    attributes: list[ProfileAttr]
+
+
+class ProfileFranchise(Strict):
+    kind: Literal["club", "pool", "retired"]
+    club_id: UUID | None
+    name: str
+
+
+class ProfileTraining(Strict):
+    sessions: int
+    points_gained: int
+    last_at: datetime | None
+    xp_per_session: int
+
+
+class PlayerProfileOut(Strict):
+    id: UUID
+    name: str
+    age: int
+    role: str
+    secondary_role: str | None
+    batting_hand: Literal["Right", "Left"]
+    bowling_style: str | None
+    region: str
+    identity_note: str
+    rating: int
+    potential: int | None
+    stage: str | None
+    franchise: ProfileFranchise
+    mine: bool
+    auction_id: UUID | None
+    full: bool
+    tradable: bool | None
+    groups: list[ProfileGroup]
+    training: ProfileTraining | None

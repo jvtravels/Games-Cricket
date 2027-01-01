@@ -1,6 +1,5 @@
 import { useState } from "react";
 import { careersApi, type Career, type RetiredPage, type SeasonAward } from "../../../api/careers";
-import { lakh } from "../market/shared";
 import { ErrorBox, Loading, overs, useLoad } from "../league/shared";
 
 // Career record, transfers and honours. Everything here is public cricket fact written by the server;
@@ -47,28 +46,6 @@ function Record({ c }: { c: Career }) {
         <Cell l="Best" v={bb} /><Cell l="Overs" v={overs(t.bowl_balls)} /><Cell l="Economy" v={econ(t.bowl_runs, t.bowl_balls)} /><Cell l="Player of match" v={t.potm} />
       </div>
     </div>
-  );
-}
-
-const MOVE: Record<Career["transfers"][number]["kind"], string> = { joined: "Joined", auction: "Auction", trade: "Trade", release: "Released", retirement: "Retired" };
-
-function Moves({ c }: { c: Career }) {
-  if (!c.transfers.length) return null;
-  return (
-    <>
-      <div className="lbl">Transfers</div>
-      <div className="card" style={{ padding: "4px 14px" }}>
-        {[...c.transfers].reverse().map((m, i) => (
-          <div key={`${m.at}-${i}`} className="row" style={{ justifyContent: "space-between", gap: 10, padding: "9px 0", borderTop: i ? "1px dashed var(--line)" : undefined, fontSize: 14 }}>
-            <span style={{ display: "grid", gap: 2, minWidth: 0 }}>
-              <b>{MOVE[m.kind]}{m.kind === "retirement" || m.kind === "release" ? (m.from_club ? ` from ${m.from_club}` : "") : m.to_club ? ` to ${m.to_club}` : ""}</b>
-              <span style={{ fontSize: 12, color: "var(--muted)" }}>{day(m.at)}{(m.kind === "auction" || m.kind === "trade") && m.from_club ? `, from ${m.from_club}` : ""}</span>
-            </span>
-            {m.price_lakh !== null && <span className="num" style={{ fontWeight: 800 }}>{lakh(m.price_lakh)}</span>}
-          </div>
-        ))}
-      </div>
-    </>
   );
 }
 
@@ -139,7 +116,7 @@ function Recent({ c }: { c: Career }) {
   );
 }
 
-/** A player's whole career, readable by any signed-in manager. Careers count from the release that added them. */
+/** A player's whole career (transfers are shown by the profile's Transfer history section), readable by any signed-in manager. Careers count from the release that added them. */
 export function CareerPanel({ playerId }: { playerId: string }) {
   const c = useLoad(() => careersApi.career(playerId), [playerId]);
   if (c.loading && !c.data) return <Loading what="the career record" />;
@@ -153,7 +130,6 @@ export function CareerPanel({ playerId }: { playerId: string }) {
         : <Record c={c.data} />}
       <Honours c={c.data} />
       <Franchises c={c.data} />
-      <Moves c={c.data} />
       <Recent c={c.data} />
     </section>
   );

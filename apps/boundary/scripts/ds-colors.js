@@ -20,6 +20,7 @@ const RAW_ALLOW = {
   "ui/kit.tsx": "token file: defines --ball, --ball-t, --bail, --seam, --seam-soft, and the Coins coin gradient",
   "ui/art.tsx": "illustration: cricket-ball leather (coral is the ball itself) and ball seams in amber",
   "ui/art3d.tsx": "illustration: cricket-ball leather and Coins/trophy metal gradients; no UI state",
+  "ui/ClubBadge.tsx": "club kit palette: colours a manager picks for their own crest and kit illustration; no UI state",
 };
 
 // Files that may use the coral tokens, because what they colour is live state. Every entry needs a reason.

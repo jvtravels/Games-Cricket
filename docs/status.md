@@ -710,7 +710,11 @@ Migration 0026 (`scout_offers`, flag `scouting` default off). `domains/scouting/
 - Guest mode: Supabase anonymous sign-in (`is_anonymous` claim). Server-side `Principal.is_guest`; `_idem_write` fails closed with 403 `GUEST_RESTRICTED` for every write except `GUEST_OPS` (tactics, inbox read, identity). Guests can create a club and read. Web: "Try it as a guest first" on the welcome screen and a `GuestCard` that upgrades via email code keeping the same user id. Needs anonymous sign-ins enabled in Supabase; CAPTCHA and 30-day guest cleanup are not built.
 - Club identity (migration 0030): crest, two kit colours, kit pattern, manager avatar; free presets from server-held allow-lists, two colours must differ (DB check). `GET/PUT /v1/club/identity`; web `IdentityCard`.
 - Tests: test_guest (4) and test_identity (7) pass; ruff, mypy, OpenAPI check and web typecheck clean. Not run: browser or device check, real Supabase guest sign-in.
-- Still open: reputation and achievements, server-derived tutorial checklist, lost-login recovery, Apple/password sign-in.
+- Tutorial checklist (`GET /v1/club/tutorial`, policy progress-v1): 7 steps (identity, lineup, tactics, train, bid, league, match), each derived from a server record (accepted request receipts, club_tactics, training_events, bid_history, season_members, matches). Read-only; a rejected write never ticks; bid/league/match show "locked" for guests. Web `TutorialCard`, hidden when all done.
+- Manager profile (`GET /v1/club/profile`): reputation points from results only (win 10, tie 4, title 150, runner-up 60, season 20) with 5 label tiers, record, and 8 achievements with earned_at from the first qualifying record. No storage, so no double-award or reversal; cosmetic, no perks; no email, balance, price or transaction in the payload. Web `ProfileCard`.
+- Guest guard audit: routes outside `_idem_write` are clubs create, lineup, train, account delete/cancel, friends decline and the ads callback; all act only on the guest's own club or are server callbacks. Covered by a test.
+- Tests: test_progress (8) and guest (5) pass. Full suite 355 passed, 1 failed (test_platform_teams, another session's work in progress).
+- Still open: guest CAPTCHA and 30-day cleanup (needs Supabase dashboard settings and a founder decision on deleting accounts), lost-email recovery (support process), Apple/password sign-in, public profile for other managers.
 
 ## Update 2027-01-01 (engine v6: platform-independent surface draw)
 - New engine version v6 = v5 with the pitch surface drawn by an Irwin-Hall normal (sum of 12 `random()` values) instead of `random.gauss`, which calls libm and differs by one bit between macOS and Linux (golden seed 343). v3, v4 and v5 are untouched; the V3 weights are unchanged.
@@ -726,6 +730,22 @@ Migration 0026 (`scout_offers`, flag `scouting` default off). `domains/scouting/
   - always attack: v5 0.271, v6 0.270; always safe: 0.102, 0.102; balanced: 0.302, 0.307
   - defend-only bowling: v5 0.497, v6 0.506; phase script: v5 0.513, v6 0.502 (gate under 0.56)
 - All within noise of v5. Added `test_v6_keeps_the_v5_balance_gates` (passed, 68 s). The flag stays off; turning it on is a founder decision.
+
+## Home dashboard desk (2027-01-01)
+- `GET /v1/home/desk` (app/domains/home/desk.py), read-only and derived on the server: next match (league, stage/round, both names, opponent abbreviation, side, time, preparation status: XI, keeper, 5 bowlers, saved plan), last result, prioritised attention items each with a route (XI incomplete, no keeper, too few bowlers, outbid, leading auction ending within 60 min, no saved plan within 48 h of a match, trade offer waiting, friend request, weekly training available, key player aged 34+ rated 70+), overview (squad x/22, purse available/reserved, Coins, last-5 form, active leagues, reputation), activity timeline (acquired, sold, bid released, match result, training and attribute gains, league joined, trophy) and up to 3 optional recommendations that state their reason (spin/pace balance, backup keeper, depth, full squad, ageing core) plus quick actions.
+- Privacy: only public age is used for the retirement watch (retire_age stays private); no max bids, seed or potential in the payload (tested).
+- Web: Home rebuilt from the desk with an original floodlit-stadium SVG backdrop, both crests, prep chips, Prepare/Live/Result actions, attention list, overview, quick actions, suggestions and activity. The old client-marked getting-started list on Home is replaced by the server-derived `TutorialCard`.
+- Tests: test_home_desk (9, including a full 4-club season for next match, result, form, activity and trophy; trades on both sides; chosen badge).
+
+## Home gaps closed: league invitations, traded-away activity, chosen crest (2027-01-01)
+- Addressed league invitations (migration 0036_league_invites, app/domains/leagues/invites.py), behind the existing `friends` flag (404 when off). A season member can invite an accepted friend into a recruiting season (private or public). Rules: no self-invites (422); non-members get 404; non-friends get 403; closed season gives 409 SEASON_CLOSED; an existing member gives 409 ALREADY_MEMBER; at most 24 pending per season; a second invite while one is pending or accepted gives 409; a declined invite can be re-sent. Accepting goes through the normal join path, so capacity and club caps still apply. Invites for cancelled, started or full seasons are hidden. Outbox `league.invited` appears in the inbox. Guests can read invites but can't send or answer them (403, not in GUEST_OPS).
+- Routes: `POST /v1/seasons/{id}/invites/send`, `GET /v1/league-invites`, `POST /v1/league-invites/{id}/accept` (returns SeasonOut), `POST /v1/league-invites/{id}/decline`.
+- Home desk: a `league_invite` attention item (priority 2, route leagues, with count); "Player traded away" activity (kind sold, from player_history reason=trade); `badge` (my crest and kit) and `next_match.opponent_badge`.
+- Web: an invitations card at the top of Leagues (Join league / Decline); "Invite friends" inside a recruiting season with free seats; `ui/ClubBadge.tsx` draws the chosen crest, kit colours and pattern as an original SVG shield, with an accessible label. It is used on the Home hero (both clubs), in the Club header, and as a live preview in the identity card.
+- Migrations: renumbered to 0035_club_identity (down 0034) and 0036_league_invites (down 0035), after another session's 0034_watch_alerts. **Don't push 0035/0036 until 0034 is on origin** (ENGINEERING_RULES rule 6). Staging is still at 0024, and the staging upgrade needs founder approval.
+- Evidence (executed): test_league_invites 4 passed, test_home_desk 9 passed; full backend suite 384 passed, 0 failed; ruff, mypy (80 files) and OpenAPI --check clean; web typecheck clean; eslint clean on the new files (only the repo's zod no-redeclare warnings). Browser check at 412 px against a local API and database with seeded data. Home shows both chosen crests, prep chips, the last result, the invite alert and activity. Leagues shows the invite card, and Join league joins the private season and removes the card. The Club header shows the chosen crest.
+- Leagues "next fixture" row: `/v1/me/calendar` items now carry `home_badge` and `away_badge` (one joined query, no per-row lookups), and the row draws the opponent's chosen crest. The web schema keeps them optional so calendars cached offline before this change still parse. Evidence: the test_schedule assertion; full suite 384 passed; ruff, mypy and the OpenAPI check clean; web typecheck clean.
+- Not covered: local dev note: `expo start` fails when `apps/boundary/.env.staging.local` exists (Metro tries to parse it as JS); I verified from a copy without the env files, so that root cause isn't investigated yet.
 
 ## Update 2027-01-01 (market discovery: filters, sorting, watchlist, saved searches, notices, My bids groups)
 - Fills market spec B gaps 4.2 to 4.8 and 4.14. Nothing here moves money or players.
@@ -810,6 +830,55 @@ Founder decision 2027-01-01: stay on free Render. Free Render has no background 
 - Not covered: no real worker process was run against staging (staging has no worker). The outbox Realtime consumer is still missing; the in-app inbox reads the outbox directly, so inbox notices are unaffected.
 - Risks: a row that always fails is now retried every 30 min per worker and logged instead of stopping everything; watch the `sweep item failed` log line. An auction, fixture or account could sit unprocessed longer than before if its failure is permanent, so that log needs an alert once monitoring exists (phase 7).
 - Rollback: revert the commit. No schema or data change.
+
+## Update 2027-01-01 (player history, fair-value range, wallet transactions, friends head to head)
+- Player transfer history (MK-07): `GET /v1/players/{id}/history` (`app/domains/market/history.py`) lists up to 50 events (founding squad, auction, trade, scout signing, academy cover, release, retirement) with the club name and, for auctions only, the sold price. It never exposes private maximums, trade terms or the player's retirement age. Unknown player gives 404.
+- Fair value (MK-06): `GET /v1/market/typical-price` now returns the median plus the 25th-75th percentile range, the sample size, the window in days, and a confidence level (`none` below 3 sales, `low` below 10, `normal` at 10 or more; at most the last 20 sales in 30 days).
+- Wallet transactions (CL-02): `GET /v1/wallet/transactions?currency=all|purse|coins&limit=1..50&cursor=` gives the club's own ledger transactions, newest first, grouped per journal transaction into available and reserved changes. Labels come from the reason; an id reference is returned only for auction and trade rows; metadata is never returned. Paging is keyset; a malformed cursor gives 422. It only reads and never edits balances.
+- Friends: `compare` adds `head_to_head` (played, wins each side, ties and no-results, last 5 with result text) counted from finished fixtures between the two clubs. Sending a friend request notifies the target (`friend.requested`) and accepting notifies the requester (`friend.accepted`) through the outbox and inbox. This stays behind the existing `friends` flag.
+- Web: the auction page shows Fair value (range, sample size, confidence) and Transfer history. The closed auction, Sell and player profile screens show the history or guide. Wallet has a Transactions list with All, Purse and Coins filters and "Show older". Auction rows open the auction. Friend compare shows a head-to-head record and W/L/T chips.
+- Evidence (executed):
+  - New tests: `test_player_history_shows_clubs_and_auction_price_only`, `test_wallet_transactions_are_own_club_paged_and_labelled`, `test_friend_request_and_accept_reach_the_inbox`, `test_head_to_head_counts_finished_meetings_from_each_side`; updated the typical-price asserts.
+  - Full backend suite 388 passed, 0 failed (shared working tree). mypy (82 files), ruff and OpenAPI `--check` are clean, as are web typecheck and eslint on the touched files.
+  - Browser check at 412 px (headless Playwright, local API and database): the Wallet transactions list and the Coins filter; the auction page with Fair value ("Not enough sales yet (0 of 3)") and Transfer history ("Founding squad, Pune Peshwas"); the Leagues next fixture with the opponent crest. No page errors. The 404s in the console are flag-off features (daily, grants, scout, shop).
+- Not covered: the friends head-to-head card was not browser-checked (friends flag off in the local database); it is tested only through the API.
+- Risks: history prices are matched to the sold auction by time (within 1 second of the ownership change). A manual ownership change without an auction would show no price, which is safe.
+- Changed files: backend/app/domains/market/history.py (new), backend/app/domains/wallet/history.py (new), backend/app/domains/market/auctions.py, backend/app/domains/friends/service.py, backend/app/domains/clubs/inbox.py (two text lines), backend/app/contracts/v1.py, backend/app/api/v1.py, backend/tests/api/test_settlement.py, backend/tests/api/test_friends.py, packages/contracts/openapi.json, apps/boundary/src/api/client.ts, apps/boundary/src/api/friends.ts, apps/boundary/src/screens/server/market/PlayerHistory.tsx (new), Bid.tsx, Sell.tsx, profile/Profile.tsx, WalletHistory.tsx (new), Wallet.tsx, FriendsCard.tsx.
+- Rollback: revert these files. There are no migrations.
+
+## Update 2027-01-01 (public club profile and club history: CL-03, CL-04, CL-05)
+- `GET /v1/clubs/{id}/public` (`app/domains/clubs/public.py`) shows any club as other managers see it:
+  - name, city, founding date, crest and kit, reputation tier
+  - record (played, won, tied, titles, runner-ups, win % rounded, or null before the first match)
+  - trophy cabinet (champion or runner-up, with league and season number)
+  - earned achievements, the last 5 finished results with opponent and margin, the 5 best-rated players (name, role, age, rating)
+  - head to head with my club (null on my own profile)
+- It never returns balances, transactions, account ids, email, potential or retirement age; a test scans the JSON for these words. Platform clubs, clubs of suspended or deleted accounts, and unknown ids give 404. It only reads. Guests can view it.
+- Web: screen 39 is now server-driven. `s39` is my club ("Club history, what other managers see") and `s39?c=<id>` is any club. The Club tab has a "Club history and trophies" link; recent-form rows open the opponent's profile; league table club names open the profile (the accessible name contains the visible name).
+- Evidence (executed):
+  - `tests/api/test_club_public.py` 3 passed: private-data scan; 404 cases; a real 4-club season fast-forwarded to a champion checks record arithmetic, win %, form order and the champion's trophy.
+  - Full backend suite 395 passed, 0 failed (shared working tree). ruff, mypy (83 files) and OpenAPI `--check` are clean; web typecheck is clean and eslint on the new files is clean.
+  - Browser check at 412 px (local API and database, headless Playwright): own history, a rival's profile with head to head ("You 1, Chennai Tide 0"), form row to opponent, and league table to profile. No page errors.
+- Changed files: backend/app/domains/clubs/public.py (new), backend/tests/api/test_club_public.py (new), backend/app/contracts/v1.py, backend/app/api/v1.py, packages/contracts/openapi.json, apps/boundary/src/api/clubs.ts (new), apps/boundary/src/screens/server/ClubHistory.tsx (new), apps/boundary/src/screens/server/profile/index.ts, apps/boundary/src/screens/server/squad/Club.tsx, apps/boundary/src/screens/server/league/League.tsx (table name cell only).
+- Risks: each profile view runs about 14 small queries (the achievements list reuses the profile's per-achievement queries); fine at current scale, cache or combine them if profiles become hot.
+- Rollback: revert these files. There are no migrations.
+
+## 2027-01-01, Home desk: result and activity links, watched auction alert (spec 3.1, 3.2, 3.4)
+
+- Built:
+  - The Home "Result" button opens the match that was just played. It used to open the live or next fixture because it passed no fixture. "Open live match" now passes its fixture too.
+  - Recent activity rows open where they point: a match opens its result, a league opens its season hub, and a trophy opens the season result. A player acquired or trained opens that player's profile, but only while the player is still yours. A sale or released bid opens its auction. A player traded away opens nothing.
+  - New Needs-Attention item "Watched auction ending soon" (priority 2). It shows for auctions you watch with the ending alert on that close within an hour, that you did not list and are not leading. Leading an auction keeps its own alert. One auction opens its bid page; several open the watchlist.
+  - Contract: `DeskNextMatch.season_id`, `DeskLastResult.season_id`, and `DeskActivity.route` and `player_id` (both nullable). These are additive response fields.
+- Evidence (executed):
+  - tests/api/test_home_desk.py: 10 passed. The new and extended assertions were seen failing first (4 failed), then passing.
+  - Full backend suite 403 passed, 0 failed (shared working tree). ruff, mypy (83 files) and OpenAPI `--check` are clean. Web typecheck is clean; eslint has 1 existing-style warning (zod `no-redeclare`).
+  - Browser check at 412 px (local API and database, headless Playwright): Result went to `s37?f=<last fixture>&s=<season>` showing "Victory, Chennai Tide". Activity rows opened the match result, the player profile (Neel Roy) and the season hub (Lantern Cup). The watched alert opened the auction bid page with 38 minutes left. No page errors.
+- Not browser-checked: the trophy, sold and refund rows (no such local data). Their routes are covered by the API tests (trophy) and by code review (sold and refund).
+- Local-only note: the local dev database was stamped with a revision number from before renumbering. It got 0034's column (`auction_watches.ending_alert`) and was re-stamped to 0036. Staging and production are untouched.
+- Changed files: backend/app/domains/home/desk.py, backend/app/contracts/v1.py, backend/tests/api/test_home_desk.py, packages/contracts/openapi.json, apps/boundary/src/api/desk.ts, apps/boundary/src/screens/server/home/Desk.tsx.
+- Risks: retirement alert is still estimated from public age and rating (the real retire_age stays private). The stadium background is still an original SVG pending an art decision.
+- Rollback: revert these files. There are no migrations.
 
 ## 2027-01-01: Money simulation for the launch money features (report only; every flag stays off)
 - What: the offline economy simulator now models rewarded video (ads-v1), host clubs' welcome money and the "hosted season pays no reward" rule, grant-v1, daily-v1, the Coin shop, scout-v1 and the receive cap. It uses the real policy constants from `backend/app`. New `--launch` mode runs 18 scenarios with 5 seeds each. Results and founder decisions: `docs/economy-sim-report.md`, section "Launch policies (2027-01-01)".
@@ -998,3 +1067,55 @@ Risks
 - Commands run (executed): backend ruff clean, mypy strict clean, pytest 432 passed 3 skipped (6 new career tests); web tsc clean, lint 0 errors, check:colors pass, unit 28 passed, e2e 9 passed, e2e:api 19 passed against a local API (1 new career flow + 2 new axe scans).
 - Not done / limits: careers start from this release (older matches kept no per-player lines); older auction/trade history rows without a single certain match keep no price; ageing still runs on each player's own 364-day cycle and prime is a label, not a mechanic (both are founder decisions because they change gameplay); the populated career view was only checked through tests, not visually on staging.
 - Rollback: alembic downgrade to the previous revision drops the new tables and columns; revert the branch.
+## Update 2027-01-01 (market intelligence and detailed player profiles)
+- What: read-only guidance for buying and a detailed profile for every player. No migration, no engine change, no economic value changed, no flag changed.
+- Market intelligence (auction page panel plus three screens):
+  - On every live auction you are not selling: bid budget (purse left if your typed maximum is held, purse held in other bids, squad places), recruitment risks, squad fit and rank in role, match strengths against your squad (death overs, control, against pace, against spin, under pressure) using the public engine weights, the replacement with skill differences, development room and years before decline, and comparable sales.
+  - Valuation, confidence and price history were already on the page (price guide, transfer history) and are reused.
+  - New screens: `compare?ids=` (2 or 3 players, only your own or players up for auction), `trends` (median price by role and rating band, 4 weeks, a price only with 3 or more sales), `review` (your signings: price paid, training gained, resale net of fee or typical value today).
+  - Endpoints: `GET /v1/market/auctions/{id}/insight`, `/v1/market/trends`, `/v1/players/compare`, `/v1/me/transfer-review`.
+  - Privacy: prices are aggregates. No club names on comparables, no rival bids or maxima, no retirement age.
+- Detailed player profiles:
+  - `player?p=<id>` for any player, linked from the auction page, comparables, compare, transfer review and a club's best players. The own-squad profile gains identity rows and a link to it.
+  - Shows name, portrait, age, fictional home region, franchise (links to the club), primary and derived secondary role, batting hand, bowling style, rating, potential, career stage, and the 8 engine attributes grouped by batting, bowling and all phases, each with what it does in a match.
+  - Full skills and potential show only for your own players and players up for auction. Other clubs' players show identity, role, age and rating.
+  - Endpoint: `GET /v1/players/{id}/profile`.
+- Not shown on purpose:
+  - Form: the column is always 0 and no engine reads it.
+  - Technique as a separate skill: it would add no engine depth. Batting, power and pace and spin handling already cover it.
+- Honest gaps:
+  - Batting hand, bowling style and region are derived from the player id with a fixed rule (`id-v1`). They are not stored and do not affect matches.
+  - Transfer review cannot show match performance per player, and form cannot exist, until per-player match stats are recorded. That needs migration 0037, which waits until 0035 and 0036 are pushed (rule 6).
+  - Trends and transfer review were only seen in their empty states in the browser. Their filled states are covered by API tests.
+- Also fixed:
+  - Auction page: the bid stepper squeezed the minus and plus buttons to 7 to 11 px at phone width. The input card now has `minWidth: 0` and the input `size={1}`. Measured after the fix: 52 px buttons.
+  - Test flake: comparable-sale helpers retyped players on one seller until its squad was unbalanced. They now use a fresh seller for each sale: 20 of 20 repeated runs clean.
+- Changed files:
+  - New:
+    - `backend/app/domains/market/insight.py`
+    - `backend/app/domains/players/profile.py`
+    - `backend/tests/api/test_market_insight.py`
+    - `backend/tests/api/test_player_profile.py`
+    - `apps/boundary/src/api/intel.ts`
+    - `apps/boundary/src/screens/server/market/{Intel,Compare,Trends,Review}.tsx`
+    - `apps/boundary/src/screens/server/profile/PlayerCard.tsx`
+  - Changed:
+    - `backend/app/api/v1.py`
+    - `backend/app/contracts/v1.py`
+    - `packages/contracts/openapi.json`
+    - `apps/boundary/src/registry.ts`
+    - `apps/boundary/src/screens/server/market/{Bid,Market}.tsx`
+    - `apps/boundary/src/screens/server/market/index.ts`
+    - `apps/boundary/src/screens/server/profile/{Profile.tsx,index.ts}`
+    - `apps/boundary/src/screens/server/ClubHistory.tsx`
+    - `docs/status.md`
+- Evidence (executed):
+  - Backend: full suite 418 passed, 0 failed (4 min 53 s); ruff clean; mypy "no issues found in 85 source files"; OpenAPI export `--check` exit 0.
+  - Web: `tsc` exit 0; eslint 0 errors (5 warnings, the schema-and-type naming pattern already used in `api/client.ts`).
+  - Local browser at 412 px (local API, JWKS and database, not staging): auction panel, compare, player profile, trends, review and own-squad profile rendered; no horizontal scroll; no console errors.
+- Tests were written after the implementation for the player profile, and first for market intelligence.
+- Risks:
+  - Signals use the public engine weights for v3 to v6. A future engine version with new weights needs these formulas updated.
+  - Comparables and trends are thin until real sales exist.
+  - Not a certification.
+- Rollback: revert the files above. No migration and no data change.

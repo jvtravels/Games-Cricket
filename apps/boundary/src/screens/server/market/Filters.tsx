@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from "react";
-import type { MarketCriteria } from "../../../api/client";
+import type { BowlStyle, MarketCriteria } from "../../../api/client";
 import { ErrText } from "../../../ui/kit";
 
 type Sort = NonNullable<MarketCriteria["sort"]>;
@@ -18,6 +18,17 @@ const SKILLS: [keyof MarketCriteria, string][] = [
   ["batting_min", "Batting"], ["bowling_min", "Bowling"], ["fielding_min", "Fielding"], ["power_min", "Power"], ["accuracy_min", "Accuracy"],
   ["composure_min", "Composure"], ["pace_handling_min", "Against pace"], ["spin_handling_min", "Against spin"],
 ];
+export const BOWL_LABEL: Record<BowlStyle, string> = {
+  right_arm_fast: "Right-arm fast", left_arm_fast: "Left-arm fast", right_arm_medium: "Right-arm medium", off_spin: "Off-spin",
+  leg_spin: "Leg-spin", left_arm_orthodox: "Left-arm orthodox", left_arm_wrist: "Left-arm wrist spin",
+};
+const PACE: BowlStyle[] = ["right_arm_fast", "left_arm_fast", "right_arm_medium"];
+const SPIN: BowlStyle[] = ["off_spin", "leg_spin", "left_arm_orthodox", "left_arm_wrist"];
+const HANDS: [NonNullable<MarketCriteria["bat_hand"]> | undefined, string][] = [[undefined, "Any hand"], ["right", "Right-handed"], ["left", "Left-handed"]];
+/** "Left-handed bat, leg-spin" for a listing; batters and keepers have no bowling type. */
+export const styleText = (p: { bat_hand: "left" | "right"; bowl_style: BowlStyle | null }) =>
+  `${p.bat_hand === "left" ? "Left" : "Right"}-handed bat${p.bowl_style ? `, ${BOWL_LABEL[p.bowl_style].toLowerCase()}` : ""}`;
+const bowlText = (s: NonNullable<MarketCriteria["bowl_style"]>) => s === "pace" ? "any pace bowling" : s === "spin" ? "any spin bowling" : BOWL_LABEL[s].toLowerCase();
 const RANGES: [keyof MarketCriteria, keyof MarketCriteria, string, number, number][] = [
   ["rating_min", "rating_max", "Rating", 0, 99], ["potential_min", "potential_max", "Potential", 0, 99], ["price_min", "price_max", "Price, ₹ lakh", 0, 20000],
 ];
@@ -45,6 +56,8 @@ export function describe(c: MarketCriteria): string {
     const a = c[lo] as number | undefined, b = c[hi] as number | undefined;
     if (a != null || b != null) p.push(`${label.split(",")[0].toLowerCase()} ${a ?? "any"} to ${b ?? "any"}`);
   }
+  if (c.bat_hand) p.push(`${c.bat_hand}-handed batting`);
+  if (c.bowl_style) p.push(bowlText(c.bowl_style));
   for (const [k, label] of SKILLS) if (c[k] != null) p.push(`${label.toLowerCase()} ${c[k] as number}+`);
   if (c.source && c.source !== "all") p.push(c.source === "system" ? "new talent only" : "other managers only");
   if (c.fit) p.push("fits my squad");
@@ -83,6 +96,23 @@ export function Filters({ id, value, onApply, onClose }: { id: string; value: Ma
         <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
           {AGES.map(([l, lo, hi], i) => <Pick key={l} on={ageKey === i} onClick={() => set({ age_min: lo, age_max: hi })}>{l}</Pick>)}
         </div>
+      </Group>
+      <Group label="Batting hand">
+        <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
+          {HANDS.map(([v, l]) => <Pick key={l} on={d.bat_hand === v} onClick={() => set({ bat_hand: v })}>{l}</Pick>)}
+        </div>
+      </Group>
+      <Group label="Bowling type">
+        <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
+          <Pick on={!d.bowl_style} onClick={() => set({ bowl_style: undefined })}>Any type</Pick>
+          <Pick on={d.bowl_style === "pace"} onClick={() => set({ bowl_style: "pace" })}>Any pace</Pick>
+          {PACE.map((s) => <Pick key={s} on={d.bowl_style === s} onClick={() => set({ bowl_style: s })}>{BOWL_LABEL[s]}</Pick>)}
+        </div>
+        <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
+          <Pick on={d.bowl_style === "spin"} onClick={() => set({ bowl_style: "spin" })}>Any spin</Pick>
+          {SPIN.map((s) => <Pick key={s} on={d.bowl_style === s} onClick={() => set({ bowl_style: s })}>{BOWL_LABEL[s]}</Pick>)}
+        </div>
+        <div style={{ fontSize: 12, color: "var(--muted)" }}>Specialist batters and keepers have no bowling type, so a bowling filter leaves them out.</div>
       </Group>
       {RANGES.map(([lo, hi, label, min, max]) => (
         <Group key={label} label={label}>

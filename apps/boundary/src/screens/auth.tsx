@@ -6,7 +6,7 @@ import { navigate } from "../nav";
 import { useGame } from "../store";
 import { API_ENABLED } from "../api/client";
 import { signOutAndForget, useServer } from "../api/server";
-import { googleEnabled, googleSignIn, sendCode, verifyCode } from "../auth";
+import { googleEnabled, googleSignIn, guestEnabled, guestSignIn, sendCode, verifyCode } from "../auth";
 import { accountApi } from "../api/account";
 import { checkEmail } from "../validate";
 
@@ -25,7 +25,8 @@ export function Welcome() {
   const emailOk = email.trim().length > 0 && !emailProblem;
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const [hasGoogle, setHasGoogle] = useState(false);
-  useEffect(() => { void googleEnabled().then(setHasGoogle); }, []);
+  const [hasGuest, setHasGuest] = useState(false);
+  useEffect(() => { void googleEnabled().then(setHasGoogle); void guestEnabled().then(setHasGuest); }, []);
   useEffect(() => {
     if (wait <= 0) return;
     const t = setTimeout(() => setWait((w) => w - 1), 1000);
@@ -49,6 +50,12 @@ export function Welcome() {
     const r = await googleSignIn();
     setBusy(false);
     if (r.ok === true) done(r.email, "google"); else if (r.ok === false) setErr(r.error);
+  };
+  const guest = async () => {
+    setBusy(true); setErr("");
+    const r = await guestSignIn();
+    setBusy(false);
+    if (r.ok) await done("guest", "email"); else setErr(r.error);
   };
   const send = async () => {
     setBusy(true); setErr("");
@@ -115,6 +122,8 @@ export function Welcome() {
             style={{ ...input, borderColor: problemBorder(touched && !!emailProblem) }} />
           <FieldNote id="email-note" problem={touched ? emailProblem : null} hint="We email you a 6-digit code. No password to remember." style={{ marginTop: -6, fontWeight: touched && emailProblem ? 600 : 400 }} />
           <button className="btn p" disabled={busy || !emailOk} onClick={send} style={{ minHeight: 54, fontSize: 16, opacity: busy || !emailOk ? 0.6 : 1 }}>{busy ? "Sending…" : "Email me a code"}</button>
+          {hasGuest && <button className="btn g" disabled={busy} onClick={guest} style={{ minHeight: 44 }}>Try it as a guest first</button>}
+          {hasGuest && <div style={{ fontSize: 12, color: "var(--muted)", marginTop: -6 }}>Guests can build a club and look around. Add an email later to keep it and unlock auctions, trades and leagues.</div>}
         </div>
       ) : (
         <div style={{ display: "grid", gap: 12 }}>

@@ -12,8 +12,8 @@ count from this release onwards.
 Rollback: downgrade drops the new tables and columns; no existing data is modified by the downgrade."""
 from alembic import op
 
-revision = "0038"
-down_revision = "0034"  # rebase onto "0037" once 0035 to 0037 land on the shared branch
+revision = "0040"
+down_revision = "0037"  # becomes "0039" once 0038 (squad management) and 0039 (engine_v7 flag) land
 
 SQL_UP = """
 create table player_match_stats (

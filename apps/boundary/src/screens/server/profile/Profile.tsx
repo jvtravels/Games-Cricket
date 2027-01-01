@@ -2,7 +2,9 @@ import { Phone } from "../../../ui/kit";
 import { Portrait, tierOf } from "../../../ui/game";
 import { navigate } from "../../../nav";
 import { BackLink, Btn, Empty, ErrorBox, Loading } from "../league/shared";
-import { KV } from "../market/shared";
+import { KV, useFetched } from "../market/shared";
+import { intelApi } from "../../../api/intel";
+import { TransferHistory } from "../market/PlayerHistory";
 import { CareerPanel } from "./Career";
 import { PlayerPicker, skillName, useRosterPlayer } from "./shared";
 
@@ -12,6 +14,23 @@ const Stat = ({ l, v }: { l: string; v: number | string }) => (
     <div style={{ fontSize: 12, color: "var(--muted)" }}>{l}</div>
   </div>
 );
+
+/** Identity and derived roles from the profile endpoint (hand, style, region are identity only). */
+function Identity({ id }: { id: string }) {
+  const r = useFetched(() => intelApi.profile(id), [id]);
+  const d = r.data;
+  if (!d) return null;
+  return (
+    <div className="card" style={{ padding: "6px 14px" }}>
+      {d.secondary_role && <KV k="Second job" v={d.secondary_role} />}
+      {d.stage && <KV k="Career stage" v={d.stage} />}
+      <KV k="Bats" v={`${d.batting_hand}-handed`} />
+      <KV k="Bowls" v={d.bowling_style ?? "Does not bowl"} />
+      <KV k="From" v={d.region} />
+      <div style={{ fontSize: 12, color: "var(--muted)", paddingBottom: 4 }}>{d.identity_note}</div>
+    </div>
+  );
+}
 
 export function ServerProfile() {
   const { p, players, lineup, pick, error, loading, reload } = useRosterPlayer();
@@ -43,6 +62,9 @@ export function ServerProfile() {
             {(["fielding", "pace_handling", "spin_handling", "power", "accuracy", "composure"] as const).map((k) => <KV key={k} k={skillName(k)} v={p[k]} />)}
             <KV k="Can be traded" v={p.tradable ? "Yes" : "Not now"} />
           </div>
+          <Identity id={p.id} />
+          <Btn kind="s" label="Full profile with what each skill does" onClick={() => navigate(`player?p=${p.id}`)}>Full profile: what each skill does</Btn>
+          <TransferHistory playerId={p.id} />
           <div className="row" style={{ gap: 8 }}>
             <Btn kind="s" grow label="Open lineup" onClick={() => navigate("s18")}>Lineup</Btn>
             <Btn kind="s" grow label="Training" onClick={() => navigate("s17")}>Training</Btn>

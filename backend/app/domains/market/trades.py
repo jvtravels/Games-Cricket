@@ -295,7 +295,7 @@ def expire_due(engine: Engine, limit: int = 50) -> int:
 
 
 _PLAYER_COLS = ("p.id, p.name, p.role, p.age, p.rating, p.potential, p.batting, p.bowling, p.fielding, "
-                "p.pace_handling, p.spin_handling, p.power, p.accuracy, p.composure")
+                "p.pace_handling, p.spin_handling, p.power, p.accuracy, p.composure, p.bat_hand, p.bowl_style")
 
 
 def _view(conn: Connection, me: UUID, o: Any) -> dict[str, Any]:

@@ -279,7 +279,7 @@ _AUCTION_SELECT = """
 select a.id, a.status, a.kind, a.reserve_lakh, a.current_price_lakh, a.end_at, a.bid_count,
        a.revision, a.buy_now_lakh, a.seller_club_id, a.leading_club_id, now() as server_time,
        p.id as pid, p.name, p.role, p.age, p.rating, p.potential, p.batting, p.bowling, p.fielding,
-       p.pace_handling, p.spin_handling, p.power, p.accuracy, p.composure,
+       p.pace_handling, p.spin_handling, p.power, p.accuracy, p.composure, p.bat_hand, p.bowl_style,
        sc.name as seller_name, bm.max_lakh as my_max, a.created_at as listed_at,
        (w.club_id is not null) as watched, (now() >= a.end_at) as past_end
 from auctions a join players p on p.id = a.player_id
@@ -323,7 +323,7 @@ def _project(r: Any, me: UUID) -> dict[str, Any]:
                    "potential": r.potential, "batting": r.batting, "bowling": r.bowling,
                    "fielding": r.fielding, "pace_handling": r.pace_handling,
                    "spin_handling": r.spin_handling, "power": r.power, "accuracy": r.accuracy,
-                   "composure": r.composure},
+                   "composure": r.composure, "bat_hand": r.bat_hand, "bowl_style": r.bowl_style},
     }
 
 
@@ -374,22 +374,30 @@ def buy_now(conn: Connection, club_id: UUID, auction_id: UUID) -> dict[str, Any]
 TYPICAL_MIN_SALES = 3
 TYPICAL_WINDOW_DAYS = 30
 TYPICAL_RATING_BAND = 8
+TYPICAL_CONFIDENT_SALES = 10  # PRD MK-06: at least 10 comparables before the range is called reliable
+TYPICAL_MAX_SALES = 20  # most recent comparables used
 
 
-def typical_price(conn: Connection, player_id: UUID) -> dict[str, int | None]:
-    """Median final price of recent peer sales of the same role and a similar rating.
+def typical_price(conn: Connection, player_id: UUID) -> dict[str, Any]:
+    """Median final price of recent peer sales of the same role and a similar rating, with the
+    middle-half range (25th to 75th percentile) so a buyer sees the spread, not one number.
     A guide for sellers and buyers, never a limit. Aggregate only: no club or bid is exposed.
-    Fewer than TYPICAL_MIN_SALES comparable sales means no number rather than an invented one."""
+    Fewer than TYPICAL_MIN_SALES comparable sales means no number rather than an invented one;
+    fewer than TYPICAL_CONFIDENT_SALES is labelled low confidence."""
     me = conn.execute(text("select role, rating from players where id=:p"), {"p": player_id}).first()
     if me is None:
         raise ApiError(404, Reason.NOT_FOUND, "Player not found.")
     row = conn.execute(text(
-        "select count(*) as n, percentile_disc(0.5) within group (order by price) as med from ("
+        "select count(*) as n, percentile_disc(0.5) within group (order by price) as med, "
+        "percentile_disc(0.25) within group (order by price) as lo, "
+        "percentile_disc(0.75) within group (order by price) as hi from ("
         "select a.current_price_lakh as price from auctions a join players p on p.id=a.player_id "
         "where a.status='sold' and a.kind='peer' and p.role=:r and abs(p.rating-:g) <= :band "
         f"and a.updated_at > now() - interval '{TYPICAL_WINDOW_DAYS} days' "
-        "order by a.updated_at desc limit 10) recent"),
-        {"r": me.role, "g": me.rating, "band": TYPICAL_RATING_BAND}).one()
+        "order by a.updated_at desc limit :lim) recent"),
+        {"r": me.role, "g": me.rating, "band": TYPICAL_RATING_BAND, "lim": TYPICAL_MAX_SALES}).one()
+    base = {"sample_size": int(row.n), "window_days": TYPICAL_WINDOW_DAYS}
     if row.n < TYPICAL_MIN_SALES:
-        return {"typical_lakh": None, "sample_size": int(row.n)}
-    return {"typical_lakh": int(row.med), "sample_size": int(row.n)}
+        return {"typical_lakh": None, "low_lakh": None, "high_lakh": None, "confidence": "none", **base}
+    return {"typical_lakh": int(row.med), "low_lakh": int(row.lo), "high_lakh": int(row.hi),
+            "confidence": "normal" if row.n >= TYPICAL_CONFIDENT_SALES else "low", **base}

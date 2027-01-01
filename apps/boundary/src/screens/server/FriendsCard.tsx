@@ -56,6 +56,22 @@ export function FriendsCard() {
           <Row k="Top 11 average" a={cmp.me.top11_average} b={cmp.them.top11_average} />
           <Row k="Squad size" a={cmp.me.squad_size} b={cmp.them.squad_size} />
           <Row k="Days in game" a={cmp.me.age_days} b={cmp.them.age_days} />
+          {cmp.head_to_head && (
+            <div style={{ borderTop: "1px dashed var(--line)", paddingTop: 8, display: "grid", gap: 6 }} aria-label="Head to head">
+              <div className="lbl">Head to head</div>
+              {cmp.head_to_head.played === 0 ? <div style={{ fontSize: 13, color: "var(--muted)" }}>You haven&apos;t played each other yet.</div> : <>
+                <div className="num" style={{ fontSize: 15, fontWeight: 700 }}>
+                  {cmp.head_to_head.my_wins} won, {cmp.head_to_head.their_wins} lost{cmp.head_to_head.other ? `, ${cmp.head_to_head.other} tied or no result` : ""} in {cmp.head_to_head.played}
+                </div>
+                <div className="row" style={{ gap: 4 }} aria-label="Recent meetings, newest first">
+                  {cmp.head_to_head.recent.map((m) => {
+                    const t = m.won === null ? "T" : m.won ? "W" : "L";
+                    return <span key={m.fixture_id} className="num" title={m.result_text ?? undefined} aria-label={m.won === null ? "Tied or no result" : m.won ? "Won" : "Lost"} style={{ width: 28, height: 28, display: "grid", placeItems: "center", borderRadius: 6, fontWeight: 800, fontSize: 13, background: t === "W" ? "#3D63F5" : "var(--card)", color: t === "W" ? "#fff" : "var(--text)", border: "1px solid var(--line)" }}>{t}</span>;
+                  })}
+                </div>
+              </>}
+            </div>
+          )}
           <div style={{ fontSize: 12, color: "var(--muted)" }}>Totals only. Players, purse and tactics stay private.</div>
         </div>
       ) : null}

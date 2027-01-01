@@ -96,7 +96,11 @@ export const Roster = z.object({ roster_version: z.number(), players: z.array(Pl
 export const Lineup = z.object({ roster_version: z.number(), xi: z.array(z.string()), bench: z.array(z.string()) });
 
 
-const Listed = z.object({ id: z.string(), name: z.string(), role: z.string(), age: z.number(), rating: z.number(), potential: z.number(), batting: z.number(), bowling: z.number(), fielding: z.number(), pace_handling: z.number(), spin_handling: z.number(), power: z.number(), accuracy: z.number(), composure: z.number() });
+// Batting hand and bowling type: display and search only, no match engine reads them.
+export const BOWL_STYLES = ["right_arm_fast", "left_arm_fast", "right_arm_medium", "off_spin", "leg_spin", "left_arm_orthodox", "left_arm_wrist"] as const;
+export type BowlStyle = (typeof BOWL_STYLES)[number];
+const Listed = z.object({ id: z.string(), name: z.string(), role: z.string(), age: z.number(), rating: z.number(), potential: z.number(), batting: z.number(), bowling: z.number(), fielding: z.number(), pace_handling: z.number(), spin_handling: z.number(), power: z.number(), accuracy: z.number(), composure: z.number(),
+  bat_hand: z.enum(["left", "right"]), bowl_style: z.enum(BOWL_STYLES).nullable() });
 export const Auction = z.object({
   id: z.string(), status: z.string(), kind: z.string(), reserve_lakh: z.number(), current_price_lakh: z.number(), min_next_bid_lakh: z.number(),
   end_at: z.string(), server_time: z.string(), bid_count: z.number(), revision: z.number(), i_am_seller: z.boolean(), i_am_leading: z.boolean(),
@@ -109,6 +113,7 @@ export type MarketCriteria = {
   role?: string; age_min?: number; age_max?: number; rating_min?: number; rating_max?: number; potential_min?: number; potential_max?: number;
   price_min?: number; price_max?: number; batting_min?: number; bowling_min?: number; fielding_min?: number; power_min?: number; accuracy_min?: number;
   composure_min?: number; pace_handling_min?: number; spin_handling_min?: number;
+  bat_hand?: "left" | "right"; bowl_style?: BowlStyle | "pace" | "spin";
   status?: "all" | "ending_soon" | "watched" | "leading"; source?: "all" | "peer" | "system"; fit?: boolean;
   sort?: "ending" | "price_asc" | "rating_desc" | "potential_desc" | "age_asc" | "fit" | "recent";
 };
@@ -142,7 +147,17 @@ export const Fixture = z.object({
   id: z.string(), season_id: z.string(), stage: z.string(), round: z.number(), home_club_id: z.string(), away_club_id: z.string(), home_name: z.string(), away_name: z.string(),
   scheduled_at: z.string(), status: z.string(), home_score: z.string().nullable().optional(), away_score: z.string().nullable().optional(), winner_club_id: z.string().nullable().optional(), result_text: z.string().nullable().optional(),
 });
-export const CalendarItem = Fixture.extend({ league_name: z.string() });
+// Badges are optional so calendar data saved offline before they existed still parses.
+const FixtureBadge = z.object({ name: z.string(), crest: z.string(), kit_primary: z.string(), kit_secondary: z.string(), kit_pattern: z.string() });
+// Fair value: median plus the middle-half range of recent comparable sales (server: market/auctions.typical_price).
+export const TypicalPrice = z.object({ typical_lakh: z.number().nullable(), low_lakh: z.number().nullable().optional(), high_lakh: z.number().nullable().optional(), confidence: z.enum(["none", "low", "normal"]).optional(), sample_size: z.number(), window_days: z.number().optional() });
+export type TypicalPrice = z.infer<typeof TypicalPrice>;
+export const PlayerHistory = z.object({ player_id: z.string(), name: z.string(), events: z.array(z.object({ kind: z.string(), label: z.string(), at: z.string(), club_name: z.string().nullable(), price_lakh: z.number().nullable() })) });
+export type PlayerHistory = z.infer<typeof PlayerHistory>;
+export const WalletTx = z.object({ id: z.string(), at: z.string(), currency: z.enum(["purse", "coins"]), source: z.string(), label: z.string(), available_delta: z.number(), reserved_delta: z.number(), ref: z.string().nullable() });
+export type WalletTx = z.infer<typeof WalletTx>;
+export const WalletTxPage = z.object({ items: z.array(WalletTx), next_cursor: z.string().nullable() });
+export const CalendarItem = Fixture.extend({ league_name: z.string(), home_badge: FixtureBadge.optional(), away_badge: FixtureBadge.optional() });
 export const Standing = z.object({ rank: z.number(), club_id: z.string(), name: z.string(), played: z.number(), wins: z.number(), losses: z.number(), ties: z.number(), no_contests: z.number(), points: z.number(), nrr: z.number(), rf: z.number(), bf: z.number(), ra: z.number(), ba: z.number() });
 /** The plan this club locked for the current over (backend match_commands.command). Unknown keys dropped. */
 const softStr = z.string().nullish().catch(undefined);
@@ -205,7 +220,9 @@ export const api = {
   myListings: () => call(z.array(Auction), "GET", "/me/listings"),
   bid: (id: string, max_lakh: number) => call(Bid, "POST", `/market/auctions/${id}/bids`, { max_lakh }, true),
   buyNow: (id: string) => call(Auction, "POST", `/market/auctions/${id}/buy-now`, {}, true),
-  typicalPrice: (playerId: string) => call(z.object({ typical_lakh: z.number().nullable(), sample_size: z.number() }), "GET", `/market/typical-price?player_id=${encodeURIComponent(playerId)}`),
+  typicalPrice: (playerId: string) => call(TypicalPrice, "GET", `/market/typical-price?player_id=${encodeURIComponent(playerId)}`),
+  walletTx: (q: { currency?: "purse" | "coins"; cursor?: string | null; limit?: number }) => call(WalletTxPage, "GET", `/wallet/transactions?limit=${q.limit ?? 20}${q.currency ? `&currency=${q.currency}` : ""}${q.cursor ? `&cursor=${encodeURIComponent(q.cursor)}` : ""}`),
+  playerHistory: (playerId: string) => call(PlayerHistory, "GET", `/players/${encodeURIComponent(playerId)}/history`),
   listPlayer: (l: { player_id: string; reserve_lakh: number; duration_hours: number; buy_now_lakh?: number | null }) => call(Auction, "POST", "/market/auctions", l, true),
   cancelListing: (id: string) => call(Auction, "POST", `/market/auctions/${id}/cancel`, {}, true),
   releasePlayer: (id: string) => call(z.object({ player_id: z.string(), roster_version: z.number() }), "POST", `/club/players/${id}/release`, { confirm: true }, true),

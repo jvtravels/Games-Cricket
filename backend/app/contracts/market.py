@@ -12,6 +12,10 @@ Role = Literal["Opener", "Anchor", "Middle order", "Finisher", "Wicketkeeper", "
 Sort = Literal["ending", "price_asc", "rating_desc", "potential_desc", "age_asc", "fit", "recent"]
 Status = Literal["all", "ending_soon", "watched", "leading"]
 Source = Literal["all", "peer", "system"]
+BatHand = Literal["left", "right"]
+# A single bowling type, or "pace" / "spin" for any type in that group.
+BowlStyle = Literal["right_arm_fast", "left_arm_fast", "right_arm_medium", "off_spin", "leg_spin",
+                    "left_arm_orthodox", "left_arm_wrist", "pace", "spin"]
 Stat = Field(default=None, ge=0, le=99)
 
 
@@ -34,6 +38,8 @@ class MarketCriteria(Strict):
     composure_min: int | None = Stat
     pace_handling_min: int | None = Stat
     spin_handling_min: int | None = Stat
+    bat_hand: BatHand | None = None
+    bowl_style: BowlStyle | None = None
     status: Status = "all"
     source: Source = "all"
     fit: bool = False
