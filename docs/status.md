@@ -1252,3 +1252,12 @@ Risks
 - Risks: the suggestion is a simple rule, not a forecast; it ignores upcoming fixtures and pitch. One extra squad query per training page load.
 - Rollback: `alembic downgrade 0041` drops the table; revert the files above. The web falls back safely (new fields are optional in the client).
 - Deployed (2027-01-01): the shared DB was migrated to 0042 from a clean worktree; the web from e461ac0 was published to boundary-web.pages.dev and the staging alias; the founder deployed the API on Render. Checked live: the API's openapi has next_session_upgrade, recommendation_note and SkillChange; health/ready 200; training without sign-in 401; CORS 200 for the main site; the live web bundle contains the new training screen. CI on e461ac0 passed. Not checked: a signed-in view of the live training page (no test account on the main app).
+- Human check in the Tempo browser (2027-01-01, founder's club, look only): Home, Training for three players (suggestion card, "Suggested" chip, "next session: +1", empty skill history), player profile, Squad and Club all loaded with 0 page errors. Found one visual bug on Home, fixed below.
+
+## Home: Fixtures card art no longer covers text (2027-01-01)
+
+- Bug (seen live): the stadium picture was drawn behind the whole Fixtures card. When "Play now" and "Find a league" made the card taller, the picture stretched: a floodlight covered the "Fixtures" label and the crowd arc ran through the "Starts in 10 minutes" text and the "Find a league" button.
+- Fix: the card now has a plain floodlit sky with two faint beams behind the text, and the crowd arc and pitch sit in a 44px strip below the content, so nothing busy is behind words at any height. The "Fixtures" label no longer stretches across the card. Same Floodlight colours, no shadows.
+- Changed: `apps/boundary/src/screens/server/home/Desk.tsx`
+- Evidence (executed in a clean worktree): tsc clean; colour check passed; lint 0 errors; unit 28 passed; signed-in browser tests against a local API (home and squad, training, axe Training) 3 passed; screenshots of the card at 390px, 320px and 1.5x text show no overlap and 0 page errors. The next-match version of the card was not viewed (that needs a scheduled fixture, and matches are left to the founder).
+- Risks: visual only. Rollback: revert the file.

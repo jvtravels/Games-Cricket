@@ -19,25 +19,31 @@ const ago = (iso: string) => {
 const Lbl = ({ children }: { children: ReactNode }) => <div className="lbl" style={{ margin: "2px 0 6px" }}>{children}</div>;
 
 /** Original floodlit ground at night: two light towers, beams, stands and a pitch strip with an amber seam. */
-function Stadium() {
+/* Floodlit sky with two soft beams from off-screen lights: sits behind the text, so it carries nothing busy. */
+function Sky() {
   return (
-    <svg aria-hidden viewBox="0 0 360 200" preserveAspectRatio="xMidYMid slice" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
+    <svg aria-hidden viewBox="0 0 360 200" preserveAspectRatio="none" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }}>
       <defs>
-        <radialGradient id="sky" cx="50%" cy="10%" r="90%"><stop offset="0" stopColor="#27377F" /><stop offset=".55" stopColor="#1B2557" /><stop offset="1" stopColor="#0B0C12" /></radialGradient>
-        <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#F2F4FA" stopOpacity=".28" /><stop offset="1" stopColor="#8FB0FF" stopOpacity="0" /></linearGradient>
+        <radialGradient id="sky" cx="50%" cy="0%" r="100%"><stop offset="0" stopColor="#27377F" /><stop offset=".6" stopColor="#1B2557" /><stop offset="1" stopColor="#14161F" /></radialGradient>
+        <linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stopColor="#F2F4FA" stopOpacity=".16" /><stop offset="1" stopColor="#8FB0FF" stopOpacity="0" /></linearGradient>
       </defs>
       <rect width="360" height="200" fill="url(#sky)" />
-      <polygon points="40,22 20,200 150,200" fill="url(#beam)" />
-      <polygon points="320,22 210,200 340,200" fill="url(#beam)" />
-      {[34, 314].map((x) => (
-        <g key={x}><rect x={x + 4} y="26" width="4" height="120" fill="#14161F" /><rect x={x - 4} y="14" width="20" height="12" rx="2" fill="#F2F4FA" opacity=".9" /></g>
-      ))}
-      <path d="M0 150 Q180 112 360 150 L360 200 L0 200 Z" fill="#14161F" />
-      <path d="M0 150 Q180 112 360 150" stroke="#3D63F5" strokeOpacity=".5" strokeWidth="1.5" fill="none" />
-      {Array.from({ length: 36 }, (_, i) => <circle key={i} cx={6 + i * 10} cy={150 - 26 * Math.sin((Math.PI * (6 + i * 10)) / 360) + 4} r="1.3" fill="#8FB0FF" opacity=".35" />)}
-      <ellipse cx="180" cy="186" rx="150" ry="22" fill="#1B2557" />
-      <rect x="168" y="172" width="24" height="28" fill="#2A3366" />
-      <line x1="180" y1="172" x2="180" y2="200" stroke="var(--seam)" strokeDasharray="3 3" strokeWidth="1" />
+      <polygon points="0,0 24,0 150,200 0,200" fill="url(#beam)" />
+      <polygon points="336,0 360,0 360,200 210,200" fill="url(#beam)" />
+    </svg>
+  );
+}
+
+/* Crowd arc and pitch: a strip under the content, never behind words. */
+function Ground() {
+  return (
+    <svg aria-hidden viewBox="0 0 360 44" preserveAspectRatio="none" style={{ position: "relative", display: "block", width: "100%", height: 44 }}>
+      <path d="M0 24 Q180 0 360 24 L360 44 L0 44 Z" fill="#14161F" />
+      <path d="M0 24 Q180 0 360 24" stroke="#3D63F5" strokeOpacity=".5" strokeWidth="1.5" fill="none" vectorEffect="non-scaling-stroke" />
+      {Array.from({ length: 36 }, (_, i) => <circle key={i} cx={6 + i * 10} cy={24 - 16 * Math.sin((Math.PI * (6 + i * 10)) / 360) + 4} r="1.3" fill="#8FB0FF" opacity=".35" />)}
+      <ellipse cx="180" cy="42" rx="150" ry="12" fill="#1B2557" />
+      <rect x="170" y="32" width="20" height="12" fill="#2A3366" />
+      <line x1="180" y1="32" x2="180" y2="44" stroke="var(--seam)" strokeDasharray="3 3" strokeWidth="1" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }
@@ -48,8 +54,8 @@ export function NextMatchHero({ desk, myName, extra }: { desk: Desk; myName: str
   const n = desk.next_match, r = desk.last_result;
   const live = n?.status === "live";
   return (
-    <section aria-label={n ? "Next match" : "Fixtures"} style={{ position: "relative", overflow: "hidden", borderRadius: 6, minHeight: 200 }}>
-      <Stadium />
+    <section aria-label={n ? "Next match" : "Fixtures"} style={{ position: "relative", overflow: "hidden", borderRadius: 6, background: "#14161F" }}>
+      <Sky />
       <div style={{ position: "relative", padding: 16, display: "grid", gap: 10 }}>
         {n ? (<>
           <div className="row" style={{ justifyContent: "space-between" }}>
@@ -73,7 +79,7 @@ export function NextMatchHero({ desk, myName, extra }: { desk: Desk; myName: str
             ? <button className="btn p" onClick={() => navigate(`live?${fxLink(n.fixture_id, n.season_id)}`)} style={{ minHeight: 48, width: "100%", boxShadow: "0 0 18px rgba(61,99,245,.55)" }}>Open live match</button>
             : <button className="btn p" onClick={() => navigate(n.prep.xi_ok && n.prep.keeper_ok && n.prep.bowlers_ok ? "s20" : "s18")} style={{ minHeight: 48, width: "100%" }}>{n.prep.ready ? "Review preparation" : "Prepare for match"}</button>}
         </>) : (<>
-          <span className="chip">Fixtures</span>
+          <span className="chip" style={{ justifySelf: "start" }}>Fixtures</span>
           <div className="serif" style={{ fontSize: 24, fontWeight: 800 }}>No fixture scheduled</div>
           <div style={{ fontSize: 13, opacity: 0.85 }}>Join a league to get fixtures.</div>
           {extra}
@@ -86,6 +92,7 @@ export function NextMatchHero({ desk, myName, extra }: { desk: Desk; myName: str
           </button>
         )}
       </div>
+      <Ground />
     </section>
   );
 }
