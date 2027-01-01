@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { cacheable, loadRead, markStale, saveRead } from "./offline";
 import { friendlyMessage } from "./friendly";
+import { intentKey, settleIntent } from "./intent";
 
 // Typed client for the Boundary API (backend/app/contracts/v1.py). The server is the only source of
 // competitive truth: balances, rosters, auctions and matches are read from it, never computed here.
@@ -13,8 +14,6 @@ export const setTokenProvider = (f: () => Promise<string | null>) => { tokenProv
 export class ApiError extends Error {
   constructor(public status: number, public reason: string, message: string, public correlationId?: string) { super(message); }
 }
-
-const idem = () => (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(16).slice(2)}`).replace(/-/g, "");
 
 // The free staging host sleeps when idle and takes up to a minute to wake. Reads are safe to repeat, so
 // a read that can't connect (or gets a gateway error while the host starts) waits and retries, and the
@@ -50,7 +49,8 @@ export async function call<T>(schema: z.ZodType<T>, method: string, path: string
   if (!token) throw new ApiError(401, "unauthenticated", "Sign in to continue.");
   const headers: Record<string, string> = { Authorization: `Bearer ${token}` };
   if (body !== undefined) headers["Content-Type"] = "application/json";
-  if (idempotent) headers["Idempotency-Key"] = idem();
+  // Same key for a manual retry of the same write (see intent.ts), a new one for a changed request.
+  if (idempotent) headers["Idempotency-Key"] = intentKey(method, path, body);
   let res: Response;
   const cachedRead = () => {
     if (!cacheable(method, path)) return null;
@@ -67,12 +67,18 @@ export async function call<T>(schema: z.ZodType<T>, method: string, path: string
     if (hit) { markStale(hit.t); return hit.data; }
     throw new ApiError(0, "network", "Can't reach the server. Check your connection and try again.");
   }
+  // A gateway error (host asleep, deploy in progress) on a read with a saved copy: show the copy, marked stale.
+  if (gateway(res.status)) {
+    const hit = cachedRead();
+    if (hit) { markStale(hit.t); return hit.data; }
+  }
   const cid = res.headers.get("x-correlation-id") ?? undefined;
   const json: unknown = await res.json().catch(() => null);
   if (!res.ok) {
     const e = (json ?? {}) as { reason?: string; code?: string; message?: string };
     throw new ApiError(res.status, e.reason ?? e.code ?? "error", friendlyMessage(res.status, e.message), cid);
   }
+  if (idempotent) settleIntent(method, path, body);
   const out = schema.parse(json);
   if (cacheable(method, path)) saveRead(path, json);
   return out;
@@ -106,7 +112,23 @@ export type MarketCriteria = {
   status?: "all" | "ending_soon" | "watched" | "leading"; source?: "all" | "peer" | "system"; fit?: boolean;
   sort?: "ending" | "price_asc" | "rating_desc" | "potential_desc" | "age_asc" | "fit" | "recent";
 };
-export const SavedSearch = z.object({ id: z.string(), name: z.string(), criteria: z.record(z.string(), z.unknown()), new_count: z.number(), match_count: z.number(), created_at: z.string(), last_seen_at: z.string() });
+// Lenient field: the server sends null for unset fields; a value of the wrong shape is dropped rather than
+// failing the whole list, so one odd saved search can still be opened (it just loses that filter).
+const soft = <T extends z.ZodType>(t: T) => t.nullish().catch(undefined).transform((v) => v ?? undefined);
+const n = soft(z.number().int());
+const CriteriaShape = z.object({
+  role: soft(z.string()), age_min: n, age_max: n, rating_min: n, rating_max: n, potential_min: n, potential_max: n, price_min: n, price_max: n,
+  batting_min: n, bowling_min: n, fielding_min: n, power_min: n, accuracy_min: n, composure_min: n, pace_handling_min: n, spin_handling_min: n,
+  status: soft(z.enum(["all", "ending_soon", "watched", "leading"])),
+  source: soft(z.enum(["all", "peer", "system"])),
+  fit: soft(z.boolean()),
+  sort: soft(z.enum(["ending", "price_asc", "rating_desc", "potential_desc", "age_asc", "fit", "recent"])),
+});
+/** Saved-search criteria (backend app/contracts/market.py MarketCriteria), with unset fields removed. */
+export const MarketCriteria: z.ZodType<MarketCriteria> = z.unknown()
+  .transform((v) => { const r = CriteriaShape.safeParse(v && typeof v === "object" ? v : {}); return r.success ? r.data : {}; })
+  .transform((o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as MarketCriteria);
+export const SavedSearch = z.object({ id: z.string(), name: z.string(), criteria: MarketCriteria, new_count: z.number(), match_count: z.number(), created_at: z.string(), last_seen_at: z.string() });
 export type SavedSearch = z.infer<typeof SavedSearch>;
 const Watch = z.object({ auction_id: z.string(), watched: z.boolean(), ending_alert: z.boolean().default(false) });
 export const Bid = z.object({ auction_id: z.string(), status: z.string(), current_price_lakh: z.number(), end_at: z.string(), leading: z.boolean(), my_max_lakh: z.number(), my_escrow_lakh: z.number(), min_next_bid_lakh: z.number(), extended: z.boolean(), revision: z.number() });
@@ -122,13 +144,20 @@ export const Fixture = z.object({
 });
 export const CalendarItem = Fixture.extend({ league_name: z.string() });
 export const Standing = z.object({ rank: z.number(), club_id: z.string(), name: z.string(), played: z.number(), wins: z.number(), losses: z.number(), ties: z.number(), no_contests: z.number(), points: z.number(), nrr: z.number(), rf: z.number(), bf: z.number(), ra: z.number(), ba: z.number() });
+/** The plan this club locked for the current over (backend match_commands.command). Unknown keys dropped. */
+const softStr = z.string().nullish().catch(undefined);
+export const MyCommand = z.object({
+  over_no: z.number().optional().catch(undefined), intent: softStr, bowler: softStr, next_batter: softStr,
+  impact: z.object({ incoming: z.string(), outgoing: z.string() }).nullish().catch(undefined),
+}).transform((o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as { over_no?: number; intent?: string | null; bowler?: string | null; next_batter?: string | null; impact?: { incoming: string; outgoing: string } | null });
+export type MyCommand = z.infer<typeof MyCommand>;
 const LivePlayer = z.object({ id: z.string(), name: z.string(), overs_left: z.number().nullable().optional() });
 export const Live = z.object({
   fixture_id: z.string(), status: z.string(), over_no: z.number(), window_ends_at: z.string(), server_time: z.string(), innings: z.number(), my_side: z.string(),
   score: z.object({ runs: z.number(), wickets: z.number(), balls: z.number(), target: z.number().nullable() }),
   bowlers: z.array(LivePlayer), batters: z.array(LivePlayer),
   impact: z.object({ bench: z.array(LivePlayer), xi: z.array(LivePlayer) }).nullable(),
-  my_command: z.record(z.string(), z.unknown()).nullable(),
+  my_command: MyCommand.nullable().catch(null),
   last_over: z.object({ over_no: z.number(), innings: z.number(), outcomes: z.array(z.unknown()), score: z.string() }).nullable(),
   toss: z.object({ winner_club_id: z.string(), can_choose: z.boolean(), pitch: z.string(), choice: z.string().nullable() }),
   winner_club_id: z.string().nullable().optional(), reason: z.string().nullable().optional(), super_overs: z.number().optional(),
