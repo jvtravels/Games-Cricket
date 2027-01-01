@@ -14,7 +14,7 @@ Every rule here exists because we hit the problem. Add a rule when a mistake hap
 1. Anything that changes money, players or standings goes through one transaction, a ledger entry and an idempotency receipt. Add a test for replay and for a concurrent double submit.
 2. Every new faucet or sink: configurable setting, default-off feature flag (`feature_flags`), a simulation report in `docs/economy-sim-report.md`, then founder approval before the flag is on.
 3. Never log tokens, seeds, private max bids, receipt payloads or opponent tactics. Error messages must not reveal another club's totals or state.
-4. Test fixtures use `Club <hex>` and a real city; random names must satisfy the club-name rules (at least two letters).
+4. Test fixtures name clubs `Club <12 random digits>` (`f"Club {uuid.uuid4().int % 10**12:012d}"`) with a real city. Never use hex: moderation folds leetspeak, so about 1 in 5,000 hex names (e.g. `Club 1cc98f964c`, "1cc" becomes "icc") is refused and CI fails at random. Digits fold only to o, i, e, a, s and t, which spell no blocked term (`tests/test_moderation.py` pins this).
 5. Tests must never point at the dev database: `BOUNDARY_TEST_DATABASE_URL` only (the suite drops the schema). In CI a missing URL fails, it does not skip.
 6. Error bodies use `{"code": "UPPER_SNAKE"}`; assert on `code`, not on message text.
 7. Run `ruff check`, `mypy app` and the full suite after the last edit, not before it. A fix made after the run needs a re-run.

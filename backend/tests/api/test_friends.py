@@ -32,7 +32,7 @@ class F:
 def mk(client: TestClient, token):  # type: ignore[no-untyped-def]
     def make() -> F:
         t = token()
-        name = f"Fr {uuid.uuid4().hex[:10]}"
+        name = f"Fr {uuid.uuid4().int % 10**12:012d}"
         r = client.post("/v1/clubs", json={"name": name, "city": "Pune"}, headers=auth(t, "club-key-0001"))
         assert r.status_code == 201
         return F(client, t, r.json()["id"], name)

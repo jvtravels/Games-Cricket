@@ -17,7 +17,7 @@ from tests.api.test_leagues import _create, _post
 def mk(client: TestClient, token):  # type: ignore[no-untyped-def]
     def make() -> Mgr:
         t = token()
-        r = client.post("/v1/clubs", json={"name": f"Club {uuid.uuid4().hex[:10]}", "city": "Pune"},
+        r = client.post("/v1/clubs", json={"name": f"Club {uuid.uuid4().int % 10**12:012d}", "city": "Pune"},
                         headers=auth(t, "club-key-0001"))
         assert r.status_code == 201
         return Mgr(client, t, r.json()["id"])
@@ -31,7 +31,7 @@ def hosts(engine: Engine):  # type: ignore[no-untyped-def]
     with engine.begin() as c:
         for i in range(8):
             acct = c.execute(text("insert into accounts (status) values ('onboarding') returning id")).scalar_one()
-            club = create_club(c, acct, f"Testville {uuid.uuid4().hex[:6]} Hosts{chr(97 + i)}", "Pune")
+            club = create_club(c, acct, f"Testville {uuid.uuid4().int % 10**12:012d} Hosts{chr(97 + i)}", "Pune")
             c.execute(text("update clubs set is_platform=true where id=:c"), {"c": club["id"]})
             ids.append(club["id"])
     return ids
@@ -124,10 +124,10 @@ def test_deadline_on_hosted_league_never_cancels(client: TestClient, mk, hosts, 
 def test_deadline_with_no_real_manager_extends(client: TestClient, mk, hosts, engine: Engine) -> None:  # type: ignore[no-untyped-def]
     with engine.begin() as c:
         acct = c.execute(text("insert into accounts (status) values ('onboarding') returning id")).scalar_one()
-        club = create_club(c, acct, f"Lone {uuid.uuid4().hex[:6]} Hosts", "Pune")
+        club = create_club(c, acct, f"Lone {uuid.uuid4().int % 10**12:012d} Hosts", "Pune")
         c.execute(text("update clubs set is_platform=true where id=:c"), {"c": club["id"]})
         from app.domains.leagues.service import create_league
-        v = create_league(c, club["id"], f"Lone {uuid.uuid4().hex[:6]} Open", "public", 4, 1, "Asia/Kolkata", 1200)
+        v = create_league(c, club["id"], f"Lone {uuid.uuid4().int % 10**12:012d} Open", "public", 4, 1, "Asia/Kolkata", 1200)
         sid = uuid.UUID(str(v["id"]))
         c.execute(text("update seasons set has_platform=true, recruiting_deadline=now()-interval '1 hour' "
                        "where id=:s"), {"s": sid})

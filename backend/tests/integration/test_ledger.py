@@ -12,7 +12,7 @@ from app.domains.wallet.ledger import Entry, balance, ensure_club_accounts, post
 def _club(conn) -> uuid.UUID:  # type: ignore[no-untyped-def]
     acc = conn.execute(text("insert into accounts (auth_subject) values (:s) returning id"),
                        {"s": str(uuid.uuid4())}).scalar_one()
-    name = f"club-{uuid.uuid4().hex[:8]}"
+    name = f"club-{uuid.uuid4().int % 10**12:012d}"
     return conn.execute(
         text("insert into clubs (account_id,name,name_normalized,city) values (:a,:n,:n,'Pune') "
              "returning id"), {"a": acc, "n": name}).scalar_one()

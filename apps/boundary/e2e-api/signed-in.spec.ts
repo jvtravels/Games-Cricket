@@ -41,7 +41,7 @@ test("tapping a squad row opens that player's profile", async ({ page }) => {
 
 test("market lists live auctions with Crore prices", async ({ page }) => {
   await page.goto("/market");
-  await expect(page.getByText(/live auctions/)).toBeVisible();
+  await expect(page.getByText(/^\d+\+? auctions? live$/)).toBeVisible();
   await expect(page.getByText(/₹\d/).first()).toBeVisible();
 });
 

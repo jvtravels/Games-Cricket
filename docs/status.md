@@ -754,3 +754,11 @@ Migration 0026 (`scout_offers`, flag `scouting` default off). `domains/scouting/
 - Evidence (executed, local API + static build, Lighthouse mobile): Squad accessibility 100, best practices 100, SEO 100 (was 91 SEO and a label failure on 9 rows). e2e-api against the local API: 9 passed, 1 skipped, 1 failed. The failure is "market lists live auctions": the uncommitted Market.tsx copy now says "2 auctions live", so the test's `/live auctions/` needs updating with that change.
 - Still open: Home desk and tutorial buttons (uncommitted home work) have 6 label-in-name failures; their aria-labels add punctuation and drop the visible "›". Performance on signed-in screens was not traced.
 - Files: apps/boundary/src/screens/server/SquadList.tsx, apps/boundary/e2e-api/signed-in.spec.ts, apps/boundary/public/robots.txt, docs/status.md. Rollback: revert the commit.
+
+## Update 2027-01-01 (flaky CI: random test club names refused by moderation)
+- Cause: CI on 39f5125 failed `test_live_match::test_logs_are_immutable` with `KeyError: 'id'`. Test fixtures named clubs `Club <hex>`; moderation folds leetspeak, so a name like `Club 1cc98f964c` reads as the word "icc" (a blocked real brand) and is refused. About 1 in 5,000 hex names; with hundreds of clubs per run, CI failed at random. A clean re-run also hit `Testville 3221cc Hostsf`.
+- Fix: all committed fixtures now use 12 random digits (`f"Club {uuid.uuid4().int % 10**12:012d}"`). Digits fold only to o, i, e, a, s, t, which spell no blocked term; `tests/test_moderation.py` pins both facts. docs/ENGINEERING_RULES.md backend rule 4 said "use `Club <hex>`" and now says digits, never hex.
+- Also: e2e-api "market lists live auctions" now matches the committed Market copy ("N auctions live", from cd09ca9).
+- Evidence (executed, clean worktree of HEAD plus this change, own test DB): backend 338 passed, 0 failed; e2e-api against a local API and static build, 10 passed, 1 skipped.
+- Not changed (other sessions' files, still use hex): tests/api/test_market_discovery.py:21, tests/api/test_home_desk.py:129.
+- Rollback: revert the commit.

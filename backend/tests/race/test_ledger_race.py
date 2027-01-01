@@ -13,7 +13,7 @@ def test_concurrent_reserves_never_overspend(engine: Engine) -> None:
     with engine.begin() as c:
         acc = c.execute(text("insert into accounts (auth_subject) values (:s) returning id"),
                         {"s": uuid.uuid4().hex}).scalar_one()
-        n = f"race-{uuid.uuid4().hex[:8]}"
+        n = f"race-{uuid.uuid4().int % 10**12:012d}"
         club = c.execute(text("insert into clubs (account_id,name,name_normalized,city) "
                               "values (:a,:n,:n,'Pune') returning id"), {"a": acc, "n": n}).scalar_one()
         accts = ensure_club_accounts(c, club)

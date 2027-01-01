@@ -13,7 +13,7 @@ from tests.api.test_auctions import Mgr
 def mk(client: TestClient, token):  # type: ignore[no-untyped-def]
     def make(name: str | None = None) -> Mgr:
         t = token()
-        r = client.post("/v1/clubs", json={"name": name or f"R {uuid.uuid4().hex[:10]}", "city": "Pune"},
+        r = client.post("/v1/clubs", json={"name": name or f"Rel {uuid.uuid4().int % 10**12:012d}", "city": "Pune"},
                         headers=auth(t, "club-key-0001"))
         assert r.status_code == 201
         return Mgr(client, t, r.json()["id"])
@@ -64,7 +64,7 @@ def test_cannot_release_listed_player(client: TestClient, mk, engine: Engine) ->
 
 
 def test_club_search(client: TestClient, mk) -> None:  # type: ignore[no-untyped-def]
-    tag = uuid.uuid4().hex[:8]
+    tag = f"{uuid.uuid4().int % 10**8:08d}"  # digits, not hex: see docs/ENGINEERING_RULES.md backend rule 4
     me, a, b = mk(f"Zq{tag} Me"), mk(f"Zq{tag} Alpha"), mk(f"Zq{tag} Beta")
     r = client.get("/v1/clubs/search", params={"q": f"zq{tag}"}, headers=auth(me.tok))
     assert r.status_code == 200

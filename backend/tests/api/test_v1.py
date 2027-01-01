@@ -13,7 +13,7 @@ BODY = {"name": "Harbour Kings", "city": "Mumbai"}
 
 
 def _name() -> dict[str, str]:
-    return {"name": f"Club {uuid.uuid4().hex[:10]}", "city": "Pune"}
+    return {"name": f"Club {uuid.uuid4().int % 10**12:012d}", "city": "Pune"}
 
 
 def test_health_and_ready(client: TestClient) -> None:
@@ -78,7 +78,7 @@ def test_missing_key_and_extra_fields_rejected(client: TestClient, token) -> Non
 
 def test_accounts_are_isolated_and_names_unique(client: TestClient, token) -> None:  # type: ignore[no-untyped-def]
     a, b = token(), token()
-    ca = client.post("/v1/clubs", json=BODY | {"name": f"Iso {uuid.uuid4().hex[:8]}"},
+    ca = client.post("/v1/clubs", json=BODY | {"name": f"Iso {uuid.uuid4().int % 10**12:012d}"},
                      headers=auth(a, "key-12345678")).json()
     assert client.get("/v1/me", headers=auth(b)).json()["club"] is None
     assert client.get("/v1/wallet", headers=auth(b)).status_code == 404
