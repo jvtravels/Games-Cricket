@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from "expo-router";
+import { useParams } from "../../../nav";
 import { Phone } from "../../../ui/kit";
 import { navigate } from "../../../nav";
 import { intelApi, type ComparePlayer } from "../../../api/intel";
@@ -11,7 +11,7 @@ const ROWS: { k: keyof ComparePlayer; label: string }[] = [{ k: "rating", label:
   ...ATTRS.map((a) => ({ k: a, label: skillName(a) }))];
 
 export function ServerCompare() {
-  const { ids } = useLocalSearchParams<{ ids: string }>();
+  const { ids } = useParams<{ ids: string }>();
   const list = String(ids ?? "").split(",").filter(Boolean);
   const r = useFetched(() => intelApi.compare(list), [ids]);
   const ps = r.data?.players ?? [];

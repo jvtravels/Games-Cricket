@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from "react";
+import { FrameCtx, Phone as AppPhone } from "../../../../apps/boundary/src/ui/kit";
 
 
 /* Boundary "Floodlight", third pass: ink black, electric cobalt, amber, coral red, one seam motif.
@@ -105,29 +106,17 @@ export function DeskNav({ active }: { active: (typeof TABS)[number] | "" }) {
   );
 }
 
-export function Phone({ active, title, children, noTabs, sub }: { active: (typeof TABS)[number] | ""; title?: string; sub?: string; children: ReactNode; noTabs?: boolean }) {
+// Design-only boards use the production phone shell (header, title row, tab bar), so they cannot drift from the app.
+export function Phone({ active, title, children, noTabs, sub, header }: { header?: ReactNode; active: (typeof TABS)[number] | ""; title?: string; sub?: string; children: ReactNode; noTabs?: boolean }) {
   return (
-    <Bp style={{ width: 390, height: 844, display: "flex", flexDirection: "column", overflow: "hidden", borderRadius: 36, border: "8px solid #000" }}>
-      <div className="row num" style={{ justifyContent: "space-between", padding: "10px 24px 0", fontSize: 13, fontWeight: 700 }}><span>9:41</span><span>5G ▮▮▮</span></div>
-      {title && (
-        <div className="row" style={{ padding: "14px 20px 8px", justifyContent: "space-between" }}>
-          <div><div className="serif" style={{ fontSize: 26, fontWeight: 800 }}>{title}</div>{sub && <div style={{ fontSize: 13, color: "var(--muted)" }}>{sub}</div>}</div>
-          <div className="row" style={{ gap: 6 }}><Cr v="400" /></div>
-        </div>
-      )}
-      <div style={{ flex: 1, overflow: "hidden", padding: "4px 20px 12px", display: "flex", flexDirection: "column", gap: 12 }}>{children}</div>
-      {!noTabs && (
-        <nav className="row" style={{ height: 76, background: "var(--card)", borderTop: "1px solid var(--line)", justifyContent: "space-around", paddingBottom: 12 }} aria-label="Primary">
-          {TABS.map((t) => (
-            <div key={t} style={{ display: "grid", justifyItems: "center", gap: 3, minWidth: 56, minHeight: 48, color: t === active ? "var(--pitch-t)" : "var(--muted)", fontSize: 11, fontWeight: 700, alignContent: "center" }}>
-              <div style={{ padding: "3px 14px", borderRadius: 6, background: t === active ? "var(--field)" : "transparent" }}><Icon n={t} /></div>{t}
-            </div>
-          ))}
-        </nav>
-      )}
-    </Bp>
+    <FrameCtx.Provider value={FRAME}>
+      <div style={{ width: 390, height: 844, overflow: "hidden", position: "relative", background: "#0B0C12", border: "1px solid #2A2D3A" }}>
+        <AppPhone active={active} title={title} sub={sub} noTabs={noTabs} header={header}>{children}</AppPhone>
+      </div>
+    </FrameCtx.Provider>
   );
 }
+const FRAME = { w: 390, h: 844 };
 
 export const Meter = ({ v, max = 100, color = "var(--pitch)" }: { v: number; max?: number; color?: string }) => (
   <div style={{ height: 6, borderRadius: 6, background: "var(--field)", overflow: "hidden" }}><div style={{ width: `${(v / max) * 100}%`, height: "100%", background: color }} /></div>

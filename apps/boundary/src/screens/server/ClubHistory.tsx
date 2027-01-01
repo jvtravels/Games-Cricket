@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from "expo-router";
+import { useParams } from "../../nav";
 import { Phone } from "../../ui/kit";
 import { ClubBadge } from "../../ui/ClubBadge";
 import { navigate } from "../../nav";
@@ -96,7 +96,7 @@ function Body({ c }: { c: ClubPublic }) {
 }
 
 export function ServerClubHistory() {
-  const { c: param } = useLocalSearchParams<{ c?: string }>();
+  const { c: param } = useParams<{ c?: string }>();
   const mine = useMyClubId();
   const id = typeof param === "string" && param ? param : mine;
   const r = useLoad(() => (id ? clubsApi.publicProfile(id) : Promise.resolve(null)), [id]);

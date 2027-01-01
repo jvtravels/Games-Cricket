@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useLocalSearchParams } from "expo-router";
+import { useParams } from "../../../nav";
 import { Phone, ErrText } from "../../../ui/kit";
 import { Portrait, Raise } from "../../../ui/game";
 import { Ico } from "../../../ui/art";
@@ -14,7 +14,7 @@ import { BidIntel } from "./Intel";
 import { BackBtn, KV, State, errMsg, fetchAuction, lakh, spoken, stepFor, timeLeft, useFetched, useServerClock } from "./shared";
 
 export function ServerBid() {
-  const { l: id } = useLocalSearchParams<{ l: string }>();
+  const { l: id } = useParams<{ l: string }>();
   const wallet = useServer((s) => s.wallet);
   const clock = useServerClock();
   const [text, setText] = useState<string | null>(null);

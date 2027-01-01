@@ -3,6 +3,7 @@ import { Phone, Bp, Cr, Coins, Meter, Icon } from "./kit";
 import { PlayerRow, Comm, OverStrip } from "./game";
 import { Coin3, Stumps3, Trophy3, Credit3 } from "./art3d";
 import { Ico } from "./art";
+import { HomeHeader } from "./HomeHeader";
 
 /* Group "Edge cases and states": E01 to E20. UI-only, fictional data.
    Every state says what happened in plain words and offers one clear next action. Errors never apologise or blame. */
@@ -292,7 +293,7 @@ export function E08LineupInvalid() {
 /* ---------- E09 Home with no league ---------- */
 export function E09HomeNoLeague() {
   return (
-    <Phone active="Home" title="Home" sub="Marlow XI">
+    <Phone active="Home" title="Home" sub="Marlow XI" header={<HomeHeader />}>
       <div className="raise" style={{ padding: 16, display: "grid", gap: 10, justifyItems: "center", textAlign: "center", background: "var(--pitch-d)" }}>
         <Stumps3 size={96} />
         <span className="chip gate">No league yet</span>
@@ -323,7 +324,7 @@ export function E10HomeNoFixture() {
     </div>
   );
   return (
-    <Phone active="Home" title="Home" sub="Marlow XI, Harbour Premier">
+    <Phone active="Home" title="Home" sub="Marlow XI, Harbour Premier" header={<HomeHeader />}>
       <State icon="clock" label="Quiet week" title="No fixture until Mon 6 Jan">
         Round 7 has finished and round 8 opens Monday. Your lineup is saved and will carry over.
       </State>

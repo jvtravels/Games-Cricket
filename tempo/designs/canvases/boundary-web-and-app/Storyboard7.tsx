@@ -1,4 +1,5 @@
 import { Phone, Cr, Coins } from "./kit";
+import { HomeHeader } from "./HomeHeader";
 import { Portrait, tierOf, Raise } from "./game";
 import { Ico } from "./art";
 import { Ball3 } from "./art3d";
@@ -12,7 +13,7 @@ const lineup = [
 ];
 export default function MobHome() {
   return (
-    <Phone active="Home" title="Marlow XI" sub="Harbour Premier, 2nd of 6">
+    <Phone active="Home" title="Marlow XI" sub="Harbour Premier, 2nd of 6" header={<HomeHeader />}>
       <div className="card" style={{ padding: 16, background: "#1B2557", color: "#fff", border: 0, position: "relative", overflow: "hidden" }}>
         <div style={{ position: "absolute", right: -6, top: 30, opacity: 0.95 }}><Ball3 size={84} /></div>
         <div className="row" style={{ gap: 8 }}><span className="chip" style={{ background: "rgba(255,255,255,.15)", color: "#fff", borderColor: "transparent" }}>Round 7, next match</span></div>

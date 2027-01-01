@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useLocalSearchParams } from "expo-router";
+import { useParams } from "../../../nav";
 import { Phone } from "../../../ui/kit";
 import { api } from "../../../api/client";
 import { useServer } from "../../../api/server";
@@ -51,7 +51,7 @@ const FormList = ({ title, items }: { title: string; items: FormPick[] }) => (
 
 export function ServerAnalysis() {
   // The fixture lobby's pitch report links here with ?variant=<pitch> so the recommendation matches the published pitch.
-  const { variant: asked } = useLocalSearchParams<{ variant?: string }>();
+  const { variant: asked } = useParams<{ variant?: string }>();
   const [variant, setVariant] = useState<Variant>(asked === "spin" || asked === "pace" ? asked : "balanced");
   const r = useFetched(() => squadApi.analysis(variant), [variant]);
   const version = useServer((s) => s.roster?.roster_version);

@@ -1,11 +1,13 @@
-import { useEffect, useState } from "react";
+import { createContext, useContext, useEffect, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { navigate } from "../nav";
+import { TabBar } from "./TabBar";
 import { useGame } from "../store";
 import { API_ENABLED } from "../api/client";
 import { useServer } from "../api/server";
 import { useStaleAt } from "../api/offline";
 import { Ico } from "./art";
+import { PhoneHeader } from "./PhoneHeader";
 
 
 /* Boundary "Floodlight", third pass: ink black, electric cobalt, amber, coral red, one seam motif.
@@ -104,14 +106,20 @@ export const Icon = ({ n, c = "currentColor" }: { n: string; c?: string }) => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" aria-hidden><path d={ICON[n]} /></svg>
 );
 
+/** Lets a host (the design canvas) render a screen inside a fixed-size frame instead of the browser window. */
+export const FrameCtx = createContext<{ w: number; h: number } | null>(null);
+
 export function useWide() {
-  const get = () => (typeof window === "undefined" ? false : window.innerWidth >= 900);
+  const frame = useContext(FrameCtx);
+  const get = () => (frame ? frame.w >= 900 : typeof window === "undefined" ? false : window.innerWidth >= 900);
   const [w, setW] = useState(get);
   useEffect(() => {
     const f = () => setW(get());
+    f();
     window.addEventListener("resize", f);
     return () => window.removeEventListener("resize", f);
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [frame?.w]);
   return w;
 }
 
@@ -131,38 +139,41 @@ export function DeskNav({ active, purse }: { active: (typeof TABS)[number] | "";
   );
 }
 
-export function Phone({ active, title, children, noTabs, sub, wideMax = 960 }: { active: (typeof TABS)[number] | ""; title?: string; sub?: string; children: ReactNode; noTabs?: boolean; wideMax?: number }) {
+// Silver metallic section heading (ported from apps/mobile SectionHeading): vertical gradient clipped to the glyphs, thin bevel.
+export const sectionHeading: CSSProperties = {
+  fontWeight: 900, letterSpacing: 0.5, textTransform: "uppercase",
+  backgroundImage: "linear-gradient(180deg, #FFFFFF 0%, #F5F8FC 50%, #CBDCE8 100%)",
+  backgroundClip: "text", WebkitBackgroundClip: "text", color: "transparent",
+  filter: "drop-shadow(0 -0.5px 0 rgba(255,255,255,0.35)) drop-shadow(0 1px 0 rgba(3,8,24,0.85)) drop-shadow(0 1px 1px rgba(5,12,40,0.6))",
+};
+
+export function Phone({ active, title, children, noTabs, sub, wideMax = 960, header }: { header?: ReactNode; active: (typeof TABS)[number] | ""; title?: string; sub?: string; children: ReactNode; noTabs?: boolean; wideMax?: number }) {
   const localCr = useGame((s) => s.cr);
   const purse = useServer((s) => s.wallet?.purse_available);
   const wide = useWide();
+  const frame = useContext(FrameCtx);
   const staleAt = useStaleAt();
   const waking = useServer((s) => s.waking);
+  const auto = !wide && !header && ((!noTabs && !!active) || (noTabs && !!title));
   const chip = API_ENABLED ? (purse === undefined ? null : <Cr v={purse >= 100 ? `₹${(purse / 100).toFixed(purse % 100 ? 2 : 0)} Cr` : `₹${purse} L`} />) : <Cr v={localCr} />;
   return (
-    <Bp className="appphone" style={{ width: "100%", maxWidth: wide ? undefined : 480, height: "calc(100dvh / var(--zoom, 1))", margin: "0 auto", display: "flex", flexDirection: "column", overflow: "hidden", position: "relative" }}>
+    <Bp className="appphone" style={{ width: "100%", maxWidth: wide ? undefined : 480, height: frame ? frame.h : "calc(100dvh / var(--zoom, 1))", margin: "0 auto", display: "flex", flexDirection: "column", overflow: "hidden", position: "relative" }}>
       {wide && !noTabs && <DeskNav active={active} purse={chip} />}
-      {title && (
+      {!wide && (header ?? (auto ? <PhoneHeader level1={!title} /> : null))}
+      {title && !(header && !wide) && (
         <div style={{ width: "100%", maxWidth: wide ? wideMax : undefined, margin: "0 auto", boxSizing: "border-box" }}>
-          <div className="row" style={{ padding: wide ? "24px 24px 8px" : "calc(env(safe-area-inset-top) + 16px) 20px 8px", justifyContent: "space-between" }}>
-            <div><h1 className="serif" style={{ fontSize: 26, fontWeight: 800, margin: 0 }}>{title}</h1>{sub && <div style={{ fontSize: 13, color: "var(--muted)" }}>{sub}</div>}</div>
-            {!wide && <div className="row" style={{ gap: 6 }}>{chip}</div>}
+          <div className="row" style={{ padding: wide ? "24px 24px 8px" : auto ? "14px 20px 0" : "calc(env(safe-area-inset-top) + 16px) 20px 8px", justifyContent: "space-between" }}>
+            <div><h1 className="serif" style={{ fontSize: 26, margin: 0, ...sectionHeading }}>{title}</h1>{sub && <div style={{ fontSize: 13, color: "var(--muted)" }}>{sub}</div>}</div>
+            {!wide && !auto && !header && <div className="row" style={{ gap: 6 }}>{chip}</div>}
           </div>
         </div>
       )}
       {API_ENABLED && waking && <div role="status" aria-live="polite" style={{ padding: "8px 20px", fontSize: 13, background: "var(--panel2)", borderBottom: "1px dashed var(--seam)" }}>Waking the server. This can take up to a minute the first time. Nothing is lost, we will keep trying.</div>}
       {API_ENABLED && staleAt !== null && <div role="status" style={{ padding: "8px 20px", fontSize: 13, background: "var(--panel2)", borderBottom: "1px dashed var(--seam)" }}>Offline. Showing data saved {new Date(staleAt).toLocaleString([], { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" })}. Actions need a connection.</div>}
       <div className="appscroll" style={{ flex: 1, overflowY: "auto", overflowX: "hidden" }}>
-        <div style={{ width: "100%", maxWidth: wide ? wideMax : undefined, margin: "0 auto", boxSizing: "border-box", padding: title ? (wide ? "4px 24px 24px" : "4px 20px 16px") : wide ? "24px 32px 32px" : "calc(env(safe-area-inset-top) + 8px) 20px 16px", display: "flex", flexDirection: "column", gap: 12 }}>{children}</div>
+        <div style={{ width: "100%", maxWidth: wide ? wideMax : undefined, margin: "0 auto", boxSizing: "border-box", padding: header && !wide ? "12px 20px 16px" : auto && !title ? "12px 20px 16px" : title ? (wide ? "4px 24px 24px" : "4px 20px 16px") : wide ? "24px 32px 32px" : "calc(env(safe-area-inset-top) + 8px) 20px 16px", display: "flex", flexDirection: "column", gap: 12 }}>{children}</div>
       </div>
-      {!noTabs && !wide && (
-        <nav className="row" style={{ minHeight: 76, background: "var(--card)", borderTop: "1px solid var(--line)", justifyContent: "space-around", paddingBottom: "max(12px, env(safe-area-inset-bottom))" }} aria-label="Primary">
-          {TABS.map((t) => (
-            <button key={t} onClick={() => navigate(t.toLowerCase())} aria-current={t === active ? "page" : undefined} style={{ all: "unset", cursor: "pointer", display: "grid", justifyItems: "center", gap: 3, flex: 1, minWidth: 0, minHeight: 48, color: t === active ? "var(--pitch-t)" : "var(--muted)", fontSize: 12, fontWeight: 700, alignContent: "center", boxSizing: "border-box", borderTop: t === active ? "3px solid var(--pitch)" : "3px solid transparent" }}>
-              <div style={{ padding: "3px 10px", borderRadius: 6, background: t === active ? "var(--field)" : "transparent" }}><Icon n={t} /></div>{t}
-            </button>
-          ))}
-        </nav>
-      )}
+      {!noTabs && !wide && <TabBar active={active} tabs={TABS} onSelect={(t) => navigate(t.toLowerCase())} />}
     </Bp>
   );
 }
