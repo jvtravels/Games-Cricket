@@ -1,3 +1,4 @@
+import { PriceGuide } from "./PlayerHistory";
 import { useState } from "react";
 import { Phone } from "../../../ui/kit";
 import { PlayerRow } from "../../../ui/game";
@@ -6,7 +7,7 @@ import { api } from "../../../api/client";
 import { useServer } from "../../../api/server";
 import { FieldNote } from "../../../ui/field";
 import { checkLakh } from "../../../validate";
-import { BackBtn, KV, State, errMsg, lakh, useFetched } from "./shared";
+import { BackBtn, State, errMsg, lakh, useFetched } from "./shared";
 
 const num = (s: string) => Math.floor(Number(s.replace(/[^0-9]/g, "")) || 0);
 
@@ -65,8 +66,7 @@ export function ServerSell() {
         <PlayerRow n={p.name} role={`${p.role}, ${p.age}`} ovr={p.rating} h={64} />
         {!p.tradable && <State tone="warn" icon="lock" label="Locked" title="This player can't be sold yet">New starters are locked for a short period. You can still release them.</State>}
         <div className="card" style={{ padding: "6px 14px" }}>
-          <KV k="Typical sale price" v={typical.data?.typical_lakh != null ? lakh(typical.data.typical_lakh) : typical.loading ? "…" : "Not enough sales yet"} />
-          {typical.data?.typical_lakh != null && <KV k="Based on" v={`${typical.data.sample_size} recent sales`} />}
+          <PriceGuide playerId={p.id} />
         </div>
         <label className="lbl" htmlFor="rsv">Starting price (₹ lakh, 10 to 10000)</label>
         <input id="rsv" className="card num" inputMode="numeric" maxLength={5} aria-invalid={!!reserveProblem} aria-describedby="rsv-note" value={reserve} onChange={(e) => setReserve(e.target.value.replace(/[^0-9]/g, ""))} style={{ height: 48, padding: "0 12px", fontSize: 20, color: "var(--ink)" }} />

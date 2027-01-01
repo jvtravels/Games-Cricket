@@ -67,6 +67,8 @@ export function ServerMarket() {
         <button type="button" className="btn s" onClick={() => navigate("watch")}>Watchlist</button>
         <button type="button" className="btn s" onClick={() => navigate("s13")}>My listings</button>
         <button type="button" className="btn s" onClick={() => navigate("s12")}>Sell a player</button>
+        <button type="button" className="btn s" onClick={() => navigate("trends")}>Market trends</button>
+        <button type="button" className="btn s" onClick={() => navigate("review")}>Transfer review</button>
       </div>
 
       {(saved.data?.length ?? 0) > 0 && (

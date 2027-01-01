@@ -9,18 +9,26 @@ import { useServer } from "../../../api/server";
 import { Btn } from "../../squad/common";
 import { lakh } from "./shared";
 import { FriendsCard } from "../FriendsCard";
+import { ScoutCard } from "../ScoutCard";
+import { GuestCard } from "../GuestCard";
+import { IdentityCard } from "../IdentityCard";
+import { ProfileCard } from "../ProfileCard";
+import { ClubBadge } from "../../../ui/ClubBadge";
+import type { Identity } from "../../../api/identity";
 
 export function ServerClub() {
   const club = useServer((s) => s.me?.club);
   const w = useServer((s) => s.wallet);
   const [busy, setBusy] = useState(false);
+  const [ident, setIdent] = useState<Identity | null>(null);
   const out = async () => { setBusy(true); try { await signOut(); } finally { useServer.getState().clear(); setBusy(false); navigate("s01"); } };
-  const links: [string, string, string][] = [["coin", "Wallet and ledger", "s41"], ["swap", "Match plan", "s20"], ["user", "Captaincy", "s54"], ["lock", "Settings, data and delete account", "s47"]];
+  const links: [string, string, string][] = [["coin", "Wallet and ledger", "s41"], ["trophy", "Club history and trophies", "s39"], ["swap", "Match plan", "s20"], ["user", "Captaincy", "s54"], ["lock", "Settings, data and delete account", "s47"]];
   return (
     <Phone active="Club">
       {!club ? <div style={{ color: "var(--muted)" }} role="status">Loading your club…</div> : (
         <div className="row" style={{ gap: 14, paddingTop: 10 }}>
-          <Crest n={club.name} size={64} tone={3} />
+          {ident ? <ClubBadge name={club.name} crest={ident.crest} primary={ident.kit_primary} secondary={ident.kit_secondary} pattern={ident.kit_pattern} size={58} />
+            : <Crest n={club.name} size={64} tone={3} />}
           <div style={{ flex: 1, minWidth: 0 }}>
             <h1 className="serif" style={{ fontSize: 28, fontWeight: 800, lineHeight: 1.05, margin: 0, overflowWrap: "anywhere" }}>{club.name}</h1>
             <div style={{ fontSize: 13, color: "var(--muted)" }}>{club.city}</div>
@@ -45,6 +53,10 @@ export function ServerClub() {
           </button>
         ))}
       </div>
+      <GuestCard />
+      <ProfileCard />
+      <IdentityCard name={club?.name} onChange={setIdent} />
+      <ScoutCard />
       <FriendsCard />
       <div className="raise" style={{ padding: 12, display: "grid", gap: 8 }}>
         <div className="serif" style={{ fontSize: 17, fontWeight: 800 }}>Account</div>

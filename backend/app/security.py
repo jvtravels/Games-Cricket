@@ -51,6 +51,7 @@ class Principal:
     account_id: UUID
     auth_subject: str
     status: str
+    is_guest: bool = False
 
 
 def _principal(request: Request, *, allow_deleting: bool) -> Principal:
@@ -69,7 +70,9 @@ def _principal(request: Request, *, allow_deleting: bool) -> Principal:
     blocked = ("suspended", "deleted") if allow_deleting else ("suspended", "deleting", "deleted")
     if row.status in blocked:
         raise ApiError(403, Reason.FORBIDDEN, "Account is not active.")
-    return Principal(account_id=row.id, auth_subject=sub, status=row.status)
+    # Supabase marks anonymous (guest) sessions with is_anonymous=true; only a literal true counts.
+    return Principal(account_id=row.id, auth_subject=sub, status=row.status,
+                     is_guest=claims.get("is_anonymous") is True)
 
 
 def current_principal(request: Request) -> Principal:

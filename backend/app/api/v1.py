@@ -1,5 +1,5 @@
 from datetime import UTC, datetime
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Header, Query, Request, Response
@@ -10,12 +10,14 @@ from app.config import settings
 from app.contracts.v1 import (
     AdCallback,
     AdOfferIn,
+    AuctionInsight,
     AuctionOut,
     BidOut,
     BracketItem,
     CalendarItem,
     ClubHit,
     ClubOut,
+    ClubPublicOut,
     CompareOut,
     CounterTrade,
     CreateClub,
@@ -24,6 +26,7 @@ from app.contracts.v1 import (
     DeleteAccount,
     DeleteOut,
     DeletionState,
+    DeskOut,
     EditSeason,
     FastForwardOut,
     FixtureOut,
@@ -32,11 +35,17 @@ from app.contracts.v1 import (
     FriendsOut,
     GrantClaimOut,
     GrantStatus,
+    IdentityIn,
+    IdentityOut,
     InboxOut,
     JoinInvite,
+    LeagueInviteAction,
+    LeagueInviteIn,
+    LeagueInvitesOut,
     LeaveOut,
     LineupOut,
     LiveView,
+    MarketTrends,
     MarkRead,
     MatchCommand,
     MatchCommandOut,
@@ -46,14 +55,21 @@ from app.contracts.v1 import (
     NewListing,
     NewTradeOffer,
     PlaceBid,
+    PlayerCompareOut,
+    PlayerHistoryOut,
     PlayerOut,
+    PlayerProfileOut,
     PlayNow,
+    ProfileOut,
     PutLineup,
     PutTactics,
     ReleaseOut,
     ReleasePlayer,
     Roster,
     Scorecard,
+    ScoutAcceptOut,
+    ScoutDeclineOut,
+    ScoutOut,
     SeasonMember,
     SeasonOut,
     ShopBuyOut,
@@ -67,8 +83,11 @@ from app.contracts.v1 import (
     TrainIn,
     TrainingState,
     TrainOut,
+    TransferReview,
+    TutorialOut,
     TypicalPrice,
     Wallet,
+    WalletTxPage,
 )
 from app.core.errors import ApiError, Reason
 from app.core.idempotency import run_idempotent
@@ -83,20 +102,30 @@ from app.domains.accounts.privacy import (
 from app.domains.ads import rewards as ads
 from app.domains.clubs.inbox import inbox as inbox_view
 from app.domains.clubs.inbox import mark_read as inbox_read
+from app.domains.clubs.public import public_profile
 from app.domains.clubs.service import create_club, name_check
 from app.domains.clubs.tactics import get_tactics, put_tactics
 from app.domains.friends import service as friends
+from app.domains.home.desk import desk as home_desk
+from app.domains.identity import service as identity
+from app.domains.leagues import invites as league_invites
 from app.domains.leagues import schedule as sch
 from app.domains.leagues import season_run as sr
 from app.domains.leagues import service as lg
 from app.domains.market import auctions as mk
+from app.domains.market import history as mk_history
+from app.domains.market import insight as mk_insight
 from app.domains.market import trades as tr
 from app.domains.match import live as lm
+from app.domains.players.profile import player_profile
 from app.domains.players.release import release_player, search_clubs
 from app.domains.players.starter import set_lineup
 from app.domains.players.training import train_player, training_state
+from app.domains.progress import service as progress
+from app.domains.scouting import service as scouting
 from app.domains.shop import service as shop
 from app.domains.wallet import daily, grants
+from app.domains.wallet import history as wallet_history
 from app.security import CurrentPrincipal, DeletingPrincipal
 
 router = APIRouter(prefix="/v1")
@@ -156,6 +185,14 @@ def wallet(request: Request, p: CurrentPrincipal) -> Wallet:
                       coins_available=b[("coins", "available")], coins_reserved=b[("coins", "escrow")],
                       server_time=datetime.now(UTC))
     return run_in_transaction(request.app.state.engine, work)
+
+
+@router.get("/wallet/transactions", response_model=WalletTxPage)
+def wallet_transactions(request: Request, p: CurrentPrincipal,
+                        currency: Literal["purse", "coins"] | None = None,
+                        limit: Annotated[int, Query(ge=1, le=50)] = 20,
+                        cursor: Annotated[str | None, Query(max_length=200)] = None) -> Any:
+    return _with_club(request, p, lambda c, me: wallet_history.transactions(c, me, currency, limit, cursor))
 
 
 def _my_club_id(c: Any, account_id: Any) -> Any:
@@ -265,6 +302,43 @@ def market_typical_price(player_id: UUID, request: Request, p: CurrentPrincipal)
     return _with_club(request, p, lambda c, me: mk.typical_price(c, player_id))
 
 
+@router.get("/market/auctions/{auction_id}/insight", response_model=AuctionInsight)
+def market_insight(auction_id: UUID, request: Request, p: CurrentPrincipal) -> Any:
+    return _with_club(request, p, lambda c, me: mk_insight.auction_insight(c, me, auction_id))
+
+
+@router.get("/market/trends", response_model=MarketTrends)
+def market_trends(request: Request, p: CurrentPrincipal) -> Any:
+    return _with_club(request, p, lambda c, me: mk_insight.trends(c))
+
+
+@router.get("/players/compare", response_model=PlayerCompareOut)
+def players_compare(request: Request, p: CurrentPrincipal,
+                    ids: Annotated[str, Query(min_length=36, max_length=120)]) -> Any:
+    try:
+        parsed = [UUID(x) for x in ids.split(",")]
+    except ValueError:
+        raise ApiError(422, Reason.INVALID, "ids must be 2 or 3 player ids.") from None
+    if not 2 <= len(parsed) <= 3 or len(set(parsed)) != len(parsed):
+        raise ApiError(422, Reason.INVALID, "Compare 2 or 3 different players.")
+    return _with_club(request, p, lambda c, me: mk_insight.compare(c, me, parsed))
+
+
+@router.get("/me/transfer-review", response_model=TransferReview)
+def transfer_review(request: Request, p: CurrentPrincipal) -> Any:
+    return _with_club(request, p, lambda c, me: mk_insight.transfer_review(c, me))
+
+
+@router.get("/players/{player_id}/profile", response_model=PlayerProfileOut)
+def player_profile_get(player_id: UUID, request: Request, p: CurrentPrincipal) -> Any:
+    return _with_club(request, p, lambda c, me: player_profile(c, me, player_id))
+
+
+@router.get("/players/{player_id}/history", response_model=PlayerHistoryOut)
+def player_history(player_id: UUID, request: Request, p: CurrentPrincipal) -> Any:
+    return _with_club(request, p, lambda c, me: mk_history.player_history(c, player_id))
+
+
 @router.get("/market/auctions/{auction_id}", response_model=AuctionOut)
 def market_get(auction_id: UUID, request: Request, p: CurrentPrincipal) -> Any:
     return _with_club(request, p, lambda c, me: mk.get_auction(c, me, auction_id))
@@ -287,10 +361,22 @@ WRITE_LIMIT = 120  # mutations per account per minute
 SEARCH_LIMIT = 30  # directory searches per account per minute
 
 
+# Guests (anonymous sessions) may only do things that carry no value and affect nobody else. Everything
+# else is refused, so a new route is closed to guests until it is added here on purpose.
+GUEST_OPS = ("PUT /v1/club/tactics", "POST /v1/inbox/read", "PUT /v1/club/identity")
+
+
+def _guest_allowed(op: str) -> bool:
+    return op in GUEST_OPS
+
+
 def _idem_write(request: Request, response: Response, p: Any, key: str | None, op: str,
                 body: Any, fn: Any, ok: int = 200) -> Any:
     if not key:
         raise ApiError(422, Reason.INVALID, "Idempotency-Key header is required.")
+    if getattr(p, "is_guest", False) and not _guest_allowed(op):
+        raise ApiError(403, Reason.GUEST_RESTRICTED,
+                       "Add an email to keep your club and unlock this. Guests can look around and set tactics.")
     hit(request.app.state.engine, f"write:{p.account_id}", WRITE_LIMIT, 60)
 
     def work(c: Any) -> tuple[int, dict[str, Any], bool]:
@@ -402,6 +488,12 @@ def trades_counter(offer_id: UUID, body: CounterTrade, request: Request, respons
 def clubs_search(request: Request, p: CurrentPrincipal, q: Annotated[str, Query(max_length=32)]) -> Any:
     hit(request.app.state.engine, f"search:{p.account_id}", SEARCH_LIMIT, 60)
     return _with_club(request, p, lambda c, me: search_clubs(c, me, q))
+
+
+@router.get("/clubs/{club_id}/public", response_model=ClubPublicOut)
+def club_public(club_id: UUID, request: Request, p: CurrentPrincipal) -> Any:
+    """Any club as other managers see it: record, trophies, form, best players. Never money or account data."""
+    return _with_club(request, p, lambda c, me: public_profile(c, me, club_id))
 
 
 @router.get("/clubs/{club_id}/players", response_model=list[PlayerOut])
@@ -743,6 +835,33 @@ def friends_remove(club_id: UUID, request: Request, response: Response, p: Curre
                        lambda c, club: friends.remove(c, club, club_id))
 
 
+@router.post("/seasons/{season_id}/invites/send", response_model=LeagueInviteAction)
+def league_invite_send(season_id: UUID, body: LeagueInviteIn, request: Request, response: Response,
+                       p: CurrentPrincipal, idempotency_key: IdemKey = None) -> Any:
+    return _idem_write(request, response, p, idempotency_key, f"POST /v1/seasons/{season_id}/invites/send",
+                       body.model_dump(mode="json"),
+                       lambda c, club: league_invites.send(c, club, season_id, body.club_id))
+
+
+@router.get("/league-invites", response_model=LeagueInvitesOut)
+def league_invites_mine(request: Request, p: CurrentPrincipal) -> Any:
+    return _with_club(request, p, league_invites.mine)
+
+
+@router.post("/league-invites/{invite_id}/accept", response_model=SeasonOut)
+def league_invite_accept(invite_id: UUID, request: Request, response: Response, p: CurrentPrincipal,
+                         idempotency_key: IdemKey = None) -> Any:
+    return _idem_write(request, response, p, idempotency_key, f"POST /v1/league-invites/{invite_id}/accept", {},
+                       lambda c, club: league_invites.accept(c, club, invite_id))
+
+
+@router.post("/league-invites/{invite_id}/decline", response_model=LeagueInviteAction)
+def league_invite_decline(invite_id: UUID, request: Request, response: Response, p: CurrentPrincipal,
+                          idempotency_key: IdemKey = None) -> Any:
+    return _idem_write(request, response, p, idempotency_key, f"POST /v1/league-invites/{invite_id}/decline", {},
+                       lambda c, club: league_invites.decline(c, club, invite_id))
+
+
 @router.get("/friends/{club_id}/compare", response_model=CompareOut)
 def friends_compare(club_id: UUID, request: Request, p: CurrentPrincipal) -> Any:
     return run_in_transaction(request.app.state.engine,
@@ -770,3 +889,50 @@ def ads_callback(body: AdCallback, request: Request) -> Any:
     return run_in_transaction(request.app.state.engine, lambda c: ads.grant_from_callback(
         c, secret=settings.ads_callback_secret, offer_id=body.offer_id,
         provider_txn=body.provider_txn, signature=body.signature))
+
+
+@router.get("/scout", response_model=ScoutOut)
+def scout_offer(request: Request, p: CurrentPrincipal) -> Any:
+    return run_in_transaction(request.app.state.engine,
+                              lambda c: scouting.current(c, _my_club_id(c, p.account_id).id))
+
+
+@router.post("/scout/{offer_id}/accept", response_model=ScoutAcceptOut)
+def scout_accept(offer_id: UUID, request: Request, response: Response, p: CurrentPrincipal,
+                 idempotency_key: IdemKey = None) -> Any:
+    return _idem_write(request, response, p, idempotency_key, f"POST /v1/scout/{offer_id}/accept", {},
+                       lambda c, club: scouting.accept(c, club, offer_id))
+
+
+@router.post("/scout/{offer_id}/decline", response_model=ScoutDeclineOut)
+def scout_decline(offer_id: UUID, request: Request, response: Response, p: CurrentPrincipal,
+                  idempotency_key: IdemKey = None) -> Any:
+    return _idem_write(request, response, p, idempotency_key, f"POST /v1/scout/{offer_id}/decline", {},
+                       lambda c, club: scouting.decline(c, club, offer_id))
+
+
+@router.get("/club/identity", response_model=IdentityOut)
+def identity_get(request: Request, p: CurrentPrincipal) -> Any:
+    return _with_club(request, p, identity.get)
+
+
+@router.put("/club/identity", response_model=IdentityOut)
+def identity_put(body: IdentityIn, request: Request, response: Response, p: CurrentPrincipal,
+                 idempotency_key: IdemKey = None) -> Any:
+    return _idem_write(request, response, p, idempotency_key, "PUT /v1/club/identity", body.model_dump(),
+                       lambda c, club: identity.update(c, club, body.model_dump()))
+
+
+@router.get("/club/tutorial", response_model=TutorialOut)
+def tutorial_get(request: Request, p: CurrentPrincipal) -> Any:
+    return _with_club(request, p, lambda c, club: progress.tutorial(c, club, p.account_id, p.is_guest))
+
+
+@router.get("/club/profile", response_model=ProfileOut)
+def profile_get(request: Request, p: CurrentPrincipal) -> Any:
+    return _with_club(request, p, progress.profile)
+
+
+@router.get("/home/desk", response_model=DeskOut)
+def desk_get(request: Request, p: CurrentPrincipal) -> Any:
+    return _with_club(request, p, home_desk)

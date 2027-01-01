@@ -9,6 +9,7 @@ from sqlalchemy import Connection, text
 from app.core.errors import ApiError, Reason
 from app.db import lock_resources
 from app.domains.clubs.service import normalize
+from app.workers.queue import outbox_add
 
 MAX_FRIENDS, MAX_PENDING_OUT = 50, 20
 
@@ -75,6 +76,7 @@ def request(conn: Connection, club: UUID, club_name: str) -> dict[str, Any]:
         raise ApiError(409, Reason.FRIEND_CONFLICT, "Too many requests are waiting. Cancel one first.")
     conn.execute(text("insert into friendships (requester_club_id, addressee_club_id) values (:a,:b)"),
                  {"a": club, "b": target})
+    outbox_add(conn, topic=f"club:{target}", kind="friend.requested", resource_id=str(club), payload={})
     return {"club_id": target, "status": "pending"}
 
 
@@ -87,6 +89,7 @@ def accept(conn: Connection, club: UUID, other: UUID) -> dict[str, Any]:
     if _count_friends(conn, club) >= MAX_FRIENDS or _count_friends(conn, other) >= MAX_FRIENDS:
         raise ApiError(409, Reason.FRIEND_CONFLICT, "A friends list is full.")
     conn.execute(text("update friendships set status='accepted', responded_at=now() where id=:i"), {"i": r.id})
+    outbox_add(conn, topic=f"club:{other}", kind="friend.accepted", resource_id=str(club), payload={})
     return {"club_id": other, "status": "accepted"}
 
 
@@ -121,4 +124,22 @@ def compare(conn: Connection, club: UUID, other: UUID) -> dict[str, Any]:
     r = _row(conn, club, other)
     if r is None or r.status != "accepted":
         raise ApiError(404, Reason.NOT_FOUND, "Not available.")  # strangers and pending look identical
-    return {"me": _side(conn, club), "them": _side(conn, other)}
+    return {"me": _side(conn, club), "them": _side(conn, other), "head_to_head": head_to_head(conn, club, other)}
+
+
+H2H_RECENT = 5
+
+
+def head_to_head(conn: Connection, club: UUID, other: UUID) -> dict[str, Any]:
+    """Finished meetings between two clubs in any league (SO-03). Results are public once played."""
+    rows = conn.execute(text(
+        "select f.id, f.scheduled_at, m.outcome, m.winner_club_id, m.reason from fixtures f "
+        "join matches m on m.fixture_id=f.id where f.status in ('completed','no_contest') and "
+        "((f.home_club_id=:a and f.away_club_id=:b) or (f.home_club_id=:b and f.away_club_id=:a)) "
+        "order by f.scheduled_at desc, f.id desc"), {"a": club, "b": other}).all()
+    mine = sum(1 for r in rows if r.winner_club_id == club)
+    theirs = sum(1 for r in rows if r.winner_club_id == other)
+    return {"played": len(rows), "my_wins": mine, "their_wins": theirs, "other": len(rows) - mine - theirs,
+            "recent": [{"fixture_id": r.id, "at": r.scheduled_at, "result_text": r.reason,
+                        "won": None if r.winner_club_id is None else r.winner_club_id == club}
+                       for r in rows[:H2H_RECENT]]}

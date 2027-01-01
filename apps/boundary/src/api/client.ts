@@ -120,7 +120,17 @@ export const Fixture = z.object({
   id: z.string(), season_id: z.string(), stage: z.string(), round: z.number(), home_club_id: z.string(), away_club_id: z.string(), home_name: z.string(), away_name: z.string(),
   scheduled_at: z.string(), status: z.string(), home_score: z.string().nullable().optional(), away_score: z.string().nullable().optional(), winner_club_id: z.string().nullable().optional(), result_text: z.string().nullable().optional(),
 });
-export const CalendarItem = Fixture.extend({ league_name: z.string() });
+// Badges are optional so calendar data saved offline before they existed still parses.
+const FixtureBadge = z.object({ name: z.string(), crest: z.string(), kit_primary: z.string(), kit_secondary: z.string(), kit_pattern: z.string() });
+// Fair value: median plus the middle-half range of recent comparable sales (server: market/auctions.typical_price).
+export const TypicalPrice = z.object({ typical_lakh: z.number().nullable(), low_lakh: z.number().nullable().optional(), high_lakh: z.number().nullable().optional(), confidence: z.enum(["none", "low", "normal"]).optional(), sample_size: z.number(), window_days: z.number().optional() });
+export type TypicalPrice = z.infer<typeof TypicalPrice>;
+export const PlayerHistory = z.object({ player_id: z.string(), name: z.string(), events: z.array(z.object({ kind: z.string(), label: z.string(), at: z.string(), club_name: z.string().nullable(), price_lakh: z.number().nullable() })) });
+export type PlayerHistory = z.infer<typeof PlayerHistory>;
+export const WalletTx = z.object({ id: z.string(), at: z.string(), currency: z.enum(["purse", "coins"]), source: z.string(), label: z.string(), available_delta: z.number(), reserved_delta: z.number(), ref: z.string().nullable() });
+export type WalletTx = z.infer<typeof WalletTx>;
+export const WalletTxPage = z.object({ items: z.array(WalletTx), next_cursor: z.string().nullable() });
+export const CalendarItem = Fixture.extend({ league_name: z.string(), home_badge: FixtureBadge.optional(), away_badge: FixtureBadge.optional() });
 export const Standing = z.object({ rank: z.number(), club_id: z.string(), name: z.string(), played: z.number(), wins: z.number(), losses: z.number(), ties: z.number(), no_contests: z.number(), points: z.number(), nrr: z.number(), rf: z.number(), bf: z.number(), ra: z.number(), ba: z.number() });
 const LivePlayer = z.object({ id: z.string(), name: z.string(), overs_left: z.number().nullable().optional() });
 export const Live = z.object({
@@ -176,7 +186,9 @@ export const api = {
   myListings: () => call(z.array(Auction), "GET", "/me/listings"),
   bid: (id: string, max_lakh: number) => call(Bid, "POST", `/market/auctions/${id}/bids`, { max_lakh }, true),
   buyNow: (id: string) => call(Auction, "POST", `/market/auctions/${id}/buy-now`, {}, true),
-  typicalPrice: (playerId: string) => call(z.object({ typical_lakh: z.number().nullable(), sample_size: z.number() }), "GET", `/market/typical-price?player_id=${encodeURIComponent(playerId)}`),
+  typicalPrice: (playerId: string) => call(TypicalPrice, "GET", `/market/typical-price?player_id=${encodeURIComponent(playerId)}`),
+  walletTx: (q: { currency?: "purse" | "coins"; cursor?: string | null; limit?: number }) => call(WalletTxPage, "GET", `/wallet/transactions?limit=${q.limit ?? 20}${q.currency ? `&currency=${q.currency}` : ""}${q.cursor ? `&cursor=${encodeURIComponent(q.cursor)}` : ""}`),
+  playerHistory: (playerId: string) => call(PlayerHistory, "GET", `/players/${encodeURIComponent(playerId)}/history`),
   listPlayer: (l: { player_id: string; reserve_lakh: number; duration_hours: number; buy_now_lakh?: number | null }) => call(Auction, "POST", "/market/auctions", l, true),
   cancelListing: (id: string) => call(Auction, "POST", `/market/auctions/${id}/cancel`, {}, true),
   releasePlayer: (id: string) => call(z.object({ player_id: z.string(), roster_version: z.number() }), "POST", `/club/players/${id}/release`, { confirm: true }, true),

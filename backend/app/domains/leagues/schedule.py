@@ -147,10 +147,21 @@ def fixtures_for(conn: Connection, season_id: UUID) -> list[dict[str, object]]:
         {"s": season_id}).mappings()]
 
 
+_KIT = ("crest", "kit_primary", "kit_secondary", "kit_pattern")
+
+
+def _with_badges(r: dict[str, object]) -> dict[str, object]:
+    """Both clubs' public identity (name, crest, kit), as opponents see it on match day."""
+    for side in ("home", "away"):
+        r[f"{side}_badge"] = {"name": r[f"{side}_name"], **{k: r.pop(f"{side}_{k}") for k in _KIT}}
+    return r
+
+
 def calendar(conn: Connection, club: UUID) -> list[dict[str, object]]:
-    return [dict(r) for r in conn.execute(text(
+    kit = ", ".join(f"{t}.{k} as {side}_{k}" for t, side in (("h", "home"), ("a", "away")) for k in _KIT)
+    return [_with_badges(dict(r)) for r in conn.execute(text(
         "select f.id, f.season_id, l.name as league_name, f.stage, f.round, f.home_club_id, f.away_club_id, "
-        "h.name as home_name, a.name as away_name, f.scheduled_at, f.status, " + _RES + " from fixtures f "
+        "h.name as home_name, a.name as away_name, " + kit + ", f.scheduled_at, f.status, " + _RES + " from fixtures f "
         "join seasons s on s.id=f.season_id join leagues l on l.id=s.league_id "
         "join clubs h on h.id=f.home_club_id join clubs a on a.id=f.away_club_id "
         "left join matches m on m.fixture_id=f.id "

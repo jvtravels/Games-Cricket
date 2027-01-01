@@ -1,6 +1,48 @@
 {
   "components": {
     "schemas": {
+      "Achievement": {
+        "additionalProperties": false,
+        "properties": {
+          "earned": {
+            "title": "Earned",
+            "type": "boolean"
+          },
+          "earned_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Earned At"
+          },
+          "how": {
+            "title": "How",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "title",
+          "how",
+          "earned",
+          "earned_at"
+        ],
+        "title": "Achievement",
+        "type": "object"
+      },
       "AdCallback": {
         "additionalProperties": false,
         "properties": {
@@ -47,6 +89,78 @@
           "placement"
         ],
         "title": "AdOfferIn",
+        "type": "object"
+      },
+      "AuctionInsight": {
+        "additionalProperties": false,
+        "properties": {
+          "auction_id": {
+            "format": "uuid",
+            "title": "Auction Id",
+            "type": "string"
+          },
+          "budget": {
+            "$ref": "#/components/schemas/InsightBudget"
+          },
+          "comparables": {
+            "items": {
+              "$ref": "#/components/schemas/Comparable"
+            },
+            "title": "Comparables",
+            "type": "array"
+          },
+          "development": {
+            "$ref": "#/components/schemas/InsightDevelopment"
+          },
+          "fit": {
+            "$ref": "#/components/schemas/InsightFit"
+          },
+          "player_id": {
+            "format": "uuid",
+            "title": "Player Id",
+            "type": "string"
+          },
+          "replacement": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InsightReplacement"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "risks": {
+            "items": {
+              "$ref": "#/components/schemas/InsightRisk"
+            },
+            "title": "Risks",
+            "type": "array"
+          },
+          "signals": {
+            "items": {
+              "$ref": "#/components/schemas/InsightSignal"
+            },
+            "title": "Signals",
+            "type": "array"
+          },
+          "valuation": {
+            "$ref": "#/components/schemas/TypicalPrice"
+          }
+        },
+        "required": [
+          "auction_id",
+          "player_id",
+          "valuation",
+          "comparables",
+          "budget",
+          "development",
+          "fit",
+          "replacement",
+          "signals",
+          "risks"
+        ],
+        "title": "AuctionInsight",
         "type": "object"
       },
       "AuctionOut": {
@@ -341,6 +455,9 @@
       "CalendarItem": {
         "additionalProperties": false,
         "properties": {
+          "away_badge": {
+            "$ref": "#/components/schemas/ClubBadge"
+          },
           "away_club_id": {
             "format": "uuid",
             "title": "Away Club Id",
@@ -360,6 +477,9 @@
               }
             ],
             "title": "Away Score"
+          },
+          "home_badge": {
+            "$ref": "#/components/schemas/ClubBadge"
           },
           "home_club_id": {
             "format": "uuid",
@@ -447,9 +567,45 @@
           "away_name",
           "scheduled_at",
           "status",
-          "league_name"
+          "league_name",
+          "home_badge",
+          "away_badge"
         ],
         "title": "CalendarItem",
+        "type": "object"
+      },
+      "ClubBadge": {
+        "additionalProperties": false,
+        "properties": {
+          "crest": {
+            "title": "Crest",
+            "type": "string"
+          },
+          "kit_pattern": {
+            "title": "Kit Pattern",
+            "type": "string"
+          },
+          "kit_primary": {
+            "title": "Kit Primary",
+            "type": "string"
+          },
+          "kit_secondary": {
+            "title": "Kit Secondary",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "crest",
+          "kit_primary",
+          "kit_secondary",
+          "kit_pattern"
+        ],
+        "title": "ClubBadge",
         "type": "object"
       },
       "ClubHit": {
@@ -507,9 +663,179 @@
         "title": "ClubOut",
         "type": "object"
       },
+      "ClubPublicOut": {
+        "additionalProperties": false,
+        "description": "Never balances, transactions, account ids, email, potential or retirement age (CLAUDE.md d).",
+        "properties": {
+          "achievements": {
+            "items": {
+              "$ref": "#/components/schemas/EarnedAchievement"
+            },
+            "title": "Achievements",
+            "type": "array"
+          },
+          "badge": {
+            "$ref": "#/components/schemas/ClubBadge"
+          },
+          "city": {
+            "title": "City",
+            "type": "string"
+          },
+          "founded_at": {
+            "format": "date-time",
+            "title": "Founded At",
+            "type": "string"
+          },
+          "head_to_head": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HeadToHead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_me": {
+            "title": "Is Me",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "recent": {
+            "items": {
+              "$ref": "#/components/schemas/PublicResult"
+            },
+            "title": "Recent",
+            "type": "array"
+          },
+          "record": {
+            "$ref": "#/components/schemas/PublicRecord"
+          },
+          "reputation": {
+            "$ref": "#/components/schemas/Reputation"
+          },
+          "top_players": {
+            "items": {
+              "$ref": "#/components/schemas/PublicPlayer"
+            },
+            "title": "Top Players",
+            "type": "array"
+          },
+          "trophies": {
+            "items": {
+              "$ref": "#/components/schemas/Trophy"
+            },
+            "title": "Trophies",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "city",
+          "founded_at",
+          "is_me",
+          "badge",
+          "reputation",
+          "record",
+          "trophies",
+          "achievements",
+          "recent",
+          "top_players",
+          "head_to_head"
+        ],
+        "title": "ClubPublicOut",
+        "type": "object"
+      },
+      "ClubRecord": {
+        "additionalProperties": false,
+        "properties": {
+          "played": {
+            "title": "Played",
+            "type": "integer"
+          },
+          "ties": {
+            "title": "Ties",
+            "type": "integer"
+          },
+          "titles": {
+            "title": "Titles",
+            "type": "integer"
+          },
+          "wins": {
+            "title": "Wins",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "played",
+          "wins",
+          "ties",
+          "titles"
+        ],
+        "title": "ClubRecord",
+        "type": "object"
+      },
+      "Comparable": {
+        "additionalProperties": false,
+        "properties": {
+          "age": {
+            "title": "Age",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "player_id": {
+            "format": "uuid",
+            "title": "Player Id",
+            "type": "string"
+          },
+          "price_lakh": {
+            "title": "Price Lakh",
+            "type": "integer"
+          },
+          "rating": {
+            "title": "Rating",
+            "type": "integer"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "sold_at": {
+            "format": "date-time",
+            "title": "Sold At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "player_id",
+          "name",
+          "role",
+          "age",
+          "rating",
+          "price_lakh",
+          "sold_at"
+        ],
+        "title": "Comparable",
+        "type": "object"
+      },
       "CompareOut": {
         "additionalProperties": false,
         "properties": {
+          "head_to_head": {
+            "$ref": "#/components/schemas/HeadToHead"
+          },
           "me": {
             "$ref": "#/components/schemas/CompareSide"
           },
@@ -519,9 +845,108 @@
         },
         "required": [
           "me",
-          "them"
+          "them",
+          "head_to_head"
         ],
         "title": "CompareOut",
+        "type": "object"
+      },
+      "ComparePlayer": {
+        "additionalProperties": false,
+        "properties": {
+          "accuracy": {
+            "title": "Accuracy",
+            "type": "integer"
+          },
+          "age": {
+            "title": "Age",
+            "type": "integer"
+          },
+          "auction_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auction Id"
+          },
+          "batting": {
+            "title": "Batting",
+            "type": "integer"
+          },
+          "bowling": {
+            "title": "Bowling",
+            "type": "integer"
+          },
+          "composure": {
+            "title": "Composure",
+            "type": "integer"
+          },
+          "fielding": {
+            "title": "Fielding",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "mine": {
+            "title": "Mine",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "pace_handling": {
+            "title": "Pace Handling",
+            "type": "integer"
+          },
+          "potential": {
+            "title": "Potential",
+            "type": "integer"
+          },
+          "power": {
+            "title": "Power",
+            "type": "integer"
+          },
+          "rating": {
+            "title": "Rating",
+            "type": "integer"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "spin_handling": {
+            "title": "Spin Handling",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "role",
+          "age",
+          "rating",
+          "potential",
+          "batting",
+          "bowling",
+          "fielding",
+          "pace_handling",
+          "spin_handling",
+          "power",
+          "accuracy",
+          "composure",
+          "mine",
+          "auction_id"
+        ],
+        "title": "ComparePlayer",
         "type": "object"
       },
       "CompareSide": {
@@ -740,6 +1165,455 @@
           "status"
         ],
         "title": "DeletionState",
+        "type": "object"
+      },
+      "DeskActivity": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "player_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Player Id"
+          },
+          "route": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Route"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "title",
+          "detail",
+          "at",
+          "route",
+          "player_id"
+        ],
+        "title": "DeskActivity",
+        "type": "object"
+      },
+      "DeskAttention": {
+        "additionalProperties": false,
+        "properties": {
+          "action_label": {
+            "title": "Action Label",
+            "type": "string"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "priority": {
+            "title": "Priority",
+            "type": "integer"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "route": {
+            "title": "Route",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "priority",
+          "title",
+          "reason",
+          "action_label",
+          "route",
+          "count"
+        ],
+        "title": "DeskAttention",
+        "type": "object"
+      },
+      "DeskLastResult": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "fixture_id": {
+            "format": "uuid",
+            "title": "Fixture Id",
+            "type": "string"
+          },
+          "league_name": {
+            "title": "League Name",
+            "type": "string"
+          },
+          "my_score": {
+            "title": "My Score",
+            "type": "string"
+          },
+          "opponent_name": {
+            "title": "Opponent Name",
+            "type": "string"
+          },
+          "outcome": {
+            "title": "Outcome",
+            "type": "string"
+          },
+          "season_id": {
+            "format": "uuid",
+            "title": "Season Id",
+            "type": "string"
+          },
+          "their_score": {
+            "title": "Their Score",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fixture_id",
+          "season_id",
+          "league_name",
+          "opponent_name",
+          "outcome",
+          "my_score",
+          "their_score",
+          "at"
+        ],
+        "title": "DeskLastResult",
+        "type": "object"
+      },
+      "DeskNextMatch": {
+        "additionalProperties": false,
+        "properties": {
+          "away_name": {
+            "title": "Away Name",
+            "type": "string"
+          },
+          "fixture_id": {
+            "format": "uuid",
+            "title": "Fixture Id",
+            "type": "string"
+          },
+          "home_name": {
+            "title": "Home Name",
+            "type": "string"
+          },
+          "league_name": {
+            "title": "League Name",
+            "type": "string"
+          },
+          "opponent_abbr": {
+            "title": "Opponent Abbr",
+            "type": "string"
+          },
+          "opponent_badge": {
+            "$ref": "#/components/schemas/ClubBadge"
+          },
+          "opponent_name": {
+            "title": "Opponent Name",
+            "type": "string"
+          },
+          "prep": {
+            "$ref": "#/components/schemas/MatchPrep"
+          },
+          "round": {
+            "title": "Round",
+            "type": "integer"
+          },
+          "scheduled_at": {
+            "format": "date-time",
+            "title": "Scheduled At",
+            "type": "string"
+          },
+          "season_id": {
+            "format": "uuid",
+            "title": "Season Id",
+            "type": "string"
+          },
+          "side": {
+            "title": "Side",
+            "type": "string"
+          },
+          "stage": {
+            "title": "Stage",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fixture_id",
+          "season_id",
+          "league_name",
+          "stage",
+          "round",
+          "scheduled_at",
+          "status",
+          "side",
+          "home_name",
+          "away_name",
+          "opponent_name",
+          "opponent_abbr",
+          "opponent_badge",
+          "prep"
+        ],
+        "title": "DeskNextMatch",
+        "type": "object"
+      },
+      "DeskOut": {
+        "additionalProperties": false,
+        "properties": {
+          "activity": {
+            "items": {
+              "$ref": "#/components/schemas/DeskActivity"
+            },
+            "title": "Activity",
+            "type": "array"
+          },
+          "attention": {
+            "items": {
+              "$ref": "#/components/schemas/DeskAttention"
+            },
+            "title": "Attention",
+            "type": "array"
+          },
+          "badge": {
+            "$ref": "#/components/schemas/ClubBadge"
+          },
+          "last_result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DeskLastResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "next_match": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DeskNextMatch"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "overview": {
+            "$ref": "#/components/schemas/DeskOverview"
+          },
+          "quick_actions": {
+            "items": {
+              "$ref": "#/components/schemas/DeskQuickAction"
+            },
+            "title": "Quick Actions",
+            "type": "array"
+          },
+          "recommendations": {
+            "items": {
+              "$ref": "#/components/schemas/DeskRecommendation"
+            },
+            "title": "Recommendations",
+            "type": "array"
+          }
+        },
+        "required": [
+          "badge",
+          "next_match",
+          "last_result",
+          "attention",
+          "overview",
+          "activity",
+          "recommendations",
+          "quick_actions"
+        ],
+        "title": "DeskOut",
+        "type": "object"
+      },
+      "DeskOverview": {
+        "additionalProperties": false,
+        "properties": {
+          "active_competitions": {
+            "title": "Active Competitions",
+            "type": "integer"
+          },
+          "coins": {
+            "title": "Coins",
+            "type": "integer"
+          },
+          "form": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Form",
+            "type": "array"
+          },
+          "max_squad": {
+            "title": "Max Squad",
+            "type": "integer"
+          },
+          "purse_available": {
+            "title": "Purse Available",
+            "type": "integer"
+          },
+          "purse_reserved": {
+            "title": "Purse Reserved",
+            "type": "integer"
+          },
+          "reputation_score": {
+            "title": "Reputation Score",
+            "type": "integer"
+          },
+          "reputation_tier": {
+            "title": "Reputation Tier",
+            "type": "string"
+          },
+          "squad_size": {
+            "title": "Squad Size",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "squad_size",
+          "max_squad",
+          "purse_available",
+          "purse_reserved",
+          "coins",
+          "form",
+          "active_competitions",
+          "reputation_tier",
+          "reputation_score"
+        ],
+        "title": "DeskOverview",
+        "type": "object"
+      },
+      "DeskQuickAction": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "route": {
+            "title": "Route",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "route"
+        ],
+        "title": "DeskQuickAction",
+        "type": "object"
+      },
+      "DeskRecommendation": {
+        "additionalProperties": false,
+        "properties": {
+          "action_label": {
+            "title": "Action Label",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "route": {
+            "title": "Route",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "title",
+          "reason",
+          "action_label",
+          "route"
+        ],
+        "title": "DeskRecommendation",
+        "type": "object"
+      },
+      "EarnedAchievement": {
+        "additionalProperties": false,
+        "properties": {
+          "earned_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Earned At"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "title",
+          "earned_at"
+        ],
+        "title": "EarnedAchievement",
         "type": "object"
       },
       "EditSeason": {
@@ -1079,6 +1953,51 @@
         "title": "GrantStatus",
         "type": "object"
       },
+      "H2HMatch": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "fixture_id": {
+            "format": "uuid",
+            "title": "Fixture Id",
+            "type": "string"
+          },
+          "result_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Text"
+          },
+          "won": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Won"
+          }
+        },
+        "required": [
+          "fixture_id",
+          "at",
+          "result_text",
+          "won"
+        ],
+        "title": "H2HMatch",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -1090,6 +2009,184 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HeadToHead": {
+        "additionalProperties": false,
+        "properties": {
+          "my_wins": {
+            "title": "My Wins",
+            "type": "integer"
+          },
+          "other": {
+            "title": "Other",
+            "type": "integer"
+          },
+          "played": {
+            "title": "Played",
+            "type": "integer"
+          },
+          "recent": {
+            "items": {
+              "$ref": "#/components/schemas/H2HMatch"
+            },
+            "title": "Recent",
+            "type": "array"
+          },
+          "their_wins": {
+            "title": "Their Wins",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "played",
+          "my_wins",
+          "their_wins",
+          "other",
+          "recent"
+        ],
+        "title": "HeadToHead",
+        "type": "object"
+      },
+      "IdentityIn": {
+        "additionalProperties": false,
+        "properties": {
+          "avatar": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Avatar"
+          },
+          "crest": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Crest"
+          },
+          "kit_pattern": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kit Pattern"
+          },
+          "kit_primary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kit Primary"
+          },
+          "kit_secondary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kit Secondary"
+          }
+        },
+        "title": "IdentityIn",
+        "type": "object"
+      },
+      "IdentityOptions": {
+        "additionalProperties": false,
+        "properties": {
+          "avatars": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Avatars",
+            "type": "array"
+          },
+          "colors": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Colors",
+            "type": "array"
+          },
+          "crests": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Crests",
+            "type": "array"
+          },
+          "patterns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Patterns",
+            "type": "array"
+          }
+        },
+        "required": [
+          "crests",
+          "colors",
+          "patterns",
+          "avatars"
+        ],
+        "title": "IdentityOptions",
+        "type": "object"
+      },
+      "IdentityOut": {
+        "additionalProperties": false,
+        "properties": {
+          "avatar": {
+            "title": "Avatar",
+            "type": "string"
+          },
+          "crest": {
+            "title": "Crest",
+            "type": "string"
+          },
+          "kit_pattern": {
+            "title": "Kit Pattern",
+            "type": "string"
+          },
+          "kit_primary": {
+            "title": "Kit Primary",
+            "type": "string"
+          },
+          "kit_secondary": {
+            "title": "Kit Secondary",
+            "type": "string"
+          },
+          "options": {
+            "$ref": "#/components/schemas/IdentityOptions"
+          }
+        },
+        "required": [
+          "crest",
+          "kit_primary",
+          "kit_secondary",
+          "kit_pattern",
+          "avatar",
+          "options"
+        ],
+        "title": "IdentityOut",
         "type": "object"
       },
       "ImpactSwap": {
@@ -1194,6 +2291,235 @@
         "title": "InboxOut",
         "type": "object"
       },
+      "InsightBudget": {
+        "additionalProperties": false,
+        "properties": {
+          "held_here": {
+            "title": "Held Here",
+            "type": "integer"
+          },
+          "min_next_bid_lakh": {
+            "title": "Min Next Bid Lakh",
+            "type": "integer"
+          },
+          "purse_available": {
+            "title": "Purse Available",
+            "type": "integer"
+          },
+          "purse_reserved": {
+            "title": "Purse Reserved",
+            "type": "integer"
+          },
+          "squad_max": {
+            "title": "Squad Max",
+            "type": "integer"
+          },
+          "squad_size": {
+            "title": "Squad Size",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "purse_available",
+          "purse_reserved",
+          "held_here",
+          "min_next_bid_lakh",
+          "squad_size",
+          "squad_max"
+        ],
+        "title": "InsightBudget",
+        "type": "object"
+      },
+      "InsightDevelopment": {
+        "additionalProperties": false,
+        "properties": {
+          "declining": {
+            "title": "Declining",
+            "type": "boolean"
+          },
+          "max_gain_per_cycle": {
+            "title": "Max Gain Per Cycle",
+            "type": "integer"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "potential": {
+            "title": "Potential",
+            "type": "integer"
+          },
+          "prime_years_left": {
+            "title": "Prime Years Left",
+            "type": "integer"
+          },
+          "rating": {
+            "title": "Rating",
+            "type": "integer"
+          },
+          "room": {
+            "title": "Room",
+            "type": "integer"
+          },
+          "xp_per_session": {
+            "title": "Xp Per Session",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rating",
+          "potential",
+          "room",
+          "xp_per_session",
+          "prime_years_left",
+          "declining",
+          "max_gain_per_cycle",
+          "note"
+        ],
+        "title": "InsightDevelopment",
+        "type": "object"
+      },
+      "InsightFit": {
+        "additionalProperties": false,
+        "properties": {
+          "owned_in_role": {
+            "title": "Owned In Role",
+            "type": "integer"
+          },
+          "rank_in_role": {
+            "title": "Rank In Role",
+            "type": "integer"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "template_in_role": {
+            "title": "Template In Role",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "role",
+          "owned_in_role",
+          "template_in_role",
+          "rank_in_role"
+        ],
+        "title": "InsightFit",
+        "type": "object"
+      },
+      "InsightReplacement": {
+        "additionalProperties": false,
+        "properties": {
+          "age": {
+            "title": "Age",
+            "type": "integer"
+          },
+          "deltas": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Deltas",
+            "type": "object"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "player_id": {
+            "format": "uuid",
+            "title": "Player Id",
+            "type": "string"
+          },
+          "rating": {
+            "title": "Rating",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "player_id",
+          "name",
+          "age",
+          "rating",
+          "deltas"
+        ],
+        "title": "InsightReplacement",
+        "type": "object"
+      },
+      "InsightRisk": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "info",
+              "warn"
+            ],
+            "title": "Severity",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "severity",
+          "text"
+        ],
+        "title": "InsightRisk",
+        "type": "object"
+      },
+      "InsightSignal": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "rank": {
+            "title": "Rank",
+            "type": "integer"
+          },
+          "squad_best": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Squad Best"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          },
+          "why": {
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "why",
+          "value",
+          "squad_best",
+          "rank"
+        ],
+        "title": "InsightSignal",
+        "type": "object"
+      },
       "JoinInvite": {
         "additionalProperties": false,
         "properties": {
@@ -1206,6 +2532,133 @@
           "token"
         ],
         "title": "JoinInvite",
+        "type": "object"
+      },
+      "LeagueInvite": {
+        "additionalProperties": false,
+        "properties": {
+          "capacity": {
+            "title": "Capacity",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "frequency": {
+            "title": "Frequency",
+            "type": "integer"
+          },
+          "from_name": {
+            "title": "From Name",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "league_name": {
+            "title": "League Name",
+            "type": "string"
+          },
+          "members": {
+            "title": "Members",
+            "type": "integer"
+          },
+          "private": {
+            "title": "Private",
+            "type": "boolean"
+          },
+          "recruiting_deadline": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recruiting Deadline"
+          },
+          "season_id": {
+            "format": "uuid",
+            "title": "Season Id",
+            "type": "string"
+          },
+          "seats_left": {
+            "title": "Seats Left",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "season_id",
+          "league_name",
+          "from_name",
+          "capacity",
+          "members",
+          "seats_left",
+          "frequency",
+          "private",
+          "recruiting_deadline",
+          "created_at"
+        ],
+        "title": "LeagueInvite",
+        "type": "object"
+      },
+      "LeagueInviteAction": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status"
+        ],
+        "title": "LeagueInviteAction",
+        "type": "object"
+      },
+      "LeagueInviteIn": {
+        "additionalProperties": false,
+        "properties": {
+          "club_id": {
+            "format": "uuid",
+            "title": "Club Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "club_id"
+        ],
+        "title": "LeagueInviteIn",
+        "type": "object"
+      },
+      "LeagueInvitesOut": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/LeagueInvite"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "LeagueInvitesOut",
         "type": "object"
       },
       "LeaveOut": {
@@ -1689,6 +3142,21 @@
             ],
             "title": "Age Min"
           },
+          "bat_hand": {
+            "anyOf": [
+              {
+                "enum": [
+                  "left",
+                  "right"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bat Hand"
+          },
           "batting_min": {
             "anyOf": [
               {
@@ -1701,6 +3169,28 @@
               }
             ],
             "title": "Batting Min"
+          },
+          "bowl_style": {
+            "anyOf": [
+              {
+                "enum": [
+                  "right_arm_fast",
+                  "left_arm_fast",
+                  "right_arm_medium",
+                  "off_spin",
+                  "leg_spin",
+                  "left_arm_orthodox",
+                  "left_arm_wrist",
+                  "pace",
+                  "spin"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bowl Style"
           },
           "bowling_min": {
             "anyOf": [
@@ -1967,6 +3457,33 @@
         "title": "MarketPage",
         "type": "object"
       },
+      "MarketTrends": {
+        "additionalProperties": false,
+        "properties": {
+          "cells": {
+            "items": {
+              "$ref": "#/components/schemas/TrendCell"
+            },
+            "title": "Cells",
+            "type": "array"
+          },
+          "min_sales": {
+            "title": "Min Sales",
+            "type": "integer"
+          },
+          "weeks": {
+            "title": "Weeks",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "weeks",
+          "min_sales",
+          "cells"
+        ],
+        "title": "MarketTrends",
+        "type": "object"
+      },
       "MatchCommand": {
         "additionalProperties": false,
         "properties": {
@@ -2046,6 +3563,40 @@
           "revision"
         ],
         "title": "MatchCommandOut",
+        "type": "object"
+      },
+      "MatchPrep": {
+        "additionalProperties": false,
+        "properties": {
+          "bowlers_ok": {
+            "title": "Bowlers Ok",
+            "type": "boolean"
+          },
+          "keeper_ok": {
+            "title": "Keeper Ok",
+            "type": "boolean"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "boolean"
+          },
+          "tactics_saved": {
+            "title": "Tactics Saved",
+            "type": "boolean"
+          },
+          "xi_ok": {
+            "title": "Xi Ok",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "xi_ok",
+          "keeper_ok",
+          "bowlers_ok",
+          "tactics_saved",
+          "ready"
+        ],
+        "title": "MatchPrep",
         "type": "object"
       },
       "Me": {
@@ -2275,6 +3826,100 @@
         "title": "PlayNow",
         "type": "object"
       },
+      "PlayerCompareOut": {
+        "additionalProperties": false,
+        "properties": {
+          "players": {
+            "items": {
+              "$ref": "#/components/schemas/ComparePlayer"
+            },
+            "title": "Players",
+            "type": "array"
+          }
+        },
+        "required": [
+          "players"
+        ],
+        "title": "PlayerCompareOut",
+        "type": "object"
+      },
+      "PlayerHistoryEvent": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "club_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Club Name"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "price_lakh": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Lakh"
+          }
+        },
+        "required": [
+          "kind",
+          "label",
+          "at",
+          "club_name",
+          "price_lakh"
+        ],
+        "title": "PlayerHistoryEvent",
+        "type": "object"
+      },
+      "PlayerHistoryOut": {
+        "additionalProperties": false,
+        "properties": {
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/PlayerHistoryEvent"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "player_id": {
+            "format": "uuid",
+            "title": "Player Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "player_id",
+          "name",
+          "events"
+        ],
+        "title": "PlayerHistoryOut",
+        "type": "object"
+      },
       "PlayerOut": {
         "additionalProperties": false,
         "properties": {
@@ -2358,6 +4003,465 @@
           "tradable"
         ],
         "title": "PlayerOut",
+        "type": "object"
+      },
+      "PlayerProfileOut": {
+        "additionalProperties": false,
+        "properties": {
+          "age": {
+            "title": "Age",
+            "type": "integer"
+          },
+          "auction_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Auction Id"
+          },
+          "batting_hand": {
+            "enum": [
+              "Right",
+              "Left"
+            ],
+            "title": "Batting Hand",
+            "type": "string"
+          },
+          "bowling_style": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bowling Style"
+          },
+          "franchise": {
+            "$ref": "#/components/schemas/ProfileFranchise"
+          },
+          "full": {
+            "title": "Full",
+            "type": "boolean"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/ProfileGroup"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "identity_note": {
+            "title": "Identity Note",
+            "type": "string"
+          },
+          "mine": {
+            "title": "Mine",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "potential": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Potential"
+          },
+          "rating": {
+            "title": "Rating",
+            "type": "integer"
+          },
+          "region": {
+            "title": "Region",
+            "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "secondary_role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Secondary Role"
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage"
+          },
+          "tradable": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tradable"
+          },
+          "training": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProfileTraining"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "age",
+          "role",
+          "secondary_role",
+          "batting_hand",
+          "bowling_style",
+          "region",
+          "identity_note",
+          "rating",
+          "potential",
+          "stage",
+          "franchise",
+          "mine",
+          "auction_id",
+          "full",
+          "tradable",
+          "groups",
+          "training"
+        ],
+        "title": "PlayerProfileOut",
+        "type": "object"
+      },
+      "ProfileAttr": {
+        "additionalProperties": false,
+        "properties": {
+          "effect": {
+            "title": "Effect",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "value",
+          "effect"
+        ],
+        "title": "ProfileAttr",
+        "type": "object"
+      },
+      "ProfileFranchise": {
+        "additionalProperties": false,
+        "properties": {
+          "club_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Club Id"
+          },
+          "kind": {
+            "enum": [
+              "club",
+              "pool",
+              "retired"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "club_id",
+          "name"
+        ],
+        "title": "ProfileFranchise",
+        "type": "object"
+      },
+      "ProfileGroup": {
+        "additionalProperties": false,
+        "properties": {
+          "attributes": {
+            "items": {
+              "$ref": "#/components/schemas/ProfileAttr"
+            },
+            "title": "Attributes",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "attributes"
+        ],
+        "title": "ProfileGroup",
+        "type": "object"
+      },
+      "ProfileOut": {
+        "additionalProperties": false,
+        "properties": {
+          "achievements": {
+            "items": {
+              "$ref": "#/components/schemas/Achievement"
+            },
+            "title": "Achievements",
+            "type": "array"
+          },
+          "policy_version": {
+            "title": "Policy Version",
+            "type": "string"
+          },
+          "record": {
+            "$ref": "#/components/schemas/ClubRecord"
+          },
+          "reputation": {
+            "$ref": "#/components/schemas/Reputation"
+          }
+        },
+        "required": [
+          "policy_version",
+          "reputation",
+          "record",
+          "achievements"
+        ],
+        "title": "ProfileOut",
+        "type": "object"
+      },
+      "ProfileTraining": {
+        "additionalProperties": false,
+        "properties": {
+          "last_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last At"
+          },
+          "points_gained": {
+            "title": "Points Gained",
+            "type": "integer"
+          },
+          "sessions": {
+            "title": "Sessions",
+            "type": "integer"
+          },
+          "xp_per_session": {
+            "title": "Xp Per Session",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "sessions",
+          "points_gained",
+          "last_at",
+          "xp_per_session"
+        ],
+        "title": "ProfileTraining",
+        "type": "object"
+      },
+      "PublicPlayer": {
+        "additionalProperties": false,
+        "properties": {
+          "age": {
+            "title": "Age",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "rating": {
+            "title": "Rating",
+            "type": "integer"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "role",
+          "age",
+          "rating"
+        ],
+        "title": "PublicPlayer",
+        "type": "object"
+      },
+      "PublicRecord": {
+        "additionalProperties": false,
+        "properties": {
+          "played": {
+            "title": "Played",
+            "type": "integer"
+          },
+          "runner_ups": {
+            "title": "Runner Ups",
+            "type": "integer"
+          },
+          "ties": {
+            "title": "Ties",
+            "type": "integer"
+          },
+          "titles": {
+            "title": "Titles",
+            "type": "integer"
+          },
+          "win_pct": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Win Pct"
+          },
+          "wins": {
+            "title": "Wins",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "played",
+          "wins",
+          "ties",
+          "titles",
+          "runner_ups",
+          "win_pct"
+        ],
+        "title": "PublicRecord",
+        "type": "object"
+      },
+      "PublicResult": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "fixture_id": {
+            "format": "uuid",
+            "title": "Fixture Id",
+            "type": "string"
+          },
+          "opponent_id": {
+            "format": "uuid",
+            "title": "Opponent Id",
+            "type": "string"
+          },
+          "opponent_name": {
+            "title": "Opponent Name",
+            "type": "string"
+          },
+          "result_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Text"
+          },
+          "won": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Won"
+          }
+        },
+        "required": [
+          "fixture_id",
+          "at",
+          "opponent_id",
+          "opponent_name",
+          "result_text",
+          "won"
+        ],
+        "title": "PublicResult",
         "type": "object"
       },
       "PutLineup": {
@@ -2477,6 +4581,37 @@
           "confirm"
         ],
         "title": "ReleasePlayer",
+        "type": "object"
+      },
+      "Reputation": {
+        "additionalProperties": false,
+        "properties": {
+          "next_tier_at": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Tier At"
+          },
+          "score": {
+            "title": "Score",
+            "type": "integer"
+          },
+          "tier": {
+            "title": "Tier",
+            "type": "string"
+          }
+        },
+        "required": [
+          "score",
+          "tier",
+          "next_tier_at"
+        ],
+        "title": "Reputation",
         "type": "object"
       },
       "Roster": {
@@ -2733,6 +4868,146 @@
           "innings"
         ],
         "title": "Scorecard",
+        "type": "object"
+      },
+      "ScoutAcceptOut": {
+        "additionalProperties": false,
+        "properties": {
+          "offer_id": {
+            "title": "Offer Id",
+            "type": "string"
+          },
+          "player_id": {
+            "title": "Player Id",
+            "type": "string"
+          },
+          "price_lakh": {
+            "title": "Price Lakh",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "offer_id",
+          "player_id",
+          "price_lakh"
+        ],
+        "title": "ScoutAcceptOut",
+        "type": "object"
+      },
+      "ScoutDeclineOut": {
+        "additionalProperties": false,
+        "properties": {
+          "offer_id": {
+            "title": "Offer Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "offer_id",
+          "status"
+        ],
+        "title": "ScoutDeclineOut",
+        "type": "object"
+      },
+      "ScoutOffer": {
+        "additionalProperties": false,
+        "properties": {
+          "age": {
+            "title": "Age",
+            "type": "integer"
+          },
+          "batting": {
+            "title": "Batting",
+            "type": "integer"
+          },
+          "bowling": {
+            "title": "Bowling",
+            "type": "integer"
+          },
+          "expires_in_seconds": {
+            "title": "Expires In Seconds",
+            "type": "integer"
+          },
+          "fielding": {
+            "title": "Fielding",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "next_cycle_in_seconds": {
+            "title": "Next Cycle In Seconds",
+            "type": "integer"
+          },
+          "policy_version": {
+            "title": "Policy Version",
+            "type": "string"
+          },
+          "potential_high": {
+            "title": "Potential High",
+            "type": "integer"
+          },
+          "potential_low": {
+            "title": "Potential Low",
+            "type": "integer"
+          },
+          "price_lakh": {
+            "title": "Price Lakh",
+            "type": "integer"
+          },
+          "rating": {
+            "title": "Rating",
+            "type": "integer"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "name",
+          "role",
+          "age",
+          "rating",
+          "batting",
+          "bowling",
+          "fielding",
+          "potential_low",
+          "potential_high",
+          "price_lakh",
+          "policy_version",
+          "expires_in_seconds",
+          "next_cycle_in_seconds"
+        ],
+        "title": "ScoutOffer",
+        "type": "object"
+      },
+      "ScoutOut": {
+        "additionalProperties": false,
+        "properties": {
+          "offer": {
+            "$ref": "#/components/schemas/ScoutOffer"
+          }
+        },
+        "required": [
+          "offer"
+        ],
+        "title": "ScoutOut",
         "type": "object"
       },
       "SeasonMember": {
@@ -3431,9 +5706,347 @@
         "title": "TrainingState",
         "type": "object"
       },
+      "TransferReview": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/TransferReviewItem"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "items",
+          "note"
+        ],
+        "title": "TransferReview",
+        "type": "object"
+      },
+      "TransferReviewItem": {
+        "additionalProperties": false,
+        "properties": {
+          "age": {
+            "title": "Age",
+            "type": "integer"
+          },
+          "bought_at": {
+            "format": "date-time",
+            "title": "Bought At",
+            "type": "string"
+          },
+          "bought_lakh": {
+            "title": "Bought Lakh",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "net_lakh": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Net Lakh"
+          },
+          "player_id": {
+            "format": "uuid",
+            "title": "Player Id",
+            "type": "string"
+          },
+          "rating_now": {
+            "title": "Rating Now",
+            "type": "integer"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "skill_points_gained": {
+            "title": "Skill Points Gained",
+            "type": "integer"
+          },
+          "sold_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sold At"
+          },
+          "sold_lakh": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sold Lakh"
+          },
+          "status": {
+            "enum": [
+              "in_squad",
+              "sold",
+              "left"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "value_now_lakh": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value Now Lakh"
+          }
+        },
+        "required": [
+          "player_id",
+          "name",
+          "role",
+          "age",
+          "rating_now",
+          "bought_lakh",
+          "bought_at",
+          "status",
+          "skill_points_gained",
+          "sold_lakh",
+          "sold_at",
+          "net_lakh",
+          "value_now_lakh"
+        ],
+        "title": "TransferReviewItem",
+        "type": "object"
+      },
+      "TrendCell": {
+        "additionalProperties": false,
+        "properties": {
+          "band": {
+            "title": "Band",
+            "type": "string"
+          },
+          "by_week": {
+            "items": {
+              "$ref": "#/components/schemas/TrendWeek"
+            },
+            "title": "By Week",
+            "type": "array"
+          },
+          "median_lakh": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Lakh"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "sales": {
+            "title": "Sales",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "role",
+          "band",
+          "sales",
+          "median_lakh",
+          "by_week"
+        ],
+        "title": "TrendCell",
+        "type": "object"
+      },
+      "TrendWeek": {
+        "additionalProperties": false,
+        "properties": {
+          "median_lakh": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Median Lakh"
+          },
+          "sales": {
+            "title": "Sales",
+            "type": "integer"
+          },
+          "weeks_ago": {
+            "title": "Weeks Ago",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "weeks_ago",
+          "sales",
+          "median_lakh"
+        ],
+        "title": "TrendWeek",
+        "type": "object"
+      },
+      "Trophy": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "champion",
+              "runner_up"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "league_name": {
+            "title": "League Name",
+            "type": "string"
+          },
+          "season_number": {
+            "title": "Season Number",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "league_name",
+          "season_number",
+          "at"
+        ],
+        "title": "Trophy",
+        "type": "object"
+      },
+      "TutorialOut": {
+        "additionalProperties": false,
+        "properties": {
+          "done": {
+            "title": "Done",
+            "type": "integer"
+          },
+          "policy_version": {
+            "title": "Policy Version",
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/TutorialStep"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "policy_version",
+          "steps",
+          "done",
+          "total"
+        ],
+        "title": "TutorialOut",
+        "type": "object"
+      },
+      "TutorialStep": {
+        "additionalProperties": false,
+        "properties": {
+          "hint": {
+            "title": "Hint",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "tab": {
+            "title": "Tab",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "title",
+          "hint",
+          "tab",
+          "state"
+        ],
+        "title": "TutorialStep",
+        "type": "object"
+      },
       "TypicalPrice": {
         "additionalProperties": false,
         "properties": {
+          "confidence": {
+            "enum": [
+              "none",
+              "low",
+              "normal"
+            ],
+            "title": "Confidence",
+            "type": "string"
+          },
+          "high_lakh": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "High Lakh"
+          },
+          "low_lakh": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Low Lakh"
+          },
           "sample_size": {
             "title": "Sample Size",
             "type": "integer"
@@ -3448,11 +6061,19 @@
               }
             ],
             "title": "Typical Lakh"
+          },
+          "window_days": {
+            "title": "Window Days",
+            "type": "integer"
           }
         },
         "required": [
           "typical_lakh",
-          "sample_size"
+          "low_lakh",
+          "high_lakh",
+          "confidence",
+          "sample_size",
+          "window_days"
         ],
         "title": "TypicalPrice",
         "type": "object"
@@ -3530,6 +6151,97 @@
           "server_time"
         ],
         "title": "Wallet",
+        "type": "object"
+      },
+      "WalletTx": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "available_delta": {
+            "title": "Available Delta",
+            "type": "integer"
+          },
+          "currency": {
+            "enum": [
+              "purse",
+              "coins"
+            ],
+            "title": "Currency",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ref"
+          },
+          "reserved_delta": {
+            "title": "Reserved Delta",
+            "type": "integer"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "at",
+          "currency",
+          "source",
+          "label",
+          "available_delta",
+          "reserved_delta",
+          "ref"
+        ],
+        "title": "WalletTx",
+        "type": "object"
+      },
+      "WalletTxPage": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/WalletTx"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "WalletTxPage",
         "type": "object"
       },
       "WatchIn": {
@@ -3940,6 +6652,80 @@
         "summary": "Ads Status"
       }
     },
+    "/v1/club/identity": {
+      "get": {
+        "operationId": "identity_get_v1_club_identity_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdentityOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Identity Get"
+      },
+      "put": {
+        "operationId": "identity_put_v1_club_identity_put",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IdentityIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IdentityOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Identity Put"
+      }
+    },
     "/v1/club/lineup": {
       "get": {
         "operationId": "lineup_v1_club_lineup_get",
@@ -4082,6 +6868,24 @@
         "summary": "Player Release"
       }
     },
+    "/v1/club/profile": {
+      "get": {
+        "operationId": "profile_get_v1_club_profile_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProfileOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Profile Get"
+      }
+    },
     "/v1/club/roster": {
       "get": {
         "operationId": "roster_v1_club_roster_get",
@@ -4172,6 +6976,24 @@
           }
         },
         "summary": "Put Club Tactics"
+      }
+    },
+    "/v1/club/tutorial": {
+      "get": {
+        "operationId": "tutorial_get_v1_club_tutorial_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TutorialOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Tutorial Get"
       }
     },
     "/v1/clubs": {
@@ -4360,6 +7182,47 @@
           }
         },
         "summary": "Club Tradable Players"
+      }
+    },
+    "/v1/clubs/{club_id}/public": {
+      "get": {
+        "description": "Any club as other managers see it: record, trophies, form, best players. Never money or account data.",
+        "operationId": "club_public_v1_clubs__club_id__public_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "club_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Club Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClubPublicOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Club Public"
       }
     },
     "/v1/daily/claim": {
@@ -5041,6 +7904,24 @@
         "summary": "Grants Status"
       }
     },
+    "/v1/home/desk": {
+      "get": {
+        "operationId": "desk_get_v1_home_desk_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeskOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Desk Get"
+      }
+    },
     "/v1/inbox": {
       "get": {
         "operationId": "get_inbox_v1_inbox_get",
@@ -5155,6 +8036,140 @@
           }
         },
         "summary": "Post Inbox Read"
+      }
+    },
+    "/v1/league-invites": {
+      "get": {
+        "operationId": "league_invites_mine_v1_league_invites_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeagueInvitesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "League Invites Mine"
+      }
+    },
+    "/v1/league-invites/{invite_id}/accept": {
+      "post": {
+        "operationId": "league_invite_accept_v1_league_invites__invite_id__accept_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "invite_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Invite Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeasonOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "League Invite Accept"
+      }
+    },
+    "/v1/league-invites/{invite_id}/decline": {
+      "post": {
+        "operationId": "league_invite_decline_v1_league_invites__invite_id__decline_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "invite_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Invite Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeagueInviteAction"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "League Invite Decline"
       }
     },
     "/v1/leagues": {
@@ -5709,6 +8724,53 @@
           },
           {
             "in": "query",
+            "name": "bat_hand",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "left",
+                    "right"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Bat Hand"
+            }
+          },
+          {
+            "in": "query",
+            "name": "bowl_style",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "right_arm_fast",
+                    "left_arm_fast",
+                    "right_arm_medium",
+                    "off_spin",
+                    "leg_spin",
+                    "left_arm_orthodox",
+                    "left_arm_wrist",
+                    "pace",
+                    "spin"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Bowl Style"
+            }
+          },
+          {
+            "in": "query",
             "name": "status",
             "required": false,
             "schema": {
@@ -6102,6 +9164,46 @@
         "summary": "Market Cancel"
       }
     },
+    "/v1/market/auctions/{auction_id}/insight": {
+      "get": {
+        "operationId": "market_insight_v1_market_auctions__auction_id__insight_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "auction_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Auction Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuctionInsight"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Market Insight"
+      }
+    },
     "/v1/market/auctions/{auction_id}/watch": {
       "delete": {
         "operationId": "market_unwatch_v1_market_auctions__auction_id__watch_delete",
@@ -6231,6 +9333,24 @@
           }
         },
         "summary": "Market Watch"
+      }
+    },
+    "/v1/market/trends": {
+      "get": {
+        "operationId": "market_trends_v1_market_trends_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarketTrends"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Market Trends"
       }
     },
     "/v1/market/typical-price": {
@@ -6720,6 +9840,24 @@
         "summary": "Me Search Seen"
       }
     },
+    "/v1/me/transfer-review": {
+      "get": {
+        "operationId": "transfer_review_v1_me_transfer_review_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransferReview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Transfer Review"
+      }
+    },
     "/v1/me/watchlist": {
       "get": {
         "operationId": "me_watchlist_v1_me_watchlist_get",
@@ -6740,6 +9878,127 @@
           }
         },
         "summary": "Me Watchlist"
+      }
+    },
+    "/v1/players/compare": {
+      "get": {
+        "operationId": "players_compare_v1_players_compare_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "ids",
+            "required": true,
+            "schema": {
+              "maxLength": 120,
+              "minLength": 36,
+              "title": "Ids",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayerCompareOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Players Compare"
+      }
+    },
+    "/v1/players/{player_id}/history": {
+      "get": {
+        "operationId": "player_history_v1_players__player_id__history_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "player_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Player Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayerHistoryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Player History"
+      }
+    },
+    "/v1/players/{player_id}/profile": {
+      "get": {
+        "operationId": "player_profile_get_v1_players__player_id__profile_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "player_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Player Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlayerProfileOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Player Profile Get"
       }
     },
     "/v1/players/{player_id}/train": {
@@ -6848,6 +10107,140 @@
           }
         },
         "summary": "Get Training"
+      }
+    },
+    "/v1/scout": {
+      "get": {
+        "operationId": "scout_offer_v1_scout_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScoutOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Scout Offer"
+      }
+    },
+    "/v1/scout/{offer_id}/accept": {
+      "post": {
+        "operationId": "scout_accept_v1_scout__offer_id__accept_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "offer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Offer Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScoutAcceptOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Scout Accept"
+      }
+    },
+    "/v1/scout/{offer_id}/decline": {
+      "post": {
+        "operationId": "scout_decline_v1_scout__offer_id__decline_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "offer_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Offer Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScoutDeclineOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Scout Decline"
       }
     },
     "/v1/seasons/join-invite": {
@@ -7158,6 +10551,74 @@
           }
         },
         "summary": "Season Rotate"
+      }
+    },
+    "/v1/seasons/{season_id}/invites/send": {
+      "post": {
+        "operationId": "league_invite_send_v1_seasons__season_id__invites_send_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "season_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Season Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LeagueInviteIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LeagueInviteAction"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "League Invite Send"
       }
     },
     "/v1/seasons/{season_id}/join": {
@@ -7872,6 +11333,85 @@
           }
         },
         "summary": "Wallet"
+      }
+    },
+    "/v1/wallet/transactions": {
+      "get": {
+        "operationId": "wallet_transactions_v1_wallet_transactions_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "currency",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "purse",
+                    "coins"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Currency"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WalletTxPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Wallet Transactions"
       }
     }
   }

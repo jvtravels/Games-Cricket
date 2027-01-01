@@ -374,22 +374,30 @@ def buy_now(conn: Connection, club_id: UUID, auction_id: UUID) -> dict[str, Any]
 TYPICAL_MIN_SALES = 3
 TYPICAL_WINDOW_DAYS = 30
 TYPICAL_RATING_BAND = 8
+TYPICAL_CONFIDENT_SALES = 10  # PRD MK-06: at least 10 comparables before the range is called reliable
+TYPICAL_MAX_SALES = 20  # most recent comparables used
 
 
-def typical_price(conn: Connection, player_id: UUID) -> dict[str, int | None]:
-    """Median final price of recent peer sales of the same role and a similar rating.
+def typical_price(conn: Connection, player_id: UUID) -> dict[str, Any]:
+    """Median final price of recent peer sales of the same role and a similar rating, with the
+    middle-half range (25th to 75th percentile) so a buyer sees the spread, not one number.
     A guide for sellers and buyers, never a limit. Aggregate only: no club or bid is exposed.
-    Fewer than TYPICAL_MIN_SALES comparable sales means no number rather than an invented one."""
+    Fewer than TYPICAL_MIN_SALES comparable sales means no number rather than an invented one;
+    fewer than TYPICAL_CONFIDENT_SALES is labelled low confidence."""
     me = conn.execute(text("select role, rating from players where id=:p"), {"p": player_id}).first()
     if me is None:
         raise ApiError(404, Reason.NOT_FOUND, "Player not found.")
     row = conn.execute(text(
-        "select count(*) as n, percentile_disc(0.5) within group (order by price) as med from ("
+        "select count(*) as n, percentile_disc(0.5) within group (order by price) as med, "
+        "percentile_disc(0.25) within group (order by price) as lo, "
+        "percentile_disc(0.75) within group (order by price) as hi from ("
         "select a.current_price_lakh as price from auctions a join players p on p.id=a.player_id "
         "where a.status='sold' and a.kind='peer' and p.role=:r and abs(p.rating-:g) <= :band "
         f"and a.updated_at > now() - interval '{TYPICAL_WINDOW_DAYS} days' "
-        "order by a.updated_at desc limit 10) recent"),
-        {"r": me.role, "g": me.rating, "band": TYPICAL_RATING_BAND}).one()
+        "order by a.updated_at desc limit :lim) recent"),
+        {"r": me.role, "g": me.rating, "band": TYPICAL_RATING_BAND, "lim": TYPICAL_MAX_SALES}).one()
+    base = {"sample_size": int(row.n), "window_days": TYPICAL_WINDOW_DAYS}
     if row.n < TYPICAL_MIN_SALES:
-        return {"typical_lakh": None, "sample_size": int(row.n)}
-    return {"typical_lakh": int(row.med), "sample_size": int(row.n)}
+        return {"typical_lakh": None, "low_lakh": None, "high_lakh": None, "confidence": "none", **base}
+    return {"typical_lakh": int(row.med), "low_lakh": int(row.lo), "high_lakh": int(row.hi),
+            "confidence": "normal" if row.n >= TYPICAL_CONFIDENT_SALES else "low", **base}

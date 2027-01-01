@@ -177,7 +177,8 @@ def test_typical_price_is_median_of_recent_comparable_sales(client: TestClient, 
     pid = client.get("/v1/club/roster", headers=auth(s.tok)).json()["players"][-1]["id"]
     # too few sales: no number is invented
     r0 = client.get(f"/v1/market/typical-price?player_id={pid}", headers=auth(s.tok))
-    assert r0.status_code == 200 and r0.json() == {"typical_lakh": None, "sample_size": 0}
+    assert r0.status_code == 200 and r0.json() == {"typical_lakh": None, "low_lakh": None, "high_lakh": None,
+                                                   "confidence": "none", "sample_size": 0, "window_days": 30}
     # three comparable sales at 150 / 300 / 600 lakh: the median is 300, one outlier cannot move it
     for price in (150, 300, 600):
         aid = _list(client, engine, s, reserve=price)
@@ -191,7 +192,9 @@ def test_typical_price_is_median_of_recent_comparable_sales(client: TestClient, 
         with engine.begin() as c:  # hand the player back so the seller can list again
             c.execute(text("update players set club_id=:s, starter_lock_until=null where id=:q"), {"s": s.cid, "q": pid_sold})
     r = client.get(f"/v1/market/typical-price?player_id={pid}", headers=auth(s.tok))
-    assert r.status_code == 200 and r.json() == {"typical_lakh": 300, "sample_size": 3}
+    # the middle-half range shows the spread; three sales is below the 10 needed for normal confidence
+    assert r.status_code == 200 and r.json() == {"typical_lakh": 300, "low_lakh": 150, "high_lakh": 600,
+                                                 "confidence": "low", "sample_size": 3, "window_days": 30}
     # a player of another role and a very different rating sees none of those sales
     with engine.begin() as c:
         other = c.execute(text("select id from players where club_id=:c and id not in ("
@@ -222,3 +225,51 @@ def test_two_clubs_cannot_move_unlimited_purse_between_each_other(client: TestCl
     assert _settle(engine, low) == "cancelled"
     assert b.wallet()["purse_reserved"] == 0  # the escrow came back, nothing moved
     assert client.get(f"/v1/market/auctions/{low}", headers=auth(b.tok)).json()["status"] == "cancelled"
+
+
+def test_player_history_shows_clubs_and_auction_price_only(client: TestClient, mk, engine: Engine) -> None:  # type: ignore[no-untyped-def]
+    s, b, viewer = mk(), mk(), mk()
+    aid = _sell(client, engine, s, b, 420)
+    pid = engine.connect().execute(text("select player_id from auctions where id=:a"), {"a": aid}).scalar_one()
+    name = {c: engine.connect().execute(text("select name from clubs where id=:c"), {"c": c}).scalar_one()
+            for c in (s.cid, b.cid)}
+    r = client.get(f"/v1/players/{pid}/history", headers=auth(viewer.tok))  # any club may look
+    assert r.status_code == 200, r.text
+    ev = r.json()["events"]
+    assert [e["kind"] for e in ev] == ["auction", "starter"]  # newest first
+    assert ev[0]["club_name"] == name[b.cid] and ev[0]["price_lakh"] == 420 and ev[0]["label"] == "Signed at auction"
+    assert ev[1]["club_name"] == name[s.cid] and ev[1]["price_lakh"] is None
+    body = r.text  # nothing about bids, maxima or hidden attributes
+    for hidden in ("max", "bid", "potential", "retire", "seller", "topup"):
+        assert hidden not in body
+    assert client.get(f"/v1/players/{uuid.uuid4()}/history", headers=auth(viewer.tok)).status_code == 404
+
+
+def test_wallet_transactions_are_own_club_paged_and_labelled(client: TestClient, mk, engine: Engine) -> None:  # type: ignore[no-untyped-def]
+    s, b = mk(), mk()
+    aid = _sell(client, engine, s, b, 420)
+    tx = lambda m, q="": client.get(f"/v1/wallet/transactions{q}", headers=auth(m.tok))
+    r = tx(b)
+    assert r.status_code == 200, r.text
+    items = r.json()["items"]
+    by = {i["label"]: i for i in items}
+    assert by["Bid reserved"]["available_delta"] == -420 and by["Bid reserved"]["reserved_delta"] == 420
+    assert by["Auction settled"]["reserved_delta"] == -420 and by["Auction settled"]["ref"] == aid
+    assert {i["currency"] for i in items if i["label"] == "Welcome funds"} == {"purse", "coins"}
+    assert "metadata" not in r.text and "price_lakh" not in r.text and "business_key" not in r.text
+    # the seller sees only its own side: the sale proceeds, never the buyer's reservation
+    seller = {i["label"]: i for i in tx(s).json()["items"]}
+    assert "Bid reserved" not in seller and 0 < seller["Auction settled"]["available_delta"] <= 420
+    # currency filter
+    assert {i["currency"] for i in tx(b, "?currency=coins").json()["items"]} == {"coins"}
+    # cursor paging walks every row once, newest first
+    seen, cur = [], None
+    while True:
+        page = tx(b, "?limit=1" + (f"&cursor={cur}" if cur else "")).json()
+        seen += [i["id"] for i in page["items"]]
+        cur = page["next_cursor"]
+        if not cur:
+            break
+    assert seen == [i["id"] for i in items]
+    assert tx(b, "?cursor=bm9wZQ==").status_code == 422
+    assert tx(b, "?currency=gold").status_code == 422

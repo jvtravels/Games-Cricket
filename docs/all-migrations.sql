@@ -754,3 +754,84 @@ create unique index friendships_pair_uq on friendships
   (least(requester_club_id, addressee_club_id), greatest(requester_club_id, addressee_club_id));
 create index friendships_addressee_idx on friendships (addressee_club_id, status);
 create index friendships_requester_idx on friendships (requester_club_id, status);
+
+-- ===== 0025_receive_cap_flag =====
+-- see migration file
+
+-- ===== 0026_scouting =====
+insert into feature_flags (name) values ('scouting') on conflict do nothing;
+
+create table scout_offers (
+  id uuid primary key default gen_random_uuid(),
+  club_id uuid not null references clubs(id) on delete cascade,
+  cycle_no integer not null check (cycle_no >= 0),
+  status text not null default 'offered' check (status in ('offered','accepted','declined')),
+  policy_version text not null,
+  price_lakh integer not null check (price_lakh >= 0),
+  potential_low integer not null,
+  potential_high integer not null,
+  prospect jsonb not null,
+  player_id uuid references players(id),
+  journal_tx_id uuid,
+  created_at timestamptz not null default now(),
+  expires_at timestamptz not null,
+  responded_at timestamptz,
+  unique (club_id, cycle_no),
+  check (potential_low <= potential_high)
+);
+
+-- ===== 0027_platform_teams =====
+alter table clubs add column is_platform boolean not null default false;
+alter table seasons add column has_platform boolean not null default false;
+create index clubs_platform_idx on clubs (id) where is_platform;
+
+update clubs set is_platform = true
+ where name like '% Hosts' and account_id in (select id from accounts where auth_subject is null);
+update seasons s set has_platform = true
+ where exists (select 1 from season_members m join clubs c on c.id = m.club_id
+               where m.season_id = s.id and c.is_platform);
+
+-- ===== 0028_staff_console =====
+insert into feature_flags (name) values ('staff_console') on conflict do nothing;
+create table staff_members (
+  account_id uuid primary key references accounts(id),
+  role text not null check (role in ('viewer')),
+  created_at timestamptz not null default now()
+);
+create table staff_audit (
+  id bigint generated always as identity primary key,
+  account_id uuid not null references accounts(id),
+  action text not null,
+  at timestamptz not null default now()
+);
+create function staff_audit_immutable() returns trigger language plpgsql as
+$$ begin raise exception 'staff_audit is append-only'; end $$;
+create trigger staff_audit_no_change before update or delete on staff_audit
+  for each row execute function staff_audit_immutable();
+
+-- ===== 0029_engine_v6_flag =====
+-- see migration file
+
+-- ===== 0035_club_identity (after 0034) =====
+alter table clubs
+  add column crest text not null default 'shield',
+  add column kit_primary text not null default 'cobalt',
+  add column kit_secondary text not null default 'amber',
+  add column kit_pattern text not null default 'solid',
+  add column avatar text not null default 'avatar-1',
+  add constraint clubs_kit_colours_differ check (kit_primary <> kit_secondary);
+
+-- ===== 0036_league_invites =====
+create table league_invites (
+  id uuid primary key default gen_random_uuid(),
+  season_id uuid not null references seasons(id) on delete cascade,
+  from_club_id uuid not null references clubs(id) on delete cascade,
+  to_club_id uuid not null references clubs(id) on delete cascade,
+  status text not null default 'pending' check (status in ('pending','accepted','declined')),
+  created_at timestamptz not null default now(),
+  responded_at timestamptz,
+  check (from_club_id <> to_club_id),
+  check ((status = 'pending') = (responded_at is null)),
+  unique (season_id, to_club_id)
+);
+create index league_invites_to_idx on league_invites (to_club_id) where status = 'pending';
