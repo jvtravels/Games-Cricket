@@ -7,7 +7,7 @@ export type Badge = z.infer<typeof Badge>;
 const Prep = z.object({ xi_ok: z.boolean(), keeper_ok: z.boolean(), bowlers_ok: z.boolean(), tactics_saved: z.boolean(), ready: z.boolean() });
 const NextMatch = z.object({
   fixture_id: z.string(), season_id: z.string(), league_name: z.string(), stage: z.string(), round: z.number(), scheduled_at: z.string(), status: z.string(),
-  side: z.enum(["home", "away"]), home_name: z.string(), away_name: z.string(), opponent_name: z.string(), opponent_abbr: z.string(), opponent_badge: Badge, prep: Prep,
+  side: z.enum(["home", "away"]), home_name: z.string(), away_name: z.string(), opponent_name: z.string(), opponent_id: z.string().optional(), opponent_abbr: z.string(), opponent_badge: Badge, prep: Prep,
 });
 const LastResult = z.object({ fixture_id: z.string(), season_id: z.string(), league_name: z.string(), opponent_name: z.string(), outcome: z.string(), my_score: z.string(), their_score: z.string(), at: z.string() });
 const Attention = z.object({ key: z.string(), priority: z.number(), title: z.string(), reason: z.string(), action_label: z.string(), route: z.string(), count: z.number() });

@@ -55,6 +55,7 @@ from app.contracts.v1 import (
     NewLeague,
     NewListing,
     NewTradeOffer,
+    OppositionReportOut,
     PlaceBid,
     PlayerCompareOut,
     PlayerHistoryOut,
@@ -119,6 +120,7 @@ from app.domains.market import insight as mk_insight
 from app.domains.market import trades as tr
 from app.domains.match import conditions as match_conditions
 from app.domains.match import live as lm
+from app.domains.opposition.report import report as opposition_report
 from app.domains.players.profile import player_profile
 from app.domains.players.release import release_player, search_clubs
 from app.domains.players.starter import set_lineup
@@ -503,6 +505,12 @@ def clubs_search(request: Request, p: CurrentPrincipal, q: Annotated[str, Query(
 def club_public(club_id: UUID, request: Request, p: CurrentPrincipal) -> Any:
     """Any club as other managers see it: record, trophies, form, best players. Never money or account data."""
     return _with_club(request, p, lambda c, me: public_profile(c, me, club_id))
+
+
+@router.get("/clubs/{club_id}/analysis", response_model=OppositionReportOut)
+def club_analysis(club_id: UUID, request: Request, p: CurrentPrincipal) -> Any:
+    """Opposition analysis from public facts and completed matches. Never the club's XI, order, plans or skills."""
+    return _with_club(request, p, lambda c, me: opposition_report(c, me, club_id))
 
 
 @router.get("/clubs/{club_id}/players", response_model=list[PlayerOut])

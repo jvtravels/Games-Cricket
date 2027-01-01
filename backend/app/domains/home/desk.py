@@ -66,6 +66,7 @@ def _next_match(conn: Connection, club: UUID, xi: dict[str, int], tactics: bool)
     return {"fixture_id": f["id"], "season_id": f["season_id"], "league_name": f["league_name"], "stage": f["stage"], "round": f["round"],
             "scheduled_at": f["scheduled_at"], "status": f["status"], "side": "home" if home else "away",
             "home_name": f["home_name"], "away_name": f["away_name"], "opponent_name": opp,
+            "opponent_id": f["away_club_id"] if home else f["home_club_id"],
             "opponent_abbr": _abbr(str(opp)),
             "opponent_badge": f["away_badge"] if home else f["home_badge"],
             "prep": {**prep, "ready": all(prep.values())}}

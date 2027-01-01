@@ -81,7 +81,8 @@ def main() -> None:
                                             "timezone": "Asia/Kolkata", "start_minute": 1200})
     assert r.status_code in (200, 201), r.text
     seed: dict[str, object] = {"alice_token": alice, "alice_club": f"E2E Alice {run}", "bid_auction": ids[0], "buy_auction": ids[1],
-                            "trade_give": roster[-3]["name"], "league_name": f"E2E Open League {run}"}
+                            "trade_give": roster[-3]["name"], "league_name": f"E2E Open League {run}",
+                            "bob_club_id": club_ids[f"E2E Bob {run}"]}
     if "--live" in sys.argv:
         seed["live_fixture"] = _live_fixture(eng, call, alice, run)
     with open(out, "w") as f:

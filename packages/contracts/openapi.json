@@ -2058,6 +2058,11 @@
           "opponent_badge": {
             "$ref": "#/components/schemas/ClubBadge"
           },
+          "opponent_id": {
+            "format": "uuid",
+            "title": "Opponent Id",
+            "type": "string"
+          },
           "opponent_name": {
             "title": "Opponent Name",
             "type": "string"
@@ -2104,6 +2109,7 @@
           "home_name",
           "away_name",
           "opponent_name",
+          "opponent_id",
           "opponent_abbr",
           "opponent_badge",
           "prep"
@@ -5151,6 +5157,573 @@
           "get_player_ids"
         ],
         "title": "NewTradeOffer",
+        "type": "object"
+      },
+      "OppAdvice": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "evidence": {
+            "title": "Evidence",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "text",
+          "evidence"
+        ],
+        "title": "OppAdvice",
+        "type": "object"
+      },
+      "OppClub": {
+        "additionalProperties": false,
+        "properties": {
+          "badge": {
+            "$ref": "#/components/schemas/ClubBadge"
+          },
+          "city": {
+            "title": "City",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "is_me": {
+            "title": "Is Me",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "city",
+          "badge",
+          "is_me"
+        ],
+        "title": "OppClub",
+        "type": "object"
+      },
+      "OppDepth": {
+        "additionalProperties": false,
+        "properties": {
+          "average_after_collapse": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average After Collapse"
+          },
+          "average_total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Total"
+          },
+          "batting_options": {
+            "title": "Batting Options",
+            "type": "integer"
+          },
+          "early_collapses": {
+            "title": "Early Collapses",
+            "type": "integer"
+          },
+          "early_wickets": {
+            "title": "Early Wickets",
+            "type": "integer"
+          },
+          "innings": {
+            "title": "Innings",
+            "type": "integer"
+          },
+          "strong_batting_options": {
+            "title": "Strong Batting Options",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "batting_options",
+          "strong_batting_options",
+          "innings",
+          "average_total",
+          "early_collapses",
+          "average_after_collapse",
+          "early_wickets"
+        ],
+        "title": "OppDepth",
+        "type": "object"
+      },
+      "OppOverview": {
+        "additionalProperties": false,
+        "properties": {
+          "average_rating": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average Rating"
+          },
+          "roles": {
+            "items": {
+              "$ref": "#/components/schemas/OppRoleCount"
+            },
+            "title": "Roles",
+            "type": "array"
+          },
+          "squad_size": {
+            "title": "Squad Size",
+            "type": "integer"
+          },
+          "top_five_rating": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top Five Rating"
+          }
+        },
+        "required": [
+          "squad_size",
+          "average_rating",
+          "top_five_rating",
+          "roles"
+        ],
+        "title": "OppOverview",
+        "type": "object"
+      },
+      "OppPhase": {
+        "additionalProperties": false,
+        "properties": {
+          "batting": {
+            "$ref": "#/components/schemas/OppSplit"
+          },
+          "bowling": {
+            "$ref": "#/components/schemas/OppSplit"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "phase": {
+            "enum": [
+              "powerplay",
+              "middle",
+              "death"
+            ],
+            "title": "Phase",
+            "type": "string"
+          }
+        },
+        "required": [
+          "phase",
+          "label",
+          "batting",
+          "bowling"
+        ],
+        "title": "OppPhase",
+        "type": "object"
+      },
+      "OppPlayer": {
+        "additionalProperties": false,
+        "description": "Public identity plus completed-match figures for this club. Never skills, potential or selection.",
+        "properties": {
+          "age": {
+            "title": "Age",
+            "type": "integer"
+          },
+          "average": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average"
+          },
+          "basis": {
+            "enum": [
+              "matches",
+              "rating"
+            ],
+            "title": "Basis",
+            "type": "string"
+          },
+          "bowl_balls": {
+            "title": "Bowl Balls",
+            "type": "integer"
+          },
+          "bowling_style": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bowling Style"
+          },
+          "economy": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Economy"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "innings": {
+            "title": "Innings",
+            "type": "integer"
+          },
+          "matches": {
+            "title": "Matches",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "rating": {
+            "title": "Rating",
+            "type": "integer"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "runs": {
+            "title": "Runs",
+            "type": "integer"
+          },
+          "strike_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Strike Rate"
+          },
+          "wickets": {
+            "title": "Wickets",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "role",
+          "age",
+          "rating",
+          "bowling_style",
+          "matches",
+          "innings",
+          "runs",
+          "strike_rate",
+          "average",
+          "wickets",
+          "economy",
+          "bowl_balls",
+          "basis"
+        ],
+        "title": "OppPlayer",
+        "type": "object"
+      },
+      "OppRoleCount": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "count"
+        ],
+        "title": "OppRoleCount",
+        "type": "object"
+      },
+      "OppSample": {
+        "additionalProperties": false,
+        "properties": {
+          "advice_policy": {
+            "title": "Advice Policy",
+            "type": "string"
+          },
+          "matches": {
+            "title": "Matches",
+            "type": "integer"
+          },
+          "window": {
+            "title": "Window",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "matches",
+          "window",
+          "advice_policy"
+        ],
+        "title": "OppSample",
+        "type": "object"
+      },
+      "OppSplit": {
+        "additionalProperties": false,
+        "properties": {
+          "balls": {
+            "title": "Balls",
+            "type": "integer"
+          },
+          "balls_per_wicket": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Balls Per Wicket"
+          },
+          "boundaries": {
+            "title": "Boundaries",
+            "type": "integer"
+          },
+          "dots": {
+            "title": "Dots",
+            "type": "integer"
+          },
+          "run_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Rate"
+          },
+          "runs": {
+            "title": "Runs",
+            "type": "integer"
+          },
+          "wickets": {
+            "title": "Wickets",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "balls",
+          "runs",
+          "wickets",
+          "boundaries",
+          "dots",
+          "run_rate",
+          "balls_per_wicket"
+        ],
+        "title": "OppSplit",
+        "type": "object"
+      },
+      "OppStyleCount": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "style": {
+            "title": "Style",
+            "type": "string"
+          }
+        },
+        "required": [
+          "style",
+          "count"
+        ],
+        "title": "OppStyleCount",
+        "type": "object"
+      },
+      "OppVariety": {
+        "additionalProperties": false,
+        "properties": {
+          "all_rounders": {
+            "title": "All Rounders",
+            "type": "integer"
+          },
+          "pace": {
+            "title": "Pace",
+            "type": "integer"
+          },
+          "specialists": {
+            "title": "Specialists",
+            "type": "integer"
+          },
+          "spin": {
+            "title": "Spin",
+            "type": "integer"
+          },
+          "strong_options": {
+            "title": "Strong Options",
+            "type": "integer"
+          },
+          "styles": {
+            "items": {
+              "$ref": "#/components/schemas/OppStyleCount"
+            },
+            "title": "Styles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "pace",
+          "spin",
+          "specialists",
+          "all_rounders",
+          "strong_options",
+          "styles"
+        ],
+        "title": "OppVariety",
+        "type": "object"
+      },
+      "OppositionReportOut": {
+        "additionalProperties": false,
+        "description": "Opposition analysis from public facts and completed matches only. Never the club's XI, bench, order,\ncaptain, keeper, plans, skills, potential, seed or any forecast (opposition/report.py).",
+        "properties": {
+          "batting_depth": {
+            "$ref": "#/components/schemas/OppDepth"
+          },
+          "bowling_variety": {
+            "$ref": "#/components/schemas/OppVariety"
+          },
+          "club": {
+            "$ref": "#/components/schemas/OppClub"
+          },
+          "head_to_head": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HeadToHead"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "key_batters": {
+            "items": {
+              "$ref": "#/components/schemas/OppPlayer"
+            },
+            "title": "Key Batters",
+            "type": "array"
+          },
+          "key_bowlers": {
+            "items": {
+              "$ref": "#/components/schemas/OppPlayer"
+            },
+            "title": "Key Bowlers",
+            "type": "array"
+          },
+          "overview": {
+            "$ref": "#/components/schemas/OppOverview"
+          },
+          "phases": {
+            "items": {
+              "$ref": "#/components/schemas/OppPhase"
+            },
+            "title": "Phases",
+            "type": "array"
+          },
+          "recent": {
+            "items": {
+              "$ref": "#/components/schemas/PublicResult"
+            },
+            "title": "Recent",
+            "type": "array"
+          },
+          "recommendations": {
+            "items": {
+              "$ref": "#/components/schemas/OppAdvice"
+            },
+            "title": "Recommendations",
+            "type": "array"
+          },
+          "record": {
+            "$ref": "#/components/schemas/PublicRecord"
+          },
+          "sample": {
+            "$ref": "#/components/schemas/OppSample"
+          },
+          "vs_pace": {
+            "$ref": "#/components/schemas/OppSplit"
+          },
+          "vs_spin": {
+            "$ref": "#/components/schemas/OppSplit"
+          }
+        },
+        "required": [
+          "club",
+          "record",
+          "overview",
+          "key_batters",
+          "key_bowlers",
+          "batting_depth",
+          "bowling_variety",
+          "phases",
+          "vs_pace",
+          "vs_spin",
+          "recent",
+          "head_to_head",
+          "recommendations",
+          "sample"
+        ],
+        "title": "OppositionReportOut",
         "type": "object"
       },
       "Pick": {
@@ -10009,6 +10582,47 @@
           }
         },
         "summary": "Clubs Search"
+      }
+    },
+    "/v1/clubs/{club_id}/analysis": {
+      "get": {
+        "description": "Opposition analysis from public facts and completed matches. Never the club's XI, order, plans or skills.",
+        "operationId": "club_analysis_v1_clubs__club_id__analysis_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "club_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Club Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OppositionReportOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Club Analysis"
       }
     },
     "/v1/clubs/{club_id}/players": {
