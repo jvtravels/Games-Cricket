@@ -75,7 +75,7 @@ def test_hosted_league_pays_no_season_rewards(client: TestClient, mk, hosts, eng
         sr._reward(c, sid, 6, members[0], members[1])
         rows = c.execute(text("select paid, reason from season_rewards where season_id=:s"), {"s": sid}).all()
         assert rows and all((not r.paid) and r.reason == "hosted_league" for r in rows)
-        n = c.execute(text("select count(*) from ledger_entries e join ledger_transactions t on t.id=e.transaction_id "
+        n = c.execute(text("select count(*) from journal_entries e join journal_tx t on t.id=e.tx_id "
                            "where t.business_key like :k"), {"k": f"season_reward:{sid}:%"}).scalar_one()
         assert n == 0
 
