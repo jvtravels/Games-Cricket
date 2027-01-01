@@ -12,7 +12,6 @@ export const AuctionInsight = z.object({
   development: z.object({ rating: z.number(), potential: z.number(), room: z.number(), xp_per_session: z.number(), prime_years_left: z.number(), declining: z.boolean(), max_gain_per_cycle: z.number(), note: z.string() }),
   fit: z.object({ role: z.string(), owned_in_role: z.number(), template_in_role: z.number(), rank_in_role: z.number() }),
   replacement: z.object({ player_id: z.string(), name: z.string(), age: z.number(), rating: z.number(), deltas: z.record(z.string(), z.number()) }).nullable(),
-  signals: z.array(z.object({ key: z.string(), label: z.string(), why: z.string(), value: z.number(), squad_best: z.number().nullable(), rank: z.number() })),
   risks: z.array(z.object({ code: z.string(), severity: z.enum(["info", "warn"]), text: z.string() })),
 });
 export type AuctionInsight = z.infer<typeof AuctionInsight>;

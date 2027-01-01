@@ -66,15 +66,6 @@ export function ServerTraining() {
               <div style={{ fontSize: 14, color: "var(--muted)" }}>
                 Training is free. Each player can train one skill per week. {locked ? `${p.name} can train again from ${at(s.next_eligible_epoch)}.` : "Pick a skill to train."}
               </div>
-              {s.recommendation ? (
-                <div className="raise" style={{ padding: 12, display: "grid", gap: 4 }} aria-label={`Suggested training: ${skillName(s.recommendation.skill)}. ${s.recommendation.reasons.join(" ")}`}>
-                  <span style={{ fontSize: 12, color: "var(--pitch-t)", fontWeight: 700 }}>Suggested this week</span>
-                  <b>Train {skillName(s.recommendation.skill)}</b>
-                  <span style={{ fontSize: 14, color: "var(--muted)" }}>{s.recommendation.reasons.join(" ")}</span>
-                </div>
-              ) : s.recommendation_note && !locked ? (
-                <div style={{ fontSize: 14, color: "var(--muted)" }}>{s.recommendation_note}</div>
-              ) : null}
               <div style={{ display: "grid", gap: 8 }} role="list" aria-label="Skills">
                 {s.skills.map((k) => {
                   const pct = k.xp_threshold > 0 ? Math.min(100, Math.round((k.xp / k.xp_threshold) * 100)) : 0;
@@ -84,7 +75,6 @@ export function ServerTraining() {
                       <div className="row" style={{ justifyContent: "space-between", gap: 8 }}>
                         <span className="row" style={{ gap: 8, flexWrap: "wrap" }}>
                           <b>{skillName(k.skill)}</b>
-                          {s.recommendation?.skill === k.skill && <span className="chip" style={{ height: 22, fontSize: 12, color: "var(--pitch-t)" }}>Suggested</span>}
                         </span>
                         <span className="num" style={{ fontWeight: 800 }}>{k.value}</span>
                       </div>

@@ -1,17 +1,11 @@
-import { useState } from "react";
-import { useParams } from "../../../nav";
 import { Phone } from "../../../ui/kit";
-import { api } from "../../../api/client";
-import { useServer } from "../../../api/server";
-import { squadApi, type Analysis, type Cover, type Variant, type Weakness } from "../../../api/squad";
+import { squadApi, type Analysis, type Cover, type Weakness } from "../../../api/squad";
 import { navigate } from "../../../nav";
 import { useFetched } from "../market/shared";
-import { BackBtn, Btn, SegC } from "../../squad/common";
-import { errMsg, Status } from "./shared";
-import { FormTag } from "../profile/Form";
-import type { FormPick } from "../../../api/squad";
+import { BackBtn, Btn } from "../../squad/common";
+import { Status } from "./shared";
 
-const VARIANTS = [{ v: "balanced", l: "Balanced" }, { v: "spin", l: "Spin" }, { v: "pace", l: "Pace" }] as const;
+// Describes the squad; never picks the XI (founder decision 2027-01-01: make the game competitive, not easy).
 const SEV: Record<Weakness["severity"], { label: string; color: string }> = {
   high: { label: "Fix soon", color: "var(--err)" },
   medium: { label: "Worth a look", color: "var(--seam)" },
@@ -31,50 +25,9 @@ const Stat = ({ l, v }: { l: string; v: number | null }) => (
   <div><div className="lbl">{l}</div><div className="num serif" style={{ fontSize: 22, fontWeight: 800 }}>{v ?? "—"}</div></div>
 );
 
-const FormList = ({ title, items }: { title: string; items: FormPick[] }) => (
-  <div>
-    <h3 className="lbl" style={{ margin: 0 }}>{title}</h3>
-    <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
-      {items.map((p) => (
-        <li key={p.id} style={{ padding: "7px 0", borderTop: "1px dashed var(--line)", display: "grid", gap: 3 }}>
-          <div className="row" style={{ gap: 8, alignItems: "center", flexWrap: "wrap" }}>
-            <span style={{ fontWeight: 700, fontSize: 13 }}>{p.name}</span>
-            <span className="num" style={{ fontSize: 12, color: "var(--muted)" }}>{p.role}, {p.rating}</span>
-            <FormTag l={p.label} small />
-          </div>
-          <div style={{ fontSize: 12, color: "var(--muted)" }}>{p.why}</div>
-        </li>
-      ))}
-    </ul>
-  </div>
-);
-
 export function ServerAnalysis() {
-  // The fixture lobby's pitch report links here with ?variant=<pitch> so the recommendation matches the published pitch.
-  const { variant: asked } = useParams<{ variant?: string }>();
-  const [variant, setVariant] = useState<Variant>(asked === "spin" || asked === "pace" ? asked : "balanced");
-  const r = useFetched(() => squadApi.analysis(variant), [variant]);
-  const version = useServer((s) => s.roster?.roster_version);
-  const [busy, setBusy] = useState(false);
-  const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
+  const r = useFetched(() => squadApi.analysis(), []);
   const a = r.data;
-  const rec = a?.recommended ?? null;
-  const changes = rec ? rec.changes.added.length : 0;
-
-  const useRec = async () => {
-    if (!rec) return;
-    setBusy(true); setMsg(null);
-    try {
-      if (version === undefined) await useServer.getState().refreshSquad();
-      const v = version ?? useServer.getState().roster?.roster_version;
-      if (v === undefined) { setMsg({ ok: false, t: "Couldn't load your squad. Try again." }); setBusy(false); return; }
-      await api.putLineup(v, rec.xi.map((p) => p.id), rec.bench.map((p) => p.id));
-      const e = await useServer.getState().refreshSquad();
-      setMsg(e ? { ok: false, t: e } : { ok: true, t: "Recommended XI is now your line-up." });
-      await r.reload();
-    } catch (e) { setMsg({ ok: false, t: errMsg(e) }); }
-    setBusy(false);
-  };
 
   return (
     <Phone active="" noTabs title="Squad analysis" sub="Balance, strength and cover">
@@ -146,44 +99,10 @@ export function ServerAnalysis() {
           </ul>
         </Section>
 
-        <Section title="Form" sub={a.form.note}>
-          <div className="num" style={{ fontSize: 13 }}><b>{a.form.in_form_picked}</b> of your XI {a.form.in_form_picked === 1 ? "is" : "are"} in good form.</div>
-          {a.form.in_form_unpicked.length === 0 && a.form.out_of_form_picked.length === 0 && (
-            <div style={{ fontSize: 13, color: "var(--muted)" }}>No form changes to suggest. Players need 3 league or playoff matches before form moves away from neutral.</div>
-          )}
-          {a.form.in_form_unpicked.length > 0 && <FormList title="In form, not in your XI" items={a.form.in_form_unpicked} />}
-          {a.form.out_of_form_picked.length > 0 && <FormList title="Out of form in your XI" items={a.form.out_of_form_picked} />}
-        </Section>
-
-        <Section title="Recommended XI" sub={a.note}>
-          <SegC label="Recommendation" items={VARIANTS} value={variant} onChange={(v) => { setVariant(v); setMsg(null); }} />
-          {!rec && <div style={{ fontSize: 13 }}>Sign at least {a.capacity.min} players to get a recommendation.</div>}
-          {rec && (<>
-            <div role="status" style={{ fontSize: 13, fontWeight: 700 }}>{changes === 0 ? "This is your current XI." : `${changes} change${changes === 1 ? "" : "s"} from your current XI.`}</div>
-            <ol style={{ margin: 0, paddingLeft: 22, display: "grid", gap: 4 }}>
-              {rec.xi.map((p) => {
-                const isNew = rec.changes.added.includes(p.id);
-                return (
-                  <li key={p.id} style={{ fontSize: 13 }}>
-                    <span style={{ fontWeight: 700 }}>{p.name}</span> <span className="num" style={{ color: "var(--muted)" }}>{p.rating}</span>
-                    {isNew && <>{" "}<span aria-hidden style={{ marginLeft: 6, fontSize: 11, fontWeight: 800, color: "#8FB0FF" }}>IN</span><span style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" }}>, new in XI</span></>}
-                    <div style={{ fontSize: 12, color: "var(--muted)" }}>{p.why}</div>
-                  </li>
-                );
-              })}
-            </ol>
-            {rec.changes.removed.length > 0 && a.bench && (
-              <div style={{ fontSize: 12, color: "var(--muted)" }}>Out: {rec.changes.removed.map((id) => a.bench.find((b) => b.starter.id === id)?.starter.name ?? "a player").join(", ")}</div>
-            )}
-            <div style={{ fontSize: 12, color: "var(--muted)" }}>Impact nominees: {rec.bench.map((p) => p.name).join(", ")}</div>
-            {msg && <div role={msg.ok ? "status" : "alert"} className="card" style={{ padding: "10px 12px", fontSize: 13, borderColor: msg.ok ? "var(--line)" : "var(--err)" }}>{msg.t}</div>}
-            <div className="row" style={{ gap: 8 }}>
-              <Btn kind="s" flex={1} label="Edit line-up" onClick={() => navigate("s18")}>Edit line-up</Btn>
-              <Btn flex={1.3} label="Use this XI" disabled={busy || changes === 0} onClick={useRec}>{busy ? "Saving…" : "Use this XI"}</Btn>
-            </div>
-          </>)}
-        </Section>
-        <Btn kind="s" label="Saved line-ups" onClick={() => navigate("lineups")}>Saved line-ups</Btn>
+        <div className="row" style={{ gap: 8 }}>
+          <Btn kind="s" flex={1} label="Saved line-ups" onClick={() => navigate("lineups")}>Saved line-ups</Btn>
+          <Btn flex={1} label="Edit line-up" onClick={() => navigate("s18")}>Edit line-up</Btn>
+        </div>
       </>)}
     </Phone>
   );

@@ -99,10 +99,8 @@ def training_state(conn: Connection, club_id: UUID, player_id: UUID) -> dict[str
         "growth_cap": GROWTH_CAP,
         "skills": [skill(s) for s in ATTRS],
         "xp_per_session": pts,
-        "potential": p["potential"],
     }
-    rec, note = development.recommendation(conn, club_id, p["role"], state)
-    del state["potential"]  # used for the suggestion only; the profile already shows it
-    state["recommendation"], state["recommendation_note"] = rec, note
+    # No suggested skill (founder decision 2027-01-01: make the game competitive, not easy). What to train
+    # is the manager's call.
     state["history"] = development.history(conn, club_id, player_id)
     return state

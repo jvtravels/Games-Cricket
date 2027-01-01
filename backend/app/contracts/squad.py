@@ -1,4 +1,4 @@
-"""Squad management DTOs: analysis, recommended XI, saved line-ups and per-league line-ups."""
+"""Squad management DTOs: analysis, saved line-ups and per-league line-ups."""
 from datetime import datetime
 from typing import Literal
 from uuid import UUID
@@ -61,42 +61,6 @@ class Cover(Strict):
     drop: int | None
 
 
-class Pick(Brief):
-    why: str
-
-
-class Changes(Strict):
-    added: list[UUID]  # in the recommendation, not in your XI
-    removed: list[UUID]  # in your XI, not in the recommendation
-
-
-class Recommended(Strict):
-    variant: Literal["balanced", "spin", "pace"]
-    xi: list[Pick]
-    bench: list[Brief]
-    changes: Changes
-
-
-class FormPick(Strict):
-    id: UUID
-    name: str
-    role: str
-    rating: int
-    label: Literal["hot", "good", "neutral", "poor", "cold"]
-    label_text: str
-    score: float
-    why: str
-
-
-class FormAdvice(Strict):
-    """Selection hints from form (policy form-v1). Advice only: the XI never changes by itself."""
-    policy: str
-    in_form_unpicked: list[FormPick]
-    out_of_form_picked: list[FormPick]
-    in_form_picked: int
-    note: str
-
-
 class SquadAnalysis(Strict):
     capacity: Capacity
     roles: list[RoleCount]
@@ -106,9 +70,6 @@ class SquadAnalysis(Strict):
     problems: list[str]
     weaknesses: list[Weakness]
     bench: list[Cover]
-    recommended: Recommended | None
-    form: FormAdvice
-    note: str
 
 
 class PresetLeague(Strict):

@@ -110,6 +110,8 @@ def test_round_robin_assignment_is_balanced_per_club_and_overall() -> None:
 def test_rules_cover_every_pitch_and_the_toss() -> None:
     assert [p["key"] for p in RULES["pitches"]] == list(PITCHES)
     for p in RULES["pitches"]:
-        assert p["name"] and p["summary"] and p["effects"] and p["recommended_variant"] == p["key"]
+        assert p["name"] and p["summary"] and p["effects"]
+        assert "recommended_variant" not in p  # rules describe the engine, never what to pick
+        assert not any("in the xi" in e.lower() or "makes the most" in e.lower() for e in p["effects"])
     text = " ".join(RULES["toss"]).lower()
     assert "once" in text and "15" in text and "bat" in text and "field" in text
