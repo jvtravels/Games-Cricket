@@ -3,7 +3,7 @@ import { Phone } from "../../../ui/kit";
 import { navigate } from "../../../nav";
 import { ApiError } from "../../../api/client";
 import { useServer } from "../../../api/server";
-import { squadExtraApi, type TrainOut } from "../../../api/squadExtra";
+import { squadExtraApi, type SkillChange, type TrainOut } from "../../../api/squadExtra";
 import { BackLink, Btn, Empty, ErrorBox, Loading, errText, useLoad } from "../league/shared";
 import { KV, State } from "../market/shared";
 import { PlayerPicker, skillName, useRosterPlayer } from "./shared";
@@ -17,6 +17,7 @@ const REASONS: Record<string, string> = {
   STALE_VERSION: "The player changed. Refresh and try again.",
 };
 const trainMsg = (e: unknown) => (e instanceof ApiError ? (REASONS[e.reason] ?? errText(e)) : errText(e));
+const day = (epoch: number) => new Date(epoch * 1000).toLocaleDateString(undefined, { day: "numeric", month: "short" });
 const at = (epoch: number) => new Date(epoch * 1000).toLocaleString(undefined, { weekday: "long", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 
 export function ServerTraining() {
@@ -65,6 +66,15 @@ export function ServerTraining() {
               <div style={{ fontSize: 14, color: "var(--muted)" }}>
                 Training is free. Each player can train one skill per week. {locked ? `${p.name} can train again from ${at(s.next_eligible_epoch)}.` : "Pick a skill to train."}
               </div>
+              {s.recommendation ? (
+                <div className="raise" style={{ padding: 12, display: "grid", gap: 4 }} aria-label={`Suggested training: ${skillName(s.recommendation.skill)}. ${s.recommendation.reasons.join(" ")}`}>
+                  <span style={{ fontSize: 12, color: "var(--pitch-t)", fontWeight: 700 }}>Suggested this week</span>
+                  <b>Train {skillName(s.recommendation.skill)}</b>
+                  <span style={{ fontSize: 14, color: "var(--muted)" }}>{s.recommendation.reasons.join(" ")}</span>
+                </div>
+              ) : s.recommendation_note && !locked ? (
+                <div style={{ fontSize: 14, color: "var(--muted)" }}>{s.recommendation_note}</div>
+              ) : null}
               <div style={{ display: "grid", gap: 8 }} role="list" aria-label="Skills">
                 {s.skills.map((k) => {
                   const pct = k.xp_threshold > 0 ? Math.min(100, Math.round((k.xp / k.xp_threshold) * 100)) : 0;
@@ -72,14 +82,17 @@ export function ServerTraining() {
                   return (
                     <div key={k.skill} role="listitem" className="raise" style={{ padding: 12, display: "grid", gap: 8 }}>
                       <div className="row" style={{ justifyContent: "space-between", gap: 8 }}>
-                        <b>{skillName(k.skill)}</b>
+                        <span className="row" style={{ gap: 8, flexWrap: "wrap" }}>
+                          <b>{skillName(k.skill)}</b>
+                          {s.recommendation?.skill === k.skill && <span className="chip" style={{ height: 22, fontSize: 12, color: "var(--pitch-t)" }}>Suggested</span>}
+                        </span>
                         <span className="num" style={{ fontWeight: 800 }}>{k.value}</span>
                       </div>
                       <div role="progressbar" aria-label={`${skillName(k.skill)} XP`} aria-valuemin={0} aria-valuemax={k.xp_threshold} aria-valuenow={k.xp} style={{ height: 6, borderRadius: 3, background: "var(--chip2)", overflow: "hidden" }}>
                         <div style={{ width: `${pct}%`, height: "100%", background: "var(--pitch)" }} />
                       </div>
                       <div className="row" style={{ justifyContent: "space-between", gap: 8 }}>
-                        <span className="num" style={{ fontSize: 12, color: "var(--muted)" }}>{k.at_potential ? "At potential" : `XP ${k.xp} of ${k.xp_threshold}`}</span>
+                        <span className="num" style={{ fontSize: 12, color: "var(--muted)" }}>{k.at_potential ? "At potential" : `XP ${k.xp} of ${k.xp_threshold}${k.next_session_upgrade ? " · next session: +1" : ""}`}</span>
                         <button type="button" className="btn s" style={{ minHeight: 48 }} disabled={off} aria-label={`Train ${skillName(k.skill)}`} onClick={() => void train(k.skill)}>
                           {busy === k.skill ? "Training…" : "Train"}
                         </button>
@@ -88,10 +101,35 @@ export function ServerTraining() {
                   );
                 })}
               </div>
+              <SkillHistory items={s.history} />
             </>
           )}
         </>
       )}
     </Phone>
+  );
+}
+
+function SkillHistory({ items }: { items: SkillChange[] }) {
+  return (
+    <section aria-label="Skill history" style={{ display: "grid", gap: 6 }}>
+      <h2 style={{ fontSize: 16, margin: "8px 0 0" }}>Skill history</h2>
+      {items.length === 0 ? (
+        <div style={{ fontSize: 14, color: "var(--muted)" }}>No skill changes yet. Training sessions and age changes show here.</div>
+      ) : (
+        <ul className="card" style={{ listStyle: "none", margin: 0, padding: "2px 14px" }}>
+          {items.map((h, i) => {
+            const what = h.source === "training" ? (h.after > h.before ? "Training" : `Training, +${h.xp_gained ?? 0} XP`) : "Age";
+            return (
+              <li key={`${h.at}-${h.skill}-${i}`} className="row" style={{ justifyContent: "space-between", gap: 8, minHeight: 44, borderTop: i ? "1px dashed var(--line)" : "none" }}
+                aria-label={`${day(h.at)}: ${skillName(h.skill)} ${h.before === h.after ? `stayed at ${h.after}` : `${h.before} to ${h.after}`}, ${what}`}>
+                <span><b>{skillName(h.skill)}</b> <span className="num">{h.before === h.after ? h.after : `${h.before} → ${h.after}`}</span></span>
+                <span className="num" style={{ fontSize: 12, color: "var(--muted)" }}>{what}, {day(h.at)}</span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
   );
 }

@@ -7,6 +7,7 @@ from uuid import UUID
 from sqlalchemy import Connection, text
 
 from app.core.errors import ApiError, Reason
+from app.domains.players import development
 from app.domains.players.starter import ATTRS
 from app.engine.v3 import engine as v3
 
@@ -82,13 +83,26 @@ def training_state(conn: Connection, club_id: UUID, player_id: UUID) -> dict[str
     week = current_week(conn)
     p = _load(conn, club_id, player_id)
     in_cycle = p.get("cycle") == week // 4
-    return {
+    growth = p["growth"] if in_cycle else 0
+    pts = v3.training_points(p["age"])  # type: ignore[no-untyped-call]
+
+    def skill(s: str) -> dict[str, Any]:
+        xp, need = p["xp"].get(s, 0), v3.threshold(p[s])  # type: ignore[no-untyped-call]
+        at_pot = p[s] >= p["potential"]
+        return {"skill": s, "value": p[s], "xp": xp, "xp_threshold": need, "at_potential": at_pot,
+                "next_session_upgrade": not at_pot and growth < GROWTH_CAP and xp + pts >= need}
+
+    state: dict[str, Any] = {
         "trained_this_week": p["last_training"] >= week,
         "next_eligible_epoch": week_start_epoch(week + 1),
-        "growth_this_cycle": p["growth"] if in_cycle else 0,
+        "growth_this_cycle": growth,
         "growth_cap": GROWTH_CAP,
-        "skills": [{"skill": s, "value": p[s], "xp": p["xp"].get(s, 0),
-                    "xp_threshold": v3.threshold(p[s]),  # type: ignore[no-untyped-call]
-                    "at_potential": p[s] >= p["potential"]} for s in ATTRS],
-        "xp_per_session": v3.training_points(p["age"]),  # type: ignore[no-untyped-call]
+        "skills": [skill(s) for s in ATTRS],
+        "xp_per_session": pts,
+        "potential": p["potential"],
     }
+    rec, note = development.recommendation(conn, club_id, p["role"], state)
+    del state["potential"]  # used for the suggestion only; the profile already shows it
+    state["recommendation"], state["recommendation_note"] = rec, note
+    state["history"] = development.history(conn, club_id, player_id)
+    return state
