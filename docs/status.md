@@ -1263,6 +1263,17 @@ Risks
 - Risks: visual only. Rollback: revert the file.
 - Deployed (2027-01-01): web from 97f67ce (includes PR #11 Squad fixes) published to boundary-web.pages.dev and the staging alias. Human check in the Tempo browser on the founder's club (look only): the Fixtures card shows no art behind any text; Squad XI filter shows 11 players with XI tags; Training still shows the suggestion; 0 page errors.
 
+## Player careers deployed; missing-chunk fix (2027-01-01)
+
+- Shared database migrated 0042 → 0043 (careers: `age_year`, retirement columns). Before: read-only CSV snapshot of all 56 tables (17,158 rows), restored into a local database at 0042 with every count equal; then 0043 up, down and up again on that copy. After: version 0043, 4,636 players with `age_year` 0, `/health/ready` 200. The snapshot is in a session scratch folder, not durable storage.
+- API: the founder redeployed Render from e2c163a (PR #9). Checked: openapi has `/v1/players/{player_id}/career`, `/v1/retired-players` and `/v1/seasons/{season_id}/awards`; `CareerOut.phase` is development/prime/decline/retired; `/v1/retired-players` without sign-in returns 401.
+- Bug found while testing staging: Cloudflare Pages answered a missing `/_expo/static/*.js` chunk with `index.html`, status 200, under the `immutable` cache header. A tab open across a deploy (or a load while a deploy spreads) kept HTML as a script and stayed blank ("MIME type text/html"). The service worker also cached it.
+- Fix (PR #12, merged b11e10f): removed the `/* /index.html 200` rule from `public/_redirects` (Pages' own SPA fallback still serves `index.html`); `web-postbuild.js` writes `dist/_expo/static/404.html` so missing chunks get a real 404 (`no-store`); `sw.js` caches and serves only 2xx responses whose content type matches the file, and refetches with `cache: "reload"` when the HTTP cache returns the wrong type. CI passed (6 jobs). No automated test covers Pages routing; checked by hand on a preview deploy: `/`, `/s01`, `/s16/abc` 200 HTML; real chunk 200 JS; missing chunk 404.
+- Web from b11e10f published to the staging alias and boundary-web.pages.dev (`check-dist-secrets` ok, 15 files; served `index.html` matches the build). Missing chunk on both: 404.
+- Human check in the Tempo browser (founder's club, look only, 0 page errors): Club history shows the retired-players search and "No player has retired yet. Players retire between ages 35 and 41."; a 30-year-old's profile shows Career phase Decline, the three-step phase track and "Every player in the game ages together; next on 27 Dec 2027."; a 20-year-old shows Development and "Training earns the most skill points."; Home and Squad load; the service worker cache holds 11 entries, none HTML in place of JS. Not seen: season awards and a retired player (no finished season or retirement exists yet).
+- Seen, not fixed: a profile opened from Club history highlights the Market tab; the profile header says "Veteran" at 30 while the career panel says "Decline".
+- Rollback: web: republish the previous build (or revert b11e10f and redeploy). API: redeploy the previous Render commit. Database: `alembic downgrade 0042` (drops the career columns; careers data since the deploy is lost).
+
 ## Pitch and match conditions (P0 section 13, 2027-01-01)
 - Spec items and what was built:
   - Pace, spin and balanced pitches: already in every engine (v3 to v7). Spinners take wickets more often on spin pitches, fast bowlers on pace pitches, and automatic captaincy leans on a spinner on a spin pitch. Unchanged.
