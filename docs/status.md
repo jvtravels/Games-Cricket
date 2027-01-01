@@ -1232,6 +1232,6 @@ Risks
 - Files:
   - New: `backend/alembic/versions/0042_attribute_changes.py`, `backend/app/domains/players/development.py`, `backend/tests/api/test_training_development.py`
   - Changed: `backend/app/domains/players/{training,aging}.py`, `backend/app/contracts/v1.py`, `packages/contracts/openapi.json`, `apps/boundary/src/api/squadExtra.ts`, `apps/boundary/src/screens/server/profile/Training.tsx`
-- Evidence (executed locally, fresh database): new tests 5 passed; full backend suite 538 passed, 2 skipped; ruff clean; mypy no issues (96 files). Web check results are in the commit notes.
+- Evidence (executed locally, fresh database): new tests 5 passed; full backend suite 538 passed, 2 skipped; ruff clean; mypy no issues (96 files). Web: tsc clean, lint 0 errors, colour check passed, unit 28 passed. New signed-in browser test (suggest, train, history) and an axe scan of Training passed against a local API (4 passed).
 - Risks: the suggestion is a simple rule, not a forecast; it ignores upcoming fixtures and pitch. One extra squad query per training page load.
 - Rollback: `alembic downgrade 0041` drops the table; revert the files above. The web falls back safely (new fields are optional in the client).
