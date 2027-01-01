@@ -6,6 +6,7 @@ import { KV, useFetched } from "../market/shared";
 import { intelApi } from "../../../api/intel";
 import { TransferHistory } from "../market/PlayerHistory";
 import { CareerPanel } from "./Career";
+import { FormPanel } from "./Form";
 import { SpecSection } from "../Specialisations";
 import { PlayerPicker, skillName, useRosterPlayer } from "./shared";
 
@@ -61,6 +62,7 @@ export function ServerProfile() {
           <div style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 8 }}>
             <Stat l="Batting" v={p.batting} /><Stat l="Bowling" v={p.bowling} /><Stat l="Potential" v={p.potential} />
           </div>
+          <FormPanel playerId={p.id} />
           <div className="card" style={{ padding: "6px 14px" }}>
             <KV k="Match status" v={inXi === null ? "Loading" : inXi ? "In your XI" : "On the bench"} />
             {(["fielding", "pace_handling", "spin_handling", "power", "accuracy", "composure"] as const).map((k) => <KV key={k} k={skillName(k)} v={p[k]} />)}

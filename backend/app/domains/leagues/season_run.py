@@ -19,7 +19,7 @@ from app.db import lock_resources, run_in_transaction
 from app.domains.clubs.tactics import plan_for_engine
 from app.domains.leagues.schedule import _place, matchdays
 from app.domains.match import policy
-from app.domains.players import career
+from app.domains.players import career, form
 from app.domains.wallet.ledger import Entry, ensure_club_accounts, post, system_account
 from app.engine.registry import engine_for, new_match_version
 from app.workers import sweep
@@ -45,7 +45,13 @@ def _team(conn: Connection, club: UUID, season_id: UUID | None = None) -> dict[s
     if len(players) < 11:
         return None
     xi, bench = lineup_for_match(conn, club, season_id, players)
-    return {"id": str(club), "name": name, "players": players, "xi": xi, "bench": bench}
+    team: dict[str, Any] = {"id": str(club), "name": name, "players": players, "xi": xi, "bench": bench}
+    if form.effects_enabled(conn):
+        # Off by default (founder approval). Bounded nudge to batting/bowling, fixed here before kick-off,
+        # so a live match stores these numbers in its origin and replays exactly. Flag off: no change at all.
+        form.apply_effects(players, form.forms_for(conn, players))
+        team["form_policy"] = form.FORM.version
+    return team
 
 
 def _no_contest(conn: Connection, fid: UUID, why: str) -> str:

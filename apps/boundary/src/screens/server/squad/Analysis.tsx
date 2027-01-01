@@ -7,6 +7,8 @@ import { navigate } from "../../../nav";
 import { useFetched } from "../market/shared";
 import { BackBtn, Btn, SegC } from "../../squad/common";
 import { errMsg, Status } from "./shared";
+import { FormTag } from "../profile/Form";
+import type { FormPick } from "../../../api/squad";
 
 const VARIANTS = [{ v: "balanced", l: "Balanced" }, { v: "spin", l: "Spin" }, { v: "pace", l: "Pace" }] as const;
 const SEV: Record<Weakness["severity"], { label: string; color: string }> = {
@@ -26,6 +28,24 @@ const Section = ({ title, sub, children }: { title: string; sub?: string; childr
 
 const Stat = ({ l, v }: { l: string; v: number | null }) => (
   <div><div className="lbl">{l}</div><div className="num serif" style={{ fontSize: 22, fontWeight: 800 }}>{v ?? "—"}</div></div>
+);
+
+const FormList = ({ title, items }: { title: string; items: FormPick[] }) => (
+  <div>
+    <h3 className="lbl" style={{ margin: 0 }}>{title}</h3>
+    <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
+      {items.map((p) => (
+        <li key={p.id} style={{ padding: "7px 0", borderTop: "1px dashed var(--line)", display: "grid", gap: 3 }}>
+          <div className="row" style={{ gap: 8, alignItems: "center", flexWrap: "wrap" }}>
+            <span style={{ fontWeight: 700, fontSize: 13 }}>{p.name}</span>
+            <span className="num" style={{ fontSize: 12, color: "var(--muted)" }}>{p.role}, {p.rating}</span>
+            <FormTag l={p.label} small />
+          </div>
+          <div style={{ fontSize: 12, color: "var(--muted)" }}>{p.why}</div>
+        </li>
+      ))}
+    </ul>
+  </div>
 );
 
 export function ServerAnalysis() {
@@ -121,6 +141,15 @@ export function ServerAnalysis() {
               </li>
             ))}
           </ul>
+        </Section>
+
+        <Section title="Form" sub={a.form.note}>
+          <div className="num" style={{ fontSize: 13 }}><b>{a.form.in_form_picked}</b> of your XI {a.form.in_form_picked === 1 ? "is" : "are"} in good form.</div>
+          {a.form.in_form_unpicked.length === 0 && a.form.out_of_form_picked.length === 0 && (
+            <div style={{ fontSize: 13, color: "var(--muted)" }}>No form changes to suggest. Players need 3 league or playoff matches before form moves away from neutral.</div>
+          )}
+          {a.form.in_form_unpicked.length > 0 && <FormList title="In form, not in your XI" items={a.form.in_form_unpicked} />}
+          {a.form.out_of_form_picked.length > 0 && <FormList title="Out of form in your XI" items={a.form.out_of_form_picked} />}
         </Section>
 
         <Section title="Recommended XI" sub={a.note}>

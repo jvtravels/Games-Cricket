@@ -44,7 +44,31 @@ export type RetiredPage = z.infer<typeof RetiredPage>;
 export const SeasonAward = z.object({ kind: AwardKind, player_id: id, player: z.string(), club_id: opt, club: opt, fixture_id: opt, value: z.number() });
 export type SeasonAward = z.infer<typeof SeasonAward>;
 
+// Player form (policy form-v1, backend app/domains/players/form.py): last five eligible competitive matches,
+// judged against the role, the match's scoring rate and the opposition. Public match facts only.
+export const FormLabel = z.enum(["hot", "good", "neutral", "poor", "cold"]);
+export type FormLabel = z.infer<typeof FormLabel>;
+const FormSummary = z.object({
+  policy: z.string(), label: FormLabel, label_text: z.string(), score: z.number(), trend: z.enum(["up", "down", "flat"]),
+  batting: z.number().nullable(), bowling: z.number().nullable(), sample: z.number(), min_matches: z.number(),
+  days_since: z.number().nullable(), reason: z.string(),
+});
+export type FormSummary = z.infer<typeof FormSummary>;
+export const PlayerForm = FormSummary.extend({
+  player_id: id, name: z.string(), role: z.string(),
+  last5: z.array(z.object({
+    fixture_id: id, played_at: z.string(), opponent: z.string(), won: z.boolean(), batted: z.boolean(), runs: z.number(), balls: z.number(),
+    out: z.boolean(), bowl_balls: z.number(), bowl_runs: z.number(), wickets: z.number(),
+    bat_score: z.number().nullable(), bowl_score: z.number().nullable(), score: z.number().nullable(),
+  })),
+});
+export type PlayerForm = z.infer<typeof PlayerForm>;
+export const ClubForm = z.object({ policy: z.string(), items: z.array(FormSummary.extend({ player_id: id })) });
+export type ClubForm = z.infer<typeof ClubForm>;
+
 export const careersApi = {
+  form: (playerId: string) => call(PlayerForm, "GET", `/players/${encodeURIComponent(playerId)}/form`),
+  clubForm: () => call(ClubForm, "GET", "/club/form"),
   career: (playerId: string) => call(Career, "GET", `/players/${encodeURIComponent(playerId)}/career`),
   retired: (q?: string, before?: string | null) => {
     const p = new URLSearchParams({ limit: "20" });

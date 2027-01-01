@@ -8,9 +8,9 @@ from fastapi import APIRouter, Query, Request
 from sqlalchemy import Connection
 
 from app.api.v1 import _with_club
-from app.contracts.careers import CareerOut, RetiredPage, SeasonAward
+from app.contracts.careers import CareerOut, ClubFormOut, PlayerFormOut, RetiredPage, SeasonAward
 from app.domains.leagues import service as lg
-from app.domains.players import career
+from app.domains.players import career, form
 from app.security import CurrentPrincipal
 
 router = APIRouter(prefix="/v1")
@@ -19,6 +19,17 @@ router = APIRouter(prefix="/v1")
 @router.get("/players/{player_id}/career", response_model=CareerOut)
 def player_career(player_id: UUID, request: Request, p: CurrentPrincipal) -> Any:
     return _with_club(request, p, lambda c, _me: career.player_career(c, player_id))
+
+
+@router.get("/players/{player_id}/form", response_model=PlayerFormOut)
+def player_form(player_id: UUID, request: Request, p: CurrentPrincipal) -> Any:
+    """Form from public match facts (same visibility as the career page)."""
+    return _with_club(request, p, lambda c, _me: form.player_form(c, player_id))
+
+
+@router.get("/club/form", response_model=ClubFormOut)
+def club_form(request: Request, p: CurrentPrincipal) -> Any:
+    return _with_club(request, p, lambda c, me: form.club_form(c, me))
 
 
 @router.get("/retired-players", response_model=RetiredPage)

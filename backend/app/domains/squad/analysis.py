@@ -13,6 +13,7 @@ from uuid import UUID
 
 from sqlalchemy import Connection, text
 
+from app.domains.players import form as fm
 from app.domains.players.starter import ATTRS, MAX_ROSTER, MIN_ROSTER
 from app.domains.squad import rules
 from app.engine.v3 import engine as v3
@@ -164,6 +165,50 @@ def _weaknesses(players: list[dict[str, Any]], counts: dict[str, int], xi: list[
     return w
 
 
+FORM_NOTE = ("Form is each player's last five competitive matches, judged against their role, the match's "
+             "scoring rate and the opposition. It is a hint: ability still matters most, and your XI only "
+             "changes when you save it.")
+
+
+def form_advice(players: list[dict[str, Any]], xi: list[str], forms: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    """In-form players outside the XI and out-of-form players in it (form-v1). Advice only."""
+    ids = set(xi)
+    byid = {p["id"]: p for p in players}
+
+    def pick(p: dict[str, Any], why: str) -> dict[str, Any]:
+        f = forms[p["id"]]
+        return {**_brief(p), "label": f["label"], "label_text": fm.LABELS[f["label"]], "score": f["score"],
+                "why": why}
+
+    def same_group(p: dict[str, Any], inside: bool) -> list[dict[str, Any]]:
+        return [q for q in players if (q["id"] in ids) == inside and q["id"] != p["id"]
+                and rules.group(q["role"]) == rules.group(p["role"])]
+
+    hot = sorted((p for p in players if p["id"] not in ids and forms[p["id"]]["label"] in ("hot", "good")),
+                 key=lambda p: (-forms[p["id"]]["score"], -p["rating"], p["id"]))[:3]
+    cold = sorted((byid[i] for i in xi if i in byid and forms[i]["label"] in ("poor", "cold")),
+                  key=lambda p: (forms[p["id"]]["score"], p["rating"], p["id"]))[:3]
+    unpicked = []
+    for p in hot:
+        rivals = sorted(same_group(p, True), key=lambda q: (forms[q["id"]]["score"], q["rating"], q["id"]))
+        r = rivals[0] if rivals else None
+        why = f"{fm.LABELS[forms[p['id']]['label']]} over {forms[p['id']]['sample']} matches."
+        if r is not None and forms[r["id"]]["score"] < forms[p["id"]]["score"]:
+            why += f" Could come in for {r['name']} ({fm.LABELS[forms[r['id']]['label']].lower()}, rated {r['rating']})."
+        unpicked.append(pick(p, why))
+    picked = []
+    for p in cold:
+        alts = sorted(same_group(p, False), key=lambda q: (-forms[q["id"]]["score"], -q["rating"], q["id"]))
+        a = alts[0] if alts else None
+        why = f"{fm.LABELS[forms[p['id']]['label']]} over {forms[p['id']]['sample']} matches."
+        why += (f" Best cover: {a['name']} ({fm.LABELS[forms[a['id']]['label']].lower()}, rated {a['rating']})."
+                if a is not None else " No cover in the same role group.")
+        picked.append(pick(p, why))
+    return {"policy": fm.FORM.version, "in_form_unpicked": unpicked, "out_of_form_picked": picked,
+            "in_form_picked": sum(1 for i in xi if i in forms and forms[i]["label"] in ("hot", "good")),
+            "note": FORM_NOTE}
+
+
 def analysis(conn: Connection, club: UUID, variant: Variant = "balanced") -> dict[str, Any]:
     players = squad(conn, club)
     xi, bench = saved_lineup(players)
@@ -201,5 +246,6 @@ def analysis(conn: Connection, club: UUID, variant: Variant = "balanced") -> dic
         "weaknesses": _weaknesses(players, counts, xi, probs),
         "bench": bench_cover(players, xi),
         "recommended": rec,
+        "form": form_advice(players, xi, fm.forms_for(conn, players)),
         "note": NOTE,
     }
