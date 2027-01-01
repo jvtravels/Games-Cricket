@@ -1530,6 +1530,12 @@ Founder answers 2027-01-01: "Tune, then decide" (money flags), "In-app report" (
 - Still blocked: age confirmation route is not on the staging API (openapi has no `age-confirmation`) until the founder redeploys Render; pitch report re-check needs a scheduled fixture on staging; lawyer review and the paid worker decision stay with the founder.
 - Rollback: revert PR #26; revoke with `python -m app.domains.staff.admin revoke <account-uuid> --reason "..."`.
 
+## Update 2027-01-02 (Impact Player rule: screens match engine v3; v4 proposal)
+- Researched the IPL Impact Player rule. Engine v3 already has: 5 nominees outside the XI, one optional swap per side, the player taken out can't return, only 11 bat, a full 4-over quota for the Impact Player.
+- Fixed (web only, no engine change): the s34 page said "Impact is not in this engine version"; it now states the v3 rule. The live decision shows the rule in one line. The match plan explains Manual and Auto exactly. Mock S34 said the keeper can never leave (v3 allows it when another keeper stays) and "Use Impact from over 16".
+- Proposed for engine v4 (founder approval needed; version bump, golden/regression tests, balancing evidence): choose XI and nominees after the toss (two saved team sheets, bat-first and field-first); drop the keeper and 5-bowler condition on the swap with a designated stand-in keeper; optionally allow the swap at the fall of a wicket. See docs/SCREEN_MATRIX.md addendum 2027-01-02.
+- Rollback: revert the PR; no data or API change.
+
 ## Feature flags: friends, staff_console on; bowling_plans kept off after balance check (2027-01-01)
 
 - Founder asked for friends, staff_console and bowling_plans to be handled ("you take care of this"); bowling plans was to be balance-checked first.
