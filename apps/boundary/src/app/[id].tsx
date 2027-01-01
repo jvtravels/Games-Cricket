@@ -47,7 +47,7 @@ export default function ScreenRoute() {
   return (
     <div onClickCapture={real ? undefined : (e) => { e.stopPropagation(); onTap(e); }} style={{ position: "relative" }}>
       <C />
-      {(toast || gtoast) && <div role="status" style={{ position: "fixed", left: 24, right: 24, bottom: 100, maxWidth: 432, margin: "0 auto", padding: "12px 14px", borderRadius: 8, background: "#F2F4FA", color: "#0B0C12", fontWeight: 600, fontSize: 14, textAlign: "center", zIndex: 10 }}>{toast || gtoast}</div>}
+      {(toast || gtoast) && <div role="status" style={{ position: "fixed", left: 24, right: 24, bottom: 100, maxWidth: 432, margin: "0 auto", padding: "12px 14px", borderRadius: 6, background: "#F2F4FA", color: "#0B0C12", fontWeight: 600, fontSize: 14, textAlign: "center", zIndex: 10 }}>{toast || gtoast}</div>}
     </div>
   );
 }

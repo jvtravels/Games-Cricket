@@ -10,12 +10,12 @@ import { Ico } from "./art";
 type Tone = "err" | "warn" | "info" | "ok";
 
 const toneStyle = (t: Tone): CSSProperties =>
-  t === "err" ? { border: "1.5px solid var(--ball)", background: "rgba(217,58,38,.08)" }
-  : t === "warn" ? { border: "1.5px dashed var(--bail)", background: "transparent" }
+  t === "err" ? { border: "1.5px solid var(--err)", background: "var(--err-bg)" }
+  : t === "warn" ? { border: "1.5px dashed var(--pitch-t)", background: "transparent" }
   : t === "ok" ? { border: "1px solid var(--pitch)", background: "var(--pitch-d)" }
   : { border: "1px solid var(--line)", background: "var(--card)" };
 
-const toneText = (t: Tone) => (t === "err" ? "var(--ball-t)" : t === "warn" ? "var(--bail)" : "var(--pitch-t)");
+const toneText = (t: Tone) => (t === "err" ? "var(--err)" : "var(--pitch-t)");
 
 /* Statement card: icon, headline with a text state label, then plain explanation. */
 function State({ tone = "info", icon, label, title, children, style }: { tone?: Tone; icon: string; label: string; title: string; children?: ReactNode; style?: CSSProperties }) {
@@ -161,11 +161,11 @@ export function E04BidInsufficient() {
       <div className="card" style={{ padding: "8px 14px" }}>
         <KV k="Your maximum" v="CR 120" />
         <KV k="Spendable credits" v="CR 85" />
-        <KV k="Short by" v={<span style={{ color: "var(--ball-t)" }}>CR 35</span>} />
+        <KV k="Short by" v={<span style={{ fontWeight: 800 }}>CR 35</span>} />
         <KV k="Held for this bid" v="CR 0" />
       </div>
       <div className="card row" style={{ padding: 12, gap: 12, alignItems: "flex-start", borderStyle: "dashed" }}>
-        <span style={{ color: "var(--bail)", flex: "none" }}><Ico n="clock" size={22} /></span>
+        <span style={{ color: "var(--pitch-t)", flex: "none" }}><Ico n="clock" size={22} /></span>
         <div>
           <div style={{ fontWeight: 700, fontSize: 15 }}>Your next grant is 75 CR</div>
           <div style={{ fontSize: 13, color: "var(--muted)" }}>Grants arrive every 28 days. The next one lands in 12 days. Credits are earned in play, never sold.</div>
@@ -190,7 +190,7 @@ export function E05BidRosterFull() {
           <span style={{ fontSize: 14, color: "var(--muted)" }}>Squad slots used</span>
           <span className="num" style={{ fontWeight: 800 }}>22 of 22</span>
         </div>
-        <Meter v={22} max={22} color="var(--ball)" />
+        <Meter v={22} max={22} color="var(--pitch)" />
         <KV k="Held for this bid" v="CR 0" />
       </div>
       <div style={{ fontSize: 14, color: "var(--muted)", padding: "0 2px" }}>Free a slot, then come back. The auction ends in 00:41:20.</div>
@@ -261,12 +261,12 @@ export function E07LineupStale() {
 
 const CheckRow = ({ ok, t, d }: { ok: boolean; t: string; d: string }) => (
   <div className="row" style={{ gap: 10, alignItems: "flex-start", padding: "9px 0", borderTop: "1px solid var(--line)" }}>
-    <span style={{ color: ok ? "var(--pitch-t)" : "var(--ball-t)", flex: "none", marginTop: 1 }}><Ico n={ok ? "shield" : "bell"} size={20} /></span>
+    <span style={{ color: ok ? "var(--pitch-t)" : "var(--err)", flex: "none", marginTop: 1 }}><Ico n={ok ? "shield" : "bell"} size={20} /></span>
     <div style={{ flex: 1 }}>
       <div style={{ fontWeight: 700, fontSize: 15 }}>{t}</div>
-      <div style={{ fontSize: 13, color: ok ? "var(--muted)" : "var(--ball-t)" }}>{d}</div>
+      <div style={{ fontSize: 13, color: ok ? "var(--muted)" : "var(--ink)" }}>{d}</div>
     </div>
-    <span className="chip" style={{ borderColor: ok ? "var(--line)" : "var(--ball)", color: ok ? "var(--ink)" : "var(--ball-t)" }}>{ok ? "Ready" : "Needs a fix"}</span>
+    <span className="chip" style={{ borderColor: ok ? "var(--line)" : "var(--err)", color: "var(--ink)", fontWeight: ok ? 600 : 700 }}>{ok ? "Ready" : "Needs a fix"}</span>
   </div>
 );
 
@@ -350,8 +350,8 @@ const OfflineAction = ({ label, reason }: { label: string; reason: string }) => 
 export function E11OfflineSquad() {
   return (
     <Phone active="Squad" title="Squad" sub="22 players, saved copy">
-      <div role="status" className="row" style={{ gap: 10, padding: "10px 12px", borderRadius: 6, border: "1.5px dashed var(--bail)", alignItems: "flex-start" }}>
-        <span style={{ color: "var(--bail)", flex: "none" }}><Ico n="bell" size={20} /></span>
+      <div role="status" className="row" style={{ gap: 10, padding: "10px 12px", borderRadius: 6, border: "1.5px dashed var(--pitch-t)", alignItems: "flex-start" }}>
+        <span style={{ color: "var(--pitch-t)", flex: "none" }}><Ico n="bell" size={20} /></span>
         <div>
           <div style={{ fontWeight: 700, fontSize: 15 }}>Offline. Showing saved data from 9:41</div>
           <div style={{ fontSize: 12, color: "var(--muted)" }}>You can read your squad. Changes need a connection.</div>
@@ -612,9 +612,9 @@ export function E19LargeText() {
   );
 }
 
-const DeleteList = ({ title, items, tone }: { title: string; items: string[]; tone: "ball" | "line" }) => (
-  <div className="card" style={{ padding: 12, flex: 1, borderColor: tone === "ball" ? "var(--ball)" : "var(--line)", minWidth: 0 }}>
-    <div style={{ fontWeight: 800, fontSize: 14, marginBottom: 6, color: tone === "ball" ? "var(--ball-t)" : "var(--ink)" }}>{title}</div>
+const DeleteList = ({ title, items, tone }: { title: string; items: string[]; tone: "err" | "line" }) => (
+  <div className="card" style={{ padding: 12, flex: 1, borderColor: tone === "err" ? "var(--err)" : "var(--line)", minWidth: 0 }}>
+    <div style={{ fontWeight: 800, fontSize: 14, marginBottom: 6, color: "var(--ink)" }}>{title}</div>
     <div style={{ display: "grid", gap: 4 }}>
       {items.map((x) => <div key={x} style={{ fontSize: 13, lineHeight: 1.3 }}>{x}</div>)}
     </div>
@@ -641,10 +641,10 @@ export function E20DeleteAccount() {
         <div className="row" style={{ minHeight: 44, borderRadius: 6, border: "1px solid var(--line)", background: "var(--field)", padding: "0 12px", fontSize: 14, color: "var(--muted)" }}>Password</div>
       </div>
       <div className="row" style={{ gap: 8, alignItems: "stretch" }}>
-        <DeleteList title="Removed" tone="ball" items={["Email and sign-in", "Credits and Coins", "Private bids, tactics and policies"]} />
+        <DeleteList title="Removed" tone="err" items={["Email and sign-in", "Credits and Coins", "Private bids, tactics and policies"]} />
         <DeleteList title="Kept" tone="line" items={["Public match history, shown as Former manager", "League tables stay accurate"]} />
       </div>
-      <button className="btn s" disabled aria-disabled style={{ width: "100%", borderColor: "var(--ball)", color: "var(--ball-t)", opacity: 0.55, cursor: "not-allowed" }}>Delete my account</button>
+      <button className="btn s" disabled aria-disabled style={{ width: "100%", opacity: 0.55, cursor: "not-allowed" }}>Delete my account</button>
       <div style={{ fontSize: 12, color: "var(--muted)", textAlign: "center" }}>Unlocks after you re-enter your password.</div>
       <Btn k="g">Keep my account</Btn>
     </Phone>

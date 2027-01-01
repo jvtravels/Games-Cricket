@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Phone } from "../../../ui/kit";
+import { Phone, ErrText } from "../../../ui/kit";
 import { Ico } from "../../../ui/art";
 import { Raise } from "../../../ui/game";
 import { navigate } from "../../../nav";
@@ -38,7 +38,7 @@ function FirstRun() {
         const ok = done.includes(s.id);
         return (
           <button key={s.id} type="button" onClick={() => { mark(s.id); navigate(s.to); }} style={{ all: "unset", cursor: "pointer", boxSizing: "border-box", width: "100%", display: "flex", alignItems: "center", gap: 12, minHeight: 52, padding: "6px 0", borderTop: "1px dashed var(--line)" }}>
-            <span aria-hidden style={{ width: 22, height: 22, borderRadius: 22, border: `2px solid ${ok ? "var(--pitch-t)" : "var(--line)"}`, background: ok ? "var(--pitch-t)" : "transparent", color: "#0B0C12", display: "grid", placeItems: "center", fontSize: 13, fontWeight: 800 }}>{ok ? "✓" : ""}</span>
+            <span aria-hidden style={{ width: 22, height: 22, borderRadius: 22, border: `2px solid ${ok ? "var(--pitch-t)" : "var(--line)"}`, background: ok ? "var(--pitch-t)" : "transparent", color: "var(--paper)", display: "grid", placeItems: "center", fontSize: 13, fontWeight: 800 }}>{ok ? "✓" : ""}</span>
             <div style={{ flex: 1 }}><div style={{ fontWeight: 700, fontSize: 15 }}>{s.label}{ok && <span style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" }}>, done</span>}</div><div style={{ fontSize: 12, color: "var(--muted)" }}>{s.sub}</div></div>
           </button>
         );
@@ -70,9 +70,9 @@ export function ServerHome() {
   return (
     <Phone active="Home" title={club?.name ?? "Home"} sub={club?.city}>
       <Status error={ready ? null : error} loading={loading && !ready} what="your club" onRetry={reload} />
-      {error && ready && <div role="alert" style={{ fontSize: 12, color: "var(--ball-t)" }}>Couldn&apos;t refresh: {error}</div>}
+      {error && ready && <ErrText size={12}>Couldn&apos;t refresh: {error}</ErrText>}
       {ready && (
-        <div className="card" style={{ padding: 16, background: "var(--hero, #1B2557)", border: 0 }} aria-label="Next fixture">
+        <div className="card" style={{ padding: 16, background: "var(--hero)", border: 0 }} aria-label="Next fixture">
           {next && mine ? (
             <>
               <span className="chip">{next.status === "live" ? "Live now" : `${next.league_name}, round ${next.round}`}</span>

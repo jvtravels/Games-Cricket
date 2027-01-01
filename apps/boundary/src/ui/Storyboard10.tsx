@@ -8,7 +8,7 @@ export default function MobSquad() {
   const top = squad.slice(0, 3);
   return (
     <Phone active="Squad" title="Squad" sub="18 players, 16 to 22 allowed">
-      <div className="card" style={{ padding: 10, background: "#3A2E10", borderColor: "var(--bail)", fontSize: 13 }}><b>Lineup needs a 5th bowler.</b> Swap Tomas Vela into the XI.</div>
+      <div className="card" style={{ padding: 10, background: "var(--err-bg)", borderColor: "var(--err)", fontSize: 13 }}><b>Lineup needs a 5th bowler.</b> Swap Tomas Vela into the XI.</div>
       <div className="row" style={{ gap: 8, overflow: "hidden" }}>{["XI", "Bench", "All", "Bowlers"].map((f, i) => <span key={f} className="chip" style={{ height: 34, flex: "none", background: i ? "transparent" : "var(--pitch)", color: i ? "var(--ink)" : "var(--on-pitch)", borderColor: i ? "var(--line)" : "var(--pitch)" }}>{f}</span>)}</div>
       <div className="row" style={{ gap: 8, justifyContent: "space-between" }}>
         {top.map((p, i) => <PlayerCard key={p.n} n={p.n} role={p.r} ovr={p.ovr} age={p.age} form={forms[i]} icon={i === 1 ? "shield" : "bat"} w={106} tag={i === 0 ? "C" : undefined} />)}

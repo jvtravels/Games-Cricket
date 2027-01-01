@@ -11,7 +11,7 @@ const PILLARS: [string, string][] = [
   ["Nothing to buy", "Nothing you can buy makes your team stronger."],
 ];
 const FACTS = "Management only: you pick the squad, the tactics and the bids, and never bowl or bat a ball. Free to play, with no paid advantage and no real-money entry. Ads never appear during live decisions.";
-const rule = "1.5px dashed rgba(255,176,32,.35)";
+const rule = "1.5px dashed var(--seam-soft)";
 
 export function DesktopLanding() {
   const go = () => navigate("s01");
@@ -22,11 +22,11 @@ export function DesktopLanding() {
           <Logo />
           <button type="button" className="btn s" style={{ minHeight: 44 }} onClick={go}>Sign in</button>
         </header>
-        <section style={{ margin: "0 32px", borderRadius: 6, background: "#1B2557", padding: "56px 56px 48px", display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,520px)", gap: 32, overflow: "hidden" }}>
+        <section style={{ margin: "0 32px", borderRadius: 6, background: "var(--hero)", padding: "56px 56px 48px", display: "grid", gridTemplateColumns: "minmax(0,1fr) minmax(0,520px)", gap: 32, overflow: "hidden" }}>
           <div style={{ alignSelf: "center" }}>
-            <span className="chip" style={{ background: "rgba(255,255,255,.12)", borderColor: "transparent", color: "#fff" }}>T20 franchise manager, free to play</span>
+            <span className="chip" style={{ background: "var(--hi-soft)", borderColor: "transparent", color: "var(--on-pitch)" }}>T20 franchise manager, free to play</span>
             <h1 className="serif" style={{ fontSize: 68, lineHeight: 1, margin: "22px 0 18px", fontWeight: 800 }}>Run a T20 club.<br />Call every over.</h1>
-            <p style={{ fontSize: 19, maxWidth: 520, color: "#D5DCF7", margin: 0 }}>A persistent cricket franchise you manage in short, meaningful moments: auctions, lineups and one decision at a time between overs.</p>
+            <p style={{ fontSize: 19, maxWidth: 520, color: "var(--hero-t)", margin: 0 }}>A persistent cricket franchise you manage in short, meaningful moments: auctions, lineups and one decision at a time between overs.</p>
             <div className="row" style={{ gap: 20, marginTop: 32, flexWrap: "wrap" }}>
               <button type="button" className="btn p" style={{ minHeight: 60, fontSize: 18, padding: "0 36px" }} onClick={go}>Create your club</button>
               <span style={{ color: "var(--pitch-x)", fontWeight: 700 }}>No card needed.</span>
@@ -46,7 +46,7 @@ export function DesktopLanding() {
           <ol style={{ listStyle: "none", margin: 0, padding: 0 }}>
             {PILLARS.map(([t, d], i) => (
               <li key={t} className="row" style={{ gap: 20, alignItems: "baseline", padding: "16px 0", borderTop: i ? rule : 0 }}>
-                <span className="serif num" style={{ fontSize: 28, fontWeight: 800, color: "var(--bail)", width: 36 }}>{i + 1}</span>
+                <span className="serif num" style={{ fontSize: 28, fontWeight: 800, color: "var(--pitch-t)", width: 36 }}>{i + 1}</span>
                 <div><div style={{ fontSize: 18, fontWeight: 700 }}>{t}</div><div style={{ color: "var(--muted)", fontSize: 15, marginTop: 2, maxWidth: "58ch" }}>{d}</div></div>
               </li>
             ))}

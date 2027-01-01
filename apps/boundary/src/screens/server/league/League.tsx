@@ -57,7 +57,7 @@ export function ServerLeaguesHub() {
         return (
           <SeasonCard key={s.id} s={s}>
             {n && (
-              <div className="row" style={{ gap: 10, borderTop: "1.5px dashed rgba(255,176,32,.35)", paddingTop: 10 }}>
+              <div className="row" style={{ gap: 10, borderTop: "1.5px dashed var(--seam-soft)", paddingTop: 10 }}>
                 <Crest n={n.home_name} size={30} tone={1} />
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div className="lbl">{n.status === "live" ? "Live now" : "Next fixture"}, {stageName(n.stage)} round {n.round}</div>
@@ -140,7 +140,7 @@ const fieldStyle = { minHeight: 44, padding: "0 12px", borderRadius: 6, border: 
 const Segmented = <T extends string | number>({ label, items, value, set, fmt }: { label: string; items: T[]; value: T; set: (v: T) => void; fmt: (v: T) => string }) => (
   <div style={{ display: "grid", gap: 6 }}>
     <div className="lbl">{label}</div>
-    <div className="row" role="radiogroup" aria-label={label} style={{ gap: 4, padding: 4, background: "var(--field)", borderRadius: 8 }}>
+    <div className="row" role="radiogroup" aria-label={label} style={{ gap: 4, padding: 4, background: "var(--field)", borderRadius: 6 }}>
       {items.map((v) => { const on = v === value; return (
         <button key={String(v)} type="button" role="radio" aria-checked={on} onClick={() => set(v)} style={{ all: "unset", cursor: "pointer", flex: 1, minHeight: 40, display: "grid", placeItems: "center", borderRadius: 6, fontWeight: 700, fontSize: 14, background: on ? "var(--pitch)" : "transparent", color: on ? "var(--on-pitch)" : "var(--ink)" }}>{fmt(v)}</button>
       ); })}

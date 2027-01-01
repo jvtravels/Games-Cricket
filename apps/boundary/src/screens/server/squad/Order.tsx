@@ -43,11 +43,11 @@ export function ServerOrder() {
               const m = moved(p.id);
               return (
                 <div key={p.id} className="row" style={{ minHeight: 48, gap: 8, borderTop: i ? "1px solid var(--line)" : "none" }}>
-                  <span className="serif num" style={{ width: 22, fontSize: 18, fontWeight: 800, color: m ? "var(--bail)" : "var(--pitch-t)", textAlign: "center" }}>{i + 1}</span>
+                  <span className="serif num" style={{ width: 22, fontSize: 18, fontWeight: 800, color: m ? "var(--pitch-x)" : "var(--pitch-t)", textAlign: "center" }}>{i + 1}</span>
                   <Portrait n={p.name} size={32} />
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div className="serif" style={{ fontWeight: 800, fontSize: 16, lineHeight: 1.1, overflowWrap: "anywhere" }}>{p.name}</div>
-                    <div style={{ fontSize: 12, color: m ? "var(--bail)" : "var(--muted)" }}>{m ? `Moved ${m > 0 ? "up" : "down"} ${Math.abs(m)}` : p.role}</div>
+                    <div style={{ fontSize: 12, fontWeight: m ? 700 : 400, color: m ? "var(--ink)" : "var(--muted)" }}>{m ? `Moved ${m > 0 ? "up" : "down"} ${Math.abs(m)}` : p.role}</div>
                   </div>
                   <OvrBadge ovr={p.rating} s={28} />
                   <Arrow up label={`Move ${p.name} up`} off={i === 0} onClick={() => move(i, -1)} />
@@ -60,7 +60,7 @@ export function ServerOrder() {
             <span className={changed ? "chip warn" : "chip"}>{changed ? "Unsaved changes" : "Saved"}</span>
             <span style={{ fontSize: 12, color: "var(--muted)" }}>Buttons move one place at a time</span>
           </div>
-          {msg && <div role={msg.ok ? "status" : "alert"} className="card" style={{ padding: "10px 12px", fontSize: 13, borderColor: msg.ok ? "var(--line)" : "var(--ball)" }}>{msg.t}</div>}
+          {msg && <div role={msg.ok ? "status" : "alert"} className="card" style={{ padding: "10px 12px", fontSize: 13, borderColor: msg.ok ? "var(--line)" : "var(--err)" }}>{msg.t}</div>}
           <div className="row" style={{ gap: 8, marginTop: "auto" }}>
             <Btn kind="s" flex={1} label="Reset" disabled={!changed || saving} onClick={() => { if (lineup) setXi(lineup.xi); setMsg(null); }}>Reset</Btn>
             <Btn flex={2} label="Save order" disabled={!changed || saving} onClick={save}>{saving ? "Saving…" : "Save order"}</Btn>

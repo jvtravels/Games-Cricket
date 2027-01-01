@@ -32,7 +32,7 @@ export const Stat = ({ l, v, s, color }: { l: string; v: ReactNode; s?: string; 
 export const Loading = ({ what }: { what: string }) => <div role="status" style={{ color: "var(--muted)", fontSize: 14 }}>Loading {what}…</div>;
 
 export const Err = ({ message, onRetry }: { message: string; onRetry?: () => void }) => (
-  <div role="alert" className="card" style={{ padding: 14, display: "grid", gap: 8, borderColor: "var(--ball)" }}>
+  <div role="alert" className="card" style={{ padding: 14, display: "grid", gap: 8, borderColor: "var(--err)" }}>
     <div style={{ fontWeight: 700, fontSize: 14 }}>{message}</div>
     {onRetry && <button type="button" className="btn s" onClick={onRetry} style={{ justifySelf: "start" }}>Try again</button>}
   </div>

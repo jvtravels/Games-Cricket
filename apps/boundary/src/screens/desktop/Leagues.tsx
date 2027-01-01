@@ -37,7 +37,7 @@ export function DesktopLeagues() {
                 const on = s.id === cur.id, n = next(s.id);
                 return (
                   <div role="listitem" key={s.id}>
-                    <button type="button" onClick={() => setPick(s.id)} aria-pressed={on} aria-label={`${s.league_name}, season ${s.number}, ${seasonStatus(s.status)}`} className={on ? "raise glow" : "raise"} style={{ all: "unset", cursor: "pointer", display: "grid", gap: 8, padding: 16, boxSizing: "border-box", width: "100%", borderRadius: 8, background: on ? "var(--card)" : undefined, border: "1px solid " + (on ? "var(--pitch)" : "var(--line)") }}>
+                    <button type="button" onClick={() => setPick(s.id)} aria-pressed={on} aria-label={`${s.league_name}, season ${s.number}, ${seasonStatus(s.status)}`} className={on ? "raise glow" : "raise"} style={{ all: "unset", cursor: "pointer", display: "grid", gap: 8, padding: 16, boxSizing: "border-box", width: "100%", borderRadius: 6, background: on ? "var(--card)" : undefined, border: "1px solid " + (on ? "var(--pitch)" : "var(--line)") }}>
                       <div className="row" style={{ gap: 12 }}>
                         <Trophy3 size={44} />
                         <div style={{ flex: 1, minWidth: 0 }}>

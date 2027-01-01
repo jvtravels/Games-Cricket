@@ -15,20 +15,20 @@ export const BackBtn = ({ label = "Back to squad" }: { label?: string }) => (
 );
 
 export const Notice = ({ icon, tone, title, body }: { icon: string; tone: "warn" | "err" | "info"; title: string; body: string }) => (
-  <div className="card row" role="alert" style={{ padding: "10px 12px", gap: 10, alignItems: "flex-start", borderColor: tone === "warn" ? "var(--bail)" : tone === "err" ? "var(--ball)" : "var(--line)", borderStyle: tone === "info" ? "dashed" : "solid" }}>
-    <span style={{ color: tone === "warn" ? "var(--bail)" : tone === "err" ? "var(--ball-t)" : "var(--pitch-t)", marginTop: 1, flex: "none" }}><Ico n={icon} size={20} /></span>
+  <div className="card row" role="alert" style={{ padding: "10px 12px", gap: 10, alignItems: "flex-start", borderColor: tone === "warn" ? "var(--pitch)" : tone === "err" ? "var(--err)" : "var(--line)", borderStyle: tone === "info" ? "dashed" : "solid" }}>
+    <span style={{ color: tone === "err" ? "var(--err)" : "var(--pitch-t)", marginTop: 1, flex: "none" }}><Ico n={icon} size={20} /></span>
     <div style={{ flex: 1 }}><div style={{ fontWeight: 700, fontSize: 14 }}>{title}</div><div style={{ fontSize: 12, color: "var(--muted)" }}>{body}</div></div>
   </div>
 );
 
 export const OvrBadge = ({ ovr, s = 30 }: { ovr: number; s?: number }) => {
   const t = tierOf(ovr);
-  return <span className="serif num" aria-label={`Rating ${ovr}, ${t.name}`} style={{ width: s, height: s, borderRadius: 7, background: t.c, color: t.ink, display: "grid", placeItems: "center", fontSize: s * 0.58, fontWeight: 800, flex: "none" }}>{ovr}</span>;
+  return <span className="serif num" aria-label={`Rating ${ovr}, ${t.name}`} style={{ width: s, height: s, borderRadius: 6, background: t.c, color: t.ink, display: "grid", placeItems: "center", fontSize: s * 0.58, fontWeight: 800, flex: "none" }}>{ovr}</span>;
 };
 
 export function SegC<T extends string>({ items, value, onChange, label }: { items: readonly { v: T; l: string }[]; value: T; onChange: (v: T) => void; label: string }) {
   return (
-    <div className="row" role="radiogroup" aria-label={label} style={{ gap: 4, padding: 4, background: "var(--field)", borderRadius: 8 }}>
+    <div className="row" role="radiogroup" aria-label={label} style={{ gap: 4, padding: 4, background: "var(--field)", borderRadius: 6 }}>
       {items.map((x) => {
         const on = x.v === value;
         return (

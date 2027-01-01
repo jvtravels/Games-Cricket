@@ -25,7 +25,7 @@ export const Switch = ({ label, on, set, hint }: { label: string; on: boolean; s
   <button type="button" role="switch" aria-checked={on} aria-label={label} onClick={() => set(!on)} className="raise" style={{ appearance:"none" as const, font:"inherit", color:"inherit", textAlign:"left" as const, boxSizing:"border-box" as const, width:"100%", cursor:"pointer", display: "flex", alignItems: "center", gap: 12, padding: "10px 12px", minHeight: 56 }}>
     <span style={{ flex: 1 }}><span style={{ display: "block", fontWeight: 700, fontSize: 15 }}>{label}</span>{hint && <span style={{ display: "block", fontSize: 12, color: "var(--muted)" }}>{hint}</span>}</span>
     <span aria-hidden style={{ width: 48, height: 28, borderRadius: 14, background: on ? "var(--pitch)" : "var(--chip2)", position: "relative", flex: "none" }}>
-      <span style={{ position: "absolute", top: 3, left: on ? 23 : 3, width: 22, height: 22, borderRadius: 11, background: "#fff", transition: "left .12s" }} />
+      <span style={{ position: "absolute", top: 3, left: on ? 23 : 3, width: 22, height: 22, borderRadius: 11, background: "var(--on-pitch)", transition: "left .12s" }} />
     </span>
     <span style={{ fontSize: 12, fontWeight: 700, width: 24, color: on ? "var(--pitch-t)" : "var(--muted)" }}>{on ? "On" : "Off"}</span>
   </button>
@@ -43,7 +43,7 @@ export function Picker() {
   return (
     <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 4 }} role="listbox" aria-label="Choose player">
       {squad.map((x) => (
-        <button key={x.id} type="button" role="option" aria-selected={x.id === p.id} aria-label={x.name} onClick={() => pick(x.id)} style={{ all: "unset", cursor: "pointer", flex: "none", borderRadius: 8, padding: 3, outline: x.id === p.id ? "2px solid var(--pitch-t)" : "2px solid transparent" }}>
+        <button key={x.id} type="button" role="option" aria-selected={x.id === p.id} aria-label={x.name} onClick={() => pick(x.id)} style={{ all: "unset", cursor: "pointer", flex: "none", borderRadius: 6, padding: 3, outline: x.id === p.id ? "2px solid var(--pitch-t)" : "2px solid transparent" }}>
           <Portrait n={x.name} size={48} />
         </button>
       ))}

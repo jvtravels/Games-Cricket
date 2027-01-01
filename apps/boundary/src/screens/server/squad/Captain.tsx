@@ -61,7 +61,7 @@ export function ServerCaptain() {
             ))}
             {xi.length === 0 && <div style={{ padding: 12, fontSize: 13, color: "var(--muted)" }}>Your XI is empty. Set your lineup first.</div>}
           </div>
-          {msg && <div role={msg.ok ? "status" : "alert"} className="card" style={{ padding: "10px 12px", fontSize: 13, borderColor: msg.ok ? "var(--line)" : "var(--ball)" }}>{msg.t}</div>}
+          {msg && <div role={msg.ok ? "status" : "alert"} className="card" style={{ padding: "10px 12px", fontSize: 13, borderColor: msg.ok ? "var(--line)" : "var(--err)" }}>{msg.t}</div>}
           <Btn label="Save captaincy" disabled={!changed || saving} onClick={save} style={{ marginTop: "auto" }}>{saving ? "Saving…" : "Save captaincy"}</Btn>
         </>
       )}

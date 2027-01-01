@@ -911,3 +911,43 @@ Web client only (`apps/boundary`) plus CI. No backend, schema or economy change.
 - Not covered: no automated test for the ErrorBoundary (it needs a screen that throws); native Android not run; axe covers five screens only, in one viewport (390x844), with seeded data; CI itself not yet seen green on this branch.
 - Risks: the render-time state resets change when drafts reset (same trigger, one render earlier); an unsaved draft is still replaced when a new server copy arrives, as before. Offline copies saved before this change under the old keys are ignored and cleared on the next sign-out or account change. Other sessions have uncommitted edits to some of the same files (`auth.tsx`, `squad/Club.tsx`, `squad/Home.tsx`, `league/League.tsx`, `profile/Profile.tsx` area) in the main tree, so merges may conflict.
 - Rollback: revert the branch's commits; no data or migration to undo. The offline cache keys are versioned (`boundary.offline.v1:`), so reverting leaves only unused local keys.
+
+## Update 2027-01-01 (design-system compliance, quality plan phase 5, PRI-166)
+
+Branch `design/ds-compliance`, stacked on `fix/web-correctness` (PR #4). Web client only (`apps/boundary`); no backend, API, migration or data change.
+
+What changed
+- Error token. New kit tokens `--err` (#8FB0FF, cobalt text) and `--err-bg`, an `alert` icon, `ErrText` (icon plus words, `role="alert"`) in `ui/kit.tsx`, and `FieldNote` / `problemBorder` in `ui/field.tsx`. Errors are now a cobalt outline plus an icon and words, never coral. Inline coral error text, error borders, error cards (`State` err tone, `Notice`, `msg` cards, delete confirmations, refused-order alert) all moved to the error token.
+- Coral only on live state. Coral stays on: the `.chip.live` badge, the brand logo ball, the cricket-ball illustrations, the ball in play on the live field view, the final-minute auction countdown, "closes within a minute" on auction rows, and the last 5 seconds of the live match decision countdown. The wicket "W" marker moved off coral (ink fill, paper text): a wicket is an event, not live state. Outbid chips moved to ink on paper. The "Confirm reset" button lost its coral style.
+- Amber only for Coins and seams. Lineup empty slots and selection, batting-order "moved" markers, captain slot, Home "VS" and lock card, Lobby blocking alert, Squad tick badges, Landing step numbers, stump bails on the live pitch, prototype warnings, gates, timers and chart guides moved to cobalt (`--pitch`, `--pitch-t`, `--pitch-x`) or to text weight. Amber remains on Coins (Wallet, Earn, Club, Home, Coins chip, reward burst) and dashed seams (`--seam`, `--seam-soft`). `.chip.warn` is cobalt and bold.
+- Radius. `.raise` and `.btn` 8px to 6px; panel, tile, segmented-control and button radii of 7, 8, 9, 10 and 12 to 6 (circles and pills kept).
+- Raw hex in screens. New tokens `--hero`, `--hero-hi`, `--hero-mid`, `--hero-lo`, `--hero-t`, `--pitch-m`, `--hi`, `--hi-soft`, `--scrim`, `--scrim-soft`, `--seam`, `--seam-soft`, `--on-bail`, `--panel2`. Every raw colour under `src/screens` now uses a kit token; `src/screens` has 0 raw hex or rgba values left.
+- One glow per screen. On the live match screen the toss card only glows while the viewer is making the toss call; otherwise the over decision is the single glowing item.
+- Colour guard. `scripts/ds-colors.js` (`npm run check:colors`, added to the CI web job after lint) fails on raw coral or amber hex, rgb() or rgba() outside the allow-listed files, on `var(--ball)` / `var(--ball-t)` outside the listed live-state files, and on any green hex, rgb or named colour. Each allow-list entry carries its reason in the script.
+
+Counts (from `git diff -U0` on `apps/boundary/src`)
+- Coral uses removed: 75 occurrences on changed lines, 1 added (the live decision countdown moved from amber to coral text), net 74.
+- Amber uses removed: 90 occurrences on changed lines, 6 re-added on rewritten Coins or seam lines, net 84.
+- Radii changed: 36 (including `.raise` and `.btn`).
+- Raw hex and rgba in `src/screens`: 84 removed, 0 remaining.
+
+Evidence (executed in the worktree after the last edit)
+- `npm run typecheck`: clean.
+- `npm run lint`: 0 errors, 44 warnings (unchanged from the phase 3 baseline).
+- `npm run check:colors`: passed, 139 files. A planted file with coral hex, amber rgba, `var(--ball)`, a green hex and a named green failed with 6 findings and exit code 1 (file removed afterwards).
+- `npm run test:unit`: 28 passed.
+- `npm run build:web`: succeeded (plain build for the mocked e2e, API build for e2e:api).
+- `npm run e2e` (mocked): 9 passed.
+- `npm run e2e:api` against a local API and a fresh local seed: 16 passed, including the 5 axe scans of Home, Squad, Market, League and Wallet.
+- Before and after screenshots at 390x844 (Home, Squad, Market, League, Wallet, bid, lineup, batting order, two live match states, Club, plan, a market load error and a sign-in email error) were taken locally and reviewed; they are not committed.
+
+Not covered
+- Label-in-name on the Home desk and `TutorialCard`: those files are not on this branch (they exist only as uncommitted work in the main tree), so they were not changed here.
+- Raw hex inside `src/ui` prototype and illustration files (`art.tsx`, `art3d.tsx`, `game.tsx` portrait and card tones, `Group*.tsx` hero gradients), `app/_layout.tsx` boot CSS and `app/staff/operations.tsx` (its own token map) were not tokenized; the colour guard still covers them for coral, amber and green.
+- The bid screen's stepper row overflows horizontally at 390px (the minus button is clipped and the input runs past the right edge). It is the same in the before shot, so it is a pre-existing layout bug, not fixed here.
+- No native Android check; web only.
+
+Risks
+- Borderline live-state calls needing founder confirmation: the final-minute auction countdown and "closes within a minute" rows stay coral as live; the last 5 seconds of the live match decision countdown is now coral text (it was amber); the brand logo and cricket-ball illustrations keep coral leather; the Coins/trophy metal gradients in `art3d.tsx` keep amber hex.
+- `--err` is the same colour as `--pitch-t`, so errors are told apart by the icon, words and outline, not by hue alone.
+- Rollback: revert the branch's commits. No data, migration or API contract to undo; the CI step goes with the revert.
