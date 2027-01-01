@@ -14,3 +14,20 @@ console.log('web-postbuild: manifest linked');
 
 const sw = path.join(__dirname, '..', 'dist', 'sw.js');
 if (fs.existsSync(sw)) { fs.writeFileSync(sw, fs.readFileSync(sw, 'utf8').replace('__BUILD__', String(Date.now()))); console.log('web-postbuild: service worker stamped'); }
+
+// First-load speed: the app is client-rendered, so nothing paints until ~0.5 MB of gzipped JS arrives. Start the
+// critical fonts in parallel with the script, set the dark background before JS, and show a static wordmark that React replaces.
+{
+  let h = fs.readFileSync(file, 'utf8');
+  if (!h.includes('data-boot')) {
+    const face = (fam, w, f) => `@font-face{font-family:'${fam}';font-weight:${w};font-style:normal;font-display:swap;src:url(/fonts/${f}.woff2) format('woff2')}`;
+    const css = [face('Barlow Condensed', 800, 'barlow-condensed-latin-800-normal'), face('Barlow Condensed', 700, 'barlow-condensed-latin-700-normal'),
+      face('Inter', 400, 'inter-latin-400-normal'), face('Inter', 700, 'inter-latin-700-normal')].join('') +
+      'html,body{background:#0B0C12}#boot{position:fixed;inset:0;display:grid;place-items:center;font:800 40px "Barlow Condensed",system-ui,sans-serif;letter-spacing:.04em;color:#F2F4FA}';
+    const pre = ['barlow-condensed-latin-800-normal', 'inter-latin-400-normal'].map((f) => `<link rel="preload" as="font" type="font/woff2" crossorigin href="/fonts/${f}.woff2">`).join('');
+    h = h.replace('</head>', `${pre}<style data-boot>${css}</style>\n</head>`);
+    h = h.replace('<div id="root"></div>', '<div id="root"><div id="boot" role="status" aria-label="Loading Boundary">BOUNDARY</div></div>');
+    fs.writeFileSync(file, h);
+    console.log('web-postbuild: boot splash and font preload added');
+  }
+}
