@@ -13,7 +13,7 @@ import { S25Season, S26Calendar, S27Table, S28Bracket, S29Lobby, S30Toss, S32Bat
 import { S34Impact, S35Break, S36Scorecard, S55Queue, S37Result, S38Season, S41Wallet, S42Shop } from "./ui/GroupMatch";
 import { S43Buy, S44Earn, S45Promotions, S46Claim } from "./ui/GroupEconomy";
 import { STATE_SCREENS } from "./ui/protoStates";
-import { OVERRIDES } from "./screens";
+import { OVERRIDES } from "./screens/demo/overrides";
 
 type Entry = { name: string; C: ComponentType; group: string };
 export const S: Record<string, Entry> = {

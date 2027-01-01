@@ -5,6 +5,7 @@ import { useGame, standings } from "../../store";
 import { usePrefs } from "../../prefs";
 import { Btn, Empty, MAX_ROUND, USER_ID, clubName } from "../match/common";
 import { Back, Row, Switch } from "./parts";
+import { CATS, FAQ } from "../server/account/Support";
 
 const when = (t: number) => new Date(t).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 const sgn = (n: number) => (n > 0 ? "+" : "") + n;
@@ -79,13 +80,6 @@ export function Settings() {
   );
 }
 
-const FAQ: [string, string][] = [
-  ["Who decides a match?", "You choose lineup, captain and an approach for each phase. You never control single deliveries. The result comes from the match engine."],
-  ["How do auctions end?", "The highest maximum bid wins at the close. Your maximum stays private and is held from your balance while you lead."],
-  ["Are CR and Coins linked?", "No. They are separate and cannot be converted or bought."],
-  ["Is anything paid?", "No. Boundary is free. Nothing here gives a paid advantage."],
-];
-const CATS = ["Bug", "Abuse or cheating", "Other"];
 export function Support() {
   const { reports, addReport } = usePrefs(); const [cat, setCat] = useState(CATS[0]); const [text, setText] = useState(""); const [open, setOpen] = useState<number | null>(null);
   const ok = text.trim().length >= 10;
