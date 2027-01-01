@@ -224,3 +224,43 @@ def test_receive_cap_flag_is_off_by_default_and_limits_when_on(client: TestClien
         assert _offer(b, a, [sb[-3]["id"]], [sa[-3]["id"]], topup=250).status_code == 201
     finally:
         _flag(engine, False)
+
+
+def test_outsider_gets_uniform_404_on_every_trade_action(client: TestClient, mk, engine: Engine) -> None:  # type: ignore[no-untyped-def]
+    a, b, sa, sb = _pair(client, mk, engine)
+    oid = _offer(a, b, [sa[-1]["id"]], [sb[-1]["id"]], topup=50).json()["id"]
+    x = mk()
+    for action in ("accept", "decline", "cancel"):
+        real = _post(x, f"/v1/trades/{oid}/{action}")
+        fake = _post(x, f"/v1/trades/{uuid.uuid4()}/{action}")
+        assert real.status_code == fake.status_code == 404, (action, real.text)
+        assert real.json()["code"] == fake.json()["code"] == "NOT_FOUND"
+        assert real.json()["message"] == fake.json()["message"]
+    body = {"give_player_ids": [], "get_player_ids": [sa[0]["id"]], "topup_lakh": 10}
+    real = _post(x, f"/v1/trades/{oid}/counter", body)
+    fake = _post(x, f"/v1/trades/{uuid.uuid4()}/counter", body)
+    assert real.status_code == fake.status_code == 404
+    assert real.json()["message"] == fake.json()["message"]
+    # nothing changed for the two parties
+    assert client.get(f"/v1/trades/{oid}", headers=auth(a.tok)).json()["status"] == "open"
+
+
+def test_outsider_is_refused_before_any_trade_lock(client: TestClient, mk, engine: Engine) -> None:  # type: ignore[no-untyped-def]
+    """A non-party must not queue on (or learn anything from) the offer's lock."""
+    import threading
+
+    from app.db import lock_resources
+
+    a, b, sa, sb = _pair(client, mk, engine)
+    oid = _offer(a, b, [sa[-1]["id"]], [sb[-1]["id"]]).json()["id"]
+    x = mk()
+    out: list[int] = []
+    t = threading.Thread(target=lambda: out.append(_post(x, f"/v1/trades/{oid}/accept").status_code))
+    with engine.begin() as c:  # a party's transaction holds the offer lock
+        lock_resources(c, [("trade", oid)])
+        t.start()
+        t.join(timeout=5)
+        finished_while_locked = not t.is_alive()
+    t.join(timeout=30)
+    assert finished_while_locked, "outsider request waited on the offer lock"
+    assert out == [404]
