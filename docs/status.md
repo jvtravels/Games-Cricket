@@ -988,3 +988,53 @@ Risks
   - `bt_` is an allowed prefix and other local sessions use `bt_*` databases. The existing-database refusal is what protects them.
   - `--dump-file` keeps a file with player data.
 - Rollback: revert the commit. It only adds a dev tool, tests and docs.
+
+## Update 2027-01-01 (front-end architecture and bundle, quality plan phase 4, PRI-165)
+
+Branch `refactor/web-architecture`, merged with `design/floodlight-canvas-and-web` at 1b286d7 (PRs #2 to #7).
+
+- First-load JS (online build, gzip, every script a cold load of the route fetches, measured from the exported bundle served locally):
+  - Before: `/home` 712.1 KB in 5 files, 1,082 modules. The online build held 47 prototype modules (`npm run check:demo` failed).
+  - After: `/home` 415.0 KB (15 files, 912 modules); `/s01` 407.4; `/squad` 407.3; `/bid` 415.5; `/leagues` 416.1; `/s41` 417.9; `/market` 419.4. 0 prototype modules (977 modules in 67 chunks).
+  - The 400 KB target is missed by 7 to 19 KB. Most of what is left is framework code that every route needs: expo-router 115 KB, react-native-web 80 KB, react-dom 63 KB, zod 52 KB, TanStack Query 18 KB. Before TanStack was added, `/home` measured 399.7 KB.
+- Prototype out of the online build:
+  - `screens/routes.tsx` is the online route table, with one lazy chunk per screen. The prototype route (`screens/demo/DemoRoute.tsx`, registry, store, prototype screens) loads only when `EXPO_PUBLIC_API_URL` is unset, and Metro drops it from the online build.
+  - Screens the design has but the online build does not (s34, s43, s45, s46, e01 to e20) show "Not available yet". Unknown ids show "Page not found". Neither shows prototype data.
+  - Support (s48) is now a real server screen.
+  - `scripts/check-demo-modules.js` (`npm run check:demo`, CI web job) fails the build if any prototype module reaches it.
+- Code splitting: route-level lazy screens, desktop layouts only on wide viewports, and lazy Supabase client and desktop landing. Also granular chunking (`app.json`) and Metro shims for zod locales and `z.fromJSONSchema` (unused by the app).
+- TanStack Query 5.108.9 (exact pin). `QueryClientProvider` is in `app/_layout.tsx`. `useLoad`, `useFetched`, `useSquadData`, `useRosterPlayer` and the `useServer` store are gone. Migrated screens:
+  - Home, Squad (lineup, order, captain, plan, club, list, starter) and Wallet.
+  - Market (list, bid, my bids, watchlist, listings, sell).
+  - League and match (hub, discover, create, calendar, table, bracket, season result, lobby, live, break, scorecard, result).
+  - Account (activity, history, colours, earn), profile, trades, reward and shop cards, and the desktop layouts.
+  - Remaining: none on the old hooks. `hooks.ts` `useDepsKey` is now unused.
+- Query behaviour:
+  - Keys carry the season or fixture id, so a late answer for an old season is never shown.
+  - `networkMode: "always"` keeps the client's offline copy answering offline.
+  - Idempotency keys stay in `client.ts`, unchanged.
+  - Zod parsing is unchanged.
+  - Sign-out cancels and clears the query cache and the offline copy.
+- Bid screen at 390px: the value card's flex min-width pushed the input past the right edge and squeezed the minus button. Fixed, with an e2e-api layout check.
+- Prototype fix found while testing: `Phone` read the prototype CR through a swappable hook. This changed the hook order when the prototype store registered and crashed the phone-width Welcome (seen in `npm run e2e`). It now reads through one `useSyncExternalStore`.
+- Evidence (executed after the last code edit, in this worktree after `npm ci`):
+  - `npm run typecheck` passed.
+  - `npm run lint`: 0 errors, 44 warnings (same as baseline).
+  - `npm run check:colors` passed.
+  - `npm run test:unit`: 40 passed (28 before, plus 4 demo-module, 5 query and 3 route tests).
+  - `npm run check:demo`: ok.
+  - `npm run build:web` passed.
+  - `npm run e2e`: 9 passed.
+  - `npm run e2e:api`: 18 passed. This used a local API (`dev.server`, ENVIRONMENT=local, own database) and a fresh `dev.e2e_seed --live`. The 2 new tests are "Not available yet" and the stepper at 390px.
+  - Lighthouse 13.9.1 (npx, mobile, signed-in `/home`, local static server): performance 69, accessibility 100, best practices 100, SEO 100. FCP 0.6 s, LCP 1.2 s, TBT 330 ms, CLS 0.686. No before score: the before build's baked dev token no longer signed in.
+  - Screenshots at 390x844 were reviewed (Home, Squad, Market, League, Wallet, Bid, before and after). Only Bid changed visually.
+- Deferred:
+  - Folding `screens/desktop/*` into the server screens, and deleting the second bid implementation (`desktop/Bid.tsx`). Both are now on TanStack Query and load only on wide viewports, so they cost phones nothing. Folding them is a layout rewrite of 11 screens and needs its own review.
+  - Further bundle cuts below 400 KB. These need framework-level changes (expo-router, react-native-web) or replacing zod classic with zod mini in the DTOs.
+- Risks:
+  - A route's first visit now waits for its chunk, which is a short blank `ScreenLoading`.
+  - `staleTime: 0` keeps the old refetch-on-mount behaviour, so there is no request saving yet.
+  - The zod shims track zod 4.6.7 file names; an upgrade must recheck `metro.config.js`.
+  - CLS 0.686 on Home comes from the hero block shifting when data arrives; not compared with before.
+  - Commits 1b73a5f and 92db983 only compile together.
+- Rollback: revert the branch's commits. No API, schema or data changes.
