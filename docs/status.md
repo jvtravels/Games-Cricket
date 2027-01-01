@@ -798,6 +798,19 @@ Founder decision 2027-01-01: stay on free Render. Free Render has no background 
   - Running a separate worker, or a second API instance, alongside it is unsupported.
 - Rollback: set `EMBEDDED_WORKER=false` (or remove it) in Render and redeploy.
 
+## Update 2027-01-01 (worker reliability, quality plan phase 1, PRI-162)
+- Problem (from the audit): one exception in any worker sweep ended the worker process. After a restart the same row sorted first again, so settlements, fixtures, live matches, purges and jobs could all stop behind one bad row. A job that killed the worker (crash, out of memory) was reclaimed forever, because `_fail` never ran and so `MAX_TRIES` never applied.
+- New `app/workers/sweep.py`: `item(kind, id, fn)` runs one row (already its own transaction), logs kind, id and the exception type only (never the message, which can carry bids or seeds), and backs that row off in this worker for 30 s doubling to 30 min. `run(name, fn, default)` does the same for a whole sweep. The backoff map only spaces out retries: it is bounded (10,000 keys), nothing is queued or locked in memory, and PostgreSQL stays the truth, so a restart simply retries each row once.
+- Per-row isolation in `settle_due`, `expire_due`, `cancel_due`, `start_due`, `play_due`, `age_due` (age and retire), `live_due` and `purge_due`. `purge_due` now selects ids, then purges each account in its own transaction and re-checks `status='deleting'` and the due time under `for update skip locked`; the anonymising steps are unchanged.
+- `runner.py`: the slow sweeps are one ordered list `SWEEPS`, each wrapped by `sweep.run`, inside the existing `run()` loop (separate and embedded worker alike). A failing sweep no longer ends the separate worker's pass; a database outage still does, and the platform restarts it as before.
+- `queue.claim`: a running job whose lease expired after `MAX_TRIES` is marked `dead` with `last_error='lease_expired'` instead of being handed to the next worker.
+- No migration. A durable quarantine table is deferred, because 0035/0036 from another session are not committed yet and a new number now would make two Alembic heads.
+- Rule added: `docs/ENGINEERING_RULES.md` backend rule 8.
+- Evidence (executed): 14 new tests (`tests/unit/test_sweep.py`, `tests/api/test_worker_isolation.py`) written first and seen failing (ImportError before `sweep.py` existed). After the change, the full backend suite on branch `fix/worker-reliability` against fresh local PostgreSQL 16: 356 passed after rebasing onto the embedded-worker commit (0afe6c0). `ruff check app tests` clean; `mypy app` strict clean (72 files). `test_embedded_worker` now also shortens `IDLE_PAUSE`, because a failing sweep no longer fails the pass.
+- Not covered: no real worker process was run against staging (staging has no worker). The outbox Realtime consumer is still missing; the in-app inbox reads the outbox directly, so inbox notices are unaffected.
+- Risks: a row that always fails is now retried every 30 min per worker and logged instead of stopping everything; watch the `sweep item failed` log line. An auction, fixture or account could sit unprocessed longer than before if its failure is permanent, so that log needs an alert once monitoring exists (phase 7).
+- Rollback: revert the commit. No schema or data change.
+
 ## 2027-01-01: Money simulation for the launch money features (report only; every flag stays off)
 - What: the offline economy simulator now models rewarded video (ads-v1), host clubs' welcome money and the "hosted season pays no reward" rule, grant-v1, daily-v1, the Coin shop, scout-v1 and the receive cap. It uses the real policy constants from `backend/app`. New `--launch` mode runs 18 scenarios with 5 seeds each. Results and founder decisions: `docs/economy-sim-report.md`, section "Launch policies (2027-01-01)".
 - Headline:

@@ -14,6 +14,7 @@ from app.db import lock_resources, run_in_transaction
 from app.domains.market.settlement import _recompute_lineup
 from app.domains.players.starter import ATTRS, MAX_ROSTER, roster_legal_without
 from app.engine.v3 import engine as v3
+from app.workers import sweep
 
 CYCLE_DAYS = 364
 _DUE = ("status in ('owned','system_pool') and now() >= created_at + "
@@ -113,13 +114,15 @@ def age_due(engine: Engine, limit: int = 50) -> dict[str, int]:
         {"d": CYCLE_DAYS, "n": limit})])
     out = {"aged": 0, "retired": 0}
     for i in ids:
-        res = run_in_transaction(engine, lambda c, i=i: age_one(c, i))  # type: ignore[misc]
+        res = sweep.item("player.age", i, lambda i=i: run_in_transaction(  # type: ignore[misc]
+            engine, lambda c: age_one(c, i)))
         if res in out:
             out[res] += 1
     late = run_in_transaction(engine, lambda c: [r.id for r in c.execute(text(
         "select id from players where status in ('owned','system_pool') and age >= retire_age "
         "order by updated_at limit :n"), {"n": limit})])
     for i in late:
-        if run_in_transaction(engine, lambda c, i=i: _deferred(c, i)) == "retired":  # type: ignore[misc]
+        if sweep.item("player.retire", i, lambda i=i: run_in_transaction(  # type: ignore[misc]
+                engine, lambda c: _deferred(c, i))) == "retired":
             out["retired"] += 1
     return out

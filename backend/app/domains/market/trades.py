@@ -19,6 +19,7 @@ from app.domains.market.auctions import PAIR_WEEKLY_CAP_LAKH, pair_flow, require
 from app.domains.market.settlement import _recompute_lineup
 from app.domains.players.starter import MAX_ROSTER, roster_legal_without
 from app.domains.wallet.ledger import Entry, ensure_club_accounts, post, system_account
+from app.workers import sweep
 from app.workers.queue import outbox_add
 
 MAX_PER_SIDE = 2
@@ -272,7 +273,8 @@ def expire_due(engine: Engine, limit: int = 50) -> int:
         "order by expires_at limit :n"), {"n": limit})])
     n = 0
     for oid in ids:
-        if run_in_transaction(engine, lambda c, oid=oid: expire_offer(c, oid)) == "expired":  # type: ignore[misc]
+        if sweep.item("trade.expire", oid, lambda oid=oid: run_in_transaction(  # type: ignore[misc]
+                engine, lambda c: expire_offer(c, oid))) == "expired":
             n += 1
     return n
 
