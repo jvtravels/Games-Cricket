@@ -1565,3 +1565,18 @@ Founder answers 2027-01-01: "Tune, then decide" (money flags), "In-app report" (
 - Evidence (executed): golden bowling-plan tests 32 passed; `test_squad_management`, `test_inbox_tactics_aging`, `test_opposition` on a fresh local DB 22 passed; ruff clean, mypy no issues (112 files); web tsc exit 0; colour check passed.
 - Risks: the plan now changes less than managers might expect; the screen says so. Close to the gate for a deliberately weak plan (-4.5 pp).
 - Rollback: set `bowling_plans` to false (matches already started keep their stored rule and replay unchanged).
+
+## Go-live on staging: scouting and bowling plans (2027-01-02)
+
+Founder approval: "option 1 for bowling plans" and "scouting you test and make it live".
+
+- Backup before migrating: CSV snapshot in `~/boundary-backups/staging-before-scouting-2027-01-01/` (local only, chmod 700). Restore drill (`dev.restore_drill_csv`, migrations at 0050): 64 tables, 17206 rows restored with matching counts, 7 ledger invariants pass, DRILL PASS.
+- PR #20 (weekly scouting) merged; staging migrated 0050 -> 0051 (`alembic current`: 0051 head). PR #24 (bowling plans, top-two rule) merged; CI on the design branch at 305a700: success.
+- API: founder ran the Render manual deploy; openapi lists `/v1/scout`, `/v1/scout/trips`, `/v1/scout/prospects/{prospect_id}/sign`; unauthenticated `GET /v1/scout` returns 401.
+- Web: built with `expo export --clear`, deployed to Cloudflare Pages (production alias and staging alias); both serve `entry-f12b2912c8d2c09d25fdfad1bf5e4370.js`; secret scan 0 hits.
+- Flags turned on: `scouting`, `bowling_plans`.
+- Human check (look only, real club, nothing pressed): `/scout` loads (weekly trip ready, 20 Coins cost, filters, empty prospects, help), 0 page errors; `/club` shows the Scouting card and the new achievement; `/bowlplan` shows the new "two best options" notice; 0 page errors on each.
+- Market: 100 open "New talent" lots remain. Read-only query: all were created in one seed on 2026-12-31 15:23 UTC, before scouting went live, and all close on 2027-01-07 15:23 UTC. None were created after; the feeder returns policy `v2-scout-only` while scouting is on, so no new ones are made. They settle normally.
+- Known gap: the Scouting screen has no bottom tab bar (reached from Club; Back works).
+- Risks: scouting is a new Coins sink (simulation report in PR #20); the bowling plan balance check is aggregate only (4000 paired matches, all plans within 5 pp).
+- Rollback: turn `scouting` and/or `bowling_plans` off (no deploy needed). Downgrade 0051 only if the tables themselves must go, after a fresh backup.
