@@ -1416,3 +1416,18 @@ Founder decision 2027-01-01: screen 48 is an in-app report stored on the server 
 - Evidence (executed): golden bowling-plan tests with v7: 16 passed. `test_friends`, `test_league_invites`, `test_staff_console`, `test_squad_management`, golden bowling plan on a fresh local DB: 42 passed. ruff and mypy clean on the new script. Local browser check with both flags on (friend request sent, "Waiting" shown, unknown club answered "No club with that name."; Bowlers by phase shows "Used in matches"; no page errors). Human check on boundary-web.pages.dev: Friends box shows on the Club screen of the real club (looked only, nothing pressed).
 - Risks: friends lets managers find clubs by exact name and compare totals (aggregate only, rule d). Receive cap stays on against purse passing between friends.
 - Rollback: set `friends` / `staff_console` back to false in `feature_flags`.
+
+## Bowling plans, option 1: plan picks only between the engine's own top two (2027-01-02)
+
+- Founder chose option 1 ("option 1 for bowling plans"): the plan only chooses among the bowlers the engine already rates as good choices.
+- Rule: each over the plan may only use the engine's own first or second choice (its own scoring, same intent), in the manager's list order; otherwise the engine chooses. Versioned as `bowl_plan_rule = "engine_top2"`, written into the origin plan by `plan_for_engine` only while `bowling_plans` is on. Origins without it keep the first rule (none were ever stored; the flag was never on). No randomness is drawn; the engine is untouched.
+- Balance check `python -m dev.bowling_plan_balance --matches 4000` (engine v7, rule engine_top2), gate |shift| <= 5 pp:
+  - best at death: 50.7% -> 49.8% (-0.9 pp +/- 0.9) PASS
+  - spin first: 50.7% -> 49.9% (-0.8 pp +/- 0.9) PASS
+  - pace only: 50.7% -> 50.2% (-0.5 pp +/- 0.8) PASS
+  - weakest everywhere: 50.7% -> 46.1% (-4.5 pp +/- 1.0) PASS
+  - GATE PASS. Sensible plans are now close to neutral; a deliberately bad plan still costs a little; no plan gives an advantage.
+- Changed files: `backend/app/domains/match/policy.py` (TOP_TWO, `engine_top_two`), `backend/app/domains/clubs/tactics.py` (stores the rule), `backend/dev/bowling_plan_balance.py` (`--rule`), `backend/tests/golden/test_bowling_plan.py` (top-two tests for v3-v7), `backend/tests/api/test_squad_management.py`, `apps/boundary/src/screens/server/squad/BowlPlan.tsx` (wording: the plan chooses between the engine's two best options), `docs/status.md`.
+- Evidence (executed): golden bowling-plan tests 32 passed; `test_squad_management`, `test_inbox_tactics_aging`, `test_opposition` on a fresh local DB 22 passed; ruff clean, mypy no issues (112 files); web tsc exit 0; colour check passed.
+- Risks: the plan now changes less than managers might expect; the screen says so. Close to the gate for a deliberately weak plan (-4.5 pp).
+- Rollback: set `bowling_plans` to false (matches already started keep their stored rule and replay unchanged).
