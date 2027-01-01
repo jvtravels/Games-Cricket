@@ -36,6 +36,10 @@ async function staffFetch<T>(schema: z.ZodType<T>, method: "GET" | "POST", path:
   return schema.parse(await res.json());
 }
 
+const StaffAccessSchema = z.object({ role: z.string(), second_step_done: z.boolean() });
+export type StaffAccess = z.infer<typeof StaffAccessSchema>;
+/** Staff only (404 to everyone else): whether this session still needs the second sign-in step. */
+export const staffAccess = () => staffFetch(StaffAccessSchema, "GET", "/access");
 export const staffOverview = () => staffFetch(StaffOverviewSchema, "GET", "/overview");
 export const staffSupportReports = () => staffFetch(StaffSupportListSchema, "GET", "/support/reports");
 /** Resolving twice returns the report unchanged, so a retried click is safe. */

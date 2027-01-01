@@ -103,7 +103,7 @@ export function ServerScout() {
   }, []);
 
   const shell = (body: ReactNode) => (
-    <Phone active="" noTabs title="Scouting" sub="Young players, once a week">
+    <Phone active="Club" title="Scouting" sub="Young players, once a week">
       {/* Club is the only way in, so Back always lands there, even when the page was opened from a link. */}
       <BackBtn label="Club" onClick={() => navigate("club")} />
       {body}

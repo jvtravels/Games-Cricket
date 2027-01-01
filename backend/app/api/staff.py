@@ -28,6 +28,10 @@ class _Denied(Exception):
 
 
 def _as_staff[T](request: Request, fn: Callable[[Connection, UUID], T]) -> T:
+    return _guarded(request, lambda conn, account, _role, _aal: fn(conn, account), need_mfa=settings.staff_require_mfa)
+
+
+def _guarded[T](request: Request, fn: Callable[[Connection, UUID, str, str | None], T], *, need_mfa: bool) -> T:
     p = current_principal(request)
     engine = request.app.state.engine
     # Counted before the access check, so denied attempts are limited too. Keyed by account id only.
@@ -38,10 +42,10 @@ def _as_staff[T](request: Request, fn: Callable[[Connection, UUID], T]) -> T:
 
     def work(conn: Connection) -> T:
         try:
-            service.require_staff(conn, p.account_id, aal, need_mfa=settings.staff_require_mfa)
+            role = service.require_staff(conn, p.account_id, aal, need_mfa=need_mfa)
         except ApiError as e:
             raise _Denied(e) from None
-        return fn(conn, p.account_id)
+        return fn(conn, p.account_id, role, aal)
     try:
         return run_in_transaction(engine, work)
     except _Denied as d:
@@ -49,6 +53,15 @@ def _as_staff[T](request: Request, fn: Callable[[Connection, UUID], T]) -> T:
         service.record_denied(engine, p.account_id)
         log.warning("staff access denied", extra={"account_id": str(p.account_id)})
         raise d.err from None
+
+
+@router.get("/access")
+def access(request: Request) -> dict[str, Any]:
+    """Staff members only (404 to everyone else): whether the second sign-in step is still needed, so the
+    console can offer it. Shows no data; the data routes still require the second step."""
+    need = settings.staff_require_mfa
+    return _guarded(request, lambda conn, account, role, aal: service.access(
+        conn, account, role, (not need) or aal == "aal2"), need_mfa=False)
 
 
 @router.get("/overview")
