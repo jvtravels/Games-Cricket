@@ -152,6 +152,7 @@ export function Decision({ lv, fid, secs, reload }: { lv: Live; fid: string; sec
       {lv.impact && lv.impact.bench.length > 0 && (
         <div style={{ display: "grid", gap: 8 }}>
           <div className="lbl">Impact substitution (once per match)</div>
+          <div style={{ fontSize: 12, color: "var(--muted)" }}>Not the two batters at the crease. Your XI must keep a wicketkeeper and 5 bowling options. The player taken out can{"'"}t return.</div>
           <Select id="imp-in" label="Bring in" value={inc} onChange={setInc}><option value="">No substitution</option>{lv.impact.bench.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select>
           <Select id="imp-out" label="Take out" value={out} onChange={setOut}><option value="">No substitution</option>{lv.impact.xi.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select>
           {impactBad && <ErrText size={12}>Choose both players, or neither.</ErrText>}

@@ -174,11 +174,31 @@ const Plan = ({ side }: { side: "Batting" | "Bowling" }) => {
 export const Bat = () => <Plan side="Batting" />;
 export const Bowl = () => <Plan side="Bowling" />;
 
+// The Impact Player rule as match engine v3 plays it. Each line matches a check in engine.impact / valid_xi.
+const IMPACT_RULES: [string, string][] = [
+  ["Five nominees", "Your saved line-up names an XI and 5 Impact nominees from outside it. They are fixed before the toss."],
+  ["Once per match", "Each side may make one Impact substitution. It is optional."],
+  ["End of an over", "You can make it at the end of any over, including before your innings starts. It can't happen mid-over."],
+  ["Who can go out", "Anyone in your XI except the two batters at the crease. The player taken out takes no further part."],
+  ["Balance stays", "After the swap your XI must still have a wicketkeeper and 5 bowling options."],
+  ["Only 11 bat", "If the player taken out has already batted, the Impact Player does not bat. Otherwise they take that batting slot."],
+  ["Full quota", "The Impact Player can bowl their own 4 overs, however many the player taken out bowled."],
+];
+
 export function Impact() {
   return (
     <Phone active="Leagues" title="Impact substitute" noTabs>
       <Back to="live" label="Back to match" />
-      <Off title="Impact is not in this engine version" why="Swapping a player mid-match changes the result, so it needs a new engine version and tests before it appears." to="live" toLabel="Back to match" />
+      <div className="card" style={{ padding: "10px 12px", display: "grid", gap: 10 }}>
+        {IMPACT_RULES.map(([h, t]) => (
+          <div key={h} style={{ display: "grid", gap: 2 }}>
+            <b style={{ fontSize: 14 }}>{h}</b>
+            <span style={{ fontSize: 13, color: "var(--muted)" }}>{t}</span>
+          </div>
+        ))}
+      </div>
+      <div style={{ fontSize: 12, color: "var(--muted)" }}>Inspired by T20 franchise cricket. Unlike some real competitions, this game keeps a wicketkeeper and 5 bowling options after the swap, and only allows it at the end of an over.</div>
+      <Btn label="Back to match" onClick={() => navigate("live")}>Back to match</Btn>
     </Phone>
   );
 }
