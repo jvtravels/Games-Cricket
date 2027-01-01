@@ -1261,3 +1261,4 @@ Risks
 - Changed: `apps/boundary/src/screens/server/home/Desk.tsx`
 - Evidence (executed in a clean worktree): tsc clean; colour check passed; lint 0 errors; unit 28 passed; signed-in browser tests against a local API (home and squad, training, axe Training) 3 passed; screenshots of the card at 390px, 320px and 1.5x text show no overlap and 0 page errors. The next-match version of the card was not viewed (that needs a scheduled fixture, and matches are left to the founder).
 - Risks: visual only. Rollback: revert the file.
+- Deployed (2027-01-01): web from 97f67ce (includes PR #11 Squad fixes) published to boundary-web.pages.dev and the staging alias. Human check in the Tempo browser on the founder's club (look only): the Fixtures card shows no art behind any text; Squad XI filter shows 11 players with XI tags; Training still shows the suggestion; 0 page errors.
