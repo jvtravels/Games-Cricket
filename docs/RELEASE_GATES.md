@@ -59,12 +59,12 @@ Recorded from the repository and executed local evidence only. Nothing has been 
 | P0 security | partial | PR #3 (fail-closed settings, ad callback HMAC first, trade party checks, ledger key conflicts, stored 4xx receipts, dist secret scan); "staff console" section (denials audited, not-found to non-staff) | Independent security review (section C); real Supabase JWKS on staging; merge #3 |
 | P0 integrity (ledger, ownership) | partial | Migration 0001 DB triggers (balanced, immutable journal; balances only via entries; club balance >= 0); `tests/api/test_ledger_invariants.py`; backup drill ledger checks (this phase) | 1000+ client concurrency run on real Postgres (section A); PR #5 load test is 200 clubs on one laptop |
 | P0 recovery | partial | PR #2 (per-row sweep isolation, dead-letter after max tries); "free hosting: worker inside the API" section; backup and restore drill executed locally (`backend/dev/backup_drill.py`, `docs/staging-runbook.md`) | Drill against a staging backup or read-only dump; measured RPO/RTO; worker-stale alert; merge #2 |
-| P1 player screens real or intentionally gated | partial | `docs/screen-matrix-status.md` | Screen 48 support/report is local only (founder decision below); other Partial rows in that file |
+| P1 player screens real or intentionally gated | partial | `docs/screen-matrix-status.md` | Screen 48: in-app report decided by the founder (decision 6), being built; other Partial rows in that file |
 | Staff hidden | done | "staff console" section: `/staff/operations` not linked, `noindex`, non-staff get not-found; grants only via CLI with audit | Real MFA sign-in on staging |
 | Accessibility evidence | partial | PR #4 (axe on 5 screens, 0 serious/critical); "signed-in Lighthouse" section (Squad a11y 100) | Screen reader pass on a device; remaining screens |
 | Physical E2E | blocked on founder | None yet | Native Android testing on physical devices (founder decision below); two-phone manual E2E from section D |
-| Restore evidenced | partial | Local drill PASS (status "Update 2027-01-01 (launch groundwork ...)") | Same drill from a staging backup, run by the founder |
-| Monitoring evidenced | partial | `/health/live`, `/health/ready`, `/health/worker` exist | No alerting or uptime monitor configured; no error tracking |
+| Restore evidenced | partial | Local drill PASS; staging drill PASS 2027-01-01 16:49 UTC (`backend/dev/restore_drill_csv.py`: read-only snapshot of staging at 0045, 61 tables, 17,180 rows, restored into a local scratch DB at the same revision, every count equal, all 7 ledger invariants 0; status "Restore drill and uptime monitor") | Measured RTO for a full Supabase restore; a drill from Supabase's own backup (plan dependent) |
+| Monitoring evidenced | partial | `/health/live`, `/health/ready`, `/health/worker`; free uptime monitor `.github/workflows/uptime.yml` (every 30 min: API ready, worker heartbeat, web; failure opens one `uptime` issue, recovery closes it) | No error tracking; alerts reach the founder only through GitHub issue notifications |
 | Load budgets evidenced | partial | PR #5 (local p50/p95, writes per request, WAL per request) | Staging steps 20/50/100 sessions and 30 min soaks (section B) |
 | Original assets and calibration attribution | partial | `backend/data-license`; Floodlight rule forbids real athlete/league artwork | Not re-audited in this phase |
 | Policy, privacy, terms, contact | blocked on founder | `docs/legal/*-DRAFT.md`, `docs/legal/legal-research-2026-12-31.md` | Lawyer review (founder decision below); published contact |
@@ -79,10 +79,11 @@ Recorded from the repository and executed local evidence only. Nothing has been 
 
 #### Open founder decisions (not decided here)
 1. `engine_v6` on or off (balance gates pass within noise of v5; "engine v6 balance gates" section).
-2. `live_matches` on for staging.
-3. Purse grant value (`purse_grant`) and the trade receive cap value (`receive_cap`, 600 L per 28 days candidate) from `docs/economy-sim-report.md`.
+2. DECIDED 2027-01-01 by the founder: `live_matches` ON in staging only (turned on 2027-01-01; production untouched).
+3. DECIDED 2027-01-01 by the founder: tune the purse grant and receive cap in the simulation until every gate passes, then turn them on in staging only; if a gate still fails they stay off. Result: see `docs/economy-sim-report.md` "Grant tuning".
 4. DECIDED 2027-01-01 by the founder: minimum age 13+. The web sign-up now requires an "I am 13 or older" confirmation before Google or email sign-in. Still open, for founder and counsel: India's DPDP Act treats 13 to 17 year olds as children; once its children's rules apply (about May 2027, per `docs/legal/legal-research-2026-12-31.md`, secondary sources) they need verifiable parental consent, and tracking, behavioural monitoring and targeted ads aimed at them are not allowed. Until that is designed: keep rewarded ads and sponsor offers off, do not market to under 18s, and record the confirmation server-side (needs a migration after 0035/0036).
 5. Lawyer review of `docs/legal` (privacy notice, terms of play, legal research).
-6. Screen 48: build a support/report endpoint, or ship copy that points to a contact address.
+6. DECIDED 2027-01-01 by the founder: Screen 48 is an in-app report stored on the server and read in the staff console; no public email address; rate limited; no tokens or private data logged.
+9. DECIDED 2027-01-01 by the founder: inactive guest accounts get a warning from day 23 and after 30 days without activity their club and players return to the pool. No hard delete: the ledger and match history stay. Behind a default-off flag until staging evidence.
 7. A paid Render worker, or keep the embedded worker on free Render.
 8. Native Android testing (devices, timing) before any store launch.

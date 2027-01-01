@@ -3,7 +3,7 @@ import { AxeBuilder } from "@axe-core/playwright";
 import { readFileSync } from "node:fs";
 
 const seed = JSON.parse(readFileSync(process.env.E2E_SEED ?? "e2e-seed.json", "utf8")) as {
-  alice_club: string; bid_auction: string; buy_auction: string; live_fixture?: string; trade_give?: string; league_name?: string;
+  alice_club: string; bid_auction: string; buy_auction: string; live_fixture?: string; trade_give?: string; league_name?: string; bob_club_id?: string;
 };
 const noHorizontalScroll = (p: import("@playwright/test").Page) =>
   p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
@@ -276,6 +276,22 @@ test("training: a suggested skill, train it, and the session shows in skill hist
   await expect(page.getByRole("listitem", { name: new RegExp(`${skill} .*Training`) })).toBeVisible();
   await expect(page.getByLabel(/^Suggested training: /)).toHaveCount(0);
   expect(await noHorizontalScroll(page)).toBe(true);
+});
+
+test("opposition report: opened from a rival's club page, it never shows their line-up", async ({ page }) => {
+  test.skip(!seed.bob_club_id, "seed has no rival club");
+  await page.goto(`/s39?c=${seed.bob_club_id}`);
+  await page.getByRole("button", { name: /Opposition report/ }).click();
+  await expect(page.getByRole("region", { name: "How to play them" })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(/line-up, batting order, captain and match plans stay private/)).toBeVisible();
+  for (const h of ["Key batters", "Key bowlers", "By phase", "Batting depth", "Bowling variety"]) {
+    await expect(page.getByText(h, { exact: true }).first()).toBeVisible();
+  }
+  const text = (await page.locator("body").innerText()).toLowerCase();
+  expect(text).not.toMatch(/playing xi|likely xi|\bbench\b|batting order:/);
+  expect(await noHorizontalScroll(page)).toBe(true);
+  const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+  expect(violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
 });
 
 // Accessibility scan (axe-core) of the five main signed-in screens. Fails on serious or critical issues only;

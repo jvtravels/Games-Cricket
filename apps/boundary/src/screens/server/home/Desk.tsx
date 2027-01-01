@@ -78,6 +78,7 @@ export function NextMatchHero({ desk, myName, extra }: { desk: Desk; myName: str
           {live
             ? <button className="btn p" onClick={() => navigate(`live?${fxLink(n.fixture_id, n.season_id)}`)} style={{ minHeight: 48, width: "100%", boxShadow: "0 0 18px rgba(61,99,245,.55)" }}>Open live match</button>
             : <button className="btn p" onClick={() => navigate(n.prep.xi_ok && n.prep.keeper_ok && n.prep.bowlers_ok ? "s20" : "s18")} style={{ minHeight: 48, width: "100%" }}>{n.prep.ready ? "Review preparation" : "Prepare for match"}</button>}
+          {!live && n.opponent_id && <button className="btn g" onClick={() => navigate(`opp?c=${n.opponent_id}`)} style={{ minHeight: 44, justifySelf: "start" }}>Scout {n.opponent_name} <span aria-hidden="true">›</span></button>}
         </>) : (<>
           <span className="chip" style={{ justifySelf: "start" }}>Fixtures</span>
           <div className="serif" style={{ fontSize: 24, fontWeight: 800 }}>No fixture scheduled</div>
