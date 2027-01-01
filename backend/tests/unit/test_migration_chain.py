@@ -22,7 +22,7 @@ def test_single_head() -> None:
 def test_revision_numbers_are_unique_and_match_file_names() -> None:
     seen: dict[str, str] = {}
     for f in sorted((ROOT / "alembic" / "versions").glob("[0-9]*.py")):
-        m = re.search(r'^revision\s*=\s*"([^"]+)"', f.read_text(), re.M)
+        m = re.search(r'^revision\s*=\s*"([^"]+)"', f.read_text(), re.MULTILINE)
         assert m, f"{f.name} has no revision"
         assert f.name.startswith(m.group(1)), f"{f.name}: file prefix must match revision {m.group(1)}"
         assert m.group(1) not in seen, f"Revision {m.group(1)} used by {seen[m.group(1)]} and {f.name}"
