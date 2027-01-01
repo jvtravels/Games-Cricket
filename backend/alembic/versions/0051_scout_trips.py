@@ -13,8 +13,8 @@ The private ceiling sits inside `prospect` and never leaves the server.
 The old one-offer-per-28-days table (scout_offers, scout-v1) is kept read-only for history."""
 from alembic import op
 
-revision = "0049"
-down_revision = "0045"
+revision = "0051"
+down_revision = "0050"
 
 SQL_UP = r"""
 create table scout_trips (

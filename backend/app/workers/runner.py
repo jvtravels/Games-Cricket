@@ -15,6 +15,7 @@ from sqlalchemy import Engine, text
 from app.config import settings
 from app.core.ratelimit import purge
 from app.db import make_engine
+from app.domains.accounts.guest_release import release_due as guest_release_due
 from app.domains.accounts.privacy import erase_auth_users, purge_due
 from app.domains.leagues.schedule import start_due
 from app.domains.leagues.season_run import play_due
@@ -60,6 +61,7 @@ SWEEPS: list[tuple[str, Callable[[Engine], Any]]] = [
     ("start_due", lambda e: start_due(e)), ("assign_pitches", lambda e: assign_pending(e)),
     ("play_due", lambda e: play_due(e)), ("age_due", lambda e: age_due(e)),
     ("purge_due", lambda e: purge_due(e)), ("erase_auth_users", lambda e: _erase(e)),
+    ("guest_release", lambda e: guest_release_due(e)),
 ]
 
 

@@ -25,10 +25,14 @@ def _rows(conn: Connection, sql: str, /, **p: Any) -> list[dict[str, Any]]:
 
 def export_data(c: Connection, account_id: UUID) -> dict[str, Any]:
     """Everything we hold about the caller. Never includes tokens, seeds or other clubs' private data."""
-    acct = _rows(c, "select id, status, locale, timezone, policy_version, policy_accepted_at, created_at "
+    acct = _rows(c, "select id, status, locale, timezone, policy_version, policy_accepted_at, "
+                    "age_confirmed_at, age_policy, created_at "
                     "from accounts where id=:a", a=account_id)[0]
     club = _rows(c, "select id, name, city, created_at from clubs where account_id=:a", a=account_id)
     out: dict[str, Any] = {"account": acct, "club": club[0] if club else None}
+    out["support_reports"] = _rows(c, "select id, category, message, fixture_id, subject_club_id, status, "
+                                      "created_at, resolved_at from support_reports where account_id=:a "
+                                      "order by created_at", a=account_id)
     if club:
         cid = club[0]["id"]
         out["players"] = _rows(c, "select id, name, role, age, rating, potential, status from players "
@@ -109,12 +113,14 @@ def _purge_one(c: Connection, a: UUID) -> int:
     if c.execute(text("select id from accounts where id=:a and status='deleting' and deletion_purge_at <= now() "
                       "for update skip locked"), {"a": a}).first() is None:
         return 0
-    club = c.execute(text("select id from clubs where account_id=:a"), {"a": a}).scalar()
-    if club is not None:
+    # the current club and any guest club released from this account (guest-release-v1) lose the chosen name
+    for club in c.execute(text("select id from clubs where account_id=:a or released_account_id=:a "
+                               "order by id"), {"a": a}).scalars().all():
         tag = str(club).replace("-", "")[:8]
         c.execute(text("update clubs set name=:n, name_normalized=:nn, name_skeleton=null, city='-', updated_at=now() "
                        "where id=:c"), {"n": f"Former club {tag}", "nn": f"formerclub{tag}", "c": club})
     c.execute(text("delete from request_receipts where principal=:a"), {"a": a})
+    c.execute(text("delete from support_reports where account_id=:a"), {"a": a})  # free text, personal data
     # queue the login record for erasure at the identity provider, then drop it from the account
     c.execute(text("insert into auth_erasures (account_id, auth_subject) "
                    "select id, auth_subject from accounts where id=:a and auth_subject is not null "

@@ -4,6 +4,10 @@ import { S, route } from "../registry";
 import { navigate } from "../nav";
 import { useGame } from "../store";
 import { OVERRIDES } from "../screens";
+import { API_ENABLED } from "../api/client";
+import { useServer } from "../api/server";
+import { needsAgeGate } from "../api/age";
+import { AgeGate } from "../screens/AgeGate";
 
 // One route renders any screen by id. Taps are resolved to the next screen by the registry rules until each screen is wired to real state.
 export default function ScreenRoute() {
@@ -35,6 +39,9 @@ export default function ScreenRoute() {
   const gtoast = useGame((st) => st.toast);
   useEffect(() => { if (!gtoast) return; const t = setTimeout(() => useGame.getState().say(null), 2400); return () => clearTimeout(t); }, [gtoast]);
   const { C } = S[cur];
+  // Minimum age 13+: an account the server says never confirmed it waits here (the start screen asks on its own).
+  const ageGate = useServer((st) => API_ENABLED && cur !== "s01" && needsAgeGate(st.me));
+  if (ageGate) return <AgeGate />;
   if (missing) return (
     <div role="main" style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 24, background: "var(--bg, #0B0C12)", color: "#F2F4FA", textAlign: "center" }}>
       <div style={{ maxWidth: 360 }}>

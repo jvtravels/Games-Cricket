@@ -10,7 +10,7 @@ test.beforeEach(() => { ls = installStorage(); });
 const me = (account_id: string) => ({ account_id, status: "active", club: null });
 
 test("allow-list matches the real read paths", () => {
-  for (const p of ["/me", "/wallet", "/club/roster", "/club/lineup", "/me/calendar", "/seasons/6f1c-22/standings", "/seasons/6f1c-22", "/fixtures/ab-1/scorecard"]) {
+  for (const p of ["/me", "/wallet", "/club/roster", "/club/lineup", "/me/calendar", "/seasons/6f1c-22/standings", "/seasons/6f1c-22", "/fixtures/ab-1/scorecard", "/support/reports/mine"]) {
     expect(cacheable("GET", p), p).toBe(true);
   }
   // Old guesses that never matched a real route, and reads that must never be cached.
@@ -18,6 +18,8 @@ test("allow-list matches the real read paths", () => {
     expect(cacheable("GET", p), p).toBe(false);
   }
   expect(cacheable("POST", "/me/calendar")).toBe(false);
+  expect(cacheable("POST", "/support/reports")).toBe(false);
+  expect(cacheable("GET", "/support/reports")).toBe(false);
   expect(cacheable("GET", "/me/calendar?x=1")).toBe(true);
 });
 

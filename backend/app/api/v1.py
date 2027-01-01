@@ -10,6 +10,8 @@ from app.config import settings
 from app.contracts.v1 import (
     AdCallback,
     AdOfferIn,
+    AgeConfirmationIn,
+    AgeConfirmationOut,
     AuctionInsight,
     AuctionOut,
     BidOut,
@@ -36,6 +38,7 @@ from app.contracts.v1 import (
     FriendsOut,
     GrantClaimOut,
     GrantStatus,
+    GuestNotice,
     IdentityIn,
     IdentityOut,
     InboxOut,
@@ -55,6 +58,7 @@ from app.contracts.v1 import (
     NewLeague,
     NewListing,
     NewTradeOffer,
+    OppositionReportOut,
     PlaceBid,
     PlayerCompareOut,
     PlayerHistoryOut,
@@ -95,6 +99,7 @@ from app.core.errors import ApiError, Reason
 from app.core.idempotency import raise_if_rejection, run_idempotent
 from app.core.ratelimit import hit, hit_read
 from app.db import lock_resources, run_in_transaction
+from app.domains.accounts.guest_release import guest_notice
 from app.domains.accounts.privacy import (
     cancel_deletion,
     deletion_state,
@@ -120,6 +125,7 @@ from app.domains.market import insight as mk_insight
 from app.domains.market import trades as tr
 from app.domains.match import conditions as match_conditions
 from app.domains.match import live as lm
+from app.domains.opposition.report import report as opposition_report
 from app.domains.players.profile import player_profile
 from app.domains.players.release import release_player, search_clubs
 from app.domains.players.starter import set_lineup
@@ -144,7 +150,29 @@ def _club(conn: Any, account_id: Any) -> ClubOut | None:
 @router.get("/me", response_model=Me)
 def me(request: Request, p: CurrentPrincipal) -> Me:
     def work(c: Any) -> Me:
-        return Me(account_id=p.account_id, status=p.status, club=_club(c, p.account_id))
+        confirmed = c.execute(text("select age_confirmed_at is not null from accounts where id=:a"),
+                              {"a": p.account_id}).scalar_one()
+        n = guest_notice(c, p.account_id)
+        return Me(account_id=p.account_id, status=p.status, club=_club(c, p.account_id),
+                  guest_notice=GuestNotice(**n) if n else None, age_confirmed=bool(confirmed))
+    return run_in_transaction(request.app.state.engine, work)
+
+
+AGE_POLICY = "min-age-13-v1"  # RELEASE_GATES decision 4; a new rule gets a new policy id
+
+
+@router.post("/me/age-confirmation", response_model=AgeConfirmationOut)
+def post_age_confirmation(body: AgeConfirmationIn, request: Request, p: CurrentPrincipal) -> Any:
+    """Record the minimum-age confirmation once (database clock). Repeats return the first record unchanged, so no
+    Idempotency-Key is needed. Works for guests: it carries no value and affects nobody else."""
+    hit(request.app.state.engine, f"write:{p.account_id}", WRITE_LIMIT, 60)
+
+    def work(c: Any) -> AgeConfirmationOut:
+        c.execute(text("update accounts set age_confirmed_at=now(), age_policy=:pol, version=version+1, updated_at=now() "
+                       "where id=:a and age_confirmed_at is null"), {"a": p.account_id, "pol": AGE_POLICY})
+        r = c.execute(text("select age_confirmed_at, age_policy from accounts where id=:a"),
+                      {"a": p.account_id}).one()
+        return AgeConfirmationOut(age_confirmed_at=r.age_confirmed_at, age_policy=r.age_policy)
     return run_in_transaction(request.app.state.engine, work)
 
 
@@ -506,11 +534,18 @@ def club_public(club_id: UUID, request: Request, p: CurrentPrincipal) -> Any:
     return _with_club(request, p, lambda c, me: public_profile(c, me, club_id))
 
 
+@router.get("/clubs/{club_id}/analysis", response_model=OppositionReportOut)
+def club_analysis(club_id: UUID, request: Request, p: CurrentPrincipal) -> Any:
+    """Opposition analysis from public facts and completed matches. Never the club's XI, order, plans or skills."""
+    return _with_club(request, p, lambda c, me: opposition_report(c, me, club_id))
+
+
 @router.get("/clubs/{club_id}/players", response_model=list[PlayerOut])
 def club_tradable_players(club_id: UUID, request: Request, p: CurrentPrincipal) -> Any:
     """Another club's players that can be asked for in a trade (owned, not starter-locked or non-tradable)."""
     def fn(c: Any, me: UUID) -> Any:
-        if club_id == me or c.execute(text("select 1 from clubs where id=:c"), {"c": club_id}).first() is None:
+        if club_id == me or c.execute(text("select 1 from clubs where id=:c and released_at is null"),
+                                      {"c": club_id}).first() is None:
             raise ApiError(404, Reason.NOT_FOUND, "Club not found.")
         rows = c.execute(text(
             "select id,name,role,age,rating,potential,batting,bowling,fielding,pace_handling,"

@@ -49,7 +49,7 @@ Wired = mapped to a server-backed screen in API mode (from the screen registry; 
 | 45 | Partial | Disabled state (promotions off by default) |
 | 46 | Partial | Disabled state (promotions off by default) |
 | 47 | Wired |  |
-| 48 | Partial | Local only: reports stay on device until a support API exists |
+| 48 | Real | In-app report (founder decision 2027-01-01): `POST /v1/support/reports` (idempotent; 5 an hour, 20 a day), "Your reports" list from `GET /v1/support/reports/mine` with open/resolved status, offline read-only copy; staff read and resolve in the staff console. No public email address |
 | 49 | Missing | Not built: staff economy lab (backend-served dashboard, staff auth) |
 | 50 | Missing | Not built: staff operations (MFA/role check, audit) |
 | 54 | Wired |  |

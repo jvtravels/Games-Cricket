@@ -85,7 +85,11 @@ export async function call<T>(schema: z.ZodType<T>, method: string, path: string
 }
 
 const Club = z.object({ id: z.string(), name: z.string(), city: z.string(), version: z.number() });
-export const Me = z.object({ account_id: z.string(), status: z.string(), club: Club.nullable() });
+// Guest inactivity release (guest-release-v1): the release date for a returning guest, or that the club was released.
+export const GuestNotice = z.object({ state: z.enum(["warning", "released"]), message: z.string(), club_name: z.string(), release_at: z.string().nullable(), released_at: z.string().nullable() });
+// age_confirmed is optional so an offline copy saved by an older build (or an older server) still parses.
+export const Me = z.object({ account_id: z.string(), status: z.string(), club: Club.nullable(), guest_notice: GuestNotice.nullable().optional(), age_confirmed: z.boolean().optional() });
+export const AgeConfirmation = z.object({ age_confirmed_at: z.string(), age_policy: z.string() });
 export const Wallet = z.object({ purse_available: z.number(), purse_reserved: z.number(), coins_available: z.number(), coins_reserved: z.number(), server_time: z.string() });
 const Player = z.object({
   id: z.string(), name: z.string(), role: z.string(), age: z.number(), rating: z.number(), potential: z.number(),
@@ -194,6 +198,7 @@ export const Inbox = z.object({ unread: z.number(), last_read_seq: z.number(), i
 export const NameCheck = z.object({ available: z.boolean(), reason: z.enum(["ok", "taken", "invalid"]), message: z.string(), suggestions: z.array(z.string()) });
 export type NameCheck = z.infer<typeof NameCheck>;
 export type Me = z.infer<typeof Me>;
+export type GuestNotice = z.infer<typeof GuestNotice>;
 export type Wallet = z.infer<typeof Wallet>;
 export type Roster = z.infer<typeof Roster>;
 export type Lineup = z.infer<typeof Lineup>;
@@ -218,6 +223,8 @@ const q = (o: Record<string, string | number | undefined>) => { const p = Object
 
 export const api = {
   me: () => call(Me, "GET", "/me"),
+  /** Minimum age 13+: records the sign-up tick once on the server (repeats return the first record). */
+  confirmAge: () => call(AgeConfirmation, "POST", "/me/age-confirmation", { minimum_age: 13, confirmed: true }),
   nameCheck: (name: string) => call(NameCheck, "GET", `/clubs/name-check${q({ name })}`),
   createClub: (name: string, city: string) => call(Club, "POST", "/clubs", { name, city }, true),
   wallet: () => call(Wallet, "GET", "/wallet"),
@@ -259,6 +266,25 @@ export const api = {
   toss: (fixtureId: string, choice: "bat" | "field") => call(z.object({ choice: z.string() }), "POST", `/fixtures/${fixtureId}/toss`, { choice }, true),
   command: (fixtureId: string, c: { over_no: number; intent?: string | null; bowler?: string | null; next_batter?: string | null }) => call(z.object({ over_no: z.number(), revision: z.number() }), "POST", `/fixtures/${fixtureId}/commands`, c, true),
   inbox: () => call(Inbox, "GET", "/inbox"),
+};
+
+// Support reports, screen 48 (backend/app/contracts/support.py). A player reads only their own reports.
+export const SUPPORT_CATEGORIES = ["bug", "player_conduct", "account", "payment_question", "other"] as const;
+export const SupportCategory = z.enum(SUPPORT_CATEGORIES);
+export type SupportCategory = z.infer<typeof SupportCategory>;
+export const SUPPORT_MESSAGE_MIN = 10;
+export const SUPPORT_MESSAGE_MAX = 2000;
+export const SupportReport = z.object({
+  id: z.string(), category: SupportCategory, message: z.string(),
+  fixture_id: z.string().nullable(), subject_club_id: z.string().nullable(),
+  status: z.enum(["open", "resolved"]), created_at: z.string(), resolved_at: z.string().nullable(),
+});
+export type SupportReport = z.infer<typeof SupportReport>;
+export const SupportReportList = z.object({ items: z.array(SupportReport) });
+export type NewSupportReport = { category: SupportCategory; message: string; fixture_id?: string; subject_club_id?: string };
+export const supportApi = {
+  mine: () => call(SupportReportList, "GET", "/support/reports/mine"),
+  create: (r: NewSupportReport) => call(SupportReport, "POST", "/support/reports", r, true),
 };
 
 // Leagues: creation, invites, members, bracket (backend/app/contracts/v1.py)

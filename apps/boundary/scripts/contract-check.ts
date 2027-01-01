@@ -2,7 +2,7 @@
 // with the app's own Zod schemas. Fails on any mismatch, so API and client drift shows up early.
 //   cd backend && .venv/bin/python -m dev.token <subject>        (local dev token)
 //   EXPO_PUBLIC_API_URL=http://localhost:8010 CHECK_TOKEN=<token> npx tsx scripts/contract-check.ts
-import { setTokenProvider, api, leagueApi, tradesApi } from "../src/api/client";
+import { setTokenProvider, api, leagueApi, supportApi, tradesApi } from "../src/api/client";
 import { accountApi } from "../src/api/account";
 import { squadExtraApi } from "../src/api/squadExtra";
 
@@ -19,7 +19,7 @@ async function main() {
   await t("auctions", () => api.auctions()); await t("myBids", api.myBids); await t("myListings", api.myListings);
   await t("discover", api.discoverLeagues); const mine = (await t("myLeagues", api.myLeagues)) ?? [];
   await t("calendar", api.calendar); await t("trades", tradesApi.list); await t("inbox", accountApi.inbox);
-  await t("export", accountApi.exportData);
+  await t("export", accountApi.exportData); await t("supportMine", supportApi.mine);
   const p = roster?.players[0];
   if (p) { await t("training", () => squadExtraApi.training(p.id)); await t("typicalPrice", () => api.typicalPrice(p.id)); }
   for (const s of mine.slice(0, 3)) {

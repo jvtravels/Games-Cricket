@@ -6,7 +6,7 @@ from typing import Any
 
 import pytest
 
-from dev.economy_sim import Scenario, Sim, scenarios
+from dev.economy_sim import Scenario, Sim, scenarios, tune_runs
 
 TINY = Scenario("tiny", "test", clubs=40, years=1, seeds=(5,))
 
@@ -111,3 +111,14 @@ def test_scout_copy_matches_the_scouting_policy() -> None:
     from dev.economy_sim import SCOUT as copy
     assert (copy.version, copy.fee_coins, copy.sign_price_lakh, copy.prospects) == (
         svc.POLICY.version, svc.POLICY.fee_coins, svc.POLICY.sign_price_lakh, svc.POLICY.prospects)
+
+
+def test_grant_policy_is_the_tuned_value() -> None:
+    """grant-v2 (2027-01-01): the smallest amount in the no-ads sweep that passes every gate at worst seed,
+    including early launch and collusion rings with the receive cap (docs/economy-sim-report.md "Grant tuning")."""
+    from app.domains.wallet.grants import POLICIES, POLICY
+    assert (POLICY.version, POLICY.amount_lakh, POLICY.cycle_days) == ("grant-v2", 250, 28)
+    assert POLICIES["grant-v1"].amount_lakh == 100  # history: rows claimed under v1 keep their meaning
+    names = {s.name for s in tune_runs(quick=True)}
+    assert {"tune_250_small", "tune_250_hosts", "tune_250_normal", "tune_250_collusion"} <= names
+    assert all(s.grant_claim == 0.8 and not s.ads_purse and not s.scout_v2 and not s.daily_v1 for s in tune_runs(True))

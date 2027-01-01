@@ -918,7 +918,7 @@ def launch_runs(quick: bool = False) -> list[Scenario]:
                  **hosts, **b),
         Scenario("hosts_small_launch", "Early launch: 100 player clubs, 250 host clubs, 90% of seasons hosted.",
                  platform_clubs=250, hosted_share=0.9, **small),
-        Scenario("grant_v1", f"grant-v1: {GRANT.amount_lakh} L per 28 days, claimed by 80% of active clubs.",
+        Scenario("grant_policy", f"{GRANT.version}: {GRANT.amount_lakh} L per 28 days, claimed by 80% of active clubs.",
                  grant_per_cycle=GRANT.amount_lakh, grant_claim=0.8, **b),
         Scenario("ads_v1_purse", "ads-v1 purse videos (25 L, 3/day, 20 per 28 days) with the assumed engagement mix.",
                  ads_purse=True, **b),
@@ -971,6 +971,30 @@ def launch_runs(quick: bool = False) -> list[Scenario]:
                  "28 days.", platform_clubs=250, hosted_share=0.9, grant_per_cycle=GRANT.amount_lakh, grant_claim=0.8,
                  ads_purse=True, ads_purse_per_cycle=8, **small),
     ]
+
+
+def tune_runs(quick: bool = False, amounts: tuple[int, ...] = (100, 150, 200, 250, 300)) -> list[Scenario]:
+    """Grant sweep with NO ads, NO scouting, NO daily/shop (2027-01-01 founder: tune, then decide). Each amount is
+    checked at early launch (100 clubs, 250 hosts, 90% hosted), at scale with hosts, at scale without hosts, and
+    against collusion rings with the receive cap. The smallest amount passing every gate at worst seed wins."""
+    seeds = (11, 23) if quick else (11, 23, 37, 51, 73)
+    clubs, years = (60, 1) if quick else (1000, 5)
+    b = dict(clubs=clubs, years=years, seeds=seeds)
+    small = dict(clubs=40 if quick else 100, years=1 if quick else 2, seeds=seeds)
+    cap = dict(recv_topup_cap=settings.receive_cap_lakh)
+    out: list[Scenario] = []
+    for g in amounts:
+        gr = dict(grant_per_cycle=g, grant_claim=0.8, **cap)
+        out += [
+            Scenario(f"tune_{g}_small", f"Early launch, grant {g} L/28d, receive cap: 100 clubs, 250 hosts, 90% hosted.",
+                     platform_clubs=250, hosted_share=0.9, **gr, **small),
+            Scenario(f"tune_{g}_hosts", f"Scale, grant {g} L/28d + receive cap, host clubs, half hosted.",
+                     platform_clubs=clubs // 4, hosted_share=0.5, **gr, **b),
+            Scenario(f"tune_{g}_normal", f"Scale, grant {g} L/28d + receive cap, no hosts.", **gr, **b),
+            Scenario(f"tune_{g}_collusion", f"Scale, grant {g} L/28d + receive cap, collusion rings claim every grant.",
+                     rings=max(1, clubs // 50), **gr, **b),
+        ]
+    return out
 
 
 def run_scenario(sc: Scenario) -> dict[str, Any]:
@@ -1097,9 +1121,10 @@ def fmt_launch(res: dict[str, Any]) -> str:
     return "\n".join(out)
 
 
-def build_launch_report(quick: bool = False) -> tuple[str, list[dict[str, Any]]]:
-    res = [run_scenario(s) for s in launch_runs(quick)]
-    lines = ["LAUNCH POLICIES (implemented in backend/app, every flag OFF; SYNTHETIC)",
+def build_launch_report(quick: bool = False, tune: bool = False) -> tuple[str, list[dict[str, Any]]]:
+    res = [run_scenario(s) for s in (tune_runs(quick) if tune else launch_runs(quick))]
+    lines = ["GRANT TUNING SWEEP (no ads, no scouting, no daily/shop; SYNTHETIC)" if tune else
+             "LAUNCH POLICIES (implemented in backend/app, every flag OFF; SYNTHETIC)",
              f"  grant {GRANT.version}: {GRANT.amount_lakh} L / {GRANT.cycle_days} days; daily {DAILY.version}: "
              f"{DAILY.amounts} Coins; ads {ADS.version}: purse {ADS.purse.amount} L x {ADS.purse.per_day}/day, "
              f"{ADS.purse.per_cycle}/28 days, Coins {ADS.coins.amount} x {ADS.coins.per_day}/day, "
@@ -1154,9 +1179,10 @@ def main() -> None:
     ap.add_argument("--quick", action="store_true")
     ap.add_argument("--json", default="")
     ap.add_argument("--launch", action="store_true", help="only the launch-policy scenarios")
+    ap.add_argument("--tune", action="store_true", help="grant sweep without ads (purse_grant tuning)")
     a = ap.parse_args()
-    if a.launch:
-        text, lres = build_launch_report(a.quick)
+    if a.launch or a.tune:
+        text, lres = build_launch_report(a.quick, tune=a.tune)
         data: dict[str, Any] = {"launch": lres}
     else:
         text, data = build_report(a.quick)

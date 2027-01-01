@@ -28,7 +28,7 @@ This is a production contract, not an image mockup. Retain all V3 screen require
 | 26 | /calendar | fixtures/timezone/reschedules/reminder toggle | overlap reason, UTC correctly localized |
 | 27 | /seasons/[id]/table | P/W/L/T/NC/NRR/Pts and legend | exact ranking, 3dp NRR display |
 | 28 | /seasons/[id]/bracket | top2/top4 bracket, upcoming matches | waiting/no playoff/replay/abandoned explicit |
-| 29 | /fixtures/[id]/lobby | pitch, eligible XI, lock deadline | auto fallback, show confirmed lineup |
+| 29 | /fixtures/[id]/lobby | pitch, eligible XI, lock deadline, link to s56 | auto fallback, show your own confirmed lineup; the opponent's XI, bench, order and plans are never shown |
 | 30 | /matches/[id]/toss | toss winner chooses bat/bowl | only winner acts; 15s timer, auto default |
 | 31 | /matches/[id] | sticky score, target/RRR, recent balls, tactics | no future events, auto vs live, reconnect gaps |
 | 32 | /matches/[id]/bat | intent/next batter preference | correct role, actual accepted vs applied receipt |
@@ -65,3 +65,9 @@ Browser-checked against a local API (Playwright): s09 empty state, s30 and s55 w
 
 ## Verification addendum 2027-01-01
 s50 `/staff/operations` browser-checked at 390 px against a local API: granted view (counts, worker heartbeat, jobs, flags, Refresh), denied view identical to the app's not-found page with a neutral tab title, `noindex` meta, no horizontal overflow. Not checked: real Supabase MFA (aal2) sign-in, staging.
+
+## Addendum 2027-01-01: opposition analysis (founder list section 12)
+Founder rule: an opponent's playing XI is never shared. The API and this screen never return or hint at their selected XI, bench, batting order, line-up presets, captain or keeper, batting, bowling or phase plans, toss choices or commands, and nothing is listed in line-up order or framed as a "likely XI".
+| ID | Route / page | Main action and data | Acceptance / edge case |
+|---|---|---|---|
+| 56 | /opp?c=[clubId] (from lobby s29, Home next match, club history) | Overview (record, squad shape, role counts), key batters and bowlers, batting depth, bowling variety, powerplay 1–6 / middle 7–15 / death 16–20, batting vs pace and vs spin, recent results, head to head. No advice on how to play them (founder 2027-01-01) | built only from finished matches (last 10) and public profile fields; identical before and after the opponent changes line-up or plans; with no finished matches the header says so; unknown or private club 404; splits start with matches played after migration 0046 |

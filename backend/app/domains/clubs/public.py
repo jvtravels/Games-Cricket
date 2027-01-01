@@ -16,12 +16,14 @@ RECENT = 5
 TOP_PLAYERS = 5
 
 
-def public_profile(conn: Connection, me: UUID, club_id: UUID) -> dict[str, Any]:
+def public_profile(conn: Connection, me: UUID, club_id: UUID, *, include_hosts: bool = False) -> dict[str, Any]:
+    """Public page of a manager's club. Host clubs (run by the game) are left out unless include_hosts, which
+    opposition analysis sets so a manager can scout the host clubs they meet."""
     c = conn.execute(text(
         "select c.id, c.name, c.city, c.created_at, c.crest, c.kit_primary, c.kit_secondary, c.kit_pattern "
-        "from clubs c join accounts a on a.id=c.account_id "
-        "where c.id=:c and not c.is_platform and a.status in ('active','onboarding')"),
-        {"c": club_id}).mappings().first()
+        "from clubs c left join accounts a on a.id=c.account_id "
+        "where c.id=:c and ((not c.is_platform and a.status in ('active','onboarding')) or (c.is_platform and :h))"),
+        {"c": club_id, "h": include_hosts}).mappings().first()
     if c is None:
         raise ApiError(404, Reason.NOT_FOUND, "Club not found.")
     prof = profile(conn, club_id)

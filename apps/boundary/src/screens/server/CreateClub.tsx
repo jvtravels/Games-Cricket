@@ -6,6 +6,7 @@ import { api, type NameCheck } from "../../api/client";
 import { useServer } from "../../api/server";
 import { CITIES, matchCities } from "../../data/cities";
 import { checkName, tidy as tidyText } from "../../validate";
+import { GuestReleaseNotice } from "./GuestReleaseNotice";
 
 const input = { height: 54, borderRadius: 6, padding: "0 14px", fontSize: 17, fontWeight: 600, background: "var(--card)", color: "var(--text)", border: "1px solid var(--line)", width: "100%", boxSizing: "border-box" as const, outline: "none" };
 
@@ -15,6 +16,7 @@ type Answer = { key: string; state: "done" | "unsure"; result?: NameCheck };
 
 export function CreateClub() {
   const createClub = useServer((s) => s.createClub);
+  const notice = useServer((s) => s.me?.guest_notice);
   const [name, setName] = useState(""); const [city, setCity] = useState("");
   const [busy, setBusy] = useState(false); const [err, setErr] = useState("");
   const [answer, setAnswer] = useState<Answer | null>(null);
@@ -66,6 +68,7 @@ export function CreateClub() {
 
   return (
     <Phone active="" noTabs>
+      {notice?.state === "released" && <GuestReleaseNotice notice={notice} />}
       <div className="serif" style={{ fontSize: 30, fontWeight: 800, lineHeight: 1.05 }}>Name your club</div>
       <div style={{ fontSize: 14, color: "var(--muted)" }}>Your club is permanent and carries its history.</div>
       <label style={{ display: "grid", gap: 6 }}><span className="lbl">Club name</span>

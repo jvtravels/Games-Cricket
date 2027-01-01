@@ -8,6 +8,7 @@ import { API_ENABLED } from "../api/client";
 import { signOutAndForget, useServer } from "../api/server";
 import { googleEnabled, googleSignIn, guestEnabled, guestSignIn, sendCode, verifyCode } from "../auth";
 import { accountApi } from "../api/account";
+import { confirmAgeNow, rememberAgeConfirmed } from "../api/age";
 import { checkEmail } from "../validate";
 
 const RESEND_WAIT = 30;
@@ -45,16 +46,18 @@ export function Welcome() {
       try { const d = await accountApi.deletionState(); if (d.status === "deleting" && d.purge_at) { setPendingDelete(d.purge_at); return; } } catch { /* fall through to the normal error */ }
       setErr(st.error ?? "Can't reach the server."); return;
     }
+    // Every way in is locked until "I am 13 or older" is ticked, so record it for this account if not yet done.
+    if (st.me && st.me.age_confirmed === false) { try { useServer.setState({ me: await confirmAgeNow(st.me) }); } catch { /* the age screen asks again */ } }
     if (st.me?.club) { useGame.getState().finish(); navigate("home"); } else navigate("s03");
   };
   const google = async () => {
-    setBusy(true); setErr("");
+    setBusy(true); setErr(""); rememberAgeConfirmed(); // kept for this tab across the Google redirect
     const r = await googleSignIn();
     setBusy(false);
     if (r.ok === true) done(r.email, "google"); else if (r.ok === false) setErr(r.error);
   };
   const guest = async () => {
-    setBusy(true); setErr("");
+    setBusy(true); setErr(""); rememberAgeConfirmed();
     const r = await guestSignIn();
     setBusy(false);
     if (r.ok) await done("guest", "email"); else setErr(r.error);
@@ -67,7 +70,7 @@ export function Welcome() {
     if (m) { setStep("code"); setWait(Number(m[1])); setErr(`A code was just sent. You can ask for another in ${m[1]} seconds.`); } else setErr(r.error);
   };
   const verify = async () => {
-    setBusy(true); setErr("");
+    setBusy(true); setErr(""); rememberAgeConfirmed();
     const r = await verifyCode(email.trim(), code); setBusy(false);
     if (r.ok) done(r.email, "email");
     else setErr(/expired|invalid/i.test(r.error) ? "That code is old or wrong. Use the newest email, or tap Resend code." : r.error);

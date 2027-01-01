@@ -50,6 +50,7 @@ export const S: Record<string, Entry> = {
   s27: { name: "Table", C: S27Table, group: "Leagues" },
   s28: { name: "Bracket", C: S28Bracket, group: "Leagues" },
   s29: { name: "Fixture lobby", C: S29Lobby, group: "Match" },
+  opp: { name: "Opposition report", C: S29Lobby, group: "Match" },
   s30: { name: "Toss", C: S30Toss, group: "Match" },
   s32: { name: "Batting plan", C: S32Bat, group: "Match" },
   s33: { name: "Bowling plan", C: S33Bowl, group: "Match" },
