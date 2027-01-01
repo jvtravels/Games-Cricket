@@ -8,6 +8,7 @@ const OK = [
   /^\/me$/, /^\/wallet$/, /^\/club\/roster$/, /^\/club\/lineup$/, /^\/me\/calendar$/,
   /^\/seasons\/[\w-]+$/, /^\/seasons\/[\w-]+\/standings$/, /^\/fixtures\/[\w-]+\/scorecard$/,
   /^\/rules\/conditions$/, // published rules, the same for everyone
+  /^\/support\/reports\/mine$/, // the caller's own support reports, read-only while offline
 ];
 const K = "boundary.offline.v1:";
 const ACCOUNT = `${K}account`;

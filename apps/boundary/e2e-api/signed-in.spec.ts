@@ -294,10 +294,33 @@ test("opposition report: opened from a rival's club page, it never shows their l
   expect(violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(" | ")}`)).toEqual([]);
 });
 
+test("support: send an in-app report and see it listed as open (screen 48)", async ({ page }) => {
+  await page.goto("/s48");
+  const form = page.getByRole("region", { name: "Report a problem" });
+  await expect(form).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("region", { name: "Your reports" }).getByText(/No reports yet|Open, waiting for staff|Resolved/).first()).toBeVisible({ timeout: 15_000 });
+  const send = form.getByRole("button", { name: "Send report" });
+  await form.getByRole("button", { name: "Something is broken" }).click();
+  await expect(form.getByRole("button", { name: "Something is broken" })).toHaveAttribute("aria-pressed", "true");
+  await form.getByLabel(/What happened\?/).fill("Too short");
+  await expect(form.getByText("1 more character needed")).toBeVisible();
+  await expect(send).toBeDisabled();
+  const text = `E2E report ${Date.now()}: the toss screen stayed blank after kick-off.`;
+  await form.getByLabel(/What happened\?/).fill(text);
+  await expect(form.getByText(`${text.length} / 2,000`)).toBeVisible();
+  await send.click();
+  await expect(form.getByText("Report sent")).toBeVisible();
+  const mine = page.getByRole("region", { name: "Your reports" });
+  const row = mine.getByRole("listitem").filter({ hasText: text });
+  await expect(row).toBeVisible();
+  await expect(row.getByText("Open, waiting for staff")).toBeVisible();
+  expect(await noHorizontalScroll(page)).toBe(true);
+});
+
 // Accessibility scan (axe-core) of the five main signed-in screens. Fails on serious or critical issues only;
 // moderate and minor ones are printed so they stay visible without blocking.
 // Tab screens show the primary navigation; squad tool screens (no tabs) show their Back button instead.
-for (const [name, path, tabs] of [["Home", "/home", true], ["Squad", "/squad", true], ["Market", "/market", true], ["League", "/leagues", true], ["Wallet", "/s41", true], ["Squad analysis", "/analysis", false], ["Saved line-ups", "/lineups", false], ["Bowlers by phase", "/bowlplan", false], ["Captaincy", "/s54", false], ["Training", "/s17", false], ["Player profile", "/s16", true], ["Club history", "/s39", true]] as const) {
+for (const [name, path, tabs] of [["Home", "/home", true], ["Squad", "/squad", true], ["Market", "/market", true], ["League", "/leagues", true], ["Wallet", "/s41", true], ["Squad analysis", "/analysis", false], ["Saved line-ups", "/lineups", false], ["Bowlers by phase", "/bowlplan", false], ["Captaincy", "/s54", false], ["Training", "/s17", false], ["Player profile", "/s16", true], ["Club history", "/s39", true], ["Support", "/s48", true]] as const) {
   test(`accessibility: ${name} has no serious or critical axe violations`, async ({ page }) => {
     await page.goto(path);
     await expect(tabs ? page.getByRole("navigation", { name: "Primary" }) : page.getByRole("button", { name: /^Back/ }).first()).toBeVisible({ timeout: 15_000 });

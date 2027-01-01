@@ -29,6 +29,9 @@ def export_data(c: Connection, account_id: UUID) -> dict[str, Any]:
                     "from accounts where id=:a", a=account_id)[0]
     club = _rows(c, "select id, name, city, created_at from clubs where account_id=:a", a=account_id)
     out: dict[str, Any] = {"account": acct, "club": club[0] if club else None}
+    out["support_reports"] = _rows(c, "select id, category, message, fixture_id, subject_club_id, status, "
+                                      "created_at, resolved_at from support_reports where account_id=:a "
+                                      "order by created_at", a=account_id)
     if club:
         cid = club[0]["id"]
         out["players"] = _rows(c, "select id, name, role, age, rating, potential, status from players "
@@ -115,6 +118,7 @@ def _purge_one(c: Connection, a: UUID) -> int:
         c.execute(text("update clubs set name=:n, name_normalized=:nn, name_skeleton=null, city='-', updated_at=now() "
                        "where id=:c"), {"n": f"Former club {tag}", "nn": f"formerclub{tag}", "c": club})
     c.execute(text("delete from request_receipts where principal=:a"), {"a": a})
+    c.execute(text("delete from support_reports where account_id=:a"), {"a": a})  # free text, personal data
     # queue the login record for erasure at the identity provider, then drop it from the account
     c.execute(text("insert into auth_erasures (account_id, auth_subject) "
                    "select id, auth_subject from accounts where id=:a and auth_subject is not null "

@@ -261,6 +261,25 @@ export const api = {
   inbox: () => call(Inbox, "GET", "/inbox"),
 };
 
+// Support reports, screen 48 (backend/app/contracts/support.py). A player reads only their own reports.
+export const SUPPORT_CATEGORIES = ["bug", "player_conduct", "account", "payment_question", "other"] as const;
+export const SupportCategory = z.enum(SUPPORT_CATEGORIES);
+export type SupportCategory = z.infer<typeof SupportCategory>;
+export const SUPPORT_MESSAGE_MIN = 10;
+export const SUPPORT_MESSAGE_MAX = 2000;
+export const SupportReport = z.object({
+  id: z.string(), category: SupportCategory, message: z.string(),
+  fixture_id: z.string().nullable(), subject_club_id: z.string().nullable(),
+  status: z.enum(["open", "resolved"]), created_at: z.string(), resolved_at: z.string().nullable(),
+});
+export type SupportReport = z.infer<typeof SupportReport>;
+export const SupportReportList = z.object({ items: z.array(SupportReport) });
+export type NewSupportReport = { category: SupportCategory; message: string; fixture_id?: string; subject_club_id?: string };
+export const supportApi = {
+  mine: () => call(SupportReportList, "GET", "/support/reports/mine"),
+  create: (r: NewSupportReport) => call(SupportReport, "POST", "/support/reports", r, true),
+};
+
 // Leagues: creation, invites, members, bracket (backend/app/contracts/v1.py)
 export const SeasonMember = z.object({ club_id: z.string(), name: z.string(), city: z.string(), is_commissioner: z.boolean(), is_host: z.boolean().default(false) });
 export const BracketItem = z.object({

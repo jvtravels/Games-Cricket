@@ -2,11 +2,12 @@ import { useEffect, useState } from "react";
 import { Platform } from "react-native";
 import { router } from "expo-router";
 import { ApiError } from "../../api/client";
-import { staffOverview, type StaffOverview } from "../../api/staff";
+import { staffOverview, staffResolveReport, staffSupportReports, type StaffOverview, type StaffSupportList } from "../../api/staff";
 
 // Screen 50, /staff/operations (docs/SCREEN_MATRIX.md). Reached only by typing the address: nothing in the
 // app links here. The server decides access (flag, staff role, MFA) and audits every read; this page only
-// shows what it is given. No remedies and no currency edits: those need their own ADR.
+// shows what it is given. No remedies and no currency edits: those need their own ADR. The one write is
+// marking a support report (screen 48) resolved, which the server audits.
 const C = { ink: "#0B0C12", panel: "#14161F", text: "#F2F4FA", muted: "#A3A8B8", cobalt: "#3D63F5", cobaltT: "#8FB0FF", seam: "#2A2D3A" };
 const num = { fontVariantNumeric: "tabular-nums" as const };
 const head = { fontFamily: "'Barlow Condensed', system-ui, sans-serif", fontWeight: 800, letterSpacing: 0.2 };
@@ -29,6 +30,61 @@ const Section = ({ title, children }: { title: string; children: React.ReactNode
     {children}
   </section>
 );
+
+const CATEGORY: Record<string, string> = { bug: "Bug", player_conduct: "Player conduct", account: "Account", payment_question: "Coins or rewards", other: "Other" };
+const btn = { minHeight: 44, padding: "0 18px", borderRadius: 6, border: 0, background: C.cobalt, color: "#fff", fontWeight: 700, fontSize: 15, cursor: "pointer" } as const;
+
+// Open support reports, oldest first. Message bodies are shown as text (never HTML) and never logged.
+function SupportReports() {
+  const [list, setList] = useState<StaffSupportList | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [round, setRound] = useState(0);
+  useEffect(() => {
+    let live = true;
+    staffSupportReports().then(
+      (d) => { if (live) { setList(d); setErr(null); } },
+      (e: unknown) => { if (live) setErr(e instanceof ApiError ? e.message : "Something went wrong."); });
+    return () => { live = false; };
+  }, [round]);
+  const resolve = async (id: string) => {
+    setBusy(id); setErr(null);
+    try {
+      await staffResolveReport(id);
+      setList((l) => (l ? { items: l.items.filter((r) => r.id !== id), open_total: Math.max(0, l.open_total - 1) } : l));
+    } catch (e) { setErr(e instanceof ApiError ? e.message : "Something went wrong."); }
+    finally { setBusy(null); }
+  };
+  return (
+    <Section title="Support reports">
+      {!list && !err && <div role="status" style={{ color: C.muted }}>Loading</div>}
+      {err && <div role="alert" style={{ background: C.panel, borderRadius: 6, padding: 12 }}>
+        <p style={{ margin: 0, fontSize: 15 }}>{err}</p>
+        <button type="button" onClick={() => setRound((n) => n + 1)} style={{ ...btn, marginTop: 8 }}>Try again</button>
+      </div>}
+      {list && <p style={{ margin: 0, fontSize: 14, color: C.muted, ...num }}>{list.open_total === 0 ? "No open reports." : `${list.open_total.toLocaleString("en-IN")} open${list.open_total > list.items.length ? `, showing the oldest ${list.items.length}` : ""}.`}</p>}
+      {list && list.items.length > 0 && <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 8 }}>
+        {list.items.map((r) => (
+          <li key={r.id} style={{ background: C.panel, borderRadius: 6, padding: 12, display: "grid", gap: 6, boxShadow: "inset 0 1px 0 rgba(255,255,255,0.06)" }}>
+            <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap", fontSize: 14 }}>
+              <strong>{CATEGORY[r.category] ?? r.category}</strong>
+              <span style={{ color: C.muted, ...num }}>{new Date(r.created_at).toLocaleString()}</span>
+            </div>
+            <p style={{ margin: 0, fontSize: 15, lineHeight: 1.45, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{r.message}</p>
+            <div style={{ fontSize: 13, color: C.muted, overflowWrap: "anywhere" }}>
+              {r.club_name ? `Club ${r.club_name}` : "No club"} · account <code>{r.account_id}</code>
+              {r.subject_club_id && <> · about club <code>{r.subject_club_id}</code></>}
+              {r.fixture_id && <> · match <code>{r.fixture_id}</code></>}
+            </div>
+            <div><button type="button" onClick={() => void resolve(r.id)} disabled={busy !== null} aria-label={`Resolve ${CATEGORY[r.category] ?? r.category} report from ${new Date(r.created_at).toLocaleString()}`}
+              style={{ ...btn, opacity: busy !== null ? 0.6 : 1, cursor: busy !== null ? "default" : "pointer" }}>{busy === r.id ? "Resolving" : "Resolve"}</button></div>
+          </li>
+        ))}
+      </ul>}
+      {list && <button type="button" onClick={() => setRound((n) => n + 1)} style={{ ...btn, background: "transparent", color: C.cobaltT, border: `1px solid ${C.seam}`, justifySelf: "start" }}>Refresh reports</button>}
+    </Section>
+  );
+}
 
 export default function StaffOperations() {
   const [data, setData] = useState<StaffOverview | null>(null);
@@ -82,7 +138,7 @@ export default function StaffOperations() {
         {data && <header style={{ display: "flex", justifyContent: "space-between", alignItems: "end", gap: 12, flexWrap: "wrap" }}>
           <div>
             <h1 style={{ ...head, fontSize: 32, margin: 0 }}>Operations</h1>
-            <p style={{ margin: "4px 0 0", fontSize: 14, color: C.muted }}>Read only. Every view is recorded in the staff audit log.</p>
+            <p style={{ margin: "4px 0 0", fontSize: 14, color: C.muted }}>Read only, except resolving support reports. Every view and action is recorded in the staff audit log.</p>
           </div>
           <button type="button" onClick={load} disabled={loading} style={{ minHeight: 44, padding: "0 18px", borderRadius: 6, border: 0, background: C.cobalt, color: "#fff", fontWeight: 700, fontSize: 15, cursor: loading ? "default" : "pointer", opacity: loading ? 0.6 : 1 }}>
               {loading ? "Loading" : "Refresh"}
@@ -139,6 +195,8 @@ export default function StaffOperations() {
               </ul>
               <p style={{ margin: 0, fontSize: 13, color: C.muted }}>Flags change only through a reviewed migration, never from this page.</p>
             </Section>
+
+            <SupportReports />
 
             {at && <p style={{ margin: 0, fontSize: 13, color: C.muted }}>Read at {at.toLocaleTimeString()}.</p>}
           </>
