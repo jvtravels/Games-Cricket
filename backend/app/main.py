@@ -1,5 +1,8 @@
 import logging
+import threading
 import uuid
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -22,7 +25,19 @@ def create_app(engine: Engine | None = None, verifier: Verifier | None = None) -
         settings.jwks_url and settings.jwt_issuer
     ):
         raise RuntimeError("JWKS_URL and JWT_ISSUER are required outside local/test")
-    app = FastAPI(title="Boundary API", version="0.1.0")
+    @asynccontextmanager
+    async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+        stop = threading.Event()
+        threads: list[threading.Thread] = []
+        if settings.embedded_worker:  # free hosting only; see Settings.embedded_worker
+            from app.workers.runner import start_embedded
+            threads = start_embedded(stop)
+        yield
+        stop.set()
+        for t in threads:
+            t.join(timeout=20)
+
+    app = FastAPI(title="Boundary API", version="0.1.0", lifespan=lifespan)
     app.state.engine = engine or make_engine(settings.database_url)
     app.state.verifier = verifier or Verifier(JwksResolver(settings.jwks_url), settings.jwt_issuer,
                                               settings.jwt_audience)

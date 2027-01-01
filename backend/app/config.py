@@ -33,6 +33,12 @@ class Settings(BaseSettings):
     # does nothing (login records are kept). Never sent to the browser or logged.
     supabase_url: str = ""
     supabase_service_role_key: str = ""
+    # Free hosting (flag, default off): run the worker loop inside the API process, because free Render has no
+    # background worker. Only with ONE API process and no separate worker. Founder approved 2027-01-01.
+    embedded_worker: bool = False
+    # Set by Render itself on web services. With embedded_worker on, the API visits its own /health/live every
+    # 10 minutes so the free service does not fall asleep (which would also stop the embedded worker).
+    render_external_url: str = ""
 
 
 settings = Settings()

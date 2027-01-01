@@ -21,7 +21,7 @@ Status: written from a local dry run. Production deploys stay manual and need fo
 ## Steps for you (founder) to stand up staging
 
 1. Create a Supabase project in Singapore. Put the project URL, JWKS URL, issuer and audience in Render environment variables. Never in the repo or chat.
-2. Create the Render services from `render.yaml` (API, worker, Postgres or Supabase DB). Note Render plans are paid, so approve the cost first.
+2. Create the Render service from `render.yaml`. Staging stays on the FREE plan (founder, 2027-01-01): there is no separate worker; `EMBEDDED_WORKER=true` runs the worker loop inside the one API process and keeps the service awake. Check it with `GET /health/worker` (200 with `age_seconds` under 120). Never add a separate worker or a second API instance while the flag is on. A paid plan with a separate worker needs founder approval.
 3. Set `ENVIRONMENT=staging`. Leave every feature flag at its default (false).
 4. Deploy. The API pre-deploy step migrates the database. Check `/health/ready`.
 5. Build the web app with `EXPO_PUBLIC_API_URL` and the Supabase public values. Deploy via the manual `deploy-web-staging` workflow.

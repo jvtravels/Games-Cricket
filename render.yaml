@@ -1,7 +1,9 @@
 # STAGING blueprint, FREE plan. Nothing deploys until you connect the repo in Render and sync this file.
-# Free web services sleep after 15 minutes idle (first visit then takes about a minute) and Render has no free
-# background worker, so timed jobs (auction close, match start, notifications) do not run on this setup.
-# Upgrade to plan: starter and restore the worker before real players use it. Production is not defined here.
+# Render has no free background worker, so EMBEDDED_WORKER=true runs the worker loop (auction close, match start
+# and play, reminders) inside this single API process, and the API visits its own /health/live every 10 minutes
+# so the free service does not sleep (Render sets RENDER_EXTERNAL_URL). Founder approved this free setup on
+# 2027-01-01. Never run a separate worker or more than one API instance alongside it. For a bigger public launch,
+# move to plan: starter with a separate worker and set EMBEDDED_WORKER=false. Production is not defined here.
 # Free plans cannot run a pre-deploy command, so migrations are run by hand: alembic upgrade head (BOUNDARY_MIGRATION_URL).
 services:
   - type: web
@@ -16,6 +18,7 @@ services:
     envVars:
       - { key: ENVIRONMENT, value: staging }
       - { key: PORT, value: "8000" }          # the image listens on 8000
+      - { key: EMBEDDED_WORKER, value: "true" }  # free plan: worker runs inside the API (see top)
       - { key: DATABASE_URL, sync: false }   # Supabase transaction pooler URL, postgresql+psycopg://...
       - { key: JWKS_URL, sync: false }       # https://<ref>.supabase.co/auth/v1/.well-known/jwks.json
       - { key: JWT_ISSUER, sync: false }     # https://<ref>.supabase.co/auth/v1

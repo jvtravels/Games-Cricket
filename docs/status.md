@@ -776,3 +776,24 @@ Migration 0026 (`scout_offers`, flag `scouting` default off). `domains/scouting/
 - Not covered: the ending reminder needs the worker, and staging has none, so it only fires where the worker runs. The staging API serves the new routes only after a Render redeploy.
 - Risks: none to money or ownership. The old `apps/mobile` client keeps its own schema; `needs` is an extra field it ignores.
 - Rollback: revert the commit and run `alembic downgrade 0031` (drops only the new column). Another session's 0035 and 0036 chain after 0034, so downgrade those first if they are applied.
+
+## Update 2027-01-01 (free hosting: worker inside the API)
+
+Founder decision 2027-01-01: stay on free Render. Free Render has no background worker, so without one auctions never close and matches never start or play on staging.
+
+- New flag `EMBEDDED_WORKER` (default false). When it is on, the API process starts the same worker loop (`app.workers.runner.run`) in a background thread on startup and stops it cleanly on shutdown.
+- The separate worker (`python -m app.workers.runner`) is unchanged, and a failure still ends that process.
+- In embedded mode, a failed pass is logged by error type only (messages can carry query parameters) and retried after 10 s, so the thread never dies silently. The heartbeat id is `embedded-<pid>`, so `/health/worker` shows whether it is alive.
+- Keep-awake: when Render provides `RENDER_EXTERNAL_URL`, the API visits its own `/health/live` every 10 minutes so the free service does not sleep. A failed visit is ignored.
+- `render.yaml` sets `EMBEDDED_WORKER=true` for staging. `docs/staging-runbook.md` is updated.
+- Evidence:
+  - `tests/api/test_embedded_worker.py` (4 tests): a real uvicorn process with the flag on settles a due auction by itself, beats as `embedded-*` and shuts down gracefully; flag off starts no thread; a failing sweep does not stop the loop and the loop stops when asked; keep-awake visits `/health/live` and ignores errors.
+  - The existing `test_worker_process` still passes. Full backend suite on the exact commit contents, fresh local PostgreSQL: 344 passed; ruff, mypy and the OpenAPI check are clean.
+- Not yet verified:
+  - On Render itself: whether the self-visit actually keeps the free service awake. Check `/health/worker` after 30+ idle minutes once deployed.
+  - Free Render includes 750 instance hours a month, so one always-awake service (about 744 h) fits only if no other free Render service runs.
+- Risks:
+  - The match engine and sweeps share one small free CPU with API requests, so responses are slower during match play.
+  - The worker pauses during restarts and deploys (due work is picked up on the next pass).
+  - Running a separate worker, or a second API instance, alongside it is unsupported.
+- Rollback: set `EMBEDDED_WORKER=false` (or remove it) in Render and redeploy.
