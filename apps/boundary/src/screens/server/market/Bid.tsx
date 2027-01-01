@@ -8,6 +8,7 @@ import { api, ApiError } from "../../../api/client";
 import { useServer } from "../../../api/server";
 import { WatchBtn } from "./Watch";
 import { styleText } from "./Filters";
+import { SpecChips } from "../Specialisations";
 import { PriceGuide, TransferHistory } from "./PlayerHistory";
 import { BidIntel } from "./Intel";
 import { BackBtn, KV, State, errMsg, fetchAuction, lakh, spoken, stepFor, timeLeft, useFetched, useServerClock } from "./shared";
@@ -46,6 +47,7 @@ export function ServerBid() {
         <div className="serif" style={{ fontSize: 20, fontWeight: 800, lineHeight: 1.1 }}>{p.name}</div>
         <div style={{ fontSize: 12, color: "var(--muted)" }}>{p.role}, age {p.age}, rating {p.rating}, potential {p.potential}</div>
         <div style={{ fontSize: 12, color: "var(--muted)" }}>{styleText(p)}</div>
+        <SpecChips codes={p.specialisations} />
         <div style={{ marginTop: 6 }}>{chip}</div>
       </div>
     </div>

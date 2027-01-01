@@ -5,6 +5,7 @@ import { BackLink, Btn, Empty, ErrorBox, Loading } from "../league/shared";
 import { KV, useFetched } from "../market/shared";
 import { intelApi } from "../../../api/intel";
 import { TransferHistory } from "../market/PlayerHistory";
+import { SpecSection } from "../Specialisations";
 import { PlayerPicker, skillName, useRosterPlayer } from "./shared";
 
 const Stat = ({ l, v }: { l: string; v: number | string }) => (
@@ -20,6 +21,7 @@ function Identity({ id }: { id: string }) {
   const d = r.data;
   if (!d) return null;
   return (
+    <>
     <div className="card" style={{ padding: "6px 14px" }}>
       {d.secondary_role && <KV k="Second job" v={d.secondary_role} />}
       {d.stage && <KV k="Career stage" v={d.stage} />}
@@ -28,6 +30,8 @@ function Identity({ id }: { id: string }) {
       <KV k="From" v={d.region} />
       <div style={{ fontSize: 12, color: "var(--muted)", paddingBottom: 4 }}>{d.identity_note}</div>
     </div>
+    <SpecSection rows={d.specialisations} note={d.specialisation_note} />
+    </>
   );
 }
 

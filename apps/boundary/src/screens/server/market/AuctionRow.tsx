@@ -3,6 +3,7 @@ import { navigate } from "../../../nav";
 import { Chip, lakh, mineChip, spoken, timeLeft, type Auction } from "./shared";
 import { WatchBtn } from "./Watch";
 import { styleText } from "./Filters";
+import { SPEC_LABEL, specText } from "../Specialisations";
 
 // What a closed listing says instead of a countdown.
 const CLOSED: Record<string, string> = { pending: "Settling", sold: "Sold", expired: "No sale", cancelled: "Withdrawn by the seller" };
@@ -23,6 +24,7 @@ export function AuctionRow({ a, now, watch = true, onWatch }: { a: Auction; now:
           <span style={{ fontSize: 12, color: "var(--muted)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{owner}</span>
           <span className="row" style={{ gap: 6, flexWrap: "wrap" }}>
             <span className="num" style={{ fontSize: 12, color: open && left < 60_000 ? "var(--ball-t)" : "var(--muted)" }}>{open ? `Closes in ${timeLeft(left)}` : CLOSED[a.status] ?? "Closed"}</span>
+            {p.specialisations[0] && <span className="chip" style={{ height: 22, fontSize: 12, color: "#8FB0FF" }}>{SPEC_LABEL[p.specialisations[0]]}</span>}
             {a.is_system && <span className="chip" style={{ height: 22, fontSize: 12, borderColor: "var(--pitch)", color: "var(--pitch-t)" }}>New talent</span>}
             {chip && <Chip c={chip} />}
           </span>
@@ -32,7 +34,7 @@ export function AuctionRow({ a, now, watch = true, onWatch }: { a: Auction; now:
           {canWatch && <WatchBtn id={a.id} watched={a.watched} name={p.name} onChange={onWatch} />}
         </div>} />
       <button type="button" onClick={() => navigate(`bid?l=${a.id}`)}
-        aria-label={`${p.name}, ${p.role}, ${styleText(p).toLowerCase()}, age ${p.age}, rating ${p.rating}, potential ${p.potential}. ${owner}. ${open ? `Closes in ${spoken(left)}` : CLOSED[a.status] ?? "Closed"}, ${a.bid_count ? "current" : "reserve"} price ${lakh(a.current_price_lakh)}${chip ? `. ${chip.text}` : ""}${a.watched ? ". Watching" : ""}`}
+        aria-label={`${p.name}, ${p.role}, ${styleText(p).toLowerCase()}, age ${p.age}, rating ${p.rating}, potential ${p.potential}${p.specialisations.length ? `. ${specText(p.specialisations)}` : ""}. ${owner}. ${open ? `Closes in ${spoken(left)}` : CLOSED[a.status] ?? "Closed"}, ${a.bid_count ? "current" : "reserve"} price ${lakh(a.current_price_lakh)}${chip ? `. ${chip.text}` : ""}${a.watched ? ". Watching" : ""}`}
         style={{ all: "unset", cursor: "pointer", position: "absolute", inset: 0, zIndex: 1, borderRadius: 6 }} />
     </div>
   );

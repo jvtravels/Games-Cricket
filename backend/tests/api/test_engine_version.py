@@ -85,3 +85,19 @@ def test_engine_v6_flag_is_off_by_default_and_selects_v6_only_when_on(engine: En
             assert new_match_version(c) == "v6"
     finally:
         _set(engine, "engine_v6", False)
+
+
+def test_engine_v7_flag_is_off_by_default_and_wins_over_v6_when_on(engine: Engine) -> None:
+    from app.engine.registry import ENGINES, new_match_version
+    assert "v7" in ENGINES
+    with engine.begin() as c:
+        assert c.execute(text("select enabled from feature_flags where name='engine_v7'")).scalar_one() is False
+        assert new_match_version(c) != "v7"
+    _set(engine, "engine_v6", True)
+    _set(engine, "engine_v7", True)
+    try:
+        with engine.begin() as c:
+            assert new_match_version(c) == "v7"
+    finally:
+        _set(engine, "engine_v7", False)
+        _set(engine, "engine_v6", False)

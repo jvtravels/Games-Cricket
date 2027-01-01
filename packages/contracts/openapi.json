@@ -2797,6 +2797,35 @@
             "title": "Role",
             "type": "string"
           },
+          "specialisations": {
+            "items": {
+              "enum": [
+                "opener",
+                "powerplay_aggressor",
+                "anchor",
+                "middle_order",
+                "spin_specialist",
+                "pace_specialist",
+                "finisher",
+                "keeper_batter",
+                "new_ball",
+                "swing",
+                "strike",
+                "fast",
+                "controller",
+                "attacking_spinner",
+                "economical",
+                "death",
+                "batting_all_rounder",
+                "bowling_all_rounder",
+                "pace_bowling_all_rounder",
+                "spin_bowling_all_rounder"
+              ],
+              "type": "string"
+            },
+            "title": "Specialisations",
+            "type": "array"
+          },
           "spin_handling": {
             "title": "Spin Handling",
             "type": "integer"
@@ -2818,7 +2847,8 @@
           "accuracy",
           "composure",
           "bat_hand",
-          "bowl_style"
+          "bowl_style",
+          "specialisations"
         ],
         "title": "ListedPlayer",
         "type": "object"
@@ -4138,6 +4168,24 @@
             ],
             "title": "Secondary Role"
           },
+          "specialisation_note": {
+            "title": "Specialisation Note",
+            "type": "string"
+          },
+          "specialisations": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ProfileSpecialisation"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Specialisations"
+          },
           "stage": {
             "anyOf": [
               {
@@ -4190,7 +4238,9 @@
           "full",
           "tradable",
           "groups",
-          "training"
+          "training",
+          "specialisations",
+          "specialisation_note"
         ],
         "title": "PlayerProfileOut",
         "type": "object"
@@ -4318,6 +4368,62 @@
           "achievements"
         ],
         "title": "ProfileOut",
+        "type": "object"
+      },
+      "ProfileSpecialisation": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "enum": [
+              "opener",
+              "powerplay_aggressor",
+              "anchor",
+              "middle_order",
+              "spin_specialist",
+              "pace_specialist",
+              "finisher",
+              "keeper_batter",
+              "new_ball",
+              "swing",
+              "strike",
+              "fast",
+              "controller",
+              "attacking_spinner",
+              "economical",
+              "death",
+              "batting_all_rounder",
+              "bowling_all_rounder",
+              "pace_bowling_all_rounder",
+              "spin_bowling_all_rounder"
+            ],
+            "title": "Code",
+            "type": "string"
+          },
+          "effect": {
+            "title": "Effect",
+            "type": "string"
+          },
+          "group": {
+            "enum": [
+              "batting",
+              "bowling",
+              "all_rounder"
+            ],
+            "title": "Group",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "group",
+          "label",
+          "effect"
+        ],
+        "title": "ProfileSpecialisation",
         "type": "object"
       },
       "ProfileTraining": {

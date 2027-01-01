@@ -1110,3 +1110,43 @@ Risks
   - Comparables and trends are thin until real sales exist.
   - Not a certification.
 - Rollback: revert the files above. No migration and no data change.
+
+## 2027-01-01 — Player specialisations (spec section 7), engine v7 behind a default-off flag
+- What: 20 specialisations (8 batting, 8 bowling, 4 all-rounder), derived from each player's skills and permanent bowling type. Nothing is stored, bought or rerolled; a label changes only when skills change through training or ageing. The derivation is the same function engine v7 uses in matches, so what the screen says is what the match does.
+- Engine: new version v7 = v6 plus small situation-only shifts (for example, a death-overs specialist concedes fewer boundaries in overs 16 to 20 and gets no help in the powerplay), plus a fitted per-phase counterweight so league-wide totals stay at v6 levels. v3 to v6 are untouched. Matches keep their engine version, so in-flight matches and replays are unaffected. Flag `engine_v7` (migration 0039) defaults off.
+- Screens: player profile "Best used as" card (only where the skill sheet is visible) with an honest note saying whether matches use it yet; market rows show the top specialisation; the bid page shows chips. Trade offers carry them in the data, but the trade screen and the live bowler picker do not show them yet.
+- Balancing evidence: Tempo doc "Engine v7: player specialisations, balancing report" (aggregate simulation only).
+- Files:
+  - New:
+    - `backend/app/engine/v7/{__init__.py,engine.py,cricket-baseline.json}`
+    - `backend/app/domains/players/specialisations.py`
+    - `backend/alembic/versions/0039_engine_v7_flag.py`
+    - `backend/scripts/specialisation_balance.py`
+    - `backend/tests/golden/test_v7_engine.py`, `backend/tests/golden/fixtures/v7_golden.json`
+    - `backend/tests/api/test_specialisations.py`
+    - `apps/boundary/src/screens/server/Specialisations.tsx`
+  - Changed:
+    - `backend/app/engine/registry.py`
+    - `backend/app/domains/players/profile.py`
+    - `backend/app/domains/market/{auctions,trades}.py`
+    - `backend/app/contracts/v1.py` (specialisation hunks only)
+    - `backend/pyproject.toml`
+    - `backend/tests/api/{test_engine_version,test_player_profile}.py`
+    - `backend/tests/golden/test_live_snapshots.py`
+    - `packages/contracts/openapi.json`
+    - `apps/boundary/src/api/{client,intel}.ts`
+    - `apps/boundary/src/screens/server/market/{AuctionRow,Bid}.tsx`
+    - `apps/boundary/src/screens/server/profile/{PlayerCard,Profile}.tsx`
+    - `docs/status.md`
+- Evidence (executed, clean copy of HEAD cb87a69 plus only these changes):
+  - Backend: full suite 509 passed, 2 skipped, 0 failed on a fresh database; ruff clean; mypy "no issues found in 88 source files"; OpenAPI export OK.
+  - One earlier full run had 1 intermittent failure in `test_market_discovery.py::test_my_bids_states`, a file this change does not touch. It then passed 15 of 15 times alone and in the next full run.
+  - Web: tsc clean; Floodlight colour check passed; `build:web` OK; static Playwright 9 passed.
+  - Signed-in Playwright against a private local API: 13 passed, 1 skipped, 2 failed. Both failures are axe label-content-name-mismatch on Home and Wallet, which already fail at HEAD in screens this change does not touch.
+  - Local browser at 390 px: the profile "Best used as" card and the bid-page chips (Fast bowler, Strike bowler) rendered in Floodlight colours.
+- Risks:
+  - Balancing is simulation evidence, not certification.
+  - Specialisations are shown only where the skill sheet is visible; other clubs' players show them only once listed.
+  - Migration 0039 follows 0037 because the squad-management migration (0038, another session) is not committed yet; when it is, it must point at 0039 so there is one head. Bowling plans use only engine functions that v7 keeps identical.
+- Rollback: turn `engine_v7` off (new matches go back to v6), or `alembic downgrade 0037` to remove the flag, then revert the files above.
+- Founder gate: approval needed before turning `engine_v7` on, staging first.

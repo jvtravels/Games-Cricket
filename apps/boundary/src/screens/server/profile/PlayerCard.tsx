@@ -5,6 +5,7 @@ import { navigate } from "../../../nav";
 import { intelApi, type PlayerProfile } from "../../../api/intel";
 import { TransferHistory } from "../market/PlayerHistory";
 import { BackBtn, KV, State, useFetched } from "../market/shared";
+import { SpecSection } from "../Specialisations";
 
 // Detailed player profile (PP-01..). `player?p=<id>`: any player. Full attribute sheet for your own players and
 // players up for auction; other clubs' players show identity, role, age and rating only. Every attribute shown
@@ -46,6 +47,8 @@ function Body({ p }: { p: PlayerProfile }) {
         <KV k="From" v={p.region} />
         <div style={{ fontSize: 12, color: "var(--muted)", paddingBottom: 4 }}>{p.identity_note} Regions are fictional.</div>
       </section>
+
+      <SpecSection rows={p.specialisations} note={p.specialisation_note} />
 
       {!p.full && <State icon="lock" label="Scouting" title="Detailed skills are private">The club keeps this player&apos;s skill sheet and potential private. They show here if the player is listed for auction.</State>}
       {p.full && p.groups.map((g) => (
