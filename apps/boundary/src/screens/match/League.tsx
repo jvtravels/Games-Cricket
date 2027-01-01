@@ -26,7 +26,7 @@ export function LeaguesHub() {
           </div>
           <span className="chip" style={{ flex: "none" }}>{done ? "Final" : "Active"}</span>
         </div>
-        <div className="row" style={{ gap: 12, borderTop: "1.5px dashed rgba(255,176,32,.35)", paddingTop: 10 }}>
+        <div className="row" style={{ gap: 12, borderTop: "1.5px dashed var(--seam-soft)", paddingTop: 10 }}>
           <Crest n="Marlow XI" size={30} tone={3} />
           <div className="num" style={{ flex: 1 }}><span className="serif" style={{ fontSize: 26, fontWeight: 800 }}>{ord(pos)}</span> <span style={{ fontSize: 13, color: "var(--muted)" }}>of {table.length}</span></div>
           <span className="num" style={{ fontSize: 13, color: "var(--muted)" }}>{me.pts} pts, NRR {me.nrr.toFixed(2)}</span>

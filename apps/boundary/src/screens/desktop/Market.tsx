@@ -5,6 +5,7 @@ import { useServer } from "../../api/server";
 import { PlayerRow } from "../../ui/game";
 import { Chip, fmt, lakh, mineChip, spoken, useFetched, useServerClock } from "../server/market/shared";
 import { Desk, Err, Loading, Muted, Panel, Stat } from "./parts";
+import { ErrText } from "../../ui/kit";
 
 function Card({ a, now }: { a: Auction; now: number }) {
   const left = Date.parse(a.end_at) - now;
@@ -61,9 +62,9 @@ export function DesktopMarket() {
               {shown.length === 0 && <div className="card" style={{ padding: 16, gridColumn: "1 / -1", color: "var(--muted)" }}>No live auctions{role === "All" ? "" : ` for ${role}`} right now. New players are listed regularly, check back soon.</div>}
             </div>
           )}
-          {page.error && page.data && <div role="alert" style={{ fontSize: 13, color: "var(--ball-t)" }}>{page.error} Showing the last loaded list.</div>}
+          {page.error && page.data && <ErrText size={13}>{page.error} Showing the last loaded list.</ErrText>}
           {cursor && <button type="button" className="btn s" disabled={busy} onClick={() => void loadMore()} style={{ justifySelf: "center", minWidth: 220 }}>{busy ? "Loading…" : "Show more"}</button>}
-          {moreErr && <div role="alert" style={{ fontSize: 13, color: "var(--ball-t)" }}>{moreErr}</div>}
+          {moreErr && <ErrText size={13}>{moreErr}</ErrText>}
         </div>
         <aside style={{ display: "grid", gap: 20, alignContent: "start", minWidth: 0 }}>
           <Panel raised title="Your bids">

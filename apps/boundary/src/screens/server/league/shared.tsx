@@ -22,7 +22,7 @@ export const Empty = ({ title, text, children }: { title: string; text: string; 
 export const Loading = ({ what }: { what: string }) => <div style={{ color: "var(--muted)", fontSize: 14 }} role="status">Loading {what}…</div>;
 
 export const ErrorBox = ({ message, onRetry }: { message: string; onRetry?: () => void }) => (
-  <div className="card" role="alert" style={{ padding: 14, display: "grid", gap: 8, borderColor: "var(--ball)" }}>
+  <div className="card" role="alert" style={{ padding: 14, display: "grid", gap: 8, borderColor: "var(--err)" }}>
     <div style={{ fontWeight: 700, fontSize: 14 }}>{message}</div>
     {onRetry && <Btn kind="s" label="Try again" onClick={onRetry}>Try again</Btn>}
   </div>

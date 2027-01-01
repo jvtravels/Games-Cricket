@@ -11,7 +11,7 @@ function Row({ l, now }: { l: Listing; now: number }) {
   const left = l.endsAt - now;
   const ended = l.status !== "live";
   const chip = m === "leading" ? <span className="chip" style={{ height: 22, fontSize: 12, borderColor: "var(--pitch)", color: "var(--pitch-t)" }}>You are leading</span>
-    : m === "outbid" ? <span className="chip" style={{ height: 22, fontSize: 12, background: "#3B1D18", color: "var(--ball-t)", borderColor: "transparent" }}>You were outbid</span>
+    : m === "outbid" ? <span className="chip" style={{ height: 22, fontSize: 12, background: "var(--ink)", color: "var(--paper)", borderColor: "var(--ink)", fontWeight: 700 }}>You were outbid</span>
     : m === "won" ? <span className="chip" style={{ height: 22, fontSize: 12, borderColor: "var(--pitch)", color: "var(--pitch-t)" }}>Won</span>
     : m === "lost" ? <span className="chip" style={{ height: 22, fontSize: 12 }}>Lost</span> : null;
   return (

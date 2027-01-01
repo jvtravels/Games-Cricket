@@ -88,7 +88,7 @@ function Seg<T extends string | number>({ label, items, value, set, fmt }: { lab
   return (
     <div style={{ display: "grid", gap: 6 }}>
       <div className="lbl">{label}</div>
-      <div className="row" role="radiogroup" aria-label={label} style={{ gap: 4, padding: 4, background: "var(--field)", borderRadius: 8 }}>
+      <div className="row" role="radiogroup" aria-label={label} style={{ gap: 4, padding: 4, background: "var(--field)", borderRadius: 6 }}>
         {items.map((v) => { const on = v === value; return (
           <button key={String(v)} type="button" role="radio" aria-checked={on} onClick={() => set(v)} style={{ all: "unset", cursor: "pointer", flex: 1, minHeight: 40, display: "grid", placeItems: "center", borderRadius: 6, fontWeight: 700, fontSize: 14, background: on ? "var(--pitch)" : "transparent", color: on ? "var(--on-pitch)" : "var(--ink)" }}>{fmt(v)}</button>
         ); })}

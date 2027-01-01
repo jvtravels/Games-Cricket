@@ -19,7 +19,7 @@ const Off = ({ children, style }: { children: ReactNode; style?: CSSProperties }
 
 const Gate = ({ title, body }: { title: string; body: string }) => (
   <div className="card" style={{ padding: 12, borderStyle: "dashed", display: "flex", gap: 12 }}>
-    <span style={{ color: "var(--bail)", flex: "none", paddingTop: 2 }}><Ico n="lock" size={22} /></span>
+    <span style={{ color: "var(--pitch-t)", flex: "none", paddingTop: 2 }}><Ico n="lock" size={22} /></span>
     <div>
       <div style={{ fontWeight: 700, fontSize: 14 }}>{title}</div>
       <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 2 }}>{body}</div>
@@ -43,8 +43,8 @@ export function S43Buy() {
   return (
     <Phone active="Club" title="Buy credits" sub="Wallet">
       <Back label="Wallet" />
-      <div role="alert" className="card" style={{ padding: "10px 12px", display: "flex", gap: 10, alignItems: "center", borderColor: "var(--bail)", background: "var(--field)" }}>
-        <span style={{ color: "var(--bail)", flex: "none" }}><Ico n="lock" size={22} /></span>
+      <div role="alert" className="card" style={{ padding: "10px 12px", display: "flex", gap: 10, alignItems: "center", borderColor: "var(--pitch)", background: "var(--field)" }}>
+        <span style={{ color: "var(--pitch-t)", flex: "none" }}><Ico n="lock" size={22} /></span>
         <div>
           <div style={{ fontWeight: 800, fontSize: 15 }}>Not available. Credit purchases are off.</div>
           <div style={{ fontSize: 12, color: "var(--muted)" }}>Nothing on this screen can be bought.</div>
@@ -151,8 +151,8 @@ export function S45Promotions() {
   return (
     <Phone active="Club" title="Offers" sub="Sponsor placements">
       <Back label="Club" />
-      <div role="status" className="card" style={{ padding: "10px 12px", display: "flex", gap: 10, alignItems: "center", borderColor: "var(--bail)", background: "var(--field)" }}>
-        <span style={{ color: "var(--bail)", flex: "none" }}><Ico n="lock" size={22} /></span>
+      <div role="status" className="card" style={{ padding: "10px 12px", display: "flex", gap: 10, alignItems: "center", borderColor: "var(--pitch)", background: "var(--field)" }}>
+        <span style={{ color: "var(--pitch-t)", flex: "none" }}><Ico n="lock" size={22} /></span>
         <div>
           <div style={{ fontWeight: 800, fontSize: 15 }}>Offers are off</div>
           <div style={{ fontSize: 12, color: "var(--muted)" }}>The sponsor flag is disabled. Below is a preview of an approved listing, not an active offer.</div>
@@ -242,7 +242,7 @@ function StaffBar({ role, page }: { role: string; page: string }) {
   return (
     <header className="row" style={{ height: 56, padding: "0 24px", background: "var(--card)", borderBottom: "1px solid var(--line)", gap: 16 }}>
       <Logo />
-      <span className="chip gate" style={{ borderColor: "var(--bail)", color: "var(--bail)" }}>Staff only</span>
+      <span className="chip gate" style={{ borderColor: "var(--pitch-t)", color: "var(--pitch-t)" }}>Staff only</span>
       <span className="serif" style={{ fontSize: 18, fontWeight: 800 }}>{page}</span>
       <div style={{ flex: 1 }} />
       <span className="chip"><Ico n="lock" size={14} />MFA verified 08:12</span>
@@ -285,10 +285,10 @@ function BarChart({ data, max, ticks, guard, guardLabel, failAbove, fmt, title, 
             </g>
           );
         })}
-        <line x1={L} x2={W - R} y1={gy} y2={gy} stroke="var(--bail)" strokeWidth="1.5" strokeDasharray="5 4" />
+        <line x1={L} x2={W - R} y1={gy} y2={gy} stroke="var(--pitch-t)" strokeWidth="1.5" strokeDasharray="5 4" />
         <text x={L + pw / 2} y={H - 6} textAnchor="middle" fontSize="12" fill="var(--muted)">{unit}</text>
       </svg>
-      <div className="row" style={{ gap: 8, fontSize: 12, color: "var(--bail)", fontWeight: 700 }}><svg width="24" height="6" aria-hidden><line x1="0" x2="24" y1="3" y2="3" stroke="var(--bail)" strokeWidth="1.5" strokeDasharray="5 4" /></svg>{guardLabel}</div>
+      <div className="row" style={{ gap: 8, fontSize: 12, color: "var(--pitch-t)", fontWeight: 700 }}><svg width="24" height="6" aria-hidden><line x1="0" x2="24" y1="3" y2="3" stroke="var(--pitch-t)" strokeWidth="1.5" strokeDasharray="5 4" /></svg>{guardLabel}</div>
     </div>
   );
 }
@@ -359,7 +359,7 @@ export function S49EconomyLab() {
             <div style={{ fontSize: 12, color: "var(--muted)" }}>CR 0, 5 and 10 stay under the 5% guardrail. CR 15 (16.6%) and CR 20 (43.2%) breach it, with median balance at CR 113 and CR 46.</div>
           </div>
           <div className="card" style={{ padding: 14, display: "grid", gap: 6, borderStyle: "dashed" }}>
-            <div className="row" style={{ gap: 8 }}><span style={{ color: "var(--bail)" }}><Ico n="lock" size={18} /></span><div style={{ fontWeight: 700, fontSize: 14 }}>Before any new faucet or sink goes live</div></div>
+            <div className="row" style={{ gap: 8 }}><span style={{ color: "var(--pitch-t)" }}><Ico n="lock" size={18} /></span><div style={{ fontWeight: 700, fontSize: 14 }}>Before any new faucet or sink goes live</div></div>
             {checks.map(([t, done]) => (
               <div key={t} className="row" style={{ gap: 8, fontSize: 12, alignItems: "flex-start" }}>
                 <span aria-hidden style={{ width: 16, height: 16, borderRadius: 4, border: "1.5px solid " + (done ? "var(--pitch)" : "var(--line)"), background: done ? "var(--pitch)" : "transparent", color: "#fff", fontSize: 11, display: "grid", placeItems: "center", flex: "none", marginTop: 1 }}>{done ? "✓" : ""}</span>
@@ -473,8 +473,8 @@ export function S50Operations() {
               </div>
               <div>
                 <div className="lbl">Reason, required</div>
-                <div style={{ minHeight: 64, padding: 10, border: "1px solid var(--bail)", borderRadius: 6, fontSize: 13, color: "var(--muted)" }}>Explain why, with the support ticket number. 20 characters minimum.</div>
-                <div className="row num" style={{ justifyContent: "space-between", fontSize: 11, color: "var(--bail)", marginTop: 4 }}><span>A reason is required to submit</span><span>0 of 20</span></div>
+                <div style={{ minHeight: 64, padding: 10, border: "1px solid var(--pitch-t)", borderRadius: 6, fontSize: 13, color: "var(--muted)" }}>Explain why, with the support ticket number. 20 characters minimum.</div>
+                <div className="row num" style={{ justifyContent: "space-between", fontSize: 11, color: "var(--pitch-t)", marginTop: 4 }}><span>A reason is required to submit</span><span>0 of 20</span></div>
               </div>
               <span className="btn p" role="button" aria-disabled="true" style={{ opacity: 0.45, minHeight: 44 }}>Submit remedy</span>
               <div style={{ fontSize: 12, color: "var(--muted)" }}>A remedy posts a new balanced ledger entry and an audit entry. Past entries are immutable and cannot be edited or deleted.</div>

@@ -6,11 +6,11 @@ import type { Listing } from "../../game/types";
 
 export type Tone = "err" | "warn" | "info" | "ok";
 const toneStyle = (t: Tone): CSSProperties =>
-  t === "err" ? { border: "1.5px solid var(--ball)", background: "rgba(217,58,38,.08)" }
-  : t === "warn" ? { border: "1.5px dashed var(--bail)", background: "transparent" }
+  t === "err" ? { border: "1.5px solid var(--err)", background: "var(--err-bg)" }
+  : t === "warn" ? { border: "1.5px dashed var(--pitch-t)", background: "transparent" }
   : t === "ok" ? { border: "1px solid var(--pitch)", background: "var(--pitch-d)" }
   : { border: "1px solid var(--line)", background: "var(--card)" };
-const toneText = (t: Tone) => (t === "err" ? "var(--ball-t)" : t === "warn" ? "var(--bail)" : "var(--pitch-t)");
+const toneText = (t: Tone) => (t === "err" ? "var(--err)" : "var(--pitch-t)");
 
 export function State({ tone = "info", icon, label, title, children }: { tone?: Tone; icon: string; label: string; title: string; children?: ReactNode }) {
   return (

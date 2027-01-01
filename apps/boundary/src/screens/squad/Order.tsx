@@ -28,11 +28,11 @@ export function OrderScreen() {
           const m = movedFrom(p.id);
           return (
             <div key={p.id} className="row" style={{ height: 43, gap: 8, borderTop: i ? "1px solid var(--line)" : "none" }}>
-              <span className="serif num" style={{ width: 22, fontSize: 18, fontWeight: 800, color: m ? "var(--bail)" : "var(--pitch-t)", textAlign: "center" }}>{i + 1}</span>
+              <span className="serif num" style={{ width: 22, fontSize: 18, fontWeight: 800, color: m ? "var(--pitch-x)" : "var(--pitch-t)", textAlign: "center" }}>{i + 1}</span>
               <Portrait n={p.name} size={32} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div className="serif" style={{ fontWeight: 800, fontSize: 16, lineHeight: 1.1, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{p.name}</div>
-                <div style={{ fontSize: 12, color: m ? "var(--bail)" : "var(--muted)", lineHeight: 1.1 }}>{m ? `Moved ${m > 0 ? "up" : "down"} ${Math.abs(m)}` : p.role}</div>
+                <div style={{ fontSize: 12, fontWeight: m ? 700 : 400, color: m ? "var(--ink)" : "var(--muted)", lineHeight: 1.1 }}>{m ? `Moved ${m > 0 ? "up" : "down"} ${Math.abs(m)}` : p.role}</div>
               </div>
               <OvrBadge ovr={p.ovr} s={28} />
               <Arrow up label={`Move ${p.name} up`} off={i === 0} onClick={() => move(i, -1)} />

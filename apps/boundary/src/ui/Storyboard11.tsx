@@ -22,7 +22,7 @@ export default function MobLeagues() {
             </div>
             <span className="chip" style={{ flex: "none" }}>Active</span>
           </div>
-          <div className="row" style={{ gap: 12, borderTop: "1.5px dashed rgba(255,176,32,.35)", paddingTop: 10 }}>
+          <div className="row" style={{ gap: 12, borderTop: "1.5px dashed var(--seam-soft)", paddingTop: 10 }}>
             <Crest n="Marlow XI" size={30} tone={3} />
             <div className="num" style={{ flex: 1 }}><span className="serif" style={{ fontSize: 26, fontWeight: 800 }}>{r}</span> <span style={{ fontSize: 13, color: "var(--muted)" }}>{of}</span></div>
             <span className="num" style={{ fontSize: 13, color: "var(--muted)" }}>{nx}</span>
@@ -31,7 +31,7 @@ export default function MobLeagues() {
       ))}
       <div className="raise" style={{ padding: 12, display: "grid", gap: 10 }}>
         <div className="row" style={{ gap: 12 }}>
-          <span style={{ width: 52, height: 52, borderRadius: 8, background: "var(--field)", color: "var(--pitch-t)", display: "grid", placeItems: "center", flex: "none" }}><Ico n="trophy" size={28} /></span>
+          <span style={{ width: 52, height: 52, borderRadius: 6, background: "var(--field)", color: "var(--pitch-t)", display: "grid", placeItems: "center", flex: "none" }}><Ico n="trophy" size={28} /></span>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div className="serif" style={{ fontSize: 21, fontWeight: 800, lineHeight: 1.1 }}>Marlow Friends</div>
             <div style={{ fontSize: 13, color: "var(--muted)" }}>Private, free entry, 5 of 8 clubs</div>

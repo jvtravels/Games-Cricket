@@ -70,7 +70,7 @@ export function Settings() {
       <Row onClick={() => navigate("s48")} label="Open support"><span>Support and reports</span><span style={{ color: "var(--pitch-t)" }}>›</span></Row>
       <Row><span>Export or delete account data</span><span style={{ fontSize: 12, color: "var(--muted)" }}>Needs sign-in online</span></Row>
       {ask
-        ? <div className="card" style={{ padding: 12, display: "grid", gap: 8, borderColor: "var(--ball)" }}>
+        ? <div className="card" style={{ padding: 12, display: "grid", gap: 8, borderColor: "var(--err)" }}>
             <div style={{ fontWeight: 700 }}>Reset this club?</div><div style={{ fontSize: 13, color: "var(--muted)" }}>This clears the local demo club, squad and wallet on this device. It cannot be undone.</div>
             <div className="row" style={{ gap: 8 }}><Btn kind="s" grow label="Keep club" onClick={() => setAsk(false)}>Keep</Btn><Btn grow label="Reset club" onClick={() => { reset(); navigate("s01"); }}>Reset</Btn></div>
           </div>

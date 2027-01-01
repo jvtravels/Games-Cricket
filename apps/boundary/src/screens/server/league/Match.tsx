@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Phone } from "../../../ui/kit";
+import { ErrText, Phone } from "../../../ui/kit";
 import { Crest } from "../../../ui/GroupSquad";
 import { navigate } from "../../../nav";
 import { api, leagueApi, type Fixture, type Live } from "../../../api/client";
@@ -25,7 +25,7 @@ export function OverStrip({ label, items }: { label: string; items: string[] }) 
   return (
     <div className="card row" style={{ padding: "8px 12px", gap: 8, flexWrap: "wrap" }} aria-label={`${label}: ${items.join(", ")}`}>
       <span className="lbl">{label}</span>
-      {items.map((x, i) => <span key={i} className="num serif" style={{ minWidth: 28, height: 28, display: "grid", placeItems: "center", borderRadius: 14, fontWeight: 800, fontSize: 14, background: x === "W" ? "var(--ball)" : x === "4" || x === "6" ? "var(--pitch)" : "var(--field)", color: "#fff" }}>{x}</span>)}
+      {items.map((x, i) => <span key={i} className="num serif" style={{ minWidth: 28, height: 28, display: "grid", placeItems: "center", borderRadius: 14, fontWeight: 800, fontSize: 14, background: x === "W" ? "var(--ink)" : x === "4" || x === "6" ? "var(--pitch)" : "var(--field)", color: x === "W" ? "var(--paper)" : "var(--on-pitch)" }}>{x}</span>)}
     </div>
   );
 }
@@ -34,7 +34,7 @@ export function Header({ lv, fx, myName }: { lv: Live; fx: Fixture; myName: stri
   const s = lv.score; const bat = lv.my_side === "bat" ? myName : (fx.home_name === myName ? fx.away_name : fx.home_name);
   const need = s.target !== null ? s.target - s.runs : null; const left = 120 - s.balls;
   return (
-    <div className="card" style={{ padding: "12px 16px", background: "linear-gradient(160deg,#243170,#1B2557 60%,#141B45)", color: "#fff", border: 0, marginTop: 4 }}>
+    <div className="card" style={{ padding: "12px 16px", background: "linear-gradient(160deg,var(--hero-hi),var(--hero) 60%,var(--hero-lo))", color: "var(--on-pitch)", border: 0, marginTop: 4 }}>
       <div className="row" style={{ justifyContent: "space-between", gap: 8 }}>
         <span className={lv.status === "live" ? "chip live" : "chip"}>{lv.status === "live" ? `Live, innings ${lv.innings}, over ${overs(s.balls)}` : "Match complete"}</span>
         <span style={{ fontSize: 12, opacity: 0.85, textAlign: "right" }}>{s.target !== null ? `${bat} chasing ${s.target}` : lv.toss.choice === null && lv.over_no === 0 && s.balls === 0 ? "Toss pending" : `${bat} batting first`}</span>
@@ -69,8 +69,9 @@ export function Toss({ lv, fid, winnerName, reload }: { lv: Live; fid: string; w
   const [busy, setBusy] = useState(false); const [msg, setMsg] = useState<string | null>(null);
   const pick = async (c: "bat" | "field") => { setBusy(true); setMsg(null); try { await api.toss(fid, c); reload(); } catch (e) { setMsg(errText(e)); reload(); } finally { setBusy(false); } };
   const t = lv.toss;
+  // One cobalt glow per screen: the toss only glows while it is the viewer's decision; otherwise the over decision below is the active item.
   return (
-    <div className="raise glow" style={{ padding: 14, display: "grid", gap: 10 }}>
+    <div className={t.can_choose ? "raise glow" : "raise"} style={{ padding: 14, display: "grid", gap: 10 }}>
       <div className="serif" style={{ fontSize: 20, fontWeight: 800 }}>The toss</div>
       <div style={{ fontSize: 13, color: "var(--muted)" }}>{winnerName} won the toss. Pitch: {t.pitch}.</div>
       {t.can_choose ? (
@@ -123,7 +124,7 @@ export function Decision({ lv, fid, secs, reload }: { lv: Live; fid: string; sec
       </div>
       <div className="row num" style={{ justifyContent: "space-between", fontSize: 13 }} role="timer" aria-live="off">
         <span style={{ color: "var(--muted)" }}>{closed ? "Over in play" : "Decision window closes in"}</span>
-        <span className="serif" style={{ fontSize: 22, fontWeight: 800, color: secs !== null && secs <= 5 && !closed ? "var(--bail)" : "var(--ink)" }}>{secs === null ? "-" : `${secs}s`}</span>
+        <span className="serif" style={{ fontSize: 22, fontWeight: 800, color: secs !== null && secs <= 5 && !closed ? "var(--ball-t)" : "var(--ink)" }}>{secs === null ? "-" : `${secs}s`}</span>
       </div>
       <div className="lbl">{batting ? "Batting approach" : "Field approach"}</div>
       <div role="radiogroup" aria-label="Approach" style={{ display: "grid", gap: 6 }}>
@@ -151,7 +152,7 @@ export function Decision({ lv, fid, secs, reload }: { lv: Live; fid: string; sec
           <div className="lbl">Impact substitution (once per match)</div>
           <Select id="imp-in" label="Bring in" value={inc} onChange={setInc}><option value="">No substitution</option>{lv.impact.bench.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select>
           <Select id="imp-out" label="Take out" value={out} onChange={setOut}><option value="">No substitution</option>{lv.impact.xi.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}</Select>
-          {impactBad && <div style={{ fontSize: 12, color: "var(--bail)" }} role="alert">Choose both players, or neither.</div>}
+          {impactBad && <ErrText size={12}>Choose both players, or neither.</ErrText>}
         </div>
       )}
       <Btn label="Lock in plan" disabled={busy || closed || impactBad || (!intent && !bowler && !nextB && !inc)} onClick={send}>{busy ? "Saving…" : lv.my_command ? "Update plan" : "Lock in plan"}</Btn>
