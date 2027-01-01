@@ -55,7 +55,7 @@ Recorded from the repository and executed local evidence only. Nothing has been 
 
 | Criterion | Status | Evidence | What is missing |
 |---|---|---|---|
-| Founder approved product defaults and compatibility | blocked on founder | "Open founder decisions" below; `docs/economy-sim-report.md` "Launch policies (2027-01-01)" | The 8 decisions below |
+| Founder approved product defaults and compatibility | blocked on founder | "Open founder decisions" below; `docs/economy-sim-report.md` "Launch policies (2027-01-01)" | The 7 open decisions below |
 | P0 security | partial | PR #3 (fail-closed settings, ad callback HMAC first, trade party checks, ledger key conflicts, stored 4xx receipts, dist secret scan); "staff console" section (denials audited, not-found to non-staff) | Independent security review (section C); real Supabase JWKS on staging; merge #3 |
 | P0 integrity (ledger, ownership) | partial | Migration 0001 DB triggers (balanced, immutable journal; balances only via entries; club balance >= 0); `tests/api/test_ledger_invariants.py`; backup drill ledger checks (this phase) | 1000+ client concurrency run on real Postgres (section A); PR #5 load test is 200 clubs on one laptop |
 | P0 recovery | partial | PR #2 (per-row sweep isolation, dead-letter after max tries); "free hosting: worker inside the API" section; backup and restore drill executed locally (`backend/dev/backup_drill.py`, `docs/staging-runbook.md`) | Drill against a staging backup or read-only dump; measured RPO/RTO; worker-stale alert; merge #2 |
@@ -81,7 +81,7 @@ Recorded from the repository and executed local evidence only. Nothing has been 
 1. `engine_v6` on or off (balance gates pass within noise of v5; "engine v6 balance gates" section).
 2. `live_matches` on for staging.
 3. Purse grant value (`purse_grant`) and the trade receive cap value (`receive_cap`, 600 L per 28 days candidate) from `docs/economy-sim-report.md`.
-4. Minimum age 18+ for the pilot.
+4. DECIDED 2027-01-01 by the founder: minimum age 13+. The web sign-up now requires an "I am 13 or older" confirmation before Google or email sign-in. Still open, for founder and counsel: India's DPDP Act treats 13 to 17 year olds as children; once its children's rules apply (about May 2027, per `docs/legal/legal-research-2026-12-31.md`, secondary sources) they need verifiable parental consent, and tracking, behavioural monitoring and targeted ads aimed at them are not allowed. Until that is designed: keep rewarded ads and sponsor offers off, do not market to under 18s, and record the confirmation server-side (needs a migration after 0035/0036).
 5. Lawyer review of `docs/legal` (privacy notice, terms of play, legal research).
 6. Screen 48: build a support/report endpoint, or ship copy that points to a contact address.
 7. A paid Render worker, or keep the embedded worker on free Render.

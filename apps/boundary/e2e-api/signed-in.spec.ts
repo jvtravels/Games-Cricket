@@ -14,7 +14,8 @@ test.beforeEach(async ({ page }) => {
   (page as unknown as { __errors: string[] }).__errors = errors;
   // Demo auth (no Supabase env): any email plus 123456. The build's dev token becomes the session.
   await page.goto("/");
-  await page.locator("input:visible").first().fill("e2e@example.test");
+  await page.getByRole("checkbox", { name: /I am 13 or older/i }).check();
+  await page.getByLabel("Email address").fill("e2e@example.test");
   await page.getByRole("button", { name: /Email me a code/i }).click();
   await page.locator("input:visible").first().fill("123456");
   await page.getByRole("button", { name: /Verify and continue/i }).click();

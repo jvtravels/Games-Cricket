@@ -3,7 +3,7 @@
 Effective date: [to be set]. Operator: [company name, address]. Contact for privacy and complaints: [grievance officer name and email].
 
 ## Who can use Boundary
-Boundary is for people aged [18] or over. [If the founder chooses 13+: we ask a parent or guardian to consent before we create an account for anyone under 18.] If you think a child has signed up without permission, contact us and we will delete the account.
+Boundary is for people aged 13 or over (founder decision 2027-01-01). [For counsel: under-18 users in India may need a parent or guardian's verifiable consent before we create an account, once the DPDP children's rules apply; wording and flow to be confirmed.] If you think a child has signed up without permission, contact us and we will delete the account.
 
 ## What we collect and why
 | Data | Why | Notes |
