@@ -282,7 +282,8 @@ test("opposition report: opened from a rival's club page, it never shows their l
   test.skip(!seed.bob_club_id, "seed has no rival club");
   await page.goto(`/s39?c=${seed.bob_club_id}`);
   await page.getByRole("button", { name: /Opposition report/ }).click();
-  await expect(page.getByRole("region", { name: "How to play them" })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("region", { name: "Key batters" })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("region", { name: "How to play them" })).toHaveCount(0);
   await expect(page.getByText(/line-up, batting order, captain and match plans stay private/)).toBeVisible();
   for (const h of ["Key batters", "Key bowlers", "By phase", "Batting depth", "Bowling variety"]) {
     await expect(page.getByText(h, { exact: true }).first()).toBeVisible();

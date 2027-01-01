@@ -1015,16 +1015,9 @@ class OppVariety(Strict):
     styles: list[OppStyleCount]
 
 
-class OppAdvice(Strict):
-    code: str
-    text: str
-    evidence: str
-
-
 class OppSample(Strict):
     matches: int
     window: int
-    advice_policy: str
 
 
 class OppClub(Strict):
@@ -1051,7 +1044,6 @@ class OppositionReportOut(Strict):
     vs_spin: OppSplit
     recent: list[PublicResult]
     head_to_head: HeadToHead | None
-    recommendations: list[OppAdvice]
     sample: OppSample
 
 
