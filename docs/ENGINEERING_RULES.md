@@ -8,6 +8,7 @@ Every rule here exists because we hit the problem. Add a rule when a mistake hap
 3. Never delete tracked files as cleanup (`test-results/.last-run.json` was removed once). Restore with `git checkout -- <file>` only for files you own.
 4. Migrations: take the next number after the current head, re-check right before committing. `tests/unit/test_migration_chain.py` fails on two heads or a duplicate number.
 5. Do not edit another session's uncommitted file; tell the user or the owner.
+6. A migration's `down_revision` must point at a migration that is already committed and pushed, not at another session's uncommitted file. Before pushing, run `git ls-tree HEAD backend/alembic/versions/` and check the chain exists on the branch. (CI failed on three commits because 0028 pointed at an unpushed 0027.)
 
 ## Backend and data
 1. Anything that changes money, players or standings goes through one transaction, a ledger entry and an idempotency receipt. Add a test for replay and for a concurrent double submit.
