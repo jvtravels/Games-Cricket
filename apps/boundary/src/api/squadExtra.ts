@@ -13,8 +13,6 @@ export const SkillChange = z.object({
 export const TrainingState = z.object({
   trained_this_week: z.boolean(), next_eligible_epoch: z.number(), growth_this_cycle: z.number(), growth_cap: z.number(),
   xp_per_session: z.number(), skills: z.array(SkillState),
-  recommendation: z.object({ skill: z.string(), reasons: z.array(z.string()) }).nullable().default(null),
-  recommendation_note: z.string().nullable().default(null),
   history: z.array(SkillChange).default([]),
 });
 export type SkillChange = z.infer<typeof SkillChange>;

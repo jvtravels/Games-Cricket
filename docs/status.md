@@ -1511,6 +1511,15 @@ Founder answers 2027-01-01: "Tune, then decide" (money flags), "In-app report" (
   - Schema: `alembic downgrade 0048 / 0047 / 0046` in order.
   - Data: restore from the pre-migration snapshots if needed.
 
+## Update 2027-01-01 (competitive, not easy; branch feat/competitive-no-answers)
+- Founder decision 2027-01-01: "we want to make game competitive not easy". Research picked the places where the game answered decisions for the manager; those were removed, descriptive facts were kept (see SCREEN_MATRIX addendum of the same date).
+- Removed (API + web): line-up "In form, not in your XI" swap hint card (form arrows stay); recommended XI with Balanced/Spin/Pace variants and one-tap apply; form pick/drop advice; `better_unpicked` weakness; training "Suggested this week"; auction intel `signals` (engine scoring formulas) and risks `above_range`, `buy_now_high`, `role_covered`; Home "Suggestions, optional"; prescriptive pitch effects and `recommended_variant`. "Fair value" relabelled "Recent sales (median)".
+- Deliberately kept: "Fits my squad" market filter (compares role counts with the public typical XI that squad analysis already shows; saved searches depend on it) and exact potential in the market (changing what is visible is a game-design proposal, not part of this change).
+- Changed files: backend/app/domains/squad/{analysis,__init__}.py, backend/app/api/squad.py, backend/app/contracts/{squad,v1}.py, backend/app/domains/players/{training,development}.py, backend/app/domains/market/insight.py, backend/app/domains/home/desk.py, backend/app/domains/match/conditions.py, tests (squad_management, player_form, training_development, market_insight, home_desk, golden/pitch_conditions), packages/contracts/openapi.json, apps/boundary src/api/{squad,desk,intel,squadExtra,client}.ts, screens squad/{Analysis,Home,Lineup}, home/Desk, market/{Intel,PlayerHistory}, profile/Training, league/PitchReport, e2e-api/signed-in.spec.ts, docs.
+- No migration, no engine change (V3 weights untouched), no economy change.
+- Compatibility: the new web ignores extra fields from the old API (zod non-strict); the old web requires `recommendations` (Home) and `recommended` (squad analysis), so it would fail against the new API. Deploy the web first, then the API. Render API redeploy is manual (founder).
+- Rollback: revert the merge commit and redeploy web and API.
+- Risk: fewer hints make onboarding harder for new managers; Squad analysis weaknesses and bench cover remain as the factual guide.
 ## UI nits, staff viewer grant (2027-01-02)
 
 - PR #26 (merged 7906233): wallet grant Claim button is now the cobalt primary (`btn p`); the support "Sent" confirmation uses a new `check` icon instead of the person icon. Local: typecheck 0, lint 0 errors, colour check passed, 38 unit passed. CI: 12 of 12 checks passed.

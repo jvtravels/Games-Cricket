@@ -104,13 +104,17 @@ def test_insight_flags_recruitment_risks(client: TestClient, mk, engine: Engine)
     risks = {r["code"]: r for r in _insight(client, b, aid)["risks"]}
     assert {"age_decline", "near_ceiling"} <= set(risks)
     assert all(r["severity"] in ("info", "warn") and r["text"] for r in risks.values())
-    # priced above the fair-value range once there is one
+    # Priced far above recent sales: the buyer sees the sales, but no verdict on the price (founder decision
+    # 2027-01-01: make the game competitive, not easy).
     for price in (100, 110, 120):
         _sell_comparable(client, engine, mk(), other, pid, price)
     assert b.bid(aid, 400).status_code == 200
     assert other.bid(aid, 300).status_code == 200  # price climbs to about 310, above the 100-120 range
-    risks = {r["code"] for r in _insight(client, b, aid)["risks"]}
-    assert "above_range" in risks and "thin_market" in risks  # three sales is still low confidence
+    i = _insight(client, b, aid)
+    risks = {r["code"] for r in i["risks"]}
+    assert "thin_market" in risks  # three sales is still low confidence
+    assert not {"above_range", "buy_now_high", "role_covered"} & risks
+    assert i["valuation"]["high_lakh"] is not None and i["comparables"]  # the facts stay
     # a full squad is a blocking risk
     donor = mk()
     with engine.begin() as c:
@@ -119,8 +123,8 @@ def test_insight_flags_recruitment_risks(client: TestClient, mk, engine: Engine)
     assert "squad_full" in {r["code"] for r in _insight(client, b, aid)["risks"]}
 
 
-def test_insight_fit_replacement_and_phase_signals(client: TestClient, mk, engine: Engine) -> None:  # type: ignore[no-untyped-def]
-    """The spec's example: a cheaper accurate death bowler can beat a higher-rated one for this squad."""
+def test_insight_fit_and_replacement_without_engine_signals(client: TestClient, mk, engine: Engine) -> None:  # type: ignore[no-untyped-def]
+    """Plain squad facts only: no engine-derived phase scores that would rank the buy for the manager."""
     s, b = mk(), mk()
     aid = _list(client, engine, s, reserve=100)
     pid = _pid(engine, aid)
@@ -140,15 +144,8 @@ def test_insight_fit_replacement_and_phase_signals(client: TestClient, mk, engin
     rep = i["replacement"]
     assert rep is not None and rep["player_id"] == str(mine[0]) and rep["rating"] == 80
     assert rep["deltas"]["accuracy"] == 35 and rep["deltas"]["bowling"] == -5
-    sig = {x["key"]: x for x in i["signals"]}
-    death = sig["death_overs"]
-    assert death["value"] > death["squad_best"] and death["rank"] == 1  # 75+.35*(90-75)+3 beats 84+.35*(55-84)+3
-    assert sig["control"]["value"] == 90 and sig["pressure"]["value"] == 85
-    assert all(x["label"] and x["why"] for x in i["signals"])
-    # a batter gets batting signals instead
-    _set(engine, pid, role="Opener", batting=80, rating=80, pace_handling=70, spin_handling=60, power=75)
-    keys = {x["key"] for x in _insight(client, b, aid)["signals"]}
-    assert {"vs_pace", "vs_spin", "pressure"} <= keys and "death_overs" not in keys
+    assert "signals" not in i
+    assert "signals" not in _insight(client, b, aid)
 
 
 def test_compare_two_or_three_visible_players(client: TestClient, mk, engine: Engine) -> None:  # type: ignore[no-untyped-def]

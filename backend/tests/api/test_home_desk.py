@@ -64,15 +64,14 @@ def test_training_shows_in_activity_and_attention_count_drops(client: TestClient
     assert d["activity"][0]["player_id"] == pid and d["activity"][0]["route"] == "s16"
 
 
-def test_recommendation_explains_its_reasoning(client: TestClient, token, engine: Engine) -> None:  # type: ignore[no-untyped-def]
+def test_desk_gives_no_squad_building_suggestions(client: TestClient, token, engine: Engine) -> None:  # type: ignore[no-untyped-def]
+    """Founder decision 2027-01-01: make the game competitive, not easy. A lopsided squad is the manager's call."""
     t = token(); cid = _mk(client, t)
     with engine.begin() as c:
         c.execute(text("update players set role='Fast bowler' where club_id=:c and role='Spinner'"), {"c": cid})
-        c.execute(text("update players set role='Spinner' where id=(select id from players where club_id=:c "
-                       "and role='Fast bowler' order by id limit 1)"), {"c": cid})
-    recs = {r["key"]: r for r in _desk(client, t)["recommendations"]}
-    assert "spin" in recs
-    assert "1 specialist spinner" in recs["spin"]["reason"] and recs["spin"]["route"] == "market"
+    d = _desk(client, t)
+    assert "recommendations" not in d
+    assert not any("spinner" in (a["title"] + a["reason"]).lower() for a in d["attention"])
 
 
 def test_desk_hides_private_values(client: TestClient, token) -> None:  # type: ignore[no-untyped-def]

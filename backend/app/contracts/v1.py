@@ -128,11 +128,6 @@ class SkillState(Strict):
     next_session_upgrade: bool  # the next session raises this skill by at least a point
 
 
-class TrainingSuggestion(Strict):
-    skill: str
-    reasons: list[str]  # one or two plain sentences
-
-
 class SkillChange(Strict):
     source: Literal["training", "ageing"]
     skill: str
@@ -149,8 +144,6 @@ class TrainingState(Strict):
     growth_cap: int
     xp_per_session: int
     skills: list[SkillState]
-    recommendation: TrainingSuggestion | None
-    recommendation_note: str | None  # why there is no suggestion
     history: list[SkillChange]  # skill changes while at the caller's club, newest first
 
 
@@ -576,7 +569,6 @@ class PitchRule(Strict):
     name: str
     summary: str
     effects: list[str]
-    recommended_variant: Literal["balanced", "pace", "spin"]
 
 
 class ConditionsRules(Strict):
@@ -1184,14 +1176,6 @@ class DeskActivity(Strict):
     player_id: UUID | None
 
 
-class DeskRecommendation(Strict):
-    key: str
-    title: str
-    reason: str
-    action_label: str
-    route: str
-
-
 class DeskQuickAction(Strict):
     key: str
     label: str
@@ -1205,7 +1189,6 @@ class DeskOut(Strict):
     attention: list[DeskAttention]
     overview: DeskOverview
     activity: list[DeskActivity]
-    recommendations: list[DeskRecommendation]
     quick_actions: list[DeskQuickAction]
 
 
@@ -1256,15 +1239,6 @@ class InsightReplacement(Strict):
     deltas: dict[str, int]
 
 
-class InsightSignal(Strict):
-    key: str
-    label: str
-    why: str
-    value: float
-    squad_best: float | None
-    rank: int
-
-
 class InsightRisk(Strict):
     code: str
     severity: Literal["info", "warn"]
@@ -1280,7 +1254,6 @@ class AuctionInsight(Strict):
     development: InsightDevelopment
     fit: InsightFit
     replacement: InsightReplacement | None
-    signals: list[InsightSignal]
     risks: list[InsightRisk]
 
 

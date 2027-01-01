@@ -8,6 +8,9 @@ early reveals nothing about any future ball.
 Balance: each new pitch is the one both clubs have had least across all their competitions (ties broken by the
 overall count, then at random), so every club gets a similar mix of pace, spin and balanced pitches.
 
+Rules text states what the engine does and never what to pick (founder decision 2027-01-01: make the game
+competitive, not easy), so there is no recommended XI variant per pitch.
+
 Simulation: the engines already play differently on each pitch (spinners take wickets more often on spin pitches,
 fast bowlers on pace pitches, automatic captaincy leans on a spinner on a spin pitch). `apply_pitch` sets the
 assigned pitch on a freshly created match. Golden tests pin that this plays ball-for-ball identically to the same
@@ -34,19 +37,14 @@ RULES: dict[str, Any] = {
     "pitches": [
         {"key": "balanced", "name": "Balanced pitch",
          "summary": "Supports a balanced mix of batting and bowling.",
-         "effects": ["No type of bowler gets an edge.", "The stronger batting and bowling ratings decide it."],
-         "recommended_variant": "balanced"},
+         "effects": ["No type of bowler gets an edge.", "The stronger batting and bowling ratings decide it."]},
         {"key": "pace", "name": "Pace-friendly pitch",
          "summary": "Rewards good fast bowling.",
-         "effects": ["Fast bowlers take wickets more often.",
-                     "An extra specialist fast bowler in the XI makes the most of it."],
-         "recommended_variant": "pace"},
+         "effects": ["Fast bowlers take wickets more often."]},
         {"key": "spin", "name": "Spin-friendly pitch",
          "summary": "Gives good spin bowlers more chances.",
          "effects": ["Spinners take wickets more often.",
-                     "Automatic captaincy is more likely to bowl a spinner.",
-                     "An extra specialist spinner in the XI makes the most of it."],
-         "recommended_variant": "spin"},
+                     "Automatic captaincy is more likely to bowl a spinner."]},
     ],
     "toss": [
         "The server tosses the coin once, at kick-off. It is never re-tossed.",

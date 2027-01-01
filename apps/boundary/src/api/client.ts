@@ -165,7 +165,7 @@ export const Fixture = z.object({
 });
 // Badges are optional so calendar data saved offline before they existed still parses.
 const FixtureBadge = z.object({ name: z.string(), crest: z.string(), kit_primary: z.string(), kit_secondary: z.string(), kit_pattern: z.string() });
-// Fair value: median plus the middle-half range of recent comparable sales (server: market/auctions.typical_price).
+// Recent sales: median plus the middle-half range of recent comparable sales (server: market/auctions.typical_price).
 export const TypicalPrice = z.object({ typical_lakh: z.number().nullable(), low_lakh: z.number().nullable().optional(), high_lakh: z.number().nullable().optional(), confidence: z.enum(["none", "low", "normal"]).optional(), sample_size: z.number(), window_days: z.number().optional() });
 export type TypicalPrice = z.infer<typeof TypicalPrice>;
 export const PlayerHistory = z.object({ player_id: z.string(), name: z.string(), events: z.array(z.object({ kind: z.string(), label: z.string(), at: z.string(), club_name: z.string().nullable(), price_lakh: z.number().nullable() })) });
@@ -210,7 +210,7 @@ export type Fixture = z.infer<typeof Fixture>;
 export const Pitch = z.enum(["balanced", "pace", "spin"]);
 export type Pitch = z.infer<typeof Pitch>;
 export const ConditionsRules = z.object({
-  pitches: z.array(z.object({ key: Pitch, name: z.string(), summary: z.string(), effects: z.array(z.string()), recommended_variant: Pitch })),
+  pitches: z.array(z.object({ key: Pitch, name: z.string(), summary: z.string(), effects: z.array(z.string()) })),
   toss: z.array(z.string()), surface_note: z.string(), assignment_note: z.string(), assigned_before_kickoff: z.boolean(),
 });
 export type ConditionsRules = z.infer<typeof ConditionsRules>;

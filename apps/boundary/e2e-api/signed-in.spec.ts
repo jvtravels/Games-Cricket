@@ -120,11 +120,10 @@ test("fixture lobby: pitch report names the published pitch, its effects and the
   expect(a11y.violations.filter((v) => v.impact === "critical" || v.impact === "serious")).toEqual([]);
 });
 
-test("squad analysis opens on the pitch variant the lobby links to", async ({ page }) => {
+test("squad analysis ignores an old pitch-variant link and offers no pitch picks", async ({ page }) => {
   await page.goto("/analysis?variant=spin");
-  await expect(page.getByRole("radio", { name: "Spin" })).toHaveAttribute("aria-checked", "true", { timeout: 15_000 });
-  await page.goto("/analysis?variant=pace");
-  await expect(page.getByRole("radio", { name: "Pace" })).toHaveAttribute("aria-checked", "true", { timeout: 15_000 });
+  await expect(page.getByRole("region", { name: "Bench cover" })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("radio", { name: "Spin" })).toHaveCount(0);
 });
 
 test("keyboard: Tab reaches a squad row with a visible focus ring and Enter opens it", async ({ page }) => {
@@ -178,18 +177,17 @@ test("match plan: change the batting plan and save it", async ({ page }) => {
   await expect(page.getByText("Match plan saved.")).toBeVisible({ timeout: 10_000 });
 });
 
-test("squad analysis: size, balance, bench cover and a recommended XI", async ({ page }) => {
+test("squad analysis: size, balance and bench cover, never a recommended XI", async ({ page }) => {
   await page.goto("/analysis");
   await expect(page.getByRole("meter", { name: "Squad size" })).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole("region", { name: "Bench cover" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Recommended XI" })).toBeVisible();
-  await page.getByRole("radiogroup", { name: "Recommendation" }).getByRole("radio", { name: "Spin" }).click();
-  await expect(page.getByText(/current XI/).first()).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole("heading", { name: "Recommended XI" })).toHaveCount(0);
+  await expect(page.getByRole("radiogroup", { name: "Recommendation" })).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Bench cover" }).getByText(/rating change/)).toBeVisible();
   expect(await noHorizontalScroll(page)).toBe(true);
 });
 
-test("player form: neutral until 3 matches on the profile, with form hints in analysis and the line-up", async ({ page }) => {
+test("player form: neutral until 3 matches on the profile; analysis and line-up give no form advice", async ({ page }) => {
   await page.goto("/squad");
   await page.getByRole("button", { name: /open profile$/i }).first().click();
   const form = page.getByRole("region", { name: "Form" });
@@ -200,12 +198,11 @@ test("player form: neutral until 3 matches on the profile, with form hints in an
   await expect(form.getByText(/Ability still matters most/)).toBeVisible();
   expect(await noHorizontalScroll(page)).toBe(true);
   await page.goto("/analysis");
-  const sec = page.getByRole("region", { name: "Form" });
-  await expect(sec).toBeVisible({ timeout: 15_000 });
-  await expect(sec.getByText(/No form changes to suggest/)).toBeVisible();
+  await expect(page.getByRole("region", { name: "Bench cover" })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("region", { name: "Form" })).toHaveCount(0);
   await page.goto("/s18");
   await expect(page.getByText(/Starting XI, \d+ of 11/)).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByText(/In form, not in your XI|Out of form in your XI/)).toHaveCount(0);  // all neutral: no hint card
+  await expect(page.getByText(/In form, not in your XI|Out of form in your XI/)).toHaveCount(0);  // never a pick/drop hint
   expect(await noHorizontalScroll(page)).toBe(true);
 });
 
@@ -264,11 +261,12 @@ test("line-up: each tile shows the first name, so players who share a surname ca
   }
 });
 
-test("training: a suggested skill, train it, and the session shows in skill history", async ({ page }) => {
+test("training: no suggested skill, train one, and the session shows in skill history", async ({ page }) => {
   await page.goto("/s17");
-  const card = page.getByLabel(/^Suggested training: /);
-  await expect(card).toBeVisible({ timeout: 15_000 });
-  const skill = (await card.getAttribute("aria-label"))!.replace(/^Suggested training: /, "").split(".")[0];
+  const btn = page.getByRole("button", { name: /^Train / }).and(page.locator(":enabled")).first();
+  await expect(btn).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByLabel(/^Suggested training: /)).toHaveCount(0);
+  const skill = (await btn.getAttribute("aria-label"))!.replace(/^Train /, "");
   await expect(page.getByRole("heading", { name: "Skill history" })).toBeVisible();
   await expect(page.getByText(/^No skill changes yet/)).toBeVisible();
   await page.getByRole("button", { name: `Train ${skill}`, exact: true }).click();
