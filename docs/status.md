@@ -1580,3 +1580,16 @@ Founder approval: "option 1 for bowling plans" and "scouting you test and make i
 - Known gap: the Scouting screen has no bottom tab bar (reached from Club; Back works).
 - Risks: scouting is a new Coins sink (simulation report in PR #20); the bowling plan balance check is aggregate only (4000 paired matches, all plans within 5 pp).
 - Rollback: turn `scouting` and/or `bowling_plans` off (no deploy needed). Downgrade 0051 only if the tables themselves must go, after a fresh backup.
+
+## Fixes: Scouting tab bar, staff console second sign-in step (2027-01-02)
+
+Founder: "fix all" (the two open items from the scouting go-live check).
+
+- Scouting screen (`/scout`) now shows the bottom tab bar with Club active, like the other Club screens.
+- Staff console second step (TOTP, Supabase Auth MFA, on by default in every Supabase project per its docs): new `GET /staff/v1/access` answers staff members only (flag on and a `staff_members` row) with `{role, second_step_done}`; everyone else gets the same 404 as before and the attempt is audited as `denied`; each answer is audited as `access`. It returns no data. `/overview` and the support report routes still need aal2 on every call.
+- `/staff/operations` asks the server first: not staff -> the ordinary not-found page; staff without the second step -> "Second sign-in step" (first time: link an authenticator app by QR code or typed key, then the 6-digit code; later: only the code); then the console. An unfinished earlier setup is removed before a new one. The app stores and logs no secret or code.
+- Changed files: backend/app/api/staff.py, backend/app/domains/staff/service.py, backend/tests/api/test_staff_console.py, packages/contracts/openapi.json, apps/boundary/src/app/staff/operations.tsx, apps/boundary/src/api/staff.ts, apps/boundary/src/auth.ts, apps/boundary/src/screens/server/Scout.tsx, docs/status.md.
+- Evidence (executed): test_staff_console + test_support_reports on a fresh local PostgreSQL 16: 21 passed (new test: not-member 404, flag-off 404, unauthenticated 401, staff at aal1 gets second_step_done false and still 404 on overview, aal2 gets true, audit rows). ruff, mypy clean; web tsc, eslint and colour check clean; OpenAPI regenerated and drift check passes.
+- Not tested locally: linking a real authenticator app (needs the real sign-in service and the founder's phone). That is the human check after deploy.
+- Risks: a staff member can see that the console exists before the second step (non-staff cannot). Losing the phone locks the staff member out until the factor is removed in the Supabase dashboard.
+- Rollback: revert this PR; or turn `staff_console` off.
