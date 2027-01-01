@@ -1325,3 +1325,12 @@ Risks
 - Rollback: `alembic downgrade 0044` drops the columns and the flag; revert the files above. With the flag off, no match is affected.
 - Deployed (2027-01-01): shared DB migrated to 0045 from a clean worktree (columns present, flag off); web from ecb2487 published to boundary-web.pages.dev and the staging alias (served index.html matches the build; check-dist-secrets ok; a missing chunk still returns 404).
 - Founder decision (2027-01-01, "please turn it on"): `form_effects` switched ON in the shared database after reviewing the balance evidence (even 49%, top form 56%, +8 ability 68%). It applies only to matches that start afterwards, and only once the API runs the 0045 code (Render Manual Deploy). It changes only the copy of the team built at kick-off (at most ±2 batting and bowling points); stored ratings are unchanged, and matches already started keep their origin. Rollback: `update feature_flags set enabled = false where name = 'form_effects'`.
+
+
+### Pitch conditions: staging deploy and human check (2027-01-01)
+- PR #14 merged (ac774b6) after all six CI checks passed, including e2e-api with the two new pitch tests (lobby pitch report with an axe scan, and Analysis opening on the linked variant).
+- Shared staging database migrated 0043 → 0044. Before: read-only CSV snapshot of all 61 tables (17,177 rows, version 0043) in one REPEATABLE READ transaction, kept in a local cache folder (not durable storage). After: version 0044, `fixtures.pitch` and `matches.pitch` present, 0 fixtures exist so nothing needed a backfill.
+- Flag `pitch_reports` turned ON in staging only (the old API ignores it). Rollback: turn it off.
+- Web published from ac774b6 to Pages branches `design/floodlight-canvas-and-web` and `staging`.
+- Staging API not yet redeployed (Render autoDeploy is off): `/v1/rules/conditions` returns 404 and Squad analysis still shows the old note. Founder action: redeploy the API and the worker on Render.
+- Human check in the Tempo browser (https://boundary-web.pages.dev, signed in as RR, 390 px wide): Home, Leagues and Squad analysis load and read correctly. `analysis?variant=spin` opens with Spin selected and the XI adds an extra spinner; `variant=pace` opens with Pace selected. RR's league (Jamshedpur Open League) is still recruiting, so there is no fixture lobby to open: the pitch report card and league row chip were not seen on the live site yet. They are covered by the CI e2e-api test against a local API. Check them again after the API redeploy, once a season starts.
