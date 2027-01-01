@@ -40,6 +40,22 @@ test("tapping a squad row opens that player's profile", async ({ page }) => {
   await expect(page.getByText(name).filter({ visible: true }).first()).toBeVisible();
 });
 
+test("player profile shows the career record, and club history has the retired archive", async ({ page }) => {
+  await page.goto("/squad");
+  await page.getByRole("button", { name: /open profile$/i }).first().click();
+  const career = page.getByRole("region", { name: "Career" });
+  await expect(career).toBeVisible({ timeout: 15_000 });
+  await expect(career.getByText(/No competitive matches yet|Matches/).first()).toBeVisible();
+  await expect(career.getByText("Franchises")).toBeVisible();  // every player has joined a club
+  expect(await noHorizontalScroll(page)).toBe(true);
+  await page.goto("/s39");
+  const archive = page.getByRole("region", { name: "Retired players" });
+  await expect(archive).toBeVisible({ timeout: 15_000 });
+  await archive.getByLabel("Search retired players by name").fill("zz");
+  await archive.getByRole("button", { name: "Search" }).click();
+  await expect(archive.getByText(/No retired player matches that name|retired/).first()).toBeVisible();
+});
+
 test("market lists live auctions with Crore prices", async ({ page }) => {
   await page.goto("/market");
   await expect(page.getByText(/^\d+\+? auctions? live$/)).toBeVisible();
@@ -137,7 +153,7 @@ test("match plan: change the batting plan and save it", async ({ page }) => {
 
 // Accessibility scan (axe-core) of the five main signed-in screens. Fails on serious or critical issues only;
 // moderate and minor ones are printed so they stay visible without blocking.
-for (const [name, path] of [["Home", "/home"], ["Squad", "/squad"], ["Market", "/market"], ["League", "/leagues"], ["Wallet", "/s41"]] as const) {
+for (const [name, path] of [["Home", "/home"], ["Squad", "/squad"], ["Market", "/market"], ["League", "/leagues"], ["Wallet", "/s41"], ["Player profile", "/s16"], ["Club history", "/s39"]] as const) {
   test(`accessibility: ${name} has no serious or critical axe violations`, async ({ page }) => {
     await page.goto(path);
     await expect(page.getByRole("navigation", { name: "Primary" })).toBeVisible();

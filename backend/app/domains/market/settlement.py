@@ -110,9 +110,9 @@ def settle_auction(conn: Connection, auction_id: UUID) -> str:
 
     conn.execute(text("update players set club_id=:b, status='owned', version=version+1, "
                       "updated_at=now() where id=:p"), {"b": buyer, "p": a["player_id"]})
-    conn.execute(text("insert into player_history (player_id,club_id,from_status,to_status,reason) "
-                      "values (:p,:b,:fs,'owned','auction')"),
-                 {"p": a["player_id"], "b": buyer, "fs": player.status})
+    conn.execute(text("insert into player_history (player_id,club_id,from_status,to_status,reason,from_club_id,"
+                      "to_club_id,price_lakh,ref_kind,ref_id) values (:p,:b,:fs,'owned','auction',:sc,:b,:pr,'auction',:a)"),
+                 {"p": a["player_id"], "b": buyer, "fs": player.status, "sc": seller, "pr": price, "a": auction_id})
     conn.execute(text("update reservations set status='settled', updated_at=now() where auction_id=:a"),
                  {"a": auction_id})
     for c in (seller, buyer):

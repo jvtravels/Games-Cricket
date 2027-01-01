@@ -988,3 +988,13 @@ Risks
   - `bt_` is an allowed prefix and other local sessions use `bt_*` databases. The existing-database refusal is what protects them.
   - `--dump-file` keeps a file with player data.
 - Rollback: revert the commit. It only adds a dev tool, tests and docs.
+
+## Update 2027-01-01 (player career system, P0 section 8; branch feat/player-careers, PRI-169)
+- Built: per-match player stats written in the same transaction as each result (exactly once: stats insert `on conflict do nothing returning`, career totals only move for rows actually inserted); career totals, high score and best bowling; player of the match per fixture; season awards (most runs, most wickets, player of the season) under versioned `awards-v1`; titles for the champion's players who appeared (`honours-v1`); milestones (runs, wickets, matches, first fifty/hundred/potm, hauls), each reached once; transfer history with from club, to club and price for auctions, and from/to for trades, release, retirement, starter and academy; `players.retired_at` and a searchable retired archive with keyset paging.
+- Migration 0038 (additive; backfills only certain links). `down_revision` is "0034" on origin; rebase to "0037" once 0035 to 0037 land.
+- API: GET /v1/players/{id}/career (any signed-in manager; public cricket facts only), GET /v1/retired-players, GET /v1/seasons/{id}/awards (same visibility as standings). Strict contracts; OpenAPI snapshot regenerated.
+- Web: Career section on the player profile; Awards on the season result; Retired players archive with search in Club history.
+- Match engine, weights and golden tests untouched: stats are read from the finished scorecard only.
+- Commands run (executed): backend ruff clean, mypy strict clean, pytest 432 passed 3 skipped (6 new career tests); web tsc clean, lint 0 errors, check:colors pass, unit 28 passed, e2e 9 passed, e2e:api 19 passed against a local API (1 new career flow + 2 new axe scans).
+- Not done / limits: careers start from this release (older matches kept no per-player lines); older auction/trade history rows without a single certain match keep no price; ageing still runs on each player's own 364-day cycle and prime is a label, not a mechanic (both are founder decisions because they change gameplay); the populated career view was only checked through tests, not visually on staging.
+- Rollback: alembic downgrade to the previous revision drops the new tables and columns; revert the branch.

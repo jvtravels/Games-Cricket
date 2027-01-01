@@ -38,8 +38,8 @@ def _add_cover(conn: Connection, club: UUID, role: str) -> None:
         ":form,:rating,:potential,:age,:retire_age,true) returning id"),
         {"c": club, **{k: p[k] for k in ("name", "role", "form", "rating", "potential", "age",
                                          "retire_age", *ATTRS)}}).scalar_one()
-    conn.execute(text("insert into player_history (player_id,club_id,to_status,reason) "
-                      "values (:p,:c,'owned','academy_cover')"), {"p": pid, "c": club})
+    conn.execute(text("insert into player_history (player_id,club_id,to_status,reason,to_club_id) "
+                      "values (:p,:c,'owned','academy_cover',:c)"), {"p": pid, "c": club})
 
 
 def age_one(conn: Connection, pid: UUID) -> str:
@@ -79,10 +79,10 @@ def try_retire(conn: Connection, pid: UUID) -> bool:
                      {"p": pid}).one()
     if p.age < p.retire_age or p.status not in ("owned", "system_pool") or _blocked(conn, pid):
         return False
-    conn.execute(text("update players set status='retired', club_id=null, version=version+1, "
+    conn.execute(text("update players set status='retired', club_id=null, retired_at=now(), version=version+1, "
                       "updated_at=now() where id=:p"), {"p": pid})
-    conn.execute(text("insert into player_history (player_id,club_id,from_status,to_status,reason) "
-                      "values (:p,:c,:s,'retired','age_retirement')"),
+    conn.execute(text("insert into player_history (player_id,club_id,from_status,to_status,reason,from_club_id) "
+                      "values (:p,:c,:s,'retired','age_retirement',:c)"),
                  {"p": pid, "c": p.club_id, "s": p.status})
     if p.club_id is not None:
         conn.execute(text("delete from lineup_members where club_id=:c and player_id=:p"),

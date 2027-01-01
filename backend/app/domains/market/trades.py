@@ -227,13 +227,15 @@ def accept(conn: Connection, club: UUID, offer_id: UUID) -> dict[str, Any]:
     for pid in give:
         conn.execute(text("update players set club_id=:c, version=version+1, updated_at=now() "
                           "where id=:p"), {"c": rec, "p": pid})
-        conn.execute(text("insert into player_history (player_id,club_id,from_status,to_status,reason) "
-                          "values (:p,:c,'owned','owned','trade')"), {"p": pid, "c": rec})
+        conn.execute(text("insert into player_history (player_id,club_id,from_status,to_status,reason,from_club_id,"
+                          "to_club_id,ref_kind,ref_id) values (:p,:c,'owned','owned','trade',:f,:c,'trade',:o)"),
+                     {"p": pid, "c": rec, "f": prop, "o": offer_id})
     for pid in get:
         conn.execute(text("update players set club_id=:c, version=version+1, updated_at=now() "
                           "where id=:p"), {"c": prop, "p": pid})
-        conn.execute(text("insert into player_history (player_id,club_id,from_status,to_status,reason) "
-                          "values (:p,:c,'owned','owned','trade')"), {"p": pid, "c": prop})
+        conn.execute(text("insert into player_history (player_id,club_id,from_status,to_status,reason,from_club_id,"
+                          "to_club_id,ref_kind,ref_id) values (:p,:c,'owned','owned','trade',:f,:c,'trade',:o)"),
+                     {"p": pid, "c": prop, "f": rec, "o": offer_id})
     for c in (prop, rec):
         n = conn.execute(text("select count(*) from players where club_id=:c and status='owned'"),
                          {"c": c}).scalar_one()

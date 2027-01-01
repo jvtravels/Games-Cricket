@@ -6,6 +6,7 @@ import { navigate } from "../../../nav";
 import { api, leagueApi, type Fixture, type Season } from "../../../api/client";
 import { FieldNote } from "../../../ui/field";
 import { PlayNowButton } from "./PlayNow";
+import { SeasonAwards } from "../profile/Career";
 import { checkInvite, checkName, cleanInvite } from "../../../validate";
 import { BackLink, Btn, DONE, Empty, ErrorBox, Loading, errText, fixtureStatus, fxLink, nrr, ord, seasonStatus, stageName, useLoad, useMyClubId, useSeason, when, usePageParams } from "./shared";
 
@@ -318,6 +319,7 @@ export function ServerSeasonResult() {
               </div>
             ))}
           </div>
+          <SeasonAwards seasonId={s.id} />
           <Btn kind="s" label="Full table" onClick={() => navigate(`s27?s=${s.id}`)}>Full table</Btn>
         </>
       )}

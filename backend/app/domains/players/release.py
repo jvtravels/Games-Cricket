@@ -36,8 +36,8 @@ def release_player(conn: Connection, club_id: UUID, player_id: UUID) -> dict[str
                        "Releasing this player would leave your squad too small or unbalanced.")
     conn.execute(text("update players set status='system_pool', club_id=null, version=version+1, "
                       "updated_at=now() where id=:p"), {"p": player_id})
-    conn.execute(text("insert into player_history (player_id,club_id,from_status,to_status,reason) "
-                      "values (:p,:c,'owned','system_pool','release')"), {"p": player_id, "c": club_id})
+    conn.execute(text("insert into player_history (player_id,club_id,from_status,to_status,reason,from_club_id) "
+                      "values (:p,:c,'owned','system_pool','release',:c)"), {"p": player_id, "c": club_id})
     conn.execute(text("delete from lineup_members where club_id=:c and player_id=:p"),
                  {"c": club_id, "p": player_id})
     _recompute_lineup(conn, club_id)

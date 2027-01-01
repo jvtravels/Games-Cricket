@@ -3,6 +3,7 @@ import { Portrait, tierOf } from "../../../ui/game";
 import { navigate } from "../../../nav";
 import { BackLink, Btn, Empty, ErrorBox, Loading } from "../league/shared";
 import { KV } from "../market/shared";
+import { CareerPanel } from "./Career";
 import { PlayerPicker, skillName, useRosterPlayer } from "./shared";
 
 const Stat = ({ l, v }: { l: string; v: number | string }) => (
@@ -46,6 +47,7 @@ export function ServerProfile() {
             <Btn kind="s" grow label="Open lineup" onClick={() => navigate("s18")}>Lineup</Btn>
             <Btn kind="s" grow label="Training" onClick={() => navigate("s17")}>Training</Btn>
           </div>
+          <CareerPanel playerId={p.id} />
         </>
       )}
     </Phone>
