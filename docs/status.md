@@ -740,3 +740,10 @@ Migration 0026 (`scout_offers`, flag `scouting` default off). `domains/scouting/
 - Local database tests: pip package `pgserver` ships PostgreSQL 16 binaries; start with `pg_ctl -D <dir> -o "-p 55432 -k '' -c listen_addresses=127.0.0.1" start`, create `boundary_test`, then `BOUNDARY_TEST_DATABASE_URL=postgresql+psycopg://postgres@127.0.0.1:55432/boundary_test .venv/bin/pytest`. Never point it at staging (the fixture drops the schema).
 - Risks: saved-search and watch counts run extra count queries per request (fine at current size; add indexes if the market grows). One earlier full run showed `test_release_rules` fail once and pass on re-run (order-dependent, not traced yet).
 - Rollback: revert the commit and run `alembic downgrade 0029` (drops only the two new tables and the new column).
+
+## Update 2027-01-01 (staff console: page, denials, rate limit, operator grants)
+- Web page `/staff/operations` (screen 50, `apps/boundary/src/app/staff/operations.tsx`, `src/api/staff.ts`): counts, worker heartbeat, outbox, jobs by status, flags, Refresh. Not linked from the app, `noindex`, bypasses the offline read cache. A denied visitor gets the app's ordinary not-found page and a neutral tab title.
+- API: denied attempts are written to `staff_audit` as `denied` in their own transaction and logged with the account id only; 30 reads per account per minute (PostgreSQL window, counted before the access check).
+- Operator grants: `python -m app.domains.staff.admin grant|revoke <account-uuid> --reason "..."`. Needs an active account and a reason; the change and reason are audited in the same transaction. No app route can grant staff.
+- Evidence (executed): test_staff_console 4 passed; ruff, mypy, eslint and web typecheck clean for these files; web export builds; browser check at 390 px against a local API (granted, refreshed, revoked, no overflow). Full backend suite 380 passed, 0 failed. CI green on 3821340.
+- Not done: real Supabase MFA sign-in, staging, screen 49 (economy lab), remedies (own ADR), roles beyond `viewer` (founder decision).

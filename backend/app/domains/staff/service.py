@@ -3,7 +3,7 @@ approval and a reason field. Every read is written to the append-only staff_audi
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import Connection, text
+from sqlalchemy import Connection, Engine, text
 
 from app.core.errors import ApiError, Reason
 
@@ -19,6 +19,12 @@ def require_staff(conn: Connection, account: UUID, aal: str | None, *, need_mfa:
     member = conn.execute(text("select 1 from staff_members where account_id=:a"), {"a": account}).first()
     if not on or member is None or (need_mfa and aal != "aal2"):
         raise _deny()
+
+
+def record_denied(engine: Engine, account: UUID) -> None:
+    """Write a denied attempt in its own transaction (the request's transaction has rolled back)."""
+    with engine.begin() as c:
+        c.execute(text("insert into staff_audit (account_id, action) values (:a,'denied')"), {"a": account})
 
 
 def _count(conn: Connection, q: str) -> int:

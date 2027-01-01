@@ -61,4 +61,7 @@ These rows are additions for decisions made after the kit (ADR 0003 rupee purse,
 | 55 | /matches/[id] queue variant | Set next over now, edit until it starts | server revalidates when applied; saved plan if missed |
 
 ## Verification addendum 2026-12-31
-Browser-checked against a local API (Playwright): s09 empty state, s30 and s55 with a live fixture, squad row to s16, confirm steps on trades, buy now and cancel listing. Accessibility at 390 px, reduced motion and 200% font: no unnamed controls, no overflow. Still unverified: native Android, screen reader on a device, s49 and s50 (staff, awaiting access rules).
+Browser-checked against a local API (Playwright): s09 empty state, s30 and s55 with a live fixture, squad row to s16, confirm steps on trades, buy now and cancel listing. Accessibility at 390 px, reduced motion and 200% font: no unnamed controls, no overflow. Still unverified: native Android, screen reader on a device, s49 (economy lab, not built).
+
+## Verification addendum 2027-01-01
+s50 `/staff/operations` browser-checked at 390 px against a local API: granted view (counts, worker heartbeat, jobs, flags, Refresh), denied view identical to the app's not-found page with a neutral tab title, `noindex` meta, no horizontal overflow. Not checked: real Supabase MFA (aal2) sign-in, staging.

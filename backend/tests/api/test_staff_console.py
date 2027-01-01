@@ -55,3 +55,41 @@ def test_reads_are_audited_and_the_audit_log_is_append_only(client: TestClient, 
     with pytest.raises(DBAPIError), engine.begin() as c:
         c.execute(text("update staff_audit set action='x'"))
     _setup(engine, acc, flag=False)
+
+
+def test_denied_attempts_are_audited_and_rate_limited(client: TestClient, engine: Engine, token) -> None:  # type: ignore[no-untyped-def]
+    from app.api.staff import READS_PER_MINUTE
+    sub = uuid.uuid4().hex
+    tok = token(sub, aal="aal2")
+    acc = _account(client, engine, tok)
+    _setup(engine, None, flag=True)  # flag on, but this account is not staff
+    codes = [client.get("/staff/v1/overview", headers=auth(tok)).status_code for _ in range(READS_PER_MINUTE + 1)]
+    assert codes[:3] == [404, 404, 404]
+    assert codes[-1] == 429
+    with engine.begin() as c:
+        denied = c.execute(text("select count(*) from staff_audit where account_id=:a and action='denied'"),
+                           {"a": acc}).scalar_one()
+    assert denied >= 3
+    _setup(engine, None, flag=False)
+
+
+def test_operator_grant_and_revoke_need_a_reason_and_are_audited(client: TestClient, engine: Engine, token) -> None:  # type: ignore[no-untyped-def]
+    from app.domains.staff import admin
+    tok = token(uuid.uuid4().hex, aal="aal2")
+    acc = _account(client, engine, tok)
+    with engine.begin() as c:
+        c.execute(text("update accounts set status='active' where id=:a"), {"a": acc})
+    with pytest.raises(ValueError):
+        admin.grant(engine, uuid.UUID(acc), " ")
+    with pytest.raises(ValueError):
+        admin.grant(engine, uuid.uuid4(), "on-call rota")  # unknown account
+    assert admin.grant(engine, uuid.UUID(acc), "on-call rota") is True
+    assert admin.grant(engine, uuid.UUID(acc), "on-call rota") is False  # already staff, no second row
+    _setup(engine, None, flag=True)
+    assert client.get("/staff/v1/overview", headers=auth(tok)).status_code == 200
+    assert admin.revoke(engine, uuid.UUID(acc), "left the rota") is True
+    assert client.get("/staff/v1/overview", headers=auth(tok)).status_code == 404
+    with engine.begin() as c:
+        acts = [r[0] for r in c.execute(text("select action from staff_audit where account_id=:a order by id"), {"a": acc})]
+    assert acts == ["granted viewer: on-call rota", "overview", "revoked: left the rota", "denied"]
+    _setup(engine, None, flag=False)

@@ -1,24 +1,28 @@
-# Floodlight web app, backend hardening and test coverage
-
-Branch `design/floodlight-canvas-and-web` (about 40 commits ahead of `main`). Draft for when push access exists; nothing has been pushed.
-
 ## What changed
-- Web-first Expo app in `apps/boundary` with the Floodlight design, 24 wired extra screens, PWA icons, confirm steps, plain error wording, accessibility fixes.
-- Backend: migrations to 0018, idempotency and ledger tests, JWT edge tests.
-- CI: new `e2e-api` job (Postgres, dev server, `--live` seed). Not yet run on GitHub.
-- Docs: staging runbook, economy sim report, status.
+- Web-first Expo app in `apps/boundary` (Floodlight design, wired server screens, PWA icons, confirm steps, plain error wording, accessibility fixes).
+- Per-club live-league limit is a setting (default 50, was 3); web first-load splash and font preload; trade top-up receive cap behind the default-off `receive_cap` flag (migration 0025).
+- Backend: idempotency and ledger tests, JWT edge tests, club-name uniqueness (confusable skeleton, unique index, advisory lock), rate-limited `GET /v1/clubs/name-check`, purse grant behind the default-off `purse_grant` flag.
+- Staff console foundation (ADR 0009, flag `staff_console` default off, migration 0028): `GET /staff/v1/overview` (aggregate counts, jobs, outbox, worker heartbeat, flags; no personal data). Needs the flag, a `staff_members` row and MFA (`aal2`); every denial is a 404. Reads and denials go to an append-only `staff_audit`; 30 reads per account per minute. Staff are granted or revoked only from an operator shell with a required reason (`python -m app.domains.staff.admin`). Web page `/staff/operations` (screen 50) with no link from the app and `noindex`.
+- Engine v6 (flag `engine_v6`, default off, migration 0029): v5 with a platform-independent surface draw, so replays match on macOS and Linux. v3 to v5 untouched.
+- Rules and process: `docs/ENGINEERING_RULES.md` (shared tree, backend and data, engine, web, honesty), `docs/TEAM_PROCESS.md` (roles, lifecycle, definition of done), a migration-chain test (single head, unique numbers).
+- Web: live name availability, suggestion chips, searchable city list with "Other".
+- CI: `e2e-api` job (Postgres, dev server, live seed), CORS and uv-cache fixes, mypy and tsc fixes.
+- Docs: staging runbook, economy sim report, DRAFT legal notices and research (need a lawyer), status.
+- This branch also carries other sessions' work (host clubs, Play now, scouting, identity, guest mode, market discovery, home desk); see `docs/status.md`.
 
-## Evidence (executed locally)
-- Backend pytest 253 passed on a fresh DB; ruff and mypy clean.
-- Playwright signed-in suite 11 passed; local smoke 5 passed earlier; friendly-message unit tests 4 passed.
-- `tsc --noEmit` clean.
+## Evidence (executed)
+- CI green on every job for 3821340 (web, backend, mobile, e2e, e2e-api, reference). The Linux run matched the 50 v6 golden hashes made on macOS.
+- v6 balance gates, 500 seed pairs: side symmetry 0.476 (v5 0.486); always attack 0.270, always safe 0.102, balanced 0.307, defend-only 0.506, phase script 0.502, all within noise of v5.
+- Lighthouse 12 (mobile preset, local static build of the welcome screen): performance 98, accessibility 100, best practices 100, SEO 100; LCP 1.2 s, TBT 160 ms, CLS 0.01.
+- Staff console: 4 API tests pass; `/staff/operations` checked in a browser at 390 px against a local API (granted view, Refresh, denied view identical to the app's not-found page).
 
 ## Risks
-- CI `e2e-api` unexecuted on GitHub. Docker, Render, Supabase untested. No native Android test.
-- Economy sim fails affordability and top-decile gates; no values changed.
+- Receive cap values (600 L per 28 days) come from the simulation; flag stays off until the founder approves.
+- Purse grant faucet: flag stays off until the founder approves the amount.
+- Staff role model is `viewer` only; remedies and the economy lab (screen 49) are not built. MFA sign-in is untested against real Supabase.
+- Lighthouse covered the signed-out screen only; signed-in screens need staging.
+- Names are Latin-only for now; accents and non-Latin scripts are refused.
+- Docker, Render and Supabase staging are untested; no native Android test; legal docs are drafts, and the 13+ gate conflicts with the DPDP child rule (recommend 18+ for India).
 - Flags default false; no production deploy.
-
-## Rollback
-Revert the merge commit; web redeploys the previous build, API/worker the previous image. Migrations are forward-only in staging, snapshot first.
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
