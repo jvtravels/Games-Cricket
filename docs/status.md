@@ -1331,3 +1331,12 @@ Risks
   - Squad list and Line-up: no form tags and no hint card, as expected with no league matches played.
   - No horizontal scroll and no page errors on any of these screens.
   - Form with real numbers is not yet seen live; it appears after 3 league matches (the founder's match test).
+
+
+### Pitch conditions: staging deploy and human check (2027-01-01)
+- PR #14 merged (ac774b6) after all six CI checks passed, including e2e-api with the two new pitch tests (lobby pitch report with an axe scan, and Analysis opening on the linked variant).
+- Shared staging database migrated 0043 → 0044. Before: read-only CSV snapshot of all 61 tables (17,177 rows, version 0043) in one REPEATABLE READ transaction, kept in a local cache folder (not durable storage). After: version 0044, `fixtures.pitch` and `matches.pitch` present, 0 fixtures exist so nothing needed a backfill.
+- Flag `pitch_reports` turned ON in staging only (the old API ignores it). Rollback: turn it off.
+- Web published from ac774b6 to Pages branches `design/floodlight-canvas-and-web` and `staging`.
+- Staging API not yet redeployed (Render autoDeploy is off): `/v1/rules/conditions` returns 404 and Squad analysis still shows the old note. Founder action: redeploy the API and the worker on Render.
+- Human check in the Tempo browser (https://boundary-web.pages.dev, signed in as RR, 390 px wide): Home, Leagues and Squad analysis load and read correctly. `analysis?variant=spin` opens with Spin selected and the XI adds an extra spinner; `variant=pace` opens with Pace selected. RR's league (Jamshedpur Open League) is still recruiting, so there is no fixture lobby to open: the pitch report card and league row chip were not seen on the live site yet. They are covered by the CI e2e-api test against a local API. Check them again after the API redeploy, once a season starts.
