@@ -919,6 +919,119 @@ class ClubPublicOut(Strict):
     head_to_head: HeadToHead | None
 
 
+class OppRoleCount(Strict):
+    role: str
+    count: int
+
+
+class OppOverview(Strict):
+    squad_size: int
+    average_rating: int | None
+    top_five_rating: int | None
+    roles: list[OppRoleCount]
+
+
+class OppPlayer(Strict):
+    """Public identity plus completed-match figures for this club. Never skills, potential or selection."""
+
+    id: UUID
+    name: str
+    role: str
+    age: int
+    rating: int
+    bowling_style: str | None
+    matches: int
+    innings: int
+    runs: int
+    strike_rate: float | None
+    average: float | None
+    wickets: int
+    economy: float | None
+    bowl_balls: int
+    basis: Literal["matches", "rating"]
+
+
+class OppSplit(Strict):
+    balls: int
+    runs: int
+    wickets: int
+    boundaries: int
+    dots: int
+    run_rate: float | None
+    balls_per_wicket: float | None
+
+
+class OppPhase(Strict):
+    phase: Literal["powerplay", "middle", "death"]
+    label: str
+    batting: OppSplit
+    bowling: OppSplit
+
+
+class OppDepth(Strict):
+    batting_options: int
+    strong_batting_options: int
+    innings: int
+    average_total: int | None
+    early_collapses: int
+    average_after_collapse: int | None
+    early_wickets: int
+
+
+class OppStyleCount(Strict):
+    style: str
+    count: int
+
+
+class OppVariety(Strict):
+    pace: int
+    spin: int
+    specialists: int
+    all_rounders: int
+    strong_options: int
+    styles: list[OppStyleCount]
+
+
+class OppAdvice(Strict):
+    code: str
+    text: str
+    evidence: str
+
+
+class OppSample(Strict):
+    matches: int
+    window: int
+    advice_policy: str
+
+
+class OppClub(Strict):
+    id: UUID
+    name: str
+    city: str
+    badge: ClubBadge
+    is_me: bool
+
+
+class OppositionReportOut(Strict):
+    """Opposition analysis from public facts and completed matches only. Never the club's XI, bench, order,
+    captain, keeper, plans, skills, potential, seed or any forecast (opposition/report.py)."""
+
+    club: OppClub
+    record: PublicRecord
+    overview: OppOverview
+    key_batters: list[OppPlayer]
+    key_bowlers: list[OppPlayer]
+    batting_depth: OppDepth
+    bowling_variety: OppVariety
+    phases: list[OppPhase]
+    vs_pace: OppSplit
+    vs_spin: OppSplit
+    recent: list[PublicResult]
+    head_to_head: HeadToHead | None
+    recommendations: list[OppAdvice]
+    sample: OppSample
+
+
 class MatchPrep(Strict):
     xi_ok: bool
     keeper_ok: bool
@@ -939,6 +1052,7 @@ class DeskNextMatch(Strict):
     home_name: str
     away_name: str
     opponent_name: str
+    opponent_id: UUID
     opponent_abbr: str
     opponent_badge: ClubBadge
     prep: MatchPrep

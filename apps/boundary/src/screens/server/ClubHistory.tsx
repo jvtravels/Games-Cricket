@@ -105,6 +105,7 @@ export function ServerClubHistory() {
     <Phone active="Club" title={own ? "Club history" : "Club profile"} sub={own ? "What other managers see" : "Public record"}>
       <BackLink />
       {r.error ? <ErrorBox message={r.error} onRetry={r.reload} /> : !r.data ? <Loading what="club" /> : <Body c={r.data} />}
+      {r.data && !r.data.is_me && <button type="button" className="btn s" aria-label={`Opposition report on ${r.data.name}`} onClick={() => navigate(`opp?c=${r.data!.id}`)}>Opposition report</button>}
       {own && <RetiredArchive />}
     </Phone>
   );
