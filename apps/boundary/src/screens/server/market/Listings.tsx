@@ -2,19 +2,19 @@ import { useState } from "react";
 import { Phone } from "../../../ui/kit";
 import { navigate } from "../../../nav";
 import { api } from "../../../api/client";
-import { useServer } from "../../../api/server";
+import { qk, reloadClub, useApiQuery } from "../../../api/queries";
 import { AuctionRow } from "./AuctionRow";
-import { BackBtn, State, errMsg, useFetched, useServerClock } from "./shared";
+import { BackBtn, State, errMsg, useServerClock } from "./shared";
 
 export function ServerListings() {
   const clock = useServerClock();
-  const r = useFetched(() => api.myListings(), [], 5000, true, (d) => { if (d[0]) clock.sync(d[0].server_time); });
+  const r = useApiQuery(qk.myListings, api.myListings, { pollMs: 5000, onData: (d) => { if (d[0]) clock.sync(d[0].server_time); } });
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [ask, setAsk] = useState<string | null>(null);
   const cancel = async (id: string) => {
     setBusy(id); setErr(null); setAsk(null);
-    try { await api.cancelListing(id); await Promise.all([r.reload(), useServer.getState().load()]); }
+    try { await api.cancelListing(id); await Promise.all([r.reload(), reloadClub()]); }
     catch (e) { setErr(errMsg(e)); } finally { setBusy(null); }
   };
   const now = clock.now();

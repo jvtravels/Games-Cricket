@@ -3,7 +3,8 @@ import { ErrText, Phone } from "../../../ui/kit";
 import { Crest } from "../../../ui/Crest";
 import { navigate } from "../../../nav";
 import { api, leagueApi, type Fixture, type Live } from "../../../api/client";
-import { BackLink, Btn, DONE, Empty, ErrorBox, Loading, errText, fixtureStatus, fxLink, overs, stageName, useFixture, useLoad, useMyClubId, usePageParams, useServerCountdown, when } from "./shared";
+import { BackLink, Btn, DONE, Empty, ErrorBox, Loading, errText, fixtureStatus, fxLink, overs, stageName, useFixture, useMyClubId, usePageParams, useServerCountdown, when } from "./shared";
+import { qk, useApiQuery } from "../../../api/queries";
 
 const BAT_INTENTS = ["safe", "balanced", "attack", "adaptive"] as const;
 const BOWL_INTENTS = ["adaptive", "balanced", "attack", "defend", "safe"] as const;
@@ -169,7 +170,7 @@ export function ServerLive() {
   const fx = useFixture();
   const me = useMyClubId();
   const fid = fx.data?.fixture.id ?? null;
-  const lvq = useLoad(async () => (fid ? api.live(fid) : null), [fid], 1000);
+  const lvq = useApiQuery(qk.live(fid), async () => (fid ? api.live(fid) : null), { pollMs: 1000 });
   const lv = lvq.data; const f = fx.data?.fixture;
   const secs = useServerCountdown(lv?.server_time, lv?.window_ends_at);
   const done = !!lv && lv.status !== "live";
@@ -218,7 +219,7 @@ export function ServerLive() {
 export function ServerBreak() {
   const fx = useFixture();
   const fid = fx.data?.fixture.id ?? null;
-  const lvq = useLoad(async () => (fid ? api.live(fid) : null), [fid]);
+  const lvq = useApiQuery(qk.live(fid), async () => (fid ? api.live(fid) : null));
   const f = fx.data?.fixture; const lv = lvq.data;
   const ready = lv && f && lv.innings === 2 && lv.score.balls === 0 && lv.status === "live";
   return (
@@ -235,7 +236,7 @@ export function ServerLobby() {
   const fx = useFixture();
   const me = useMyClubId();
   const f = fx.data?.fixture;
-  const q = useLoad(async () => (f ? api.fixtures(f.season_id).then((l) => l.find((x) => x.id === f.id) ?? f) : null), [f?.id], 5000);
+  const q = useApiQuery(qk.fixture(f?.id), async () => (f ? api.fixtures(f.season_id).then((l) => l.find((x) => x.id === f.id) ?? f) : null), { pollMs: 5000 });
   const cur = q.data ?? f;
   const home = cur?.home_club_id === me;
   return (
@@ -272,8 +273,8 @@ export function ServerLobby() {
 function useDone() {
   const fx = useFixture();
   const f = fx.data?.fixture;
-  const fresh = useLoad(async () => (f ? api.fixtures(f.season_id).then((l) => l.find((x) => x.id === f.id) ?? f) : null), [f?.id]);
-  const lv = useLoad(async () => (f ? api.live(f.id).catch(() => null) : null), [f?.id]);
+  const fresh = useApiQuery(qk.fixture(f?.id), async () => (f ? api.fixtures(f.season_id).then((l) => l.find((x) => x.id === f.id) ?? f) : null));
+  const lv = useApiQuery(qk.liveOrNone(f?.id), async () => (f ? api.live(f.id).catch(() => null) : null));
   return { f: fresh.data ?? f, leagueName: fx.data?.leagueName, lv: lv.data, loading: fx.loading || fresh.loading, error: fx.error ?? fresh.error, reload: () => { fx.reload(); fresh.reload(); } };
 }
 
@@ -312,7 +313,7 @@ export function ServerResult() {
 const ovs = (balls: number) => `${Math.floor(balls / 6)}.${balls % 6}`;
 
 function Figures({ fid, home, homeName, awayName }: { fid: string; home: string; homeName: string; awayName: string }) {
-  const sc = useLoad(() => leagueApi.scorecard(fid), [fid]);
+  const sc = useApiQuery(qk.scorecard(fid), () => leagueApi.scorecard(fid));
   if (sc.loading && !sc.data) return <Loading what="batter and bowler figures" />;
   if (sc.error) return <div className="card" style={{ padding: 12, borderStyle: "dashed", fontSize: 13, color: "var(--muted)" }}>Batter and bowler figures are recorded for live matches. This match has team totals only.</div>;
   return (

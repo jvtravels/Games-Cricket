@@ -1,9 +1,8 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocalSearchParams } from "expo-router";
 import { api, ApiError, type Fixture, type Season } from "../../../api/client";
-import { useServer } from "../../../api/server";
+import { qk, useApiQuery, useMe } from "../../../api/queries";
 import { back } from "../../../nav";
-import { useDepsKey, useLatest } from "../../../hooks";
 
 export const errText = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong. Try again.");
 
@@ -44,40 +43,8 @@ export const seasonStatus = (s: string) => ({ recruiting: "Recruiting", active: 
 export const fixtureStatus = (s: string) => ({ scheduled: "Scheduled", live: "Live", completed: "Played", no_contest: "No contest", cancelled: "Cancelled" } as Record<string, string>)[s] ?? s;
 export const DONE = new Set(["completed", "no_contest", "cancelled"]);
 
-/** Loads data once (and again on reload or when deps change); optionally polls. Keeps the last good data on a failed poll. */
-export function useLoad<T>(fn: () => Promise<T>, deps: unknown[], pollMs?: number) {
-  const [data, setData] = useState<T | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const fnRef = useLatest(fn);
-  const alive = useRef(true);
-  useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
-  // New deps: drop the old data and show loading during render, then fetch in the effect below.
-  const [key, changed] = useDepsKey(deps);
-  if (changed) { setData(null); setLoading(true); }
-  // Sets state only after the await; a manual reload shows loading first (see `reload` below).
-  const run = useCallback(async () => {
-    try { const d = await fnRef.current(); if (alive.current) { setData(d); setError(null); } }
-    catch (e) { if (alive.current) setError(errText(e)); }
-    finally { if (alive.current) setLoading(false); }
-  }, [fnRef]);
-  useEffect(() => { void run(); }, [run, key]);
-  useEffect(() => { if (!pollMs) return; const t = setInterval(() => void run(), pollMs); return () => clearInterval(t); }, [pollMs, run]);
-  return { data, error, loading, reload: () => { setLoading(true); return run(); }, setData };
-}
-
-export const useMyClubId = () => {
-  const me = useServer((s) => s.me);
-  // Signed-in state usually has /me already; only fetch it when it does not.
-  const [fetched, setFetched] = useState<string | null>(null);
-  useEffect(() => {
-    if (me) return;
-    let live = true;
-    api.me().then((m) => { if (live) setFetched(m.club?.id ?? null); }).catch(() => {});
-    return () => { live = false; };
-  }, [me]);
-  return me?.club?.id ?? fetched;
-};
+/** My club id, from the cached account (fetched if this screen is the first to need it). */
+export const useMyClubId = () => useMe().data?.club?.id ?? null;
 
 export const usePageParams = () => useLocalSearchParams<{ s?: string; f?: string }>();
 
@@ -86,18 +53,17 @@ const rank = (s: Season) => ({ playoffs: 0, active: 1, recruiting: 2, completed:
 /** The season named by ?s=, else the member season that matters most right now. */
 export function useSeason() {
   const { s } = usePageParams();
-  const r = useLoad(async () => {
+  return useApiQuery(qk.seasonPick(s), async () => {
     if (s) return api.season(s);
     const mine = await api.myLeagues();
     return [...mine].sort((a, b) => rank(a) - rank(b))[0] ?? null;
-  }, [s]);
-  return r;
+  });
 }
 
 /** A fixture by ?f= (with ?s= to narrow the search); without ?f=, my next unplayed fixture from the calendar. */
 export function useFixture() {
   const { f, s } = usePageParams();
-  return useLoad(async (): Promise<{ fixture: Fixture; leagueName: string } | null> => {
+  return useApiQuery(qk.fixturePick(f, s), async (): Promise<{ fixture: Fixture; leagueName: string } | null> => {
     if (!f) {
       const cal = await api.calendar();
       const next = cal.find((c) => c.status === "live") ?? cal[0];
@@ -109,7 +75,7 @@ export function useFixture() {
       if (hit) return { fixture: hit, leagueName: se.league_name };
     }
     return null;
-  }, [f, s]);
+  });
 }
 
 /** Seconds left until `endsAt`, measured against the server's clock (offset taken when `serverTime` arrived). */

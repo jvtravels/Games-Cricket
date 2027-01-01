@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { ApiError } from "../../../api/client";
 import { adsApi, type AdsStatus, type RewardCurrency } from "../../../api/ads";
 import { getAdProvider } from "../../../ads/provider";
-import { useServer } from "../../../api/server";
+import { reloadHome } from "../../../api/queries";
 
 const lakh = (n: number) => (n >= 100 ? `₹${(n / 100).toFixed(n % 100 ? 2 : 0)} Cr` : `₹${n} L`);
 const label = (c: RewardCurrency, n: number) => (c === "purse" ? lakh(n) : `${n} Coins`);
@@ -55,7 +55,7 @@ export function RewardCard({ placement, currencies, onGranted }: { placement: st
           await new Promise((res) => setTimeout(res, 2000));
           try { const r = await fetchStatus(); setSt(r.s); setLoadedAt(r.at); granted = r.s[c].used_cycle > before; } catch { /* keep trying */ }
         }
-        await useServer.getState().refreshHome();
+        await reloadHome();
         if (granted) onGranted?.();
         setNote(granted ? null : "Still confirming with the video network. Your balance updates when it does.");
       } else if (r === "failed") setNote("The video could not play. Nothing was charged. Try again later.");

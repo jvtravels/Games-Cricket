@@ -3,15 +3,15 @@ import { Phone } from "../../../ui/kit";
 import { PlayerRow } from "../../../ui/game";
 import { navigate } from "../../../nav";
 import { api } from "../../../api/client";
-import { useServer } from "../../../api/server";
+import { qk, reloadClub, useApiQuery, useRoster } from "../../../api/queries";
 import { FieldNote } from "../../../ui/field";
 import { checkLakh } from "../../../validate";
-import { BackBtn, KV, State, errMsg, lakh, useFetched } from "./shared";
+import { BackBtn, KV, State, errMsg, lakh } from "./shared";
 
 const num = (s: string) => Math.floor(Number(s.replace(/[^0-9]/g, "")) || 0);
 
 export function ServerSell() {
-  const roster = useServer((s) => s.roster);
+  const roster = useRoster().data;
   const [pid, setPid] = useState<string | null>(null);
   const [reserve, setReserve] = useState("");
   const [hours, setHours] = useState(24);
@@ -20,7 +20,7 @@ export function ServerSell() {
   const [err, setErr] = useState<string | null>(null);
   const [done, setDone] = useState<string | null>(null);
   const [confirmRelease, setConfirmRelease] = useState(false);
-  const typical = useFetched(() => (pid ? api.typicalPrice(pid) : Promise.resolve(null)), [pid]);
+  const typical = useApiQuery(qk.typicalPrice(pid ?? undefined), () => (pid ? api.typicalPrice(pid) : Promise.resolve(null)));
   const players = [...(roster?.players ?? [])].sort((a, b) => b.rating - a.rating);
   const p = players.find((x) => x.id === pid);
   const reserveN = num(reserve), buyN = num(buyNow);
@@ -29,7 +29,7 @@ export function ServerSell() {
   const valid = reserveN >= 10 && !reserveProblem && !buyProblem;
   const typ = typical.data?.typical_lakh ?? null;
 
-  const reload = () => useServer.getState().load();
+  const reload = () => reloadClub();
   const list = async () => {
     if (!p) return;
     setBusy(true); setErr(null);

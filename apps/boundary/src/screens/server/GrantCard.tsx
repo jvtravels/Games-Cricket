@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ApiError } from "../../api/client";
 import { grantsApi, type GrantStatus } from "../../api/grants";
-import { useServer } from "../../api/server";
+import { reloadHome } from "../../api/queries";
 
 const lakh = (n: number) => (n >= 100 ? `₹${(n / 100).toFixed(n % 100 ? 2 : 0)} Cr` : `₹${n} L`);
 const days = (s: number) => (s >= 86400 ? `${Math.ceil(s / 86400)} days` : `${Math.max(1, Math.ceil(s / 3600))} hours`);
@@ -20,7 +20,7 @@ export function GrantCard() {
     try {
       const r = await grantsApi.claim();
       setNote(`${lakh(r.amount_lakh)} added to your purse.`);
-      await useServer.getState().refreshHome();
+      await reloadHome();
     } catch (e) { setNote(e instanceof ApiError ? e.message : "Something went wrong. Try again."); }
     finally { setBusy(false); await load(); }
   };

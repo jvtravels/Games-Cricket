@@ -1,8 +1,8 @@
 import { Phone } from "../../../ui/kit";
 import { navigate } from "../../../nav";
 import { accountApi } from "../../../api/account";
-import { useServer } from "../../../api/server";
-import { BackBtn, State, useFetched } from "../market/shared";
+import { qk, useApiQuery, useMe } from "../../../api/queries";
+import { BackBtn, State } from "../market/shared";
 import { Row } from "../../../ui/parts";
 
 const ord = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[n % 10] ?? "th"}`;
@@ -10,14 +10,14 @@ const STATUS: Record<string, string> = { recruiting: "Recruiting", active: "In p
 const nrr = (n: number) => (n > 0 ? "+" : "") + n.toFixed(2);
 
 export function ServerHistory() {
-  const clubId = useServer((s) => s.me?.club?.id);
-  const { data, error, loading, reload } = useFetched(async () => {
+  const clubId = useMe().data?.club?.id;
+  const { data, error, loading, reload } = useApiQuery(qk.historyFor(clubId), async () => {
     const seasons = (await accountApi.myLeagues()).filter((s) => s.status !== "recruiting" && s.status !== "cancelled");
     return Promise.all(seasons.map(async (s) => {
       const table = await accountApi.standings(s.id);
       return { s, table, mine: table.find((r) => r.club_id === clubId) ?? null };
     }));
-  }, [clubId]);
+  });
   const rows = (data ?? []).filter((r) => r.mine);
   const done = rows.filter((r) => r.s.status === "completed");
   const sum = (k: "played" | "wins" | "losses" | "ties") => rows.reduce((a, r) => a + (r.mine?.[k] ?? 0), 0);

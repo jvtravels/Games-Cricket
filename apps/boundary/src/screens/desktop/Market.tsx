@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { navigate } from "../../nav";
 import { api, type Auction } from "../../api/client";
-import { useServer } from "../../api/server";
+import { qk, useApiQuery, useWallet } from "../../api/queries";
 import { PlayerRow } from "../../ui/game";
-import { Chip, fmt, lakh, mineChip, spoken, useFetched, useServerClock } from "../server/market/shared";
+import { Chip, fmt, lakh, mineChip, spoken, useServerClock } from "../server/market/shared";
 import { Desk, Err, Loading, Muted, Panel, Stat } from "./parts";
 import { ErrText } from "../../ui/kit";
 
@@ -24,15 +24,15 @@ function Card({ a, now }: { a: Auction; now: number }) {
 }
 
 export function DesktopMarket() {
-  const wallet = useServer((s) => s.wallet);
+  const wallet = useWallet().data;
   const clock = useServerClock();
   const [role, setRole] = useState("All");
   const [more, setMore] = useState<Auction[]>([]);
   const [cursor, setCursor] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [moreErr, setMoreErr] = useState<string | null>(null);
-  const page = useFetched(() => api.auctions({ limit: 24 }), [], 5000, true, (r) => { if (r.items[0]) clock.sync(r.items[0].server_time); setCursor((c) => (more.length ? c : r.next_cursor)); });
-  const mine = useFetched(() => api.myBids(), [], 10000);
+  const page = useApiQuery(qk.auctions({ limit: 24 }), () => api.auctions({ limit: 24 }), { pollMs: 5000, onData: (r) => { if (r.items[0]) clock.sync(r.items[0].server_time); setCursor((c) => (more.length ? c : r.next_cursor)); } });
+  const mine = useApiQuery(qk.myBids, api.myBids, { pollMs: 10000 });
   const all = [...(page.data?.items ?? []), ...more.filter((m) => !page.data?.items.some((i) => i.id === m.id))].filter((a) => a.status === "open");
   const ROLES = ["All", ...Array.from(new Set(all.map((a) => a.player.role))).sort()];
   const shown = all.filter((a) => role === "All" || a.player.role === role);

@@ -2,18 +2,19 @@ import { useState } from "react";
 import { navigate } from "../../nav";
 import { api, type Season } from "../../api/client";
 import { Trophy3 } from "../../ui/art3d";
-import { DONE, fixtureStatus, fxLink, nrr, seasonStatus, stageName, useLoad, useMyClubId, when } from "../server/league/shared";
+import { DONE, fixtureStatus, fxLink, nrr, seasonStatus, stageName, useMyClubId, when } from "../server/league/shared";
 import { Desk, Empty, Err, Loading, Muted, Panel, Seam } from "./parts";
+import { qk, useApiQuery, useCalendar, useMyLeagues } from "../../api/queries";
 
 export function DesktopLeagues() {
-  const mine = useLoad(() => api.myLeagues(), []);
-  const cal = useLoad(() => api.calendar(), []);
+  const mine = useMyLeagues();
+  const cal = useCalendar();
   const club = useMyClubId();
   const [pick, setPick] = useState<string | null>(null);
   const seasons = mine.data ?? [];
   const cur: Season | null = seasons.find((s) => s.id === pick) ?? seasons.find((s) => s.status === "active" || s.status === "playoffs") ?? seasons[0] ?? null;
-  const table = useLoad(async () => (cur ? api.standings(cur.id) : []), [cur?.id]);
-  const fx = useLoad(async () => (cur ? api.fixtures(cur.id) : []), [cur?.id]);
+  const table = useApiQuery(qk.standings(cur?.id), async () => (cur ? api.standings(cur.id) : []));
+  const fx = useApiQuery(qk.fixtures(cur?.id), async () => (cur ? api.fixtures(cur.id) : []));
   const upcoming = (fx.data ?? []).filter((f) => !DONE.has(f.status)).slice(0, 6);
   const next = (id: string) => cal.data?.find((c) => c.season_id === id);
 

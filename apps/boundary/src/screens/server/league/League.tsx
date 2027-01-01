@@ -7,7 +7,8 @@ import { api, leagueApi, type Fixture, type Season } from "../../../api/client";
 import { FieldNote } from "../../../ui/field";
 import { PlayNowButton } from "./PlayNow";
 import { checkInvite, checkName, cleanInvite } from "../../../validate";
-import { BackLink, Btn, DONE, Empty, ErrorBox, Loading, errText, fixtureStatus, fxLink, nrr, ord, seasonStatus, stageName, useLoad, useMyClubId, useSeason, when, usePageParams } from "./shared";
+import { BackLink, Btn, DONE, Empty, ErrorBox, Loading, errText, fixtureStatus, fxLink, nrr, ord, seasonStatus, stageName, useMyClubId, useSeason, when, usePageParams } from "./shared";
+import { qk, useApiQuery, useCalendar, useMyLeagues } from "../../../api/queries";
 
 const Sub = ({ s }: { s: Season | null | undefined }) => (s ? s.league_name : undefined);
 
@@ -37,8 +38,8 @@ function SeasonCard({ s, onOpen, children }: { s: Season; onOpen?: () => void; c
 }
 
 export function ServerLeaguesHub() {
-  const mine = useLoad(() => api.myLeagues(), []);
-  const cal = useLoad(() => api.calendar(), []);
+  const mine = useMyLeagues();
+  const cal = useCalendar();
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const leave = async (s: Season) => {
@@ -96,7 +97,7 @@ export function ServerLeaguesHub() {
 }
 
 export function ServerDiscover() {
-  const list = useLoad(() => api.discoverLeagues(), []);
+  const list = useApiQuery(qk.discover, api.discoverLeagues);
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [code, setCode] = useState("");
@@ -191,7 +192,7 @@ const Result = ({ f }: { f: Fixture }) => <span className="num" style={{ color: 
 export function ServerCalendar() {
   const season = useSeason();
   const me = useMyClubId();
-  const fx = useLoad(async () => (season.data ? api.fixtures(season.data.id) : []), [season.data?.id]);
+  const fx = useApiQuery(qk.fixtures(season.data?.id), async () => (season.data ? api.fixtures(season.data.id) : []));
   const s = season.data;
   const rounds = [...new Set((fx.data ?? []).map((f) => `${f.stage}:${f.round}`))];
   const nextId = fx.data?.find((f) => f.status === "live")?.id ?? fx.data?.find((f) => f.status === "scheduled")?.id;
@@ -232,7 +233,7 @@ export function ServerCalendar() {
 export function ServerTable() {
   const season = useSeason();
   const me = useMyClubId();
-  const t = useLoad(async () => (season.data ? api.standings(season.data.id) : []), [season.data?.id]);
+  const t = useApiQuery(qk.standings(season.data?.id), async () => (season.data ? api.standings(season.data.id) : []));
   const s = season.data;
   return (
     <Phone active="Leagues" title="Table" sub={Sub({ s })}>
@@ -265,7 +266,7 @@ export function ServerTable() {
 
 export function ServerBracket() {
   const season = useSeason();
-  const b = useLoad(async () => (season.data ? leagueApi.bracket(season.data.id) : []), [season.data?.id]);
+  const b = useApiQuery(qk.bracket(season.data?.id), async () => (season.data ? leagueApi.bracket(season.data.id) : []));
   return (
     <Phone active="Leagues" title="Bracket" sub={Sub({ s: season.data })}>
       <BackLink label="Leagues" onClick={() => navigate("leagues")} />
@@ -288,8 +289,8 @@ export function ServerSeasonResult() {
   const season = useSeason();
   const me = useMyClubId();
   const id = season.data?.id;
-  const t = useLoad(async () => (id ? api.standings(id) : []), [id]);
-  const b = useLoad(async () => (id ? leagueApi.bracket(id) : []), [id]);
+  const t = useApiQuery(qk.standings(id), async () => (id ? api.standings(id) : []));
+  const b = useApiQuery(qk.bracket(id), async () => (id ? leagueApi.bracket(id) : []));
   const s = season.data; const row = t.data?.find((r) => r.club_id === me);
   const final = b.data?.find((m) => m.stage === "final");
   return (

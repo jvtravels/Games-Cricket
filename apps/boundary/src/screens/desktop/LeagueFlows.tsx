@@ -2,8 +2,9 @@ import { useState, type ReactNode } from "react";
 import { navigate } from "../../nav";
 import { api, leagueApi, type Fixture, type Season } from "../../api/client";
 import { Trophy3 } from "../../ui/art3d";
-import { DONE, errText, fixtureStatus, fxLink, seasonStatus, stageName, useLoad, useMyClubId, useSeason, when } from "../server/league/shared";
+import { DONE, errText, fixtureStatus, fxLink, seasonStatus, stageName, useMyClubId, useSeason, when } from "../server/league/shared";
 import { Desk, Empty, Err, Loading, Muted, Panel } from "./parts";
+import { qk, useApiQuery } from "../../api/queries";
 
 const Back = () => (
   <button type="button" onClick={() => navigate("leagues")} aria-label="Back to leagues" style={{ all: "unset", cursor: "pointer", color: "var(--pitch-t)", fontWeight: 700, fontSize: 14 }}>Leagues</button>
@@ -39,7 +40,7 @@ function SeasonRow({ s, children }: { s: Season; children?: ReactNode }) {
 }
 
 export function DesktopDiscover() {
-  const list = useLoad(() => api.discoverLeagues(), []);
+  const list = useApiQuery(qk.discover, api.discoverLeagues);
   const [busy, setBusy] = useState<string | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [code, setCode] = useState("");
@@ -149,7 +150,7 @@ const Score = ({ f }: { f: Fixture }) => <span className="num" style={{ color: f
 export function DesktopCalendar() {
   const season = useSeason();
   const me = useMyClubId();
-  const fx = useLoad(async () => (season.data ? api.fixtures(season.data.id) : []), [season.data?.id]);
+  const fx = useApiQuery(qk.fixtures(season.data?.id), async () => (season.data ? api.fixtures(season.data.id) : []));
   const s = season.data;
   const rounds = [...new Set((fx.data ?? []).map((f) => `${f.stage}:${f.round}`))];
   const nextId = fx.data?.find((f) => f.status === "live")?.id ?? fx.data?.find((f) => f.status === "scheduled")?.id;
@@ -195,7 +196,7 @@ const STAGE_ORDER = ["qualifier", "eliminator", "semi", "final"];
 
 export function DesktopBracket() {
   const season = useSeason();
-  const b = useLoad(async () => (season.data ? leagueApi.bracket(season.data.id) : []), [season.data?.id]);
+  const b = useApiQuery(qk.bracket(season.data?.id), async () => (season.data ? leagueApi.bracket(season.data.id) : []));
   const sid = season.data?.id;
   const stages = [...new Set((b.data ?? []).map((m) => m.stage))].sort((a, c) => (STAGE_ORDER.indexOf(a) + 1 || 99) - (STAGE_ORDER.indexOf(c) + 1 || 99));
   return (

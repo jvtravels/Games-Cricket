@@ -1,8 +1,8 @@
 import { useEffect } from "react";
-import { api, type Roster } from "../../../api/client";
+import type { Roster } from "../../../api/client";
 import { Portrait } from "../../../ui/game";
 import { useFocus } from "../../../prefs";
-import { useLoad } from "../league/shared";
+import { useLineup, useRoster } from "../../../api/queries";
 
 type Player = Roster["players"][number];
 
@@ -10,8 +10,8 @@ export const skillName = (s: string) => ({ pace_handling: "Playing pace", spin_h
 
 /** Real roster and lineup from the server; the chosen player is the shared focus id, else the highest rated. */
 export function useRosterPlayer() {
-  const roster = useLoad(() => api.roster(), []);
-  const lineup = useLoad(() => api.lineup(), []);
+  const roster = useRoster();
+  const lineup = useLineup();
   const f = useFocus();
   const players = roster.data?.players ?? [];
   const p: Player | null = players.find((x) => x.id === f.id) ?? [...players].sort((a, b) => b.rating - a.rating)[0] ?? null;

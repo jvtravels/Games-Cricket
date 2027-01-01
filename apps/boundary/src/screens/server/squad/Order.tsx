@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Phone } from "../../../ui/kit";
 import { Portrait } from "../../../ui/game";
 import { api } from "../../../api/client";
-import { useServer } from "../../../api/server";
+import { reloadSquad } from "../../../api/queries";
 import { Arrow, BackBtn, Btn, OvrBadge } from "../../../ui/parts";
 import { errMsg, useSquadData, Status, type P } from "./shared";
 
@@ -27,7 +27,7 @@ export function ServerOrder() {
     setSaving(true); setMsg(null);
     try {
       await api.putLineup(roster.roster_version, xi, lineup.bench);
-      const e = await useServer.getState().refreshSquad();
+      const e = await reloadSquad();
       setMsg(e ? { ok: false, t: e } : { ok: true, t: "Batting order saved." });
     } catch (e) { setMsg({ ok: false, t: errMsg(e) }); }
     setSaving(false);

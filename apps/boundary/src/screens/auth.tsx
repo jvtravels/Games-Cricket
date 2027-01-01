@@ -5,7 +5,9 @@ import { Ball3, Bat3, Stumps3 } from "../ui/art3d";
 import { navigate } from "../nav";
 import { useSession } from "../session";
 import { API_ENABLED } from "../api/client";
-import { signOutAndForget, useServer } from "../api/server";
+import { loadAccount, signOutAndForget } from "../api/server";
+import { errText } from "../api/queries";
+import type { Me } from "../api/client";
 import { googleEnabled, googleSignIn, sendCode, verifyCode } from "../auth";
 import { accountApi } from "../api/account";
 import { checkEmail } from "../validate";
@@ -35,14 +37,14 @@ export function Welcome() {
   const done = async (em: string, provider: "email" | "google") => {
     setUser({ email: em, provider });
     if (!API_ENABLED) { navigate("s03"); return; }
-    await useServer.getState().load();
-    const st = useServer.getState();
-    if (st.status === "error") {
+    let me: Me;
+    try { me = await loadAccount(); }
+    catch (e) {
       // A signed-in person whose account is waiting to be deleted is refused everywhere; offer the undo.
       try { const d = await accountApi.deletionState(); if (d.status === "deleting" && d.purge_at) { setPendingDelete(d.purge_at); return; } } catch { /* fall through to the normal error */ }
-      setErr(st.error ?? "Can't reach the server."); return;
+      setErr(errText(e)); return;
     }
-    if (st.me?.club) { useSession.getState().finish(); navigate("home"); } else navigate("s03");
+    if (me.club) { useSession.getState().finish(); navigate("home"); } else navigate("s03");
   };
   const google = async () => {
     setBusy(true); setErr("");

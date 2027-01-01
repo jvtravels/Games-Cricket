@@ -1,10 +1,11 @@
 import { API_ENABLED } from "../api/client";
-import { useServer } from "../api/server";
+import { loadAccount } from "../api/server";
+import { queryClient } from "../api/queries";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { Stack, router, type ErrorBoundaryProps } from "expo-router";
 import { useEffect } from "react";
 import { Platform } from "react-native";
 import { setNav } from "../nav";
-import { useGame } from "../store";
 import { useSession } from "../session";
 import { usePrefs } from "../prefs";
 import { CrashScreen } from "../ui/CrashScreen";
@@ -22,8 +23,7 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
 }
 
 export default function Layout() {
-  useEffect(() => { if (API_ENABLED && useSession.getState().user) void useServer.getState().load(); }, []);
-  useEffect(() => { const t = setInterval(() => useGame.getState().tick(Date.now()), 1000); return () => clearInterval(t); }, []);
+  useEffect(() => { if (API_ENABLED && useSession.getState().user) loadAccount().catch(() => {}); }, []);
   const rm = usePrefs((p) => p.reduceMotion);
   const lt = usePrefs((p) => p.largeText);
   useEffect(() => { if (Platform.OS === "web") (document.documentElement.style as CSSStyleDeclaration & { zoom: string }).zoom = lt ? "1.3" : ""; document.documentElement.style.setProperty("--zoom", lt ? "1.3" : "1"); }, [lt]);
@@ -36,5 +36,9 @@ export default function Layout() {
     document.head.appendChild(s);
     return () => { s.remove(); };
   }, []);
-  return <Stack screenOptions={{ headerShown: false, animation: "none", contentStyle: { backgroundColor: "#0B0C12" } }} />;
+  return (
+    <QueryClientProvider client={queryClient}>
+      <Stack screenOptions={{ headerShown: false, animation: "none", contentStyle: { backgroundColor: "#0B0C12" } }} />
+    </QueryClientProvider>
+  );
 }

@@ -4,9 +4,9 @@ import { checkLakh } from "../../../validate";
 import { Phone } from "../../../ui/kit";
 import { PlayerRow } from "../../../ui/game";
 import { navigate } from "../../../nav";
-import { api, tradesApi, type Trade, type ClubHit } from "../../../api/client";
-import { useServer } from "../../../api/server";
-import { BackBtn, KV, State, errMsg, lakh, useFetched } from "../market/shared";
+import { tradesApi, type Trade, type ClubHit } from "../../../api/client";
+import { qk, reloadClub, useApiQuery, useRoster } from "../../../api/queries";
+import { BackBtn, KV, State, errMsg, lakh } from "../market/shared";
 
 type Player = Trade["give"][number];
 const OPEN = "open";
@@ -66,7 +66,7 @@ function Detail({ t, onBack, onChanged, onCounter }: { t: Trade; onBack: () => v
   const [ask, setAsk] = useState<"accept" | "decline" | null>(null);
   const run = async (f: () => Promise<Trade>) => {
     setBusy(true); setErr(null); setAsk(null);
-    try { const n = await f(); await useServer.getState().load(); onChanged(n); }
+    try { const n = await f(); await reloadClub(); onChanged(n); }
     catch (e) { setErr(errMsg(e)); } finally { setBusy(false); }
   };
   const open = t.status === OPEN;
@@ -118,7 +118,7 @@ function Counter({ t, onBack, onDone }: { t: Trade; onBack: () => void; onDone: 
   const topupProblem = topup ? checkLakh(topupN, 0, 1500, "Money added") : null;
   const submit = async () => {
     setBusy(true); setErr(null);
-    try { const n = await tradesApi.counter(t.id, { give_player_ids: give, get_player_ids: get, topup_lakh: topupN }); await useServer.getState().load(); onDone(n); }
+    try { const n = await tradesApi.counter(t.id, { give_player_ids: give, get_player_ids: get, topup_lakh: topupN }); await reloadClub(); onDone(n); }
     catch (e) { setErr(errMsg(e)); } finally { setBusy(false); }
   };
   const pick = (list: Player[], sel: string[], set: (f: (s: string[]) => string[]) => void) => (
@@ -151,11 +151,11 @@ function Counter({ t, onBack, onDone }: { t: Trade; onBack: () => void; onDone: 
 
 // New offer: find a club, see its tradable players, choose up to 2 each way, optionally add money.
 function NewOffer({ onBack, onDone }: { onBack: () => void; onDone: (n: Trade) => void }) {
-  const mine = useFetched(() => api.roster(), [], 0);
+  const mine = useRoster();
   const [q, setQ] = useState("");
   const [hits, setHits] = useState<ClubHit[] | null>(null);
   const [club, setClub] = useState<ClubHit | null>(null);
-  const theirs = useFetched(() => (club ? tradesApi.clubPlayers(club.id) : Promise.resolve([])), [club?.id], 0);
+  const theirs = useApiQuery(qk.clubPlayers(club?.id), () => (club ? tradesApi.clubPlayers(club.id) : Promise.resolve([])));
   const [give, setGive] = useState<string[]>([]);
   const [get, setGet] = useState<string[]>([]);
   const [topup, setTopup] = useState("");
@@ -172,7 +172,7 @@ function NewOffer({ onBack, onDone }: { onBack: () => void; onDone: (n: Trade) =
   const submit = async () => {
     if (!club) return;
     setBusy(true); setErr(null);
-    try { const n = await tradesApi.offer({ to_club_id: club.id, give_player_ids: give, get_player_ids: get, topup_lakh: topupN }); await useServer.getState().load(); onDone(n); }
+    try { const n = await tradesApi.offer({ to_club_id: club.id, give_player_ids: give, get_player_ids: get, topup_lakh: topupN }); await reloadClub(); onDone(n); }
     catch (e) { setErr(errMsg(e)); } finally { setBusy(false); }
   };
   const pick = (list: { id: string; name: string; role: string; age: number; rating: number }[], sel: string[], set: (f: (s: string[]) => string[]) => void) => (
@@ -228,7 +228,7 @@ function NewOffer({ onBack, onDone }: { onBack: () => void; onDone: (n: Trade) =
 }
 
 export function ServerTrades() {
-  const r = useFetched(() => tradesApi.list(), [], 15000);
+  const r = useApiQuery(qk.trades, tradesApi.list, { pollMs: 15000 });
   const [sel, setSel] = useState<{ id: string; counter: boolean } | null>(null);
   const [composing, setComposing] = useState(false);
   const [tab, setTab] = useState<"received" | "sent">("received");

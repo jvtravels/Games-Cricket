@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { navigate } from "../nav";
-import { useGame } from "../store";
 import { API_ENABLED } from "../api/client";
-import { useServer } from "../api/server";
+import { qk, useCached, useWaking } from "../api/queries";
+import type { Wallet } from "../api/client";
 import { useStaleAt } from "../api/offline";
 import { Ico } from "./art";
 
@@ -131,12 +131,26 @@ export function DeskNav({ active, purse }: { active: (typeof TABS)[number] | "";
   );
 }
 
+/* The prototype's local CR balance. The prototype route registers its store here when it loads
+   (screens/demo/DemoRoute.tsx), so this file never imports the prototype store. Phone reads it through one
+   useSyncExternalStore call whether or not a store is registered yet, so the hook order never changes. */
+type CrSource = { getState: () => { cr: number }; subscribe: (l: () => void) => () => void };
+let demoSource: CrSource | null = null;
+const crListeners = new Set<() => void>();
+export const setDemoCr = (src: CrSource) => {
+  demoSource = src;
+  src.subscribe(() => crListeners.forEach((l) => l()));
+  crListeners.forEach((l) => l());
+};
+const subscribeCr = (l: () => void) => { crListeners.add(l); return () => { crListeners.delete(l); }; };
+const readCr = () => demoSource?.getState().cr ?? 0;
+
 export function Phone({ active, title, children, noTabs, sub, wideMax = 960 }: { active: (typeof TABS)[number] | ""; title?: string; sub?: string; children: ReactNode; noTabs?: boolean; wideMax?: number }) {
-  const localCr = useGame((s) => s.cr);
-  const purse = useServer((s) => s.wallet?.purse_available);
+  const localCr = useSyncExternalStore(subscribeCr, readCr, readCr);
+  const purse = useCached<Wallet>(qk.wallet)?.purse_available;
   const wide = useWide();
   const staleAt = useStaleAt();
-  const waking = useServer((s) => s.waking);
+  const waking = useWaking();
   const chip = API_ENABLED ? (purse === undefined ? null : <Cr v={purse >= 100 ? `₹${(purse / 100).toFixed(purse % 100 ? 2 : 0)} Cr` : `₹${purse} L`} />) : <Cr v={localCr} />;
   return (
     <Bp className="appphone" style={{ width: "100%", maxWidth: wide ? undefined : 480, height: "calc(100dvh / var(--zoom, 1))", margin: "0 auto", display: "flex", flexDirection: "column", overflow: "hidden", position: "relative" }}>

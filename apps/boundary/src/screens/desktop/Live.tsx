@@ -2,9 +2,10 @@ import { useEffect, useRef, useState } from "react";
 import { Phone } from "../../ui/kit";
 import { navigate } from "../../nav";
 import { api, type Fixture, type Live } from "../../api/client";
-import { Btn, ErrorBox, fxLink, overs, useFixture, useLoad, useMyClubId, usePageParams, useServerCountdown } from "../server/league/shared";
+import { Btn, ErrorBox, fxLink, overs, useFixture, useMyClubId, usePageParams, useServerCountdown } from "../server/league/shared";
 import { BreakCard, Decision, Toss, ackedBreaks, outcomeSym } from "../server/league/Match";
 import { Empty, Loading, Muted, Panel } from "./parts";
+import { qk, useApiQuery } from "../../api/queries";
 
 type Seen = { key: string; label: string; score: string; items: string[] };
 
@@ -63,7 +64,7 @@ export function DesktopLive() {
   const fx = useFixture();
   const me = useMyClubId();
   const fid = fx.data?.fixture.id ?? null;
-  const lvq = useLoad(async () => (fid ? api.live(fid) : null), [fid], 1000);
+  const lvq = useApiQuery(qk.live(fid), async () => (fid ? api.live(fid) : null), { pollMs: 1000 });
   const lv = lvq.data; const f = fx.data?.fixture;
   const secs = useServerCountdown(lv?.server_time, lv?.window_ends_at);
   const done = !!lv && lv.status !== "live";

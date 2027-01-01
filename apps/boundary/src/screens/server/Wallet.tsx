@@ -1,6 +1,6 @@
 import { Phone } from "../../ui/kit";
 import { Credit3, Coin3 } from "../../ui/art3d";
-import { useServer } from "../../api/server";
+import { useWallet } from "../../api/queries";
 import { BackBtn } from "../../ui/parts";
 import { RewardCard } from "./ads/RewardCard";
 import { GrantCard } from "./GrantCard";
@@ -10,7 +10,7 @@ import { DailyCard } from "./DailyCard";
 const lakh = (n: number) => (n >= 100 ? `₹${(n / 100).toFixed(n % 100 ? 2 : 0)} Cr` : `₹${n} L`);
 
 export function ServerWallet() {
-  const w = useServer((s) => s.wallet);
+  const w = useWallet().data;
   return (
     <Phone active="Club" title="Wallet" sub="Two currencies, kept apart">
       <BackBtn label="Back" />

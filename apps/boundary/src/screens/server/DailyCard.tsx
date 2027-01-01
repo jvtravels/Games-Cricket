@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { ApiError } from "../../api/client";
 import { dailyApi, type DailyStatus } from "../../api/daily";
-import { useServer } from "../../api/server";
+import { reloadHome } from "../../api/queries";
 
 const hours = (s: number) => `${Math.max(1, Math.ceil(s / 3600))} hour${s > 3600 ? "s" : ""}`;
 
@@ -19,7 +19,7 @@ export function DailyCard() {
     try {
       const r = await dailyApi.claim();
       setNote(`${r.amount_coins} Coins added. Streak: day ${r.streak}.`);
-      await useServer.getState().refreshHome();
+      await reloadHome();
     } catch (e) { setNote(e instanceof ApiError ? e.message : "Something went wrong. Try again."); }
     finally { setBusy(false); await load(); }
   };

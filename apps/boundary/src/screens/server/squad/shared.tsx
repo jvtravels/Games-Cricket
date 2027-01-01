@@ -1,7 +1,6 @@
-import { useEffect, useState } from "react";
 import type { Roster } from "../../../api/client";
 import { ApiError } from "../../../api/client";
-import { useServer } from "../../../api/server";
+import { reloadSquad, useLineup, useRoster, useTactics } from "../../../api/queries";
 import { navigate } from "../../../nav";
 
 export type P = Roster["players"][number];
@@ -24,23 +23,16 @@ export function lineupProblems(by: Map<string, P>, xi: string[], bench: string[]
   return out;
 }
 
-// Loads roster, lineup and tactics from the server once per mount (and on retry).
+// Roster, lineup and tactics from the query cache; fetched on mount, and again on retry.
 export function useSquadData() {
-  const refresh = useServer((s) => s.refreshSquad);
-  const roster = useServer((s) => s.roster);
-  const lineup = useServer((s) => s.lineup);
-  const tactics = useServer((s) => s.tactics);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const reload = async () => { setLoading(true); setError(await refresh()); setLoading(false); };
-  // First load on mount: state is set only once the request settles (loading starts true).
-  useEffect(() => {
-    let live = true;
-    void refresh().then((e) => { if (live) { setError(e); setLoading(false); } });
-    return () => { live = false; };
-  }, [refresh]);
-  const ready = !!(roster && lineup && tactics);
-  return { roster, lineup, tactics, ready, loading, error: ready ? null : error, reload };
+  const r = useRoster(); const l = useLineup(); const t = useTactics();
+  const ready = !!(r.data && l.data && t.data);
+  return {
+    roster: r.data, lineup: l.data, tactics: t.data, ready,
+    loading: r.loading || l.loading || t.loading,
+    error: ready ? null : r.error ?? l.error ?? t.error,
+    reload: async () => { await reloadSquad(); },
+  };
 }
 
 export const Status = ({ error, loading, what, onRetry }: { error: string | null; loading: boolean; what: string; onRetry: () => void }) =>

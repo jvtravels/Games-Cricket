@@ -3,11 +3,11 @@ import { Phone } from "../../../ui/kit";
 import { Crest } from "../../../ui/Crest";
 import { navigate } from "../../../nav";
 import { api, leagueApi, type Season } from "../../../api/client";
-import { useServer } from "../../../api/server";
+import { qk, reloadClub, useApiQuery } from "../../../api/queries";
 import { squadExtraApi } from "../../../api/squadExtra";
 import { FieldNote } from "../../../ui/field";
 import { checkInvite, checkName, cleanInvite } from "../../../validate";
-import { BackLink, Btn, Empty, ErrorBox, Loading, errText, useLoad, useMyClubId, useSeason, when } from "../league/shared";
+import { BackLink, Btn, Empty, ErrorBox, Loading, errText, useMyClubId, useSeason, when } from "../league/shared";
 import { KV } from "../market/shared";
 import { slotText } from "./Season";
 
@@ -97,13 +97,13 @@ export function ServerClubs() {
   const season = useSeason();
   const me = useMyClubId();
   const s = season.data;
-  const members = useLoad(() => (s ? leagueApi.members(s.id) : Promise.resolve([])), [s?.id]);
+  const members = useApiQuery(qk.members(s?.id), () => (s ? leagueApi.members(s.id) : Promise.resolve([])));
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [joinBusy, setJoinBusy] = useState(false);
   const [joinMsg, setJoinMsg] = useState<string | null>(null);
-  const apply = (n: Season) => { season.setData(n); void members.reload(); void useServer.getState().load(); };
+  const apply = (n: Season) => { season.setData(n); void members.reload(); void reloadClub(); };
   const leave = async () => {
     if (!s) return;
     setBusy(true); setMsg(null);

@@ -2,10 +2,10 @@ import { Phone } from "../../ui/kit";
 import { PlayerRow } from "../../ui/game";
 import { navigate } from "../../nav";
 import { useSession } from "../../session";
-import { useServer } from "../../api/server";
+import { useRoster } from "../../api/queries";
 
 export function ServerStarter() {
-  const roster = useServer((s) => s.roster);
+  const roster = useRoster().data;
   const finish = useSession((s) => s.finish);
   const players = [...(roster?.players ?? [])].sort((a, b) => b.rating - a.rating);
   return (

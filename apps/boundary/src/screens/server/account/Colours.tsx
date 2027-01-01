@@ -1,11 +1,11 @@
 import { Phone } from "../../../ui/kit";
 import { Crest } from "../../../ui/Crest";
 import { navigate } from "../../../nav";
-import { api } from "../../../api/client";
-import { BackBtn, KV, State, useFetched } from "../market/shared";
+import { BackBtn, KV, State } from "../market/shared";
+import { useMe } from "../../../api/queries";
 
 export function ServerColours() {
-  const { data: me, error, loading, reload } = useFetched(api.me, []);
+  const { data: me, error, loading, reload } = useMe();
   return (
     <Phone active="Club" title="Club colours" sub="Your crest">
       <BackBtn label="club" onClick={() => navigate("club")} />

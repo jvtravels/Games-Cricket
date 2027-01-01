@@ -1,9 +1,8 @@
-import { useEffect, useState } from "react";
 import { Phone, ErrText } from "../../../ui/kit";
 import { Ico } from "../../../ui/art";
 import { Raise } from "../../../ui/game";
 import { navigate } from "../../../nav";
-import { useServer } from "../../../api/server";
+import { reloadHome, useCalendar, useInbox, useMe, useWallet } from "../../../api/queries";
 import { usePrefs } from "../../../prefs";
 import { lakh, Status } from "./shared";
 import { PlayNowButton } from "../league/PlayNow";
@@ -49,20 +48,12 @@ function FirstRun() {
 }
 
 export function ServerHome() {
-  const me = useServer((s) => s.me);
-  const wallet = useServer((s) => s.wallet);
-  const calendar = useServer((s) => s.calendar);
-  const inbox = useServer((s) => s.inbox);
-  const refresh = useServer((s) => s.refreshHome);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const reload = async () => { setLoading(true); setError(await refresh()); setLoading(false); };
-  // First load on mount: state is set only once the request settles (loading starts true).
-  useEffect(() => {
-    let live = true;
-    void refresh().then((e) => { if (live) { setError(e); setLoading(false); } });
-    return () => { live = false; };
-  }, [refresh]);
+  const me = useMe().data;
+  const w = useWallet(); const cal = useCalendar(); const ib = useInbox();
+  const wallet = w.data; const calendar = cal.data; const inbox = ib.data;
+  const error = w.error ?? cal.error ?? ib.error;
+  const loading = w.loading || cal.loading || ib.loading;
+  const reload = async () => { await reloadHome(); };
   const ready = !!(calendar && inbox);
   const next = calendar?.[0];
   const club = me?.club;

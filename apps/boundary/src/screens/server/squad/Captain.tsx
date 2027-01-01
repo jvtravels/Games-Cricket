@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Phone } from "../../../ui/kit";
 import { Portrait } from "../../../ui/game";
 import { api } from "../../../api/client";
-import { useServer } from "../../../api/server";
+import { reloadSquad } from "../../../api/queries";
 import { BackBtn, Btn, Notice, OvrBadge } from "../../../ui/parts";
 import { errMsg, useSquadData, Status, type P } from "./shared";
 
@@ -28,7 +28,7 @@ export function ServerCaptain() {
     setSaving(true); setMsg(null);
     try {
       await api.putTactics({ expected_version: tactics.version, captain_id: cap, vice_id: vice, bat_plan: tactics.bat_plan, bowl_plan: tactics.bowl_plan, impact_plan: tactics.impact_plan });
-      const e = await useServer.getState().refreshSquad();
+      const e = await reloadSquad();
       setMsg(e ? { ok: false, t: e } : { ok: true, t: "Captaincy saved." });
     } catch (e) { setMsg({ ok: false, t: errMsg(e) }); }
     setSaving(false);

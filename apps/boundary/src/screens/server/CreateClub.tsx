@@ -3,7 +3,7 @@ import { Phone, ErrText } from "../../ui/kit";
 import { FieldNote, problemBorder } from "../../ui/field";
 import { navigate } from "../../nav";
 import { api, type NameCheck } from "../../api/client";
-import { useServer } from "../../api/server";
+import { createClub } from "../../api/server";
 import { CITIES, matchCities } from "../../data/cities";
 import { checkName, tidy as tidyText } from "../../validate";
 
@@ -14,7 +14,6 @@ type Check = { state: "idle" | "checking" | "done" | "unsure"; result?: NameChec
 type Answer = { key: string; state: "done" | "unsure"; result?: NameCheck };
 
 export function CreateClub() {
-  const createClub = useServer((s) => s.createClub);
   const [name, setName] = useState(""); const [city, setCity] = useState("");
   const [busy, setBusy] = useState(false); const [err, setErr] = useState("");
   const [answer, setAnswer] = useState<Answer | null>(null);

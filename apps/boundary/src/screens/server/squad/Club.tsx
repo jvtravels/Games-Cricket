@@ -4,14 +4,15 @@ import { Ico } from "../../../ui/art";
 import { Credit3, Coin3 } from "../../../ui/art3d";
 import { Crest } from "../../../ui/Crest";
 import { navigate } from "../../../nav";
-import { signOutAndForget, useServer } from "../../../api/server";
+import { signOutAndForget } from "../../../api/server";
+import { useMe, useWallet } from "../../../api/queries";
 import { Btn } from "../../../ui/parts";
 import { lakh } from "./shared";
 import { FriendsCard } from "../FriendsCard";
 
 export function ServerClub() {
-  const club = useServer((s) => s.me?.club);
-  const w = useServer((s) => s.wallet);
+  const club = useMe().data?.club;
+  const w = useWallet().data;
   const [busy, setBusy] = useState(false);
   const out = async () => { setBusy(true); try { await signOutAndForget(); } finally { setBusy(false); navigate("s01"); } };
   const links: [string, string, string][] = [["coin", "Wallet and ledger", "s41"], ["swap", "Match plan", "s20"], ["user", "Captaincy", "s54"], ["lock", "Settings, data and delete account", "s47"]];

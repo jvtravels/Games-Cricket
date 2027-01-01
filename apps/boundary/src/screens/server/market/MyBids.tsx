@@ -1,8 +1,9 @@
 import { Phone } from "../../../ui/kit";
 import { navigate } from "../../../nav";
 import { api, type Auction } from "../../../api/client";
+import { qk, useApiQuery } from "../../../api/queries";
 import { AuctionRow } from "./AuctionRow";
-import { BackBtn, State, useFetched, useServerClock } from "./shared";
+import { BackBtn, State, useServerClock } from "./shared";
 
 // Every auction this club bid on, grouped by where it stands. The server decides each state.
 const GROUPS: [string, string, string][] = [
@@ -17,7 +18,7 @@ const GROUPS: [string, string, string][] = [
 
 export function ServerMyBids() {
   const clock = useServerClock();
-  const r = useFetched(() => api.myBids(), [], 5000, true, (d) => { if (d[0]) clock.sync(d[0].server_time); });
+  const r = useApiQuery(qk.myBids, api.myBids, { pollMs: 5000, onData: (d) => { if (d[0]) clock.sync(d[0].server_time); } });
   const now = clock.now();
   const list = r.data ?? [];
   const by = (k: string) => list.filter((a: Auction) => (a.my_state ?? (a.status === "open" ? (a.i_am_leading ? "leading" : "outbid") : a.i_am_leading ? "won" : "lost")) === k);

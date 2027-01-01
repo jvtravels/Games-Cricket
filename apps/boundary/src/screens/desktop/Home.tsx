@@ -1,36 +1,25 @@
-import { useEffect, useState } from "react";
 import { navigate } from "../../nav";
 import { api } from "../../api/client";
-import { useServer } from "../../api/server";
+import { qk, reloadHome, reloadSquad, useApiQuery, useCalendar, useInbox, useMe, useMyLeagues, useRoster, useWallet } from "../../api/queries";
 import { Coin3, Credit3 } from "../../ui/art3d";
 import { Portrait, PlayerRow } from "../../ui/game";
 import { lakh } from "../server/squad/shared";
-import { fxLink, nrr, ord, stageName, useLoad, when } from "../server/league/shared";
+import { fxLink, nrr, ord, stageName, when } from "../server/league/shared";
 import { Desk, Empty, Err, Loading, Muted, Panel, Seam, Stat } from "./parts";
 import { ErrText } from "../../ui/kit";
 
 export function DesktopHome() {
-  const me = useServer((s) => s.me);
-  const wallet = useServer((s) => s.wallet);
-  const calendar = useServer((s) => s.calendar);
-  const inbox = useServer((s) => s.inbox);
-  const roster = useServer((s) => s.roster);
-  const refreshHome = useServer((s) => s.refreshHome);
-  const refreshSquad = useServer((s) => s.refreshSquad);
-  const [error, setError] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-  const reload = async () => { setLoading(true); const [a, b] = await Promise.all([refreshHome(), refreshSquad()]); setError(a ?? b); setLoading(false); };
-  // First load on mount: state is set only once both requests settle (loading starts true).
-  useEffect(() => {
-    let live = true;
-    void Promise.all([refreshHome(), refreshSquad()]).then(([a, b]) => { if (live) { setError(a ?? b); setLoading(false); } });
-    return () => { live = false; };
-  }, [refreshHome, refreshSquad]);
+  const me = useMe().data;
+  const w = useWallet(); const cal = useCalendar(); const ib = useInbox(); const ros = useRoster();
+  const wallet = w.data; const calendar = cal.data; const inbox = ib.data; const roster = ros.data;
+  const error = w.error ?? cal.error ?? ib.error ?? ros.error;
+  const loading = w.loading || cal.loading || ib.loading || ros.loading;
+  const reload = async () => { await Promise.all([reloadHome(), reloadSquad()]); };
 
-  const market = useLoad(() => api.auctions({ limit: 6 }), [], 15000);
-  const leagues = useLoad(() => api.myLeagues(), []);
+  const market = useApiQuery(qk.auctions({ limit: 6 }), () => api.auctions({ limit: 6 }), { pollMs: 15000 });
+  const leagues = useMyLeagues();
   const season = leagues.data?.find((s) => s.status === "active" || s.status === "playoffs") ?? leagues.data?.[0] ?? null;
-  const table = useLoad(async () => (season ? api.standings(season.id) : []), [season?.id]);
+  const table = useApiQuery(qk.standings(season?.id), async () => (season ? api.standings(season.id) : []));
 
   const club = me?.club;
   const ready = !!(calendar && inbox);

@@ -1,12 +1,12 @@
 import { Phone } from "../../../ui/kit";
 import { Credit3, Coin3 } from "../../../ui/art3d";
 import { navigate } from "../../../nav";
-import { api } from "../../../api/client";
-import { BackBtn, State, lakh, useFetched } from "../market/shared";
+import { BackBtn, State, lakh } from "../market/shared";
 import { RewardCard } from "../ads/RewardCard";
+import { useWallet } from "../../../api/queries";
 
 export function ServerEarn() {
-  const { data: w, error, loading, reload } = useFetched(api.wallet, []);
+  const { data: w, error, loading, reload } = useWallet();
   return (
     <Phone active="Club" title="Earn Coins" sub="Match and league rewards">
       <BackBtn label="club" onClick={() => navigate("club")} />

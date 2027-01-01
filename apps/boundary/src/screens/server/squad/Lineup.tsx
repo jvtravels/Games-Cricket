@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Phone } from "../../../ui/kit";
 import { Portrait } from "../../../ui/game";
 import { api } from "../../../api/client";
-import { useServer } from "../../../api/server";
+import { reloadSquad, useMe } from "../../../api/queries";
 import { BackBtn, Btn, Notice } from "../../../ui/parts";
 import { errMsg, lineupProblems, surname, useSquadData, Status, type P } from "./shared";
 
@@ -17,7 +17,7 @@ const Chip = ({ p, sel, onClick, tag }: { p: P; sel: boolean; onClick: () => voi
 
 export function ServerLineup() {
   const { roster, lineup, ready, loading, error, reload } = useSquadData();
-  const clubName = useServer((s) => s.me?.club?.name ?? "");
+  const clubName = useMe().data?.club?.name ?? "";
   const [xi, setXi] = useState<string[]>([]);
   const [bench, setBench] = useState<string[]>([]);
   const [sel, setSel] = useState<string | null>(null);
@@ -58,7 +58,7 @@ export function ServerLineup() {
     setSaving(true); setMsg(null);
     try {
       await api.putLineup(roster.roster_version, xi, bench);
-      const e = await useServer.getState().refreshSquad();
+      const e = await reloadSquad();
       setMsg(e ? { ok: false, t: e } : { ok: true, t: "Lineup saved." });
     } catch (e) { setMsg({ ok: false, t: errMsg(e) }); }
     setSaving(false);

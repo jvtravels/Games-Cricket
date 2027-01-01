@@ -2,8 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { Phone } from "../../../ui/kit";
 import { navigate } from "../../../nav";
 import { accountApi } from "../../../api/account";
-import { useServer } from "../../../api/server";
-import { BackBtn, State, lakh, useFetched } from "../market/shared";
+import { qk, reloadHome, useApiQuery } from "../../../api/queries";
+import { BackBtn, State, lakh } from "../market/shared";
 import { Row } from "../../../ui/parts";
 
 // Only kinds the backend inbox emits (backend/app/domains/clubs/inbox.py). Others fall back to the server title.
@@ -16,7 +16,7 @@ const DEST: Record<string, string> = { Auction: "s11", Trade: "s14", League: "le
 const when = (iso: string) => { const t = Date.parse(iso); return Number.isNaN(t) ? "" : new Date(t).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); };
 
 export function ServerActivity() {
-  const { data, error, loading, reload } = useFetched(accountApi.inbox, []);
+  const { data, error, loading, reload } = useApiQuery(qk.accountInbox, accountApi.inbox);
   const marked = useRef(0);
   const unread = data?.unread ?? 0;
   const lastRead = data?.last_read_seq ?? 0;
@@ -27,7 +27,7 @@ export function ServerActivity() {
   useEffect(() => {
     if (!data || top <= 0 || top <= lastRead || marked.current >= top) return;
     marked.current = top;
-    accountApi.markRead(top).then(() => useServer.getState().refreshHome()).catch(() => { marked.current = 0; });
+    accountApi.markRead(top).then(() => reloadHome()).catch(() => { marked.current = 0; });
   }, [data, top, lastRead]);
 
   return (

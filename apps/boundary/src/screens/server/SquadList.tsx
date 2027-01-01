@@ -1,16 +1,15 @@
 import { Phone } from "../../ui/kit";
 import { PlayerRow } from "../../ui/game";
-import { useServer } from "../../api/server";
+import { useRoster } from "../../api/queries";
 import { useFocus } from "../../prefs";
 import { navigate } from "../../nav";
 
 export function ServerSquad() {
-  const roster = useServer((s) => s.roster);
-  const status = useServer((s) => s.status);
+  const { data: roster, error } = useRoster();
   const players = [...(roster?.players ?? [])].sort((a, b) => b.rating - a.rating);
   return (
     <Phone active="Squad" title="Squad" sub={roster ? `${players.length} players` : ""}>
-      {!roster && <div style={{ color: "var(--muted)" }}>{status === "error" ? "Couldn't load your squad." : "Loading your squad…"}</div>}
+      {!roster && <div style={{ color: "var(--muted)" }}>{error ? "Couldn't load your squad." : "Loading your squad…"}</div>}
       {players.map((p) => (
         <button key={p.id} type="button" onClick={() => { useFocus.getState().set(p.id); navigate("s16"); }}
           style={{ all: "unset", cursor: "pointer", position: "relative", display: "block", width: "100%", boxSizing: "border-box" }}>

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { navigate } from "../../nav";
 import { api } from "../../api/client";
-import { useServer } from "../../api/server";
+import { reloadSquad, useMe } from "../../api/queries";
 import { Portrait, PlayerRow } from "../../ui/game";
 import { errMsg, lineupProblems, Status, surname, useSquadData, type P } from "../server/squad/shared";
 import { Desk, Muted, Panel, ROLE_FILTERS, Seam } from "./parts";
@@ -11,7 +11,7 @@ const matches = (f: (typeof ROLE_FILTERS)[number], p: P) =>
 
 export function DesktopSquad() {
   const { roster, lineup, tactics, ready, loading, error, reload } = useSquadData();
-  const club = useServer((s) => s.me?.club);
+  const club = useMe().data?.club;
   const [xi, setXi] = useState<string[]>([]);
   const [bench, setBench] = useState<string[]>([]);
   const [sel, setSel] = useState<string | null>(null);
@@ -47,7 +47,7 @@ export function DesktopSquad() {
     setSaving(true); setMsg(null);
     try {
       await api.putLineup(roster.roster_version, xi, bench);
-      const e = await useServer.getState().refreshSquad();
+      const e = await reloadSquad();
       setMsg(e ? { ok: false, t: e } : { ok: true, t: "Lineup saved." });
     } catch (e) { setMsg({ ok: false, t: errMsg(e) }); }
     setSaving(false);

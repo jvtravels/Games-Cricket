@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Phone } from "../../../ui/kit";
 import { api } from "../../../api/client";
-import { useServer } from "../../../api/server";
+import { reloadSquad } from "../../../api/queries";
 import { BackBtn, Btn, SegC } from "../../../ui/parts";
 import { errMsg, useSquadData, Status } from "./shared";
 
@@ -34,7 +34,7 @@ export function ServerPlan() {
     setSaving(true); setMsg(null);
     try {
       await api.putTactics({ expected_version: tactics.version, captain_id: tactics.captain_id ?? null, vice_id: tactics.vice_id ?? null, bat_plan: bat, bowl_plan: bowl, impact_plan: imp });
-      const e = await useServer.getState().refreshSquad();
+      const e = await reloadSquad();
       setMsg(e ? { ok: false, t: e } : { ok: true, t: "Match plan saved." });
     } catch (e) { setMsg({ ok: false, t: errMsg(e) }); }
     setSaving(false);

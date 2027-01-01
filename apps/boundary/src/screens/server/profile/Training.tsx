@@ -2,9 +2,9 @@ import { useState } from "react";
 import { Phone } from "../../../ui/kit";
 import { navigate } from "../../../nav";
 import { ApiError } from "../../../api/client";
-import { useServer } from "../../../api/server";
+import { qk, reloadClub, reloadSquad, useApiQuery } from "../../../api/queries";
 import { squadExtraApi, type TrainOut } from "../../../api/squadExtra";
-import { BackLink, Btn, Empty, ErrorBox, Loading, errText, useLoad } from "../league/shared";
+import { BackLink, Btn, Empty, ErrorBox, Loading, errText } from "../league/shared";
 import { KV, State } from "../market/shared";
 import { PlayerPicker, skillName, useRosterPlayer } from "./shared";
 
@@ -22,7 +22,7 @@ const at = (epoch: number) => new Date(epoch * 1000).toLocaleString(undefined, {
 export function ServerTraining() {
   const { p, players, pick, error: rosterErr, loading: rosterLoading, reload: reloadRoster } = useRosterPlayer();
   const id = p?.id ?? null;
-  const tr = useLoad(() => (id ? squadExtraApi.training(id) : Promise.resolve(null)), [id]);
+  const tr = useApiQuery(qk.training(id), () => (id ? squadExtraApi.training(id) : Promise.resolve(null)));
   const [busy, setBusy] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [done, setDone] = useState<TrainOut | null>(null);
@@ -31,7 +31,7 @@ export function ServerTraining() {
     setBusy(skill); setErr(null); setDone(null);
     try {
       setDone(await squadExtraApi.train(id, skill));
-      await Promise.all([tr.reload(), useServer.getState().refreshSquad(), useServer.getState().load()]);
+      await Promise.all([tr.reload(), reloadSquad(), reloadClub()]);
       reloadRoster();
     } catch (e) { setErr(trainMsg(e)); await tr.reload(); } finally { setBusy(null); }
   };

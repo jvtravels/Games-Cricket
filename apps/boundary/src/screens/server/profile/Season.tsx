@@ -1,8 +1,9 @@
 import { Phone } from "../../../ui/kit";
 import { navigate } from "../../../nav";
 import { api } from "../../../api/client";
-import { BackLink, Btn, DONE, Empty, ErrorBox, Loading, fixtureStatus, fxLink, nrr, ord, seasonStatus, stageName, useLoad, useMyClubId, useSeason, when } from "../league/shared";
+import { BackLink, Btn, DONE, Empty, ErrorBox, Loading, fixtureStatus, fxLink, nrr, ord, seasonStatus, stageName, useMyClubId, useSeason, when } from "../league/shared";
 import { KV } from "../market/shared";
+import { qk, useApiQuery, useCalendar } from "../../../api/queries";
 
 export const slotText = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${m % 60 ? String(m % 60).padStart(2, "0") : "00"}`;
 
@@ -24,9 +25,9 @@ export function ServerSeasonHub() {
   const me = useMyClubId();
   const s = season.data;
   const id = s?.id;
-  const table = useLoad(() => (id ? api.standings(id) : Promise.resolve([])), [id]);
-  const fx = useLoad(() => (id ? api.fixtures(id) : Promise.resolve([])), [id]);
-  const cal = useLoad(() => api.calendar(), []);
+  const table = useApiQuery(qk.standings(id), () => (id ? api.standings(id) : Promise.resolve([])));
+  const fx = useApiQuery(qk.fixtures(id), () => (id ? api.fixtures(id) : Promise.resolve([])));
+  const cal = useCalendar();
   const err = season.error ?? table.error ?? fx.error ?? cal.error;
   const reload = () => { season.reload(); table.reload(); fx.reload(); cal.reload(); };
 

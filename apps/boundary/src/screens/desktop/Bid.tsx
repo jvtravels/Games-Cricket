@@ -2,27 +2,27 @@ import { useState } from "react";
 import { useLocalSearchParams } from "expo-router";
 import { navigate } from "../../nav";
 import { api, ApiError } from "../../api/client";
-import { useServer } from "../../api/server";
+import { qk, reloadClub, useApiQuery, useWallet } from "../../api/queries";
 import { Portrait, PlayerRow } from "../../ui/game";
 import { Ico } from "../../ui/art";
-import { BackBtn, KV, State, errMsg, fetchAuction, fmt, lakh, spoken, stepFor, useFetched, useServerClock } from "../server/market/shared";
+import { BackBtn, KV, State, errMsg, fetchAuction, fmt, lakh, spoken, stepFor, useServerClock } from "../server/market/shared";
 import { Desk, Err, Loading, Meter, Panel, Seam } from "./parts";
 import { ErrText } from "../../ui/kit";
 
 export function DesktopBid() {
   const { l: id } = useLocalSearchParams<{ l: string }>();
-  const wallet = useServer((s) => s.wallet);
+  const wallet = useWallet().data;
   const clock = useServerClock();
   const [text, setText] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ tone: "err" | "ok"; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [ended, setEnded] = useState(false);
-  const r = useFetched(() => fetchAuction(String(id)), [id], 3000, !ended, (a) => { clock.sync(a.server_time); });
+  const r = useApiQuery(qk.auction(String(id)), () => fetchAuction(String(id)), { pollMs: 3000, active: !ended, onData: (a) => { clock.sync(a.server_time); } });
   const a = r.data;
   const left = a ? Date.parse(a.end_at) - clock.now() : 0;
   const closed = !!a && (a.status !== "open" || left <= 0);
   if (closed && !ended) setEnded(true);
-  const similar = useFetched(() => api.auctions({ limit: 12 }), [], 0);
+  const similar = useApiQuery(qk.auctions({ limit: 12 }), () => api.auctions({ limit: 12 }));
 
   const crumb = <BackBtn label="market" onClick={() => navigate("market")} />;
   if (!a) {
@@ -51,7 +51,7 @@ export function DesktopBid() {
       const b = await api.bid(a.id, parsed);
       setText(null);
       setMsg({ tone: "ok", text: b.leading ? "Bid placed. You are leading and your maximum stays private." : "Bid placed, but a rival's maximum is higher. Raise it to retake the lead." });
-      await Promise.all([r.reload(), useServer.getState().load()]);
+      await Promise.all([r.reload(), reloadClub()]);
     } catch (e) {
       setMsg({ tone: "err", text: errMsg(e) });
       if (e instanceof ApiError && e.status === 409) void r.reload();
@@ -59,7 +59,7 @@ export function DesktopBid() {
   };
   const buyNow = async () => {
     setBusy(true); setMsg(null);
-    try { await api.buyNow(a.id); await Promise.all([r.reload(), useServer.getState().load()]); setMsg({ tone: "ok", text: `Bought ${p.name}.` }); }
+    try { await api.buyNow(a.id); await Promise.all([r.reload(), reloadClub()]); setMsg({ tone: "ok", text: `Bought ${p.name}.` }); }
     catch (e) { setMsg({ tone: "err", text: errMsg(e) }); }
     finally { setBusy(false); }
   };
@@ -102,7 +102,7 @@ export function DesktopBid() {
               {won && <State tone="ok" icon="shield" label="Won" title={`${p.name} is yours`}>You paid {lakh(a.current_price_lakh)}, never more than your private maximum. Place them in your lineup from the squad tab.</State>}
               {!won && hasBid && <State icon="lock" label="Lost" title="You did not win this auction">Your reserved purse is released. Nothing was charged.</State>}
               {a.i_am_seller && <State icon="lock" label="Your listing" title="This listing has ended">Check My listings for the outcome.</State>}
-              <button type="button" className="btn s" onClick={() => { void useServer.getState().load(); navigate("market"); }}>Back to market</button>
+              <button type="button" className="btn s" onClick={() => { void reloadClub(); navigate("market"); }}>Back to market</button>
             </>
           ) : (
             <>

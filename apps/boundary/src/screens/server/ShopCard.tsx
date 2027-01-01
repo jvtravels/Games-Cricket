@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { ApiError } from "../../api/client";
 import { shopApi, type ShopItem } from "../../api/shop";
-import { useServer } from "../../api/server";
+import { reloadHome } from "../../api/queries";
 
 /** Cosmetic store, paid in Coins. Hidden while the server flag is off (the call 404s). */
 export function ShopCard() {
@@ -16,7 +16,7 @@ export function ShopCard() {
     setBusy(it.sku); setNote(null);
     try {
       if (it.owned) await shopApi.equip(it.sku); else await shopApi.buy(it.sku);
-      if (!it.owned) await useServer.getState().refreshHome();
+      if (!it.owned) await reloadHome();
       setNote(it.owned ? `${it.name} equipped.` : `${it.name} is yours.`);
     } catch (e) { setNote(e instanceof ApiError ? e.message : "Something went wrong. Try again."); }
     finally { setBusy(null); await reload(); }

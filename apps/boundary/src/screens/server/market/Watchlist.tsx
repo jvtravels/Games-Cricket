@@ -1,14 +1,15 @@
 import { Phone } from "../../../ui/kit";
 import { navigate } from "../../../nav";
 import { api } from "../../../api/client";
+import { qk, useApiQuery } from "../../../api/queries";
 import { AuctionRow } from "./AuctionRow";
 import { ReminderSwitch } from "./Watch";
-import { BackBtn, State, useFetched, useServerClock } from "./shared";
+import { BackBtn, State, useServerClock } from "./shared";
 
 // Auctions this club is following. Live ones first; finished ones stay for 7 days so the result can be seen.
 export function ServerWatchlist() {
   const clock = useServerClock();
-  const r = useFetched(() => api.watchlist(), [], 5000, true, (d) => { if (d[0]) clock.sync(d[0].server_time); });
+  const r = useApiQuery(qk.watchlist, api.watchlist, { pollMs: 5000, onData: (d) => { if (d[0]) clock.sync(d[0].server_time); } });
   const now = clock.now();
   const list = r.data ?? [];
   const live = list.filter((a) => a.status === "open" && Date.parse(a.end_at) > now);

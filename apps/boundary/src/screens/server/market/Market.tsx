@@ -1,17 +1,15 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Phone, ErrText } from "../../../ui/kit";
 import { navigate } from "../../../nav";
 import { api, type Auction, type MarketCriteria, type SavedSearch } from "../../../api/client";
-import { useServer } from "../../../api/server";
+import { qk, useApiQuery, useWallet } from "../../../api/queries";
 import { AuctionRow } from "./AuctionRow";
-import { KV, State, errMsg, lakh, useFetched, useServerClock } from "./shared";
+import { KV, State, errMsg, lakh, useServerClock } from "./shared";
 import { Filters, SORTS, STATUSES, clean, countActive, describe } from "./Filters";
 
 // Market: every filter and sort runs on the server, so paging stays correct and nothing is hidden client-side.
 export function ServerMarket() {
-  const wallet = useServer((s) => s.wallet);
-  // Opened straight from a link, the purse may not be loaded yet: fetch it rather than show "…" forever.
-  useEffect(() => { const s = useServer.getState(); if (!s.wallet && s.status !== "loading") void s.load(); }, []);
+  const wallet = useWallet().data;
   const clock = useServerClock();
   const [crit, setCrit] = useState<MarketCriteria>({});
   const [panel, setPanel] = useState(false);
@@ -21,11 +19,11 @@ export function ServerMarket() {
   const [moreErr, setMoreErr] = useState<string | null>(null);
   const [saving, setSaving] = useState<string | null>(null);
   const [saveMsg, setSaveMsg] = useState<{ tone: "ok" | "err"; text: string } | null>(null);
-  const key = JSON.stringify(clean(crit));
-  const page = useFetched(() => api.auctions({ ...clean(crit), limit: 20 }), [key], 5000, true,
-    (r) => { if (r.items[0]) clock.sync(r.items[0].server_time); setCursor((c) => (more.length ? c : r.next_cursor)); });
-  const mine = useFetched(() => api.myBids(), [], 10000);
-  const saved = useFetched(() => api.savedSearches(), [], 30000);
+  const first = { ...clean(crit), limit: 20 };
+  const page = useApiQuery(qk.auctions(first), () => api.auctions(first), { pollMs: 5000, keep: true,
+    onData: (r) => { if (r.items[0]) clock.sync(r.items[0].server_time); setCursor((c) => (more.length ? c : r.next_cursor)); } });
+  const mine = useApiQuery(qk.myBids, api.myBids, { pollMs: 10000 });
+  const saved = useApiQuery(qk.savedSearches, api.savedSearches, { pollMs: 30000 });
 
   const apply = (c: MarketCriteria) => { setCrit(clean(c)); setMore([]); setCursor(null); setMoreErr(null); };
   const items = [...(page.data?.items ?? []), ...more.filter((m) => !page.data?.items.some((i) => i.id === m.id))];
