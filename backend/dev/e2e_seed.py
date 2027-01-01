@@ -82,6 +82,10 @@ def main() -> None:
     assert r.status_code in (200, 201), r.text
     seed: dict[str, object] = {"alice_token": alice, "alice_club": f"E2E Alice {run}", "bid_auction": ids[0], "buy_auction": ids[1],
                             "trade_give": roster[-3]["name"], "league_name": f"E2E Open League {run}"}
+    if "--scouting" in sys.argv:  # THIS local/test database only; the code default stays off
+        with eng.begin() as c:
+            c.execute(text("update feature_flags set enabled=true where name='scouting'"))
+        seed["scouting"] = True
     if "--live" in sys.argv:
         seed["live_fixture"] = _live_fixture(eng, call, alice, run)
     with open(out, "w") as f:

@@ -1,3 +1,4 @@
+"""Weekly scouting trips (scout-v2): criteria, 3 prospects, Coin fee, one Purse signing, ad extra trip."""
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
@@ -6,37 +7,46 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
 
+from app.config import settings
+from app.domains.ads.rewards import sign as ad_sign
 from app.domains.scouting.service import POLICY
+from app.domains.wallet.ledger import Entry, balance, ensure_club_accounts, post, system_account
 from tests.api.conftest import auth
+
+SECRET = "test-ads-secret"
 
 
 @pytest.fixture
 def flag(engine: Engine):  # type: ignore[no-untyped-def]
-    def set_(on: bool) -> None:
+    def set_(on: bool, name: str = "scouting") -> None:
         with engine.begin() as c:
-            c.execute(text("update feature_flags set enabled=:o where name='scouting'"), {"o": on})
+            c.execute(text("update feature_flags set enabled=:o where name=:n"), {"o": on, "n": name})
     yield set_
     set_(False)
+    set_(False, "ads_rewarded")
 
 
 class S:
     def __init__(self, client: TestClient, tok: str, cid: str) -> None:
         self.c, self.tok, self.cid = client, tok, cid
 
-    def offer(self) -> Any:
+    def status(self) -> Any:
         return self.c.get("/v1/scout", headers=auth(self.tok))
 
-    def accept(self, oid: str, key: str | None = None) -> Any:
-        return self.c.post(f"/v1/scout/{oid}/accept", json={}, headers=auth(self.tok, key or uuid.uuid4().hex))
+    def send(self, criteria: dict[str, Any] | None = None, kind: str = "weekly", key: str | None = None) -> Any:
+        return self.c.post("/v1/scout/trips", json={"kind": kind, "criteria": criteria or {}},
+                           headers=auth(self.tok, key or uuid.uuid4().hex))
 
-    def decline(self, oid: str) -> Any:
-        return self.c.post(f"/v1/scout/{oid}/decline", json={}, headers=auth(self.tok, uuid.uuid4().hex))
+    def sign(self, pid: str, key: str | None = None) -> Any:
+        return self.c.post(f"/v1/scout/prospects/{pid}/sign", json={},
+                           headers=auth(self.tok, key or uuid.uuid4().hex))
 
-    def purse(self) -> int:
-        return int(self.c.get("/v1/wallet", headers=auth(self.tok)).json()["purse_available"])
+    def wallet(self) -> dict[str, int]:
+        w = self.c.get("/v1/wallet", headers=auth(self.tok)).json()
+        return {"purse": int(w["purse_available"]), "coins": int(w["coins_available"])}
 
-    def roster(self) -> int:
-        return len(self.c.get("/v1/club/roster", headers=auth(self.tok)).json()["players"])
+    def roster(self) -> list[dict[str, Any]]:
+        return list(self.c.get("/v1/club/roster", headers=auth(self.tok)).json()["players"])
 
 
 @pytest.fixture
@@ -48,8 +58,8 @@ def s(client: TestClient, token):  # type: ignore[no-untyped-def]
     return S(client, t, r.json()["id"])
 
 
-def _free_slot(engine: Engine, cid: str) -> None:
-    with engine.begin() as c:  # a fresh club is at 16 of 22; fill it to the cap for the full-roster test
+def _fill_roster(engine: Engine, cid: str) -> None:
+    with engine.begin() as c:
         n = c.execute(text("select count(*) from players where club_id=:c and status='owned'"), {"c": cid}).scalar_one()
         for i in range(22 - n):
             c.execute(text(
@@ -58,118 +68,247 @@ def _free_slot(engine: Engine, cid: str) -> None:
                 "50,50,50,50,50,50,50,50,0,50,60,25,38)"), {"c": cid, "n": f"Filler {i}"})
 
 
-def test_off_by_default(s: S) -> None:
-    assert s.offer().status_code == 404
-
-
-def test_offer_shows_range_never_the_ceiling(s: S, flag, engine: Engine) -> None:  # type: ignore[no-untyped-def]
-    flag(True)
-    r = s.offer()
-    assert r.status_code == 200
-    o = r.json()["offer"]
-    assert o["status"] == "offered" and o["price_lakh"] == POLICY.price_lakh
-    assert o["potential_low"] <= o["potential_high"] and o["potential_low"] >= o["rating"]
-    assert 17 <= o["age"] <= 20
-    assert "prospect" not in o and "true_potential" not in o and "potential" not in o
-    assert o["potential_high"] - o["potential_low"] == POLICY.range_width
-    with engine.begin() as c:  # the private ceiling sits inside the disclosed range
-        row = c.execute(text("select prospect, potential_low lo, potential_high hi from scout_offers where id=:i"),
-                        {"i": o["id"]}).one()
-    assert row.lo <= row.prospect["potential"] <= row.hi
-    assert s.offer().json()["offer"]["id"] == o["id"]  # same offer all cycle, no reroll by refreshing
-
-
-def test_accept_pays_purse_and_adds_player(s: S, flag, engine: Engine) -> None:  # type: ignore[no-untyped-def]
-    flag(True)
-    o = s.offer().json()["offer"]
-    before_p, before_n = s.purse(), s.roster()
-    r = s.accept(o["id"])
-    assert r.status_code == 200, r.text
-    assert s.purse() == before_p - POLICY.price_lakh and s.roster() == before_n + 1
+def _last_week(engine: Engine, cid: str) -> None:
     with engine.begin() as c:
-        p = c.execute(text("select status, potential, age from players where id=:i"),
-                      {"i": r.json()["player_id"]}).one()
-        assert p.status == "owned" and 17 <= p.age <= 20
-        assert c.execute(text("select coalesce(sum(balance),0) from ledger_accounts where currency='purse'")
-                         ).scalar_one() == 0
-    again = s.accept(o["id"])  # fresh key: already taken
-    assert again.status_code == 409 and s.roster() == before_n + 1
-    assert s.offer().json()["offer"]["status"] == "accepted"
+        c.execute(text("update scout_trips set week_start = week_start - 7, expires_at = expires_at - interval '7 days'"
+                       " where club_id=:c"), {"c": cid})
+
+
+def test_off_by_default(s: S) -> None:
+    assert s.status().status_code == 404
+    assert s.send().status_code == 404
+    assert s.sign(str(uuid.uuid4())).status_code == 404
+
+
+def test_status_lists_choices_and_one_weekly_trip(s: S, flag) -> None:  # type: ignore[no-untyped-def]
+    flag(True)
+    b = s.status().json()
+    assert b["policy_version"] == "scout-v2" and b["fee_coins"] == 20 and b["sign_price_lakh"] == 100
+    assert b["weekly_trip_available"] is True and b["trips"] == []
+    assert "Spinner" in b["options"]["roles"] and len(b["options"]["regions"]) == 12
+    assert b["extra_trip"] == {"enabled": False, "used": False, "unlocked": False, "can_watch": False}
+    assert 0 < b["week_ends_in_seconds"] <= 7 * 86400
+
+
+def test_trip_charges_coins_and_finds_three_young_prospects(s: S, flag, engine: Engine) -> None:  # type: ignore[no-untyped-def]
+    flag(True)
+    before = s.wallet()
+    r = s.send()
+    assert r.status_code == 201, r.text
+    trip = r.json()["trip"]
+    after = s.wallet()
+    assert after["coins"] == before["coins"] - POLICY.fee_coins and after["purse"] == before["purse"]
+    assert len(trip["prospects"]) == 3 and trip["open"] is True and trip["kind"] == "weekly"
+    for p in trip["prospects"]:
+        assert 17 <= p["age"] <= 20 and 50 <= p["rating"] <= 62
+        assert p["potential_high"] - p["potential_low"] == POLICY.range_width and p["potential_low"] >= p["rating"]
+        assert "potential" not in p and "prospect" not in p
+    with engine.begin() as c:  # the private ceiling sits inside each disclosed range
+        rows = c.execute(text("select prospect, potential_low lo, potential_high hi from scout_prospects p "
+                              "join scout_trips t on t.id=p.trip_id where t.club_id=:c"), {"c": s.cid}).all()
+        src = c.execute(text("select count(*) from journal_tx where source='scout' and reason='scout trip'")
+                        ).scalar_one()
+    assert len(rows) == 3 and all(x.lo <= x.prospect["potential"] <= x.hi for x in rows) and src >= 1
+    assert s.status().json()["trips"][0]["id"] == trip["id"]  # refreshing shows the same trip, no reroll
+
+
+def test_only_one_weekly_trip_then_next_week_opens(s: S, flag, engine: Engine) -> None:  # type: ignore[no-untyped-def]
+    flag(True)
+    assert s.send().status_code == 201
+    coins = s.wallet()["coins"]
+    r = s.send()
+    assert r.status_code == 409 and r.json()["code"] == "SCOUT_LIMIT" and s.wallet()["coins"] == coins
+    assert s.status().json()["weekly_trip_available"] is False
+    _last_week(engine, s.cid)
+    assert s.status().json()["trips"] == [] and s.send().status_code == 201
+
+
+@pytest.mark.parametrize("crit", [
+    {"role": "Spinner", "bowling_style": "left_arm_wrist"},
+    {"role": "Fast bowler", "batting_hand": "left", "region": "Ironvale"},
+    {"bowling_style": "off_spin"},
+    {"role": "Wicketkeeper", "region": "Amber Delta", "focus": "raw"},
+    {"role": "Opener", "focus": "ready"},
+])
+def test_criteria_are_honoured_and_stay_true_after_signing(  # type: ignore[no-untyped-def]
+        s: S, flag, engine: Engine, crit: dict[str, str]) -> None:
+    flag(True)
+    r = s.send(crit)
+    assert r.status_code == 201, r.text
+    trip = r.json()["trip"]
+    hand = {"left": "Left-handed", "right": "Right-handed"}
+    for p in trip["prospects"]:
+        if "role" in crit:
+            assert p["role"] == crit["role"]
+        if "region" in crit:
+            assert p["region"] == crit["region"]
+        if "batting_hand" in crit:
+            assert p["batting_hand"] == hand[crit["batting_hand"]]
+        if crit.get("focus") == "ready":
+            assert p["rating"] >= 56
+        if crit.get("focus") == "raw":
+            assert p["rating"] <= 55
+    pid = trip["prospects"][0]["id"]
+    assert s.sign(pid).status_code == 200
+    with engine.begin() as c:  # the real player row's generated columns agree with what was promised
+        row = c.execute(text("select bat_hand, bowl_style, role from players where id=:i"), {"i": pid}).one()
+    if "batting_hand" in crit:
+        assert row.bat_hand == crit["batting_hand"]
+    if "bowling_style" in crit:
+        assert row.bowl_style == crit["bowling_style"]
+    if "role" in crit:
+        assert row.role == crit["role"]
+
+
+@pytest.mark.parametrize("crit", [
+    {"role": "Goalkeeper"}, {"region": "Mumbai"}, {"batting_hand": "both"}, {"bowling_style": "chinaman"},
+    {"focus": "cheap"}, {"role": "Opener", "bowling_style": "leg_spin"},
+])
+def test_bad_criteria_are_rejected_without_charge(s: S, flag, crit: dict[str, str]) -> None:  # type: ignore[no-untyped-def]
+    flag(True)
+    coins = s.wallet()["coins"]
+    r = s.send(crit)
+    assert r.status_code == 422 and s.wallet()["coins"] == coins
+    assert s.status().json()["weekly_trip_available"] is True
+
+
+def test_unknown_field_rejected(s: S, flag) -> None:  # type: ignore[no-untyped-def]
+    flag(True)
+    assert s.send({"rating": 90}).status_code == 422
+
+
+def test_sign_one_pays_purse_and_adds_player(s: S, flag, engine: Engine) -> None:  # type: ignore[no-untyped-def]
+    flag(True)
+    trip = s.send().json()["trip"]
+    before, n = s.wallet(), len(s.roster())
+    first, second = trip["prospects"][0], trip["prospects"][1]
+    r = s.sign(first["id"])
+    assert r.status_code == 200 and r.json()["player_id"] == first["id"]
+    assert s.wallet()["purse"] == before["purse"] - POLICY.sign_price_lakh
+    assert s.wallet()["coins"] == before["coins"]
+    players = s.roster()
+    assert len(players) == n + 1 and any(p["id"] == first["id"] for p in players)
+    r2 = s.sign(second["id"])
+    assert r2.status_code == 409 and r2.json()["code"] == "SCOUT_CLOSED"
+    t = s.status().json()["trips"][0]
+    assert t["open"] is False and t["signed_prospect_id"] == first["id"]
+    with engine.begin() as c:
+        bad = c.execute(text("select count(*) from (select tx_id from journal_entries group by tx_id "
+                             "having sum(delta) <> 0) x")).scalar_one()
+        hist = c.execute(text("select count(*) from player_history where player_id=:p and reason='scout_sign'"),
+                         {"p": first["id"]}).scalar_one()
+    assert bad == 0 and hist == 1
 
 
 def test_same_key_replays_once(s: S, flag) -> None:  # type: ignore[no-untyped-def]
     flag(True)
-    o = s.offer().json()["offer"]
-    before, k = s.purse(), uuid.uuid4().hex
-    a, b = s.accept(o["id"], k), s.accept(o["id"], k)
-    assert a.status_code == b.status_code == 200 and b.headers["Idempotent-Replayed"] == "true"
-    assert s.purse() == before - POLICY.price_lakh
+    k = uuid.uuid4().hex
+    a, b = s.send(key=k), s.send(key=k)
+    assert a.status_code == 201 and b.status_code == 201 and a.json() == b.json()
+    pid = a.json()["trip"]["prospects"][0]["id"]
+    purse = s.wallet()["purse"]
+    k2 = uuid.uuid4().hex
+    assert s.sign(pid, k2).status_code == 200 and s.sign(pid, k2).status_code == 200
+    assert s.wallet()["purse"] == purse - POLICY.sign_price_lakh
 
 
-def test_decline_costs_nothing_and_no_second_offer_this_cycle(s: S, flag) -> None:  # type: ignore[no-untyped-def]
+def test_concurrent_signings_sign_once(s: S, flag) -> None:  # type: ignore[no-untyped-def]
     flag(True)
-    o = s.offer().json()["offer"]
-    before, n = s.purse(), s.roster()
-    assert s.decline(o["id"]).status_code == 200
-    assert s.purse() == before and s.roster() == n
-    assert s.accept(o["id"]).status_code == 409
-    again = s.offer().json()
-    assert again["offer"]["id"] == o["id"] and again["offer"]["status"] == "declined"  # no reroll
-
-
-def test_expired_offer_cannot_be_accepted(s: S, flag, engine: Engine) -> None:  # type: ignore[no-untyped-def]
-    flag(True)
-    o = s.offer().json()["offer"]
-    with engine.begin() as c:
-        c.execute(text("update scout_offers set expires_at = now() - interval '1 second' where id=:i"), {"i": o["id"]})
-    r = s.accept(o["id"])
-    assert r.status_code == 409 and r.json()["code"] == "SCOUT_EXPIRED"
-    assert s.offer().json()["offer"]["status"] == "expired"
-
-
-def test_full_roster_blocks_accept_without_charge(s: S, flag, engine: Engine) -> None:  # type: ignore[no-untyped-def]
-    flag(True)
-    o = s.offer().json()["offer"]
-    _free_slot(engine, s.cid)
-    before = s.purse()
-    r = s.accept(o["id"])
-    assert r.status_code == 409 and r.json()["code"] == "NO_SLOT"
-    assert s.purse() == before
-
-
-def test_cannot_afford_is_rejected_without_a_player(s: S, flag, engine: Engine) -> None:  # type: ignore[no-untyped-def]
-    flag(True)
-    o = s.offer().json()["offer"]
-    with engine.begin() as c:
-        c.execute(text("update scout_offers set price_lakh=999999 where id=:i"), {"i": o["id"]})
-    n = s.roster()
-    r = s.accept(o["id"])
-    assert r.status_code == 409 and r.json()["code"] == "INSUFFICIENT_FUNDS" and s.roster() == n
-
-
-def test_next_cycle_gives_a_new_offer(s: S, flag, engine: Engine) -> None:  # type: ignore[no-untyped-def]
-    flag(True)
-    first = s.offer().json()["offer"]["id"]
-    with engine.begin() as c:
-        c.execute(text("update clubs set created_at = created_at - make_interval(days => :d) where id=:c"),
-                  {"d": POLICY.cycle_days, "c": s.cid})
-    assert s.offer().json()["offer"]["id"] != first
-
-
-def test_concurrent_accepts_sign_once(s: S, flag) -> None:  # type: ignore[no-untyped-def]
-    flag(True)
-    o = s.offer().json()["offer"]
-    n = s.roster()
+    ids = [p["id"] for p in s.send().json()["trip"]["prospects"]]
+    n = len(s.roster())
     with ThreadPoolExecutor(6) as ex:
-        codes = list(ex.map(lambda _: s.accept(o["id"]).status_code, range(6)))
-    assert codes.count(200) == 1 and codes.count(409) == 5 and s.roster() == n + 1
+        codes = list(ex.map(lambda i: s.sign(ids[i % 3]).status_code, range(6)))
+    assert codes.count(200) == 1 and codes.count(409) == 5 and len(s.roster()) == n + 1
 
 
-def test_other_club_cannot_touch_my_offer(s: S, flag, client: TestClient, token) -> None:  # type: ignore[no-untyped-def]
+def test_expired_report_cannot_be_signed(s: S, flag, engine: Engine) -> None:  # type: ignore[no-untyped-def]
     flag(True)
-    o = s.offer().json()["offer"]
+    pid = s.send().json()["trip"]["prospects"][0]["id"]
+    with engine.begin() as c:
+        c.execute(text("update scout_trips set expires_at = now() - interval '1 second' where club_id=:c"),
+                  {"c": s.cid})
+    r = s.sign(pid)
+    assert r.status_code == 409 and r.json()["code"] == "SCOUT_EXPIRED"
+
+
+def test_full_roster_blocks_signing_without_charge(s: S, flag, engine: Engine) -> None:  # type: ignore[no-untyped-def]
+    flag(True)
+    pid = s.send().json()["trip"]["prospects"][0]["id"]
+    _fill_roster(engine, s.cid)
+    purse = s.wallet()["purse"]
+    r = s.sign(pid)
+    assert r.status_code == 409 and r.json()["code"] == "NO_SLOT" and s.wallet()["purse"] == purse
+
+
+def test_not_enough_coins_sends_nothing(s: S, flag, engine: Engine) -> None:  # type: ignore[no-untyped-def]
+    flag(True)
+    with engine.begin() as c:  # spend every Coin through a balanced ledger burn so the club has none left
+        accts = ensure_club_accounts(c, uuid.UUID(s.cid))
+        left = balance(c, accts[("coins", "available")])
+        sink = system_account(c, "test_burn", "coins", "burn")
+        post(c, business_key=f"test-drain:{s.cid}", currency="coins", source="test", reason="test", actor="system",
+             ref=s.cid, entries=[Entry(accts[("coins", "available")], -left), Entry(sink, left)])
+    r = s.send()
+    assert r.status_code == 409 and r.json()["code"] == "INSUFFICIENT_FUNDS"
+    assert s.status().json()["trips"] == []
+
+
+def test_other_club_cannot_sign_my_prospect(s: S, flag, client: TestClient, token) -> None:  # type: ignore[no-untyped-def]
+    flag(True)
+    pid = s.send().json()["trip"]["prospects"][0]["id"]
     t = token()
     client.post("/v1/clubs", json={"name": f"Rival {uuid.uuid4().int % 10**12:012d}", "city": "Pune"},
                 headers=auth(t, "club-key-0001"))
-    other = S(client, t, "")
-    assert other.accept(o["id"]).status_code == 404 and other.decline(o["id"]).status_code == 404
+    assert S(client, t, "").sign(pid).status_code == 404
+
+
+# --- extra trip unlocked by a rewarded video ------------------------------------------------------------
+
+def _video(s: S, monkeypatch: pytest.MonkeyPatch) -> Any:
+    monkeypatch.setattr(settings, "ads_callback_secret", SECRET)
+    o = s.c.post("/v1/ads/offers", json={"currency": "scout_trip", "placement": "scout"},
+                 headers=auth(s.tok, uuid.uuid4().hex))
+    if o.status_code != 201:
+        return o
+    oid, txn = o.json()["offer_id"], uuid.uuid4().hex
+    return s.c.post("/v1/ads/callback", json={"offer_id": oid, "provider_txn": txn,
+                                              "signature": ad_sign(SECRET, oid, txn)})
+
+
+def test_extra_trip_needs_ads_flag(s: S, flag, monkeypatch: pytest.MonkeyPatch) -> None:  # type: ignore[no-untyped-def]
+    flag(True)
+    assert s.send(kind="ad").status_code == 404
+    assert _video(s, monkeypatch).status_code == 404
+
+
+def test_extra_trip_only_after_verified_video(s: S, flag, monkeypatch: pytest.MonkeyPatch) -> None:  # type: ignore[no-untyped-def]
+    flag(True)
+    flag(True, "ads_rewarded")
+    r = s.send(kind="ad")
+    assert r.status_code == 409 and r.json()["code"] == "SCOUT_LIMIT"
+    assert s.status().json()["extra_trip"]["can_watch"] is True
+    before = s.wallet()
+    g = _video(s, monkeypatch)
+    assert g.status_code == 200 and g.json()["granted"] is True
+    assert s.wallet() == before  # the video grants a trip, not money
+    ex = s.status().json()["extra_trip"]
+    assert ex["unlocked"] is True and ex["can_watch"] is False
+    t = s.send({"role": "Spinner"}, kind="ad")
+    assert t.status_code == 201 and t.json()["trip"]["fee_coins"] == 0 and s.wallet() == before
+    ex = s.status().json()["extra_trip"]
+    assert ex == {"enabled": True, "used": True, "unlocked": False, "can_watch": False}
+    assert s.send(kind="ad").status_code == 409  # one extra trip per week
+    assert s.send().status_code == 201  # the paid weekly trip is separate
+
+
+def test_second_video_same_week_is_refused(s: S, flag, engine: Engine,  # type: ignore[no-untyped-def]
+                                           monkeypatch: pytest.MonkeyPatch) -> None:
+    flag(True)
+    flag(True, "ads_rewarded")
+    assert _video(s, monkeypatch).status_code == 200
+    with engine.begin() as c:  # step past the ads minimum gap so only the weekly rule can refuse
+        c.execute(text("update ad_offers set granted_at = granted_at - interval '2 minutes' where club_id=:c"),
+                  {"c": s.cid})
+    assert s.send(kind="ad").status_code == 201
+    r = _video(s, monkeypatch)
+    assert r.status_code == 409 and r.json()["code"] == "RATE_LIMITED"

@@ -68,9 +68,10 @@ from app.contracts.v1 import (
     ReleasePlayer,
     Roster,
     Scorecard,
-    ScoutAcceptOut,
-    ScoutDeclineOut,
     ScoutOut,
+    ScoutSignOut,
+    ScoutTripIn,
+    ScoutTripOut,
     SeasonMember,
     SeasonOut,
     ShopBuyOut,
@@ -918,23 +919,23 @@ def ads_callback(body: AdCallback, request: Request) -> Any:
 
 
 @router.get("/scout", response_model=ScoutOut)
-def scout_offer(request: Request, p: CurrentPrincipal) -> Any:
+def scout_status(request: Request, p: CurrentPrincipal) -> Any:
     return run_in_transaction(request.app.state.engine,
-                              lambda c: scouting.current(c, _my_club_id(c, p.account_id).id))
+                              lambda c: scouting.status(c, _my_club_id(c, p.account_id).id))
 
 
-@router.post("/scout/{offer_id}/accept", response_model=ScoutAcceptOut)
-def scout_accept(offer_id: UUID, request: Request, response: Response, p: CurrentPrincipal,
-                 idempotency_key: IdemKey = None) -> Any:
-    return _idem_write(request, response, p, idempotency_key, f"POST /v1/scout/{offer_id}/accept", {},
-                       lambda c, club: scouting.accept(c, club, offer_id))
+@router.post("/scout/trips", response_model=ScoutTripOut, status_code=201)
+def scout_trip(body: ScoutTripIn, request: Request, response: Response, p: CurrentPrincipal,
+               idempotency_key: IdemKey = None) -> Any:
+    return _idem_write(request, response, p, idempotency_key, "POST /v1/scout/trips", body.model_dump(),
+                       lambda c, club: scouting.send(c, club, body.kind, body.criteria.model_dump()), ok=201)
 
 
-@router.post("/scout/{offer_id}/decline", response_model=ScoutDeclineOut)
-def scout_decline(offer_id: UUID, request: Request, response: Response, p: CurrentPrincipal,
-                  idempotency_key: IdemKey = None) -> Any:
-    return _idem_write(request, response, p, idempotency_key, f"POST /v1/scout/{offer_id}/decline", {},
-                       lambda c, club: scouting.decline(c, club, offer_id))
+@router.post("/scout/prospects/{prospect_id}/sign", response_model=ScoutSignOut)
+def scout_sign(prospect_id: UUID, request: Request, response: Response, p: CurrentPrincipal,
+               idempotency_key: IdemKey = None) -> Any:
+    return _idem_write(request, response, p, idempotency_key, f"POST /v1/scout/prospects/{prospect_id}/sign", {},
+                       lambda c, club: scouting.sign(c, club, prospect_id))
 
 
 @router.get("/club/identity", response_model=IdentityOut)

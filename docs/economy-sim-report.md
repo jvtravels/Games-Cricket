@@ -962,3 +962,33 @@ LAUNCH GATE SUMMARY (worst seed; PASS/FAIL)
   cand_small_launch_grant               FAIL            PASS            PASS            FAIL
   cand_small_launch_grant_ads8            PASS            PASS            PASS            PASS
 ```
+
+## Weekly scouting, scout-v2 (2027-01-01)
+
+Founder request: scouting once a week for a small Coin fee. The manager picks what to look for (role, home
+region, batting hand, bowling type, ready-now or raw), the scout brings back three players aged 17 to 20, and
+the club may sign one of them. Founder prices: 20 Coins per trip, 100 L to sign one. One extra trip per week
+may be unlocked by a rewarded video (no money granted; needs the ads flag). The flag `scouting` stays OFF.
+
+Assumptions (`dev/economy_sim.py`, `scout_trip` 0.5, `scout_take` 0.25): half of the clubs that can pay the
+20 Coins send the weekly trip; a quarter of trips sign a prospect. Each signing burns 100 L and adds one
+player. Full `--launch` run, 5 seeds, 25,000 club-years per scenario. Conservation passed in every scenario.
+Affordability = share of clubs with at least 1,000 L purse (gate: 0.85 or more, worst seed).
+
+| Scenario | Trips / seed | Signed / seed | Purse burned by scouting | Affordability mean (worst) | Gate |
+|---|---|---|---|---|---|
+| baseline (nothing on) | 0 | 0 | 0 | 0.484 | fail (existing) |
+| scout_v2 alone (only the 250 welcome Coins) | 11,996 | 2,652 | 265,200 L | 0.284 (0.234) | fail |
+| scout_v2 + real Coin faucets | 113,021 | 21,805 | 2,180,540 L | 0.215 (0.052) | fail |
+| scout_v2 + grant-v1 + Coin faucets + receive cap | 112,509 | 22,225 | 2,222,500 L | 0.873 (0.798) | fail (top-decile worst 0.254) |
+| cand_grant_coins (same, without scouting) | 0 | 0 | 0 | 0.935 | pass |
+
+What it says (synthetic, not a forecast):
+- At 100 L per signing, scouting is a large Purse sink once clubs have steady Coins: about 2.2 M L a seed,
+  a third of all system-lot sales. It pushes the best candidate package (grant + Coins) from pass to fail.
+- With only the welcome Coins, each club can afford about 12 trips in total, so the feature runs dry.
+- Extra minted players (about 22k a seed) also add roster pressure and releases.
+
+Founder options (nothing is switched on), one of:
+(a) allow a signing only once every 4 weeks, (b) lower the signing price to about 25 L, or (c) keep the
+current prices and only turn scouting on together with a larger Purse faucet. Each option needs a re-run.

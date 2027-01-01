@@ -1348,3 +1348,37 @@ Risks
 - Risks: header, tab bar and heading use the old palette and a red bell dot, a departure from Floodlight that needs founder sign-off; no Squad "lineup not saved" dot.
 - Rollback: republish the previous build (ecb2487 era) with `wrangler pages deploy`, or roll back in the Cloudflare Pages dashboard.
 - Deployed (2027-01-01): web from ebf81ae published to boundary-web.pages.dev and the staging alias (check-dist-secrets ok, 15 files; served index.html matches the build). No DB or API change. Human check in the Tempo browser on the founder's club (look only): header (₹35.9 Cr, 250 coins, bell), the new tab bar and page titles showed on Home, Auction, Leagues and Club and navigation worked. Seen: `/v1/league-invites` and `/v1/friends` return 404 from the staging API (not part of this change; the API may be behind the web). Header purse reads "₹35.9 Cr" while Market reads "₹35.90 Cr" (cosmetic).
+
+## Weekly scouting, scout-v2 (2027-01-01, branch feat/weekly-scouting, flag `scouting` OFF)
+- Founder request: a weekly scout for a small fee. The manager picks role, home region, batting hand, bowling
+  type (filtered by role) and ready-now or raw; the scout returns 3 players aged 17 to 20 with exact current
+  skills and a potential range (the ceiling never leaves the server). Sign at most one, for 100 L. A trip costs
+  20 Coins, burned through the ledger. Weeks start Monday, Asia/Kolkata, on the database clock.
+- Founder rule amendment (2027-01-01, AskUserQuestion answer "Ad = 1 extra trip/week", owner may update rules):
+  one verified rewarded video may unlock ONE extra scouting trip per week. It grants no money and no Coins,
+  needs both `scouting` and `ads_rewarded` (both off), and is not a reroll of an existing trip: the earlier
+  trip and its prospects stay as they were.
+- Changed files: backend/alembic/versions/0049_scout_trips.py (new); backend/app/domains/scouting/service.py;
+  backend/app/domains/ads/rewards.py; backend/app/contracts/v1.py; backend/app/api/v1.py; backend/app/core/errors.py;
+  backend/app/domains/wallet/history.py; backend/dev/economy_sim.py; backend/dev/e2e_seed.py (`--scouting`, local
+  or test database only); backend/tests/api/test_scouting.py; backend/tests/unit/test_economy_sim.py;
+  apps/boundary/src/api/scout.ts; apps/boundary/src/api/ads.ts; apps/boundary/src/screens/server/ScoutCard.tsx;
+  apps/boundary/e2e-api/signed-in.spec.ts; packages/contracts/openapi.json; docs/economy-sim-report.md.
+- Database guarantees: one trip per club, week and kind (unique); at most one signing per trip (partial unique
+  index); an ad trip needs its own granted offer (unique, check). Fees and signings go through balanced ledger
+  postings with business keys; requests are idempotent.
+- Evidence (executed): ruff pass; mypy "no issues found in 102 source files"; full backend suite 632 passed,
+  2 skipped; scouting + ads tests 38 passed; simulator unit tests 15 passed; web tsc pass, Floodlight colour check
+  pass, lint 0 errors, unit 28 passed; e2e "scouting: choose what to look for ..." passed against a local API
+  with the flag on in that local database only (send for 20 Coins, 3 Spinner prospects, sign one, the player
+  appears in the squad, no horizontal scroll at 390 px, axe no serious or critical issues); full signed-in
+  e2e suite 33 passed, 2 skipped (the two need a live match, which is never started).
+- Not run: `npm run contract` (needs a configured service, printed "The service is not configured"); no
+  staging migration and no deploy (the flag is off, nothing visible changes).
+- Simulation gate: FAILED at the founder prices (see docs/economy-sim-report.md, "Weekly scouting, scout-v2").
+  The flag must stay off until a re-tuned policy passes.
+- Risks: migration 0049 points at 0045 because 0046 to 0048 are on other open branches; re-point
+  down_revision to the latest head before merging. The old scout-v1 offer endpoints are removed (the flag was
+  off, so no player used them); table scout_offers is kept read-only.
+- Rollback: `alembic downgrade 0045` (drops scout_trips and scout_prospects, restores the ad_offers currency
+  check) and revert the branch. With the flag off there is nothing to undo for players.

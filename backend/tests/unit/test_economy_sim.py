@@ -68,7 +68,7 @@ def test_shop_copy_matches_the_migration_catalogue() -> None:
 
 
 BUNDLE = replace(TINY, name="bundle", platform_clubs=10, hosted_share=0.5, grant_per_cycle=100, grant_claim=0.8,
-                 daily_v1=True, shop_v1=True, ads_purse=True, ads_coins=True, scout_v1=True, recv_topup_cap=600)
+                 daily_v1=True, shop_v1=True, ads_purse=True, ads_coins=True, scout_v2=True, recv_topup_cap=600)
 
 
 @pytest.mark.parametrize("sc", [BUNDLE, replace(BUNDLE, name="bundle_ring", rings=2, years=2),
@@ -109,5 +109,5 @@ def test_launch_flags_off_leave_the_baseline_unchanged() -> None:
 def test_scout_copy_matches_the_scouting_policy() -> None:
     svc = pytest.importorskip("app.domains.scouting.service")
     from dev.economy_sim import SCOUT as copy
-    assert (copy.version, copy.price_lakh, copy.cycle_days) == (
-        svc.POLICY.version, svc.POLICY.price_lakh, svc.POLICY.cycle_days)
+    assert (copy.version, copy.fee_coins, copy.sign_price_lakh, copy.prospects) == (
+        svc.POLICY.version, svc.POLICY.fee_coins, svc.POLICY.sign_price_lakh, svc.POLICY.prospects)

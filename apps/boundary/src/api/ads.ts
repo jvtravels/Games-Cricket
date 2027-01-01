@@ -9,11 +9,13 @@ const CurrencyStatus = z.object({
 });
 export const AdsStatus = z.object({ policy_version: z.string(), wait_seconds: z.number(), purse: CurrencyStatus, coins: CurrencyStatus });
 export type AdsStatus = z.infer<typeof AdsStatus>;
-export const AdOffer = z.object({ offer_id: z.string(), currency: z.enum(["purse", "coins"]), amount: z.number(), expires_at: z.string() });
+export const AdOffer = z.object({ offer_id: z.string(), currency: z.enum(["purse", "coins", "scout_trip"]), amount: z.number(), expires_at: z.string() });
 export type AdOffer = z.infer<typeof AdOffer>;
 export type RewardCurrency = "purse" | "coins";
+// "scout_trip" unlocks one extra scouting trip a week; it grants no money (placement "scout" only).
+export type OfferCurrency = RewardCurrency | "scout_trip";
 
 export const adsApi = {
   status: () => call(AdsStatus, "GET", "/ads/status"),
-  offer: (currency: RewardCurrency, placement: string) => call(AdOffer, "POST", "/ads/offers", { currency, placement }, true),
+  offer: (currency: OfferCurrency, placement: string) => call(AdOffer, "POST", "/ads/offers", { currency, placement }, true),
 };

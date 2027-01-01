@@ -3,7 +3,7 @@ import { AxeBuilder } from "@axe-core/playwright";
 import { readFileSync } from "node:fs";
 
 const seed = JSON.parse(readFileSync(process.env.E2E_SEED ?? "e2e-seed.json", "utf8")) as {
-  alice_club: string; bid_auction: string; buy_auction: string; live_fixture?: string; trade_give?: string; league_name?: string;
+  alice_club: string; bid_auction: string; buy_auction: string; live_fixture?: string; trade_give?: string; league_name?: string; scouting?: boolean;
 };
 const noHorizontalScroll = (p: import("@playwright/test").Page) =>
   p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
@@ -276,6 +276,32 @@ test("training: a suggested skill, train it, and the session shows in skill hist
   await expect(page.getByRole("listitem", { name: new RegExp(`${skill} .*Training`) })).toBeVisible();
   await expect(page.getByLabel(/^Suggested training: /)).toHaveCount(0);
   expect(await noHorizontalScroll(page)).toBe(true);
+});
+
+test("scouting: choose what to look for, send the scout for Coins, see three prospects and sign one", async ({ page }) => {
+  test.skip(!seed.scouting, "seed was made without --scouting");
+  await page.goto("/club");
+  const card = page.getByRole("region", { name: "Scouting" });
+  await expect(card).toBeVisible({ timeout: 15_000 });
+  await card.getByLabel("Role").selectOption({ label: "Spinner" });
+  await card.getByLabel("Looking for").selectOption({ index: 1 });
+  await card.getByRole("button", { name: /^Send scout for 20 Coins/ }).click();
+  await expect(card.getByRole("status")).toHaveText(/three prospects/);
+  const prospects = card.getByRole("listitem");
+  await expect(prospects).toHaveCount(3);
+  for (const p of await prospects.all()) await expect(p).toContainText("Spinner");
+  await expect(card.getByText(/Your scout has been out this week/)).toBeVisible();
+  const first = prospects.first();
+  const name = (await first.locator(".serif").textContent()) ?? "";
+  await first.getByRole("button", { name: /^Sign .* for ₹1 Cr$/ }).click();
+  await expect(card.getByRole("status")).toHaveText(`${name} has joined your squad.`);
+  await expect(card.getByRole("button", { name: /^Sign / })).toHaveCount(0);
+  await expect(first).toContainText("Signed");
+  expect(await noHorizontalScroll(page)).toBe(true);
+  const { violations } = await new AxeBuilder({ page }).include("section[aria-label='Scouting']").withTags(["wcag2a", "wcag2aa"]).analyze();
+  expect(violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id)).toEqual([]);
+  await page.goto("/squad");
+  await expect(page.getByText(name).first()).toBeVisible({ timeout: 15_000 });
 });
 
 // Accessibility scan (axe-core) of the five main signed-in screens. Fails on serious or critical issues only;
