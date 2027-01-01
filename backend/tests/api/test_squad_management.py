@@ -328,7 +328,8 @@ def test_keeper_and_bowling_plan(mk, engine: Engine) -> None:  # type: ignore[no
     try:
         assert _get(m, "/v1/club/tactics")["bowling_plan_active"] is True
         with engine.connect() as c:
-            assert plan_for_engine(c, uuid.UUID(m.cid))["bowl_phases"] == {"powerplay": bowlers[:2],
-                                                                          "death": [bowlers[2]]}
+            out = plan_for_engine(c, uuid.UUID(m.cid))
+            assert out["bowl_phases"] == {"powerplay": bowlers[:2], "death": [bowlers[2]]}
+            assert out["bowl_plan_rule"] == "engine_top2"  # new matches store the rule with the plan
     finally:
         _set_flag(engine, False)

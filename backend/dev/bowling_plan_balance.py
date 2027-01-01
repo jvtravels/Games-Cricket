@@ -48,7 +48,7 @@ def plans(eng: Any, s: dict[str, Any], side: int) -> dict[str, dict[str, list[st
     }
 
 
-def run(n: int, version: str) -> list[tuple[str, float, float, float, float]]:
+def run(n: int, version: str, rule: str = policy.TOP_TWO) -> list[tuple[str, float, float, float, float]]:
     eng = engine_for(version)
     base_wins = 0.0
     wins: dict[str, float] = {}
@@ -65,6 +65,8 @@ def run(n: int, version: str) -> list[tuple[str, float, float, float, float]]:
         for name, ph in plans(eng, fresh(), 0).items():
             s = fresh()
             s["teams"][0]["plan"]["bowl_phases"] = ph
+            if rule:
+                s["teams"][0]["plan"]["bowl_plan_rule"] = rule
             policy.play(eng, s)
             w = 1.0 if s["winner"] == 0 else 0.5 if s["winner"] is None else 0.0
             wins[name] = wins.get(name, 0.0) + w
@@ -83,10 +85,12 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--matches", type=int, default=2000)
     ap.add_argument("--engine", default="v7")
+    ap.add_argument("--rule", default=policy.TOP_TWO, help="plan rule; 'any' = the first rule (any eligible bowler)")
     a = ap.parse_args()
-    print(f"engine {a.engine}, {a.matches} paired matches, gate |shift| <= {GATE_PP} pp")
+    rule = "" if a.rule == "any" else a.rule
+    print(f"engine {a.engine}, rule {a.rule}, {a.matches} paired matches, gate |shift| <= {GATE_PP} pp")
     ok = True
-    for name, base, with_plan, shift, half in run(a.matches, a.engine):
+    for name, base, with_plan, shift, half in run(a.matches, a.engine, rule):
         passed = abs(shift) <= GATE_PP
         ok &= passed
         print(f"{name:20s} home win {base:5.1f}% -> {with_plan:5.1f}%  shift {shift:+5.1f} pp (+/- {half:.1f})"

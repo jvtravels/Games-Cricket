@@ -52,7 +52,7 @@ export function ServerBowlPlan() {
       <Status error={error} loading={loading && !ready} what="your bowling plan" onRetry={reload} />
       {ready && tactics && (<>
         {tactics.bowling_plan_active
-          ? <Notice icon="info" tone="info" title="Used in matches" body="When you don't pick a bowler for an over, the first available bowler from the phase list bowls. The 4-over limit and no back-to-back overs still apply; if none of them can bowl, the match engine chooses." />
+          ? <Notice icon="info" tone="info" title="Used in matches" body="When you don't pick a bowler for an over, your plan chooses between the match engine's two best options for that over, in your list's order. The 4-over limit and no back-to-back overs still apply; if neither option is on your list, the engine chooses." />
           : <Notice icon="info" tone="info" title="Saved, not used yet" body="Bowling plans are being balance-tested. Your picks are saved and start working when the feature is switched on. Until then the match engine chooses bowlers." />}
         <div style={{ fontSize: 12, color: "var(--muted)" }}>Pick up to {MAX} bowlers per phase, in order of preference. In a live match you can still choose any bowler yourself.</div>
         {PHASES.map(({ k, l, overs }) => (
