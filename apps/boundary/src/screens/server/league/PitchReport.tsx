@@ -71,7 +71,7 @@ export function PitchReport({ pitch, status }: { pitch: Pitch | null; status: st
       )}
       {rules && <div style={{ fontSize: 12, color: "var(--muted)" }}>{rules.surface_note}{pitch && rules.assigned_before_kickoff ? ` ${rules.assignment_note}` : ""}</div>}
       {pitch && status === "scheduled" && (
-        <Btn kind="s" label={`Recommended XI for a ${pitchName(pitch).toLowerCase()}`} onClick={() => navigate(`analysis?variant=${pitch}`)}>Recommended XI for this pitch</Btn>
+        <Btn kind="s" label="Edit line-up" onClick={() => navigate("s18")}>Edit line-up</Btn>
       )}
       <div className="div" />
       <button type="button" aria-expanded={tossOpen} onClick={() => setTossOpen((v) => !v)}

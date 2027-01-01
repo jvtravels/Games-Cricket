@@ -106,24 +106,11 @@ def test_analysis_of_a_starter_squad(mk, engine: Engine) -> None:  # type: ignor
     assert sum(r["in_xi"] for r in a["roles"]) == 11
     assert a["lineup_valid"] and a["problems"] == []
     assert len(a["bench"]) == 11
-    lu = _lineup(m)
-    ps = {p["id"]: p for p in _players(engine, m)}
     keeper_cover = next(b for b in a["bench"] if b["starter"]["role"] == "Wicketkeeper")
     assert keeper_cover["cover"] == "same_role" and keeper_cover["replacement"]["role"] == "Wicketkeeper"
-    rec = a["recommended"]
-    assert len(rec["xi"]) == 11 and len(rec["bench"]) == 5 and all(p["why"] for p in rec["xi"])
-    assert rec["changes"] == {"added": [], "removed": []}  # starter line-up is the engine's default
-    assert {p["id"] for p in rec["xi"]} == set(lu["xi"])
-    spin = _get(m, "/v1/club/squad/analysis?variant=spin")["recommended"]
-    spinners = [p for p in spin["xi"] if ps[p["id"]]["role"] == "Spinner"]
-    assert len(spinners) >= 3 and any("your call" in p["why"] for p in spin["xi"])
-    pace = _get(m, "/v1/club/squad/analysis?variant=pace")["recommended"]
-    assert sum(1 for p in pace["xi"] if ps[p["id"]]["role"] == "Fast bowler") >= 3
-    for r in (spin, pace):
-        assert v3.valid_xi([{**p, "id": p["id"]} for p in ps.values()], [p["id"] for p in r["xi"]],  # type: ignore[no-untyped-call]
-                           [p["id"] for p in r["bench"]])
-    assert "pitch" in a["note"].lower()
-    assert m.c.get("/v1/club/squad/analysis?variant=yolo", headers=auth(m.tok)).status_code == 422
+    # Founder decision 2027-01-01: the analysis describes the squad and never picks the XI.
+    assert not {"recommended", "form", "note"} & set(a)
+    assert "better_unpicked" not in {w["code"] for w in a["weaknesses"]}
 
 
 def test_analysis_flags_one_keeper(mk, engine: Engine) -> None:  # type: ignore[no-untyped-def]

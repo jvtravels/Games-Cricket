@@ -8,7 +8,7 @@ import { AppHeader, formatPurse } from "../../../ui/AppHeader";
 import { ClubBadge } from "../../../ui/ClubBadge";
 import { Status } from "./shared";
 import { deskApi, type Desk } from "../../../api/desk";
-import { Activity, Attention, NextMatchHero, Overview, QuickActions, Recommendations } from "../home/Desk";
+import { Activity, Attention, NextMatchHero, Overview, QuickActions } from "../home/Desk";
 import { TutorialCard } from "../TutorialCard";
 import { GuestReleaseNotice } from "../GuestReleaseNotice";
 import { PlayNowButton } from "../league/PlayNow";
@@ -48,7 +48,6 @@ export function ServerHome() {
         <TutorialCard />
         <Overview o={desk.overview} />
         <QuickActions items={desk.quick_actions} />
-        <Recommendations items={desk.recommendations} />
         <Activity items={desk.activity} />
       </>)}
       {desk && inbox && inbox.items.length > 0 && (

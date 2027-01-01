@@ -3,16 +3,16 @@ import { KV, lakh, useFetched } from "./shared";
 
 const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
 
-/** Fair value of a player from recent comparable sales: the median and the middle half of prices. */
+/** What similar players actually sold for: the median and the middle half of recent prices. A fact, not advice. */
 export function PriceGuide({ playerId }: { playerId: string }) {
   const r = useFetched(() => api.typicalPrice(playerId), [playerId]);
   const t = r.data;
-  if (r.loading && !t) return <KV k="Fair value" v="…" />;
-  if (!t || t.typical_lakh == null) return <KV k="Fair value" v={t ? `Not enough sales yet (${t.sample_size} of 3)` : "Unavailable"} />;
+  if (r.loading && !t) return <KV k="Recent sales" v="…" />;
+  if (!t || t.typical_lakh == null) return <KV k="Recent sales" v={t ? `Not enough sales yet (${t.sample_size} of 3)` : "Unavailable"} />;
   const range = t.low_lakh != null && t.high_lakh != null && t.low_lakh !== t.high_lakh ? `${lakh(t.low_lakh)} to ${lakh(t.high_lakh)}` : null;
   return (
     <>
-      <KV k="Fair value" v={lakh(t.typical_lakh)} />
+      <KV k="Recent sales (median)" v={lakh(t.typical_lakh)} />
       {range && <KV k="Most sales between" v={range} />}
       <KV k="Based on" v={`${t.sample_size} similar sale${t.sample_size === 1 ? "" : "s"}${t.window_days ? `, last ${t.window_days} days` : ""}${t.confidence === "low" ? " (few sales, rough guide)" : ""}`} />
     </>

@@ -62,21 +62,6 @@ function Fit({ i }: { i: AuctionInsight }) {
         {need ? `You are short of ${f.role} players (${f.owned_in_role} of ${f.template_in_role}).` : `You have ${f.owned_in_role} ${f.role} players.`}{" "}
         By rating this player would be your {ord(f.rank_in_role)} {f.role.toLowerCase()}.
       </div>
-      {i.signals.length > 0 && (
-        <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid" }} aria-label="Match strengths compared with your squad">
-          {i.signals.map((s, n) => (
-            <li key={s.key} style={{ ...(n ? seam : {}), padding: "6px 0", display: "grid", gap: 2 }}>
-              <div className="row" style={{ justifyContent: "space-between", gap: 8 }}>
-                <b style={{ fontSize: 14 }}>{s.label}</b>
-                <span className="num" style={{ fontSize: 14, fontWeight: 700, color: s.rank === 1 ? "#8FB0FF" : undefined }}>
-                  {s.rank === 1 ? "Best in your squad" : `${ord(s.rank)} in your squad`}
-                </span>
-              </div>
-              <div style={{ fontSize: 12, color: "var(--muted)" }}>{s.why} Score {Math.round(s.value)}{s.squad_best != null ? `, your best ${Math.round(s.squad_best)}` : ""}.</div>
-            </li>
-          ))}
-        </ul>
-      )}
       {rep && (
         <>
           <div style={seam} />

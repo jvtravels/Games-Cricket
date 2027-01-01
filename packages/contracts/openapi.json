@@ -215,13 +215,6 @@
             "title": "Risks",
             "type": "array"
           },
-          "signals": {
-            "items": {
-              "$ref": "#/components/schemas/InsightSignal"
-            },
-            "title": "Signals",
-            "type": "array"
-          },
           "valuation": {
             "$ref": "#/components/schemas/TypicalPrice"
           }
@@ -235,7 +228,6 @@
           "development",
           "fit",
           "replacement",
-          "signals",
           "risks"
         ],
         "title": "AuctionInsight",
@@ -1089,33 +1081,6 @@
           "titles"
         ],
         "title": "CareerTotals",
-        "type": "object"
-      },
-      "Changes": {
-        "additionalProperties": false,
-        "properties": {
-          "added": {
-            "items": {
-              "format": "uuid",
-              "type": "string"
-            },
-            "title": "Added",
-            "type": "array"
-          },
-          "removed": {
-            "items": {
-              "format": "uuid",
-              "type": "string"
-            },
-            "title": "Removed",
-            "type": "array"
-          }
-        },
-        "required": [
-          "added",
-          "removed"
-        ],
-        "title": "Changes",
         "type": "object"
       },
       "ClubBadge": {
@@ -2208,13 +2173,6 @@
             },
             "title": "Quick Actions",
             "type": "array"
-          },
-          "recommendations": {
-            "items": {
-              "$ref": "#/components/schemas/DeskRecommendation"
-            },
-            "title": "Recommendations",
-            "type": "array"
           }
         },
         "required": [
@@ -2224,7 +2182,6 @@
           "attention",
           "overview",
           "activity",
-          "recommendations",
           "quick_actions"
         ],
         "title": "DeskOut",
@@ -2309,40 +2266,6 @@
           "route"
         ],
         "title": "DeskQuickAction",
-        "type": "object"
-      },
-      "DeskRecommendation": {
-        "additionalProperties": false,
-        "properties": {
-          "action_label": {
-            "title": "Action Label",
-            "type": "string"
-          },
-          "key": {
-            "title": "Key",
-            "type": "string"
-          },
-          "reason": {
-            "title": "Reason",
-            "type": "string"
-          },
-          "route": {
-            "title": "Route",
-            "type": "string"
-          },
-          "title": {
-            "title": "Title",
-            "type": "string"
-          }
-        },
-        "required": [
-          "key",
-          "title",
-          "reason",
-          "action_label",
-          "route"
-        ],
-        "title": "DeskRecommendation",
         "type": "object"
       },
       "EarnedAchievement": {
@@ -2635,47 +2558,6 @@
         "title": "FixtureOut",
         "type": "object"
       },
-      "FormAdvice": {
-        "additionalProperties": false,
-        "description": "Selection hints from form (policy form-v1). Advice only: the XI never changes by itself.",
-        "properties": {
-          "in_form_picked": {
-            "title": "In Form Picked",
-            "type": "integer"
-          },
-          "in_form_unpicked": {
-            "items": {
-              "$ref": "#/components/schemas/FormPick"
-            },
-            "title": "In Form Unpicked",
-            "type": "array"
-          },
-          "note": {
-            "title": "Note",
-            "type": "string"
-          },
-          "out_of_form_picked": {
-            "items": {
-              "$ref": "#/components/schemas/FormPick"
-            },
-            "title": "Out Of Form Picked",
-            "type": "array"
-          },
-          "policy": {
-            "title": "Policy",
-            "type": "string"
-          }
-        },
-        "required": [
-          "policy",
-          "in_form_unpicked",
-          "out_of_form_picked",
-          "in_form_picked",
-          "note"
-        ],
-        "title": "FormAdvice",
-        "type": "object"
-      },
       "FormMatch": {
         "additionalProperties": false,
         "properties": {
@@ -2776,63 +2658,6 @@
           "score"
         ],
         "title": "FormMatch",
-        "type": "object"
-      },
-      "FormPick": {
-        "additionalProperties": false,
-        "properties": {
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "label": {
-            "enum": [
-              "hot",
-              "good",
-              "neutral",
-              "poor",
-              "cold"
-            ],
-            "title": "Label",
-            "type": "string"
-          },
-          "label_text": {
-            "title": "Label Text",
-            "type": "string"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "rating": {
-            "title": "Rating",
-            "type": "integer"
-          },
-          "role": {
-            "title": "Role",
-            "type": "string"
-          },
-          "score": {
-            "title": "Score",
-            "type": "number"
-          },
-          "why": {
-            "title": "Why",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "role",
-          "rating",
-          "label",
-          "label_text",
-          "score",
-          "why"
-        ],
-        "title": "FormPick",
         "type": "object"
       },
       "FranchiseSpell": {
@@ -3646,52 +3471,6 @@
           "text"
         ],
         "title": "InsightRisk",
-        "type": "object"
-      },
-      "InsightSignal": {
-        "additionalProperties": false,
-        "properties": {
-          "key": {
-            "title": "Key",
-            "type": "string"
-          },
-          "label": {
-            "title": "Label",
-            "type": "string"
-          },
-          "rank": {
-            "title": "Rank",
-            "type": "integer"
-          },
-          "squad_best": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Squad Best"
-          },
-          "value": {
-            "title": "Value",
-            "type": "number"
-          },
-          "why": {
-            "title": "Why",
-            "type": "string"
-          }
-        },
-        "required": [
-          "key",
-          "label",
-          "why",
-          "value",
-          "squad_best",
-          "rank"
-        ],
-        "title": "InsightSignal",
         "type": "object"
       },
       "JoinInvite": {
@@ -5853,41 +5632,6 @@
         "title": "OppositionReportOut",
         "type": "object"
       },
-      "Pick": {
-        "additionalProperties": false,
-        "properties": {
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "rating": {
-            "title": "Rating",
-            "type": "integer"
-          },
-          "role": {
-            "title": "Role",
-            "type": "string"
-          },
-          "why": {
-            "title": "Why",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "role",
-          "rating",
-          "why"
-        ],
-        "title": "Pick",
-        "type": "object"
-      },
       "PitchRule": {
         "additionalProperties": false,
         "properties": {
@@ -5911,15 +5655,6 @@
             "title": "Name",
             "type": "string"
           },
-          "recommended_variant": {
-            "enum": [
-              "balanced",
-              "pace",
-              "spin"
-            ],
-            "title": "Recommended Variant",
-            "type": "string"
-          },
           "summary": {
             "title": "Summary",
             "type": "string"
@@ -5929,8 +5664,7 @@
           "key",
           "name",
           "summary",
-          "effects",
-          "recommended_variant"
+          "effects"
         ],
         "title": "PitchRule",
         "type": "object"
@@ -7019,45 +6753,6 @@
         "title": "PutTactics",
         "type": "object"
       },
-      "Recommended": {
-        "additionalProperties": false,
-        "properties": {
-          "bench": {
-            "items": {
-              "$ref": "#/components/schemas/Brief"
-            },
-            "title": "Bench",
-            "type": "array"
-          },
-          "changes": {
-            "$ref": "#/components/schemas/Changes"
-          },
-          "variant": {
-            "enum": [
-              "balanced",
-              "spin",
-              "pace"
-            ],
-            "title": "Variant",
-            "type": "string"
-          },
-          "xi": {
-            "items": {
-              "$ref": "#/components/schemas/Pick"
-            },
-            "title": "Xi",
-            "type": "array"
-          }
-        },
-        "required": [
-          "variant",
-          "xi",
-          "bench",
-          "changes"
-        ],
-        "title": "Recommended",
-        "type": "object"
-      },
       "ReleaseOut": {
         "additionalProperties": false,
         "properties": {
@@ -8136,9 +7831,6 @@
           "capacity": {
             "$ref": "#/components/schemas/Capacity"
           },
-          "form": {
-            "$ref": "#/components/schemas/FormAdvice"
-          },
           "groups": {
             "$ref": "#/components/schemas/Groups"
           },
@@ -8146,26 +7838,12 @@
             "title": "Lineup Valid",
             "type": "boolean"
           },
-          "note": {
-            "title": "Note",
-            "type": "string"
-          },
           "problems": {
             "items": {
               "type": "string"
             },
             "title": "Problems",
             "type": "array"
-          },
-          "recommended": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Recommended"
-              },
-              {
-                "type": "null"
-              }
-            ]
           },
           "roles": {
             "items": {
@@ -8193,10 +7871,7 @@
           "lineup_valid",
           "problems",
           "weaknesses",
-          "bench",
-          "recommended",
-          "form",
-          "note"
+          "bench"
         ],
         "title": "SquadAnalysis",
         "type": "object"
@@ -8933,27 +8608,6 @@
             "title": "Next Eligible Epoch",
             "type": "integer"
           },
-          "recommendation": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/TrainingSuggestion"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "recommendation_note": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Recommendation Note"
-          },
           "skills": {
             "items": {
               "$ref": "#/components/schemas/SkillState"
@@ -8977,33 +8631,9 @@
           "growth_cap",
           "xp_per_session",
           "skills",
-          "recommendation",
-          "recommendation_note",
           "history"
         ],
         "title": "TrainingState",
-        "type": "object"
-      },
-      "TrainingSuggestion": {
-        "additionalProperties": false,
-        "properties": {
-          "reasons": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Reasons",
-            "type": "array"
-          },
-          "skill": {
-            "title": "Skill",
-            "type": "string"
-          }
-        },
-        "required": [
-          "skill",
-          "reasons"
-        ],
-        "title": "TrainingSuggestion",
         "type": "object"
       },
       "TransferOut": {
@@ -10737,23 +10367,6 @@
     "/v1/club/squad/analysis": {
       "get": {
         "operationId": "squad_analysis_v1_club_squad_analysis_get",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "variant",
-            "required": false,
-            "schema": {
-              "default": "balanced",
-              "enum": [
-                "balanced",
-                "spin",
-                "pace"
-              ],
-              "title": "Variant",
-              "type": "string"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "content": {
@@ -10764,16 +10377,6 @@
               }
             },
             "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
           }
         },
         "summary": "Squad Analysis"

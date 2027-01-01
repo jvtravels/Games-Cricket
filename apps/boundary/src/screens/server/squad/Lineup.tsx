@@ -111,7 +111,7 @@ export function ServerLineup() {
           <div style={{ fontSize: 12, color: "var(--muted)" }}>The server checks every save.</div>
           <div className="row" style={{ gap: 8 }}>
             <button type="button" className="btn s" onClick={() => navigate("lineups")} style={{ minHeight: 44, flex: 1 }}>Saved line-ups</button>
-            <button type="button" className="btn s" onClick={() => navigate("analysis")} style={{ minHeight: 44, flex: 1 }}>Recommended XI</button>
+            <button type="button" className="btn s" onClick={() => navigate("analysis")} style={{ minHeight: 44, flex: 1 }}>Squad analysis</button>
           </div>
           {msg && <div role={msg.ok ? "status" : "alert"} className="card" style={{ padding: "10px 12px", fontSize: 13, borderColor: msg.ok ? "var(--line)" : "var(--err)" }}>{msg.t}</div>}
           <div style={{ flex: 1 }} />

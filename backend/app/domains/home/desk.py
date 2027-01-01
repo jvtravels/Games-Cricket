@@ -2,7 +2,8 @@
 
 Everything is derived on the server from stored records: nothing here is client-reported and nothing is
 written. Private values stay out: no retire_age (only public age), no max bids, no seed, no potential.
-Each attention item names the screen that fixes it. Recommendations are optional and always say why."""
+Each attention item names the screen that fixes it. There are no squad-building suggestions (founder
+decision 2027-01-01: make the game competitive, not easy); attention items state rules and deadlines only."""
 from typing import Any
 from uuid import UUID
 
@@ -10,7 +11,7 @@ from sqlalchemy import Connection, text
 
 from app.domains.leagues.invites import pending_count
 from app.domains.leagues.schedule import calendar
-from app.domains.players.starter import MAX_ROSTER, MIN_ROSTER
+from app.domains.players.starter import MAX_ROSTER
 from app.domains.players.training import current_week
 from app.domains.progress.service import profile
 
@@ -257,50 +258,11 @@ def _activity(conn: Connection, club: UUID, limit: int = 15) -> list[dict[str, A
     return sorted(ev, key=lambda e: e["at"], reverse=True)[:limit]
 
 
-def _recommendations(conn: Connection, club: UUID) -> list[dict[str, Any]]:
-    c = {r.role: int(r.n) for r in conn.execute(text(
-        "select role, count(*) as n from players where club_id=:c and status='owned' group by role"), {"c": club})}
-    squad = sum(c.values())
-    fast, spin, keep = c.get("Fast bowler", 0), c.get("Spinner", 0), c.get("Wicketkeeper", 0)
-    veterans = int(conn.execute(text("select count(*) from players where club_id=:c and status='owned' "
-                                     "and age >= 33"), {"c": club}).scalar_one())
-    out: list[dict[str, Any]] = []
-
-    def rec(key: str, title: str, reason: str, label: str, route: str) -> None:
-        out.append({"key": key, "title": title, "reason": reason, "action_label": label, "route": route})
-
-    if spin <= 1 and fast >= 3:
-        rec("spin", "Add a spinner",
-            f"Your current squad has {_plural(fast, 'fast bowler')} but only {_plural(spin, 'specialist spinner')}. "
-            "Consider recruiting a middle-over spin bowler, useful on turning pitches.", "Find spinners", "market")
-    if fast <= 1 and spin >= 3:
-        rec("pace", "Add a fast bowler",
-            f"Your squad has {_plural(spin, 'spinner')} but only {_plural(fast, 'fast bowler')}. "
-            "Pace helps with the new ball and at the death.", "Find fast bowlers", "market")
-    if keep <= 1:
-        rec("keeper", "Sign a backup wicketkeeper",
-            f"You have {_plural(keep, 'wicketkeeper')}. If they leave or retire, you cannot field a legal XI.",
-            "Find keepers", "market")
-    if squad <= MIN_ROSTER:
-        rec("depth", "Add squad depth",
-            f"You have {squad} players and need at least {MIN_ROSTER}. You cannot sell or release anyone until "
-            "you add more.", "Browse market", "market")
-    elif squad >= MAX_ROSTER - 1:
-        rec("full", "Make room in the squad",
-            f"You have {squad} of {MAX_ROSTER} places filled. Selling a reserve frees a spot and adds purse.",
-            "Sell a player", "s12")
-    if veterans >= 3:
-        rec("succession", "Plan for the next generation",
-            f"{veterans} of your players are 33 or older. Younger signings keep the side strong as they retire.",
-            "Browse market", "market")
-    return out[:3]
-
-
 def desk(conn: Connection, club: UUID) -> dict[str, Any]:
     xi = _xi(conn, club)
     tactics = conn.execute(text("select 1 from club_tactics where club_id=:c"), {"c": club}).first() is not None
     nxt = _next_match(conn, club, xi, tactics)
     return {"badge": _badge(conn, club), "next_match": nxt, "last_result": _last_result(conn, club),
             "attention": _attention(conn, club, xi, nxt, tactics), "overview": _overview(conn, club),
-            "activity": _activity(conn, club), "recommendations": _recommendations(conn, club),
+            "activity": _activity(conn, club),
             "quick_actions": QUICK_ACTIONS}

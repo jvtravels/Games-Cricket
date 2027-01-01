@@ -178,13 +178,12 @@ test("match plan: change the batting plan and save it", async ({ page }) => {
   await expect(page.getByText("Match plan saved.")).toBeVisible({ timeout: 10_000 });
 });
 
-test("squad analysis: size, balance, bench cover and a recommended XI", async ({ page }) => {
+test("squad analysis: size, balance and bench cover, never a recommended XI", async ({ page }) => {
   await page.goto("/analysis");
   await expect(page.getByRole("meter", { name: "Squad size" })).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole("region", { name: "Bench cover" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Recommended XI" })).toBeVisible();
-  await page.getByRole("radiogroup", { name: "Recommendation" }).getByRole("radio", { name: "Spin" }).click();
-  await expect(page.getByText(/current XI/).first()).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole("heading", { name: "Recommended XI" })).toHaveCount(0);
+  await expect(page.getByRole("radiogroup", { name: "Recommendation" })).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Bench cover" }).getByText(/rating change/)).toBeVisible();
   expect(await noHorizontalScroll(page)).toBe(true);
 });
@@ -264,11 +263,12 @@ test("line-up: each tile shows the first name, so players who share a surname ca
   }
 });
 
-test("training: a suggested skill, train it, and the session shows in skill history", async ({ page }) => {
+test("training: no suggested skill, train one, and the session shows in skill history", async ({ page }) => {
   await page.goto("/s17");
-  const card = page.getByLabel(/^Suggested training: /);
-  await expect(card).toBeVisible({ timeout: 15_000 });
-  const skill = (await card.getAttribute("aria-label"))!.replace(/^Suggested training: /, "").split(".")[0];
+  const btn = page.getByRole("button", { name: /^Train / }).and(page.locator(":enabled")).first();
+  await expect(btn).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByLabel(/^Suggested training: /)).toHaveCount(0);
+  const skill = (await btn.getAttribute("aria-label"))!.replace(/^Train /, "");
   await expect(page.getByRole("heading", { name: "Skill history" })).toBeVisible();
   await expect(page.getByText(/^No skill changes yet/)).toBeVisible();
   await page.getByRole("button", { name: `Train ${skill}`, exact: true }).click();
