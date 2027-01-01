@@ -935,6 +935,17 @@ def launch_runs(quick: bool = False) -> list[Scenario]:
         Scenario("scout_v2_grant_coins", "scout-v2 + grant-v1 + real Coin faucets + receive cap.",
                  scout_v2=True, grant_per_cycle=GRANT.amount_lakh, grant_claim=0.8,
                  recv_topup_cap=settings.receive_cap_lakh, **coins, **b),
+        # founder decision 2027-01-01: with scouting on, the feeder lists no "New talent" (policy v2-scout-only)
+        # and released players leave the game; max_open=0 models both (no system lots, the pool is trimmed).
+        Scenario("scout_only", "scout-v2 with NO New talent lots (v2-scout-only): scouting is the only new-player "
+                 "source.", scout_v2=True, max_open=0, **b),
+        Scenario("scout_only_coins", "scout-v2, no New talent, real Coin faucets on.", scout_v2=True, max_open=0,
+                 **coins, **b),
+        Scenario("scout_only_grant_coins", "scout-v2, no New talent, grant-v1 + real Coin faucets + receive cap.",
+                 scout_v2=True, max_open=0, grant_per_cycle=GRANT.amount_lakh, grant_claim=0.8,
+                 recv_topup_cap=settings.receive_cap_lakh, **coins, **b),
+        Scenario("scout_only_coins_take50", "SENSITIVITY: scout_only_coins with half of trips ending in a signing.",
+                 scout_v2=True, max_open=0, scout_take=0.5, **coins, **b),
         Scenario("launch_bundle", "Everything implemented switched on together: hosts, grant, daily, shop, "
                  "purse and Coin videos, scouting, receive cap 600 L.", **bundle, **b),
         Scenario("launch_bundle_ads8", "Bundle with the PROPOSED 8 purse videos per 28 days.",

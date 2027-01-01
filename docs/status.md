@@ -1401,3 +1401,23 @@ Risks
     signed-in e2e 34 passed, 2 skipped; tsc pass; Floodlight colour check pass (175 files); lint 0 errors
     (99 warnings, existing pattern); unit 28 passed. Backend unchanged in this step.
   - Risk: profile Back opened from a shared link goes Home instead of Squad. Rollback: revert these files.
+- Scouting replaces "New talent" auctions (policy v2-scout-only; founder 2027-01-01: "new talent does not make
+  sense in auction until and unless users sell scouted player", chosen option "Replace; released leave"):
+  - While flag `scouting` is on: the market feeder lists no system lots and returns policy `v2-scout-only`;
+    launch seeding (`seed_initial_lots`) adds none; lots already open run to their end; players left in the
+    pool leave the game (status released, history reason `new_talent_off`); releasing a player sends him to
+    released instead of the pool. With the flag off nothing changes (policy v1-0.45).
+  - Changed files: backend/app/domains/market/feeder.py; backend/app/domains/players/release.py;
+    backend/tests/api/test_scouting.py (2 new tests, written first and seen failing); backend/dev/economy_sim.py
+    (4 scout_only scenarios); docs/economy-sim-report.md (section "Scouting replaces New talent").
+  - Evidence (executed): full backend suite on a fresh database 634 passed, 2 skipped; ruff pass; mypy app
+    "no issues found in 102 source files"; simulator unit tests 15 passed; `--launch` report: scout_only,
+    scout_only_coins and scout_only_grant_coins PASS all four gates; the 50% signing sensitivity FAILS.
+    One earlier run of the three related test files had test_release_rules fail once; two reruns of the same
+    files and the full suite passed, cause not found (watch for flakiness).
+  - Simulation gate: PASSES for this combined policy. Switching on still needs founder approval of the
+    deploy (migration 0049 on staging with a backup first, backend and web deploy, then the flag).
+  - Risks: thin affordability margin with Coin faucets (0.879 vs 0.85); Purse build-up and higher prices
+    without the New talent sink; a small early player base means a thin auction.
+  - Rollback: turn flag `scouting` off (the feeder resumes v1 on its next run; players already released stay
+    released); or revert the commit.

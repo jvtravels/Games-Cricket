@@ -10,6 +10,7 @@ from sqlalchemy import Connection, text
 
 from app.core.errors import ApiError, Reason
 from app.db import lock_resources
+from app.domains.market.feeder import scout_only
 from app.domains.market.settlement import _recompute_lineup
 from app.domains.players.starter import roster_legal_without
 
@@ -34,10 +35,13 @@ def release_player(conn: Connection, club_id: UUID, player_id: UUID) -> dict[str
     if not roster_legal_without(conn, club_id, live | {str(player_id)}):
         raise ApiError(409, Reason.ROSTER_INVALID,
                        "Releasing this player would leave your squad too small or unbalanced.")
-    conn.execute(text("update players set status='system_pool', club_id=null, version=version+1, "
-                      "updated_at=now() where id=:p"), {"p": player_id})
+    # Scout-only mode (flag `scouting` on): a released player leaves the game instead of joining the
+    # "New talent" pool the auction feeder re-lists.
+    to = "released" if scout_only(conn) else "system_pool"
+    conn.execute(text("update players set status=:s, club_id=null, version=version+1, "
+                      "updated_at=now() where id=:p"), {"p": player_id, "s": to})
     conn.execute(text("insert into player_history (player_id,club_id,from_status,to_status,reason,from_club_id) "
-                      "values (:p,:c,'owned','system_pool','release',:c)"), {"p": player_id, "c": club_id})
+                      "values (:p,:c,'owned',:s,'release',:c)"), {"p": player_id, "c": club_id, "s": to})
     conn.execute(text("delete from lineup_members where club_id=:c and player_id=:p"),
                  {"c": club_id, "p": player_id})
     _recompute_lineup(conn, club_id)

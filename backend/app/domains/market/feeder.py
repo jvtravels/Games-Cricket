@@ -4,7 +4,12 @@ supply is bounded and accounted for. No user player is ever cloned.
 Bounds: weekly quota = 45% of free roster slots across clubs (never above the 60% cap), at most 8
 lots per run, at most 40 system lots open at once, and a pool of at most 30 unsold players (older
 ones are archived). Unbid players return to the pool and are re-listed before any new player is
-minted, so supply grows only when the pool is empty. Roles are rotated by lowest open supply."""
+minted, so supply grows only when the pool is empty. Roles are rotated by lowest open supply.
+
+Policy v2-scout-only (founder decision 2027-01-01): while the `scouting` flag is on, scouting is the only
+way new players enter the game. The feeder lists nothing, launch seeding adds nothing, lots already open run
+to their end, and players left in the pool (unsold or released) leave the game (status 'released'). Release
+sends a player straight to 'released' in this mode (app/domains/players/release.py)."""
 import secrets
 from typing import Any
 from uuid import UUID
@@ -18,9 +23,28 @@ from app.engine.v3 import engine as v3
 from app.workers.queue import Job, enqueue
 
 POLICY = "v1-0.45"
+POLICY_SCOUT_ONLY = "v2-scout-only"
 QUOTA_PCT, QUOTA_CAP_PCT = 45, 60
 BATCH, MAX_OPEN, POOL_CAP = 8, 40, 30
 SYSTEM_RESERVE_LAKH, SYSTEM_HOURS = 400, 24
+
+
+def scout_only(conn: Connection) -> bool:
+    """True while scouting is on: no "New talent" lots, released players leave the game."""
+    return bool(conn.execute(text(
+        "select coalesce((select enabled from feature_flags where name='scouting'), false)")).scalar_one())
+
+
+def _retire_pool(conn: Connection) -> int:
+    """Scout-only mode: every pool player who is not in an open or pending lot leaves the game."""
+    rows = conn.execute(text(
+        "update players set status='released', updated_at=now() where status='system_pool' and not exists "
+        "(select 1 from auctions a where a.player_id=players.id and a.status in ('open','pending')) "
+        "returning id")).all()
+    for r in rows:
+        conn.execute(text("insert into player_history (player_id,club_id,from_status,to_status,reason) "
+                          "values (:p,null,'system_pool','released','new_talent_off')"), {"p": r.id})
+    return len(rows)
 
 
 def _quota(conn: Connection) -> int:
@@ -76,6 +100,9 @@ def _trim_pool(conn: Connection) -> int:
 def feed_system_lots(conn: Connection) -> dict[str, Any]:
     lock_resources(conn, [("market", "cycle")])
     week = current_week(conn)
+    if scout_only(conn):
+        return {"week": week, "policy": POLICY_SCOUT_ONLY, "quota": 0, "issued_before": 0, "issued": 0,
+                "trimmed": _retire_pool(conn)}
     quota = _quota(conn)
     cyc = conn.execute(text(
         "insert into market_cycles (week, quota, policy_version) values (:w,:q,:v) "
@@ -99,7 +126,7 @@ def feed_system_lots(conn: Connection) -> dict[str, Any]:
     if issued:
         conn.execute(text("update market_cycles set issued=issued+:n, updated_at=now() where week=:w"),
                      {"n": issued, "w": week})
-    return {"week": week, "quota": cyc.quota, "issued_before": cyc.issued, "issued": issued,
+    return {"week": week, "policy": POLICY, "quota": cyc.quota, "issued_before": cyc.issued, "issued": issued,
             "trimmed": _trim_pool(conn)}
 
 
@@ -111,6 +138,8 @@ def seed_initial_lots(conn: Connection, target: int = SEED_TARGET, hours: int = 
     run by hand like migrations). Idempotent: a second run adds only what is missing. Lots run `hours`
     long (default 7 days) so a market without a worker is not empty the next day."""
     lock_resources(conn, [("market", "cycle")])
+    if scout_only(conn):
+        return {"open_before": 0, "added": 0, "open_after": 0, "policy": POLICY_SCOUT_ONLY}
     open_sys = int(conn.execute(text("select count(*) from auctions where kind='system' and "
                                      "status='open'")).scalar_one())
     added = 0

@@ -312,3 +312,61 @@ def test_second_video_same_week_is_refused(s: S, flag, engine: Engine,  # type: 
     assert s.send(kind="ad").status_code == 201
     r = _video(s, monkeypatch)
     assert r.status_code == 409 and r.json()["code"] == "RATE_LIMITED"
+
+
+# ---- Scouting replaces "New talent" auctions (founder decision 2027-01-01) ----------------------
+def _release(s: S, pid: str) -> Any:
+    return s.c.post(f"/v1/club/players/{pid}/release", json={"confirm": True}, headers=auth(s.tok, uuid.uuid4().hex))
+
+
+def _open_system(engine: Engine) -> int:
+    with engine.begin() as c:
+        return int(c.execute(text("select count(*) from auctions where kind='system' and status='open'")).scalar_one())
+
+
+def test_flag_off_keeps_new_talent_and_release_to_pool(s: S, flag, engine: Engine) -> None:  # type: ignore[no-untyped-def]
+    from app.db import run_in_transaction
+    from app.domains.market import feeder
+    flag(False)
+    with engine.begin() as c:
+        c.execute(text("delete from market_cycles"))
+    assert run_in_transaction(engine, feeder.feed_system_lots)["policy"] == feeder.POLICY
+    pid = s.roster()[-1]["id"]
+    assert _release(s, pid).status_code == 200
+    with engine.begin() as c:
+        assert c.execute(text("select status from players where id=:p"), {"p": pid}).scalar_one() == "system_pool"
+
+
+def test_scouting_on_stops_new_talent_and_released_players_leave(s: S, flag, engine: Engine) -> None:  # type: ignore[no-untyped-def]
+    from app.db import run_in_transaction
+    from app.domains.market import feeder
+    flag(False)
+    with engine.begin() as c:
+        c.execute(text("delete from market_cycles"))
+    run_in_transaction(engine, feeder.feed_system_lots)  # some New talent already listed before the switch
+    listed_before = _open_system(engine)
+    with engine.begin() as c:  # an unlisted player waiting in the pool
+        idle = c.execute(text(
+            "insert into players (status,name,role,batting,bowling,fielding,pace_handling,spin_handling,power,"
+            "accuracy,composure,form,rating,potential,age,retire_age) values ('system_pool','Idle Pool','Anchor',"
+            "50,50,50,50,50,50,50,50,0,50,60,25,38) returning id")).scalar_one()
+    flag(True)
+    with engine.begin() as c:
+        c.execute(text("delete from market_cycles"))
+    r = run_in_transaction(engine, feeder.feed_system_lots)
+    assert r["issued"] == 0 and r["policy"] == feeder.POLICY_SCOUT_ONLY
+    assert _open_system(engine) == listed_before  # lots already listed run to their end
+    with engine.begin() as c:
+        assert c.execute(text("select status from players where id=:p"), {"p": idle}).scalar_one() == "released"
+        assert c.execute(text("select count(*) from player_history where player_id=:p and reason='new_talent_off'"),
+                         {"p": idle}).scalar_one() == 1
+        assert c.execute(text("select count(*) from players p where status='system_pool' and not exists (select 1 "
+                              "from auctions a where a.player_id=p.id and a.status in ('open','pending'))")).scalar_one() == 0
+    assert run_in_transaction(engine, lambda c: feeder.seed_initial_lots(c, 500))["added"] == 0
+    pid = s.roster()[-1]["id"]
+    assert _release(s, pid).status_code == 200  # a released player leaves the game, he is not re-auctioned
+    with engine.begin() as c:
+        row = c.execute(text("select status, club_id from players where id=:p"), {"p": pid}).one()
+        assert row.status == "released" and row.club_id is None
+        assert c.execute(text("select to_status from player_history where player_id=:p and reason='release'"),
+                         {"p": pid}).scalar_one() == "released"
