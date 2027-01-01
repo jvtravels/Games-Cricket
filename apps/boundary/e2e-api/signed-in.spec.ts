@@ -3,7 +3,7 @@ import { AxeBuilder } from "@axe-core/playwright";
 import { readFileSync } from "node:fs";
 
 const seed = JSON.parse(readFileSync(process.env.E2E_SEED ?? "e2e-seed.json", "utf8")) as {
-  alice_club: string; bid_auction: string; buy_auction: string; live_fixture?: string; trade_give?: string; league_name?: string; bob_club_id?: string;
+  alice_club: string; bid_auction: string; buy_auction: string; live_fixture?: string; trade_give?: string; league_name?: string; scouting?: boolean; bob_club_id?: string;
 };
 const noHorizontalScroll = (p: import("@playwright/test").Page) =>
   p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
@@ -278,6 +278,38 @@ test("training: a suggested skill, train it, and the session shows in skill hist
   expect(await noHorizontalScroll(page)).toBe(true);
 });
 
+test("scouting: open from the Club tab, choose what to look for, send for Coins, sign one, open his profile, back to Club", async ({ page }) => {
+  test.skip(!seed.scouting, "seed was made without --scouting");
+  await page.goto("/club");
+  await page.getByRole("button", { name: /^Open scouting\. Your weekly scout is ready/ }).click();
+  await expect(page).toHaveURL(/\/scout$/);
+  await expect(page.getByRole("heading", { name: "Scouting", level: 1 })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(/No prospects yet/)).toBeVisible();
+  await page.getByLabel("Role").selectOption({ label: "Spinner" });
+  await page.getByLabel("Looking for").selectOption({ index: 1 });
+  await page.getByRole("button", { name: /^Send scout for 20 Coins/ }).click();
+  await expect(page.getByRole("status").filter({ hasText: /three prospects/ })).toBeVisible();
+  const prospects = page.getByRole("region", { name: "This week's prospects" }).getByRole("listitem");
+  await expect(prospects).toHaveCount(3);
+  for (const p of await prospects.all()) await expect(p).toContainText("Spinner");
+  await expect(page.getByText(/Your scout has been out this week/)).toBeVisible();
+  const first = prospects.first();
+  const name = (await first.locator(".serif").first().textContent()) ?? "";
+  await first.getByRole("button", { name: /^Sign .* for ₹1 Cr$/ }).click();
+  await expect(page.getByRole("status").filter({ hasText: `${name} has joined your squad.` })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Sign / })).toHaveCount(0);
+  await expect(first).toContainText("Signed");
+  expect(await noHorizontalScroll(page)).toBe(true);
+  await first.getByRole("button", { name: `Open profile: ${name}` }).click();
+  await expect(page).toHaveURL(/\/s16$/);
+  await expect(page.getByText(name).filter({ visible: true }).first()).toBeVisible({ timeout: 15_000 });
+  await page.getByRole("button", { name: "Back", exact: true }).filter({ visible: true }).click();
+  await expect(page).toHaveURL(/\/scout$/);
+  await page.getByRole("button", { name: "Back to Club" }).filter({ visible: true }).click();
+  await expect(page).toHaveURL(/\/club$/);
+  await expect(page.getByRole("button", { name: /^Open scouting\. Prospects are waiting|^Open scouting\. Your scout has been out/ })).toBeVisible({ timeout: 15_000 });
+});
+
 test("opposition report: opened from a rival's club page, it never shows their line-up", async ({ page }) => {
   test.skip(!seed.bob_club_id, "seed has no rival club");
   await page.goto(`/s39?c=${seed.bob_club_id}`);
@@ -321,7 +353,7 @@ test("support: send an in-app report and see it listed as open (screen 48)", asy
 // Accessibility scan (axe-core) of the five main signed-in screens. Fails on serious or critical issues only;
 // moderate and minor ones are printed so they stay visible without blocking.
 // Tab screens show the primary navigation; squad tool screens (no tabs) show their Back button instead.
-for (const [name, path, tabs] of [["Home", "/home", true], ["Squad", "/squad", true], ["Market", "/market", true], ["League", "/leagues", true], ["Wallet", "/s41", true], ["Squad analysis", "/analysis", false], ["Saved line-ups", "/lineups", false], ["Bowlers by phase", "/bowlplan", false], ["Captaincy", "/s54", false], ["Training", "/s17", false], ["Player profile", "/s16", true], ["Club history", "/s39", true], ["Support", "/s48", true]] as const) {
+for (const [name, path, tabs] of [["Home", "/home", true], ["Squad", "/squad", true], ["Market", "/market", true], ["League", "/leagues", true], ["Wallet", "/s41", true], ["Squad analysis", "/analysis", false], ["Saved line-ups", "/lineups", false], ["Bowlers by phase", "/bowlplan", false], ["Captaincy", "/s54", false], ["Training", "/s17", false], ["Player profile", "/s16", true], ["Club history", "/s39", true], ["Support", "/s48", true], ["Scouting", "/scout", false]] as const) {
   test(`accessibility: ${name} has no serious or critical axe violations`, async ({ page }) => {
     await page.goto(path);
     await expect(tabs ? page.getByRole("navigation", { name: "Primary" }) : page.getByRole("button", { name: /^Back/ }).first()).toBeVisible({ timeout: 15_000 });

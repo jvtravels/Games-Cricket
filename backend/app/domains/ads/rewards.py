@@ -6,6 +6,10 @@ the ledger, once per offer and once per provider transaction. The client never g
 
 The policy below is a first proposal and is NOT yet simulated; the flag must stay off until the
 economy simulation report for these numbers is approved (CLAUDE.md, rule amendment c).
+
+'scout_trip' (founder decision 2027-01-01): one video per week (weeks start Monday, Asia/Kolkata) unlocks
+one extra scouting trip. It grants no Purse or Coins, so the callback posts nothing to the ledger; it only
+marks the offer granted, and the scouting service spends it. It also needs the `scouting` flag.
 """
 import hashlib
 import hmac
@@ -48,7 +52,27 @@ POLICY = Policy(
 )
 
 
+SCOUT_TRIP = CurrencyPolicy(amount=1, per_day=1, per_cycle=4, placements=("scout",))
+
+
+def _scout_week_used(conn: Connection, club_id: UUID) -> bool:
+    return bool(conn.execute(text(
+        "select exists (select 1 from ad_offers where club_id=:c and currency='scout_trip' and status='granted' "
+        "and granted_at >= (date_trunc('week', now() at time zone 'Asia/Kolkata') at time zone 'Asia/Kolkata'))"),
+        {"c": club_id}).scalar_one())
+
+
+def _scout_checks(conn: Connection, club_id: UUID) -> None:
+    if not conn.execute(text("select coalesce((select enabled from feature_flags where name='scouting'), false)")
+                        ).scalar_one():
+        raise ApiError(404, Reason.NOT_FOUND, "Not available.")
+    if _scout_week_used(conn, club_id):
+        raise ApiError(409, Reason.RATE_LIMITED, "You have already unlocked this week's extra trip.")
+
+
 def _cp(currency: str) -> CurrencyPolicy:
+    if currency == "scout_trip":
+        return SCOUT_TRIP
     if currency not in ("purse", "coins"):
         raise ApiError(422, Reason.INVALID, "Unknown reward currency.")
     return POLICY.purse if currency == "purse" else POLICY.coins
@@ -102,6 +126,8 @@ def create_offer(conn: Connection, club_id: UUID, currency: str, placement: str)
     lock_resources(conn, [("ads", str(club_id))])
     conn.execute(text("update ad_offers set status='expired' where club_id=:c and status='issued' "
                       "and expires_at <= now()"), {"c": club_id})
+    if currency == "scout_trip":
+        _scout_checks(conn, club_id)
     d, c = _counts(conn, club_id, currency)
     if d >= cp.per_day or c >= cp.per_cycle:
         raise ApiError(409, Reason.RATE_LIMITED, "Daily bonus limit reached.")
@@ -155,11 +181,17 @@ def grant_from_callback(conn: Connection, *, secret: str, offer_id: UUID, provid
     if offer.status != "issued" or offer.late:
         raise ApiError(410, Reason.INVALID, "Offer expired.")
     cp = _cp(offer.currency)
+    if offer.currency == "scout_trip":
+        _scout_checks(conn, offer.club_id)
     d, c = _counts(conn, offer.club_id, offer.currency)
     if d >= cp.per_day or c >= cp.per_cycle:
         raise ApiError(409, Reason.RATE_LIMITED, "Daily bonus limit reached.")
     if conn.execute(text("select 1 from ad_offers where provider_txn=:t"), {"t": provider_txn}).first():
         raise ApiError(409, Reason.INVALID, "Transaction already used.")
+    if offer.currency == "scout_trip":  # unlocks a trip; no currency, so nothing to post
+        conn.execute(text("update ad_offers set status='granted', granted_at=now(), provider_txn=:t where id=:i"),
+                     {"t": provider_txn, "i": offer_id})
+        return {"granted": True, "replayed": False, "currency": offer.currency, "amount": offer.amount}
     accts = ensure_club_accounts(conn, offer.club_id)
     mint = system_account(conn, "ad_reward_mint", offer.currency, "mint")
     tx, _ = post(conn, business_key=f"ad_reward:{offer_id}", currency=offer.currency,

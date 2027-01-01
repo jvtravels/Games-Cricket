@@ -1349,6 +1349,79 @@ Risks
 - Rollback: republish the previous build (ecb2487 era) with `wrangler pages deploy`, or roll back in the Cloudflare Pages dashboard.
 - Deployed (2027-01-01): web from ebf81ae published to boundary-web.pages.dev and the staging alias (check-dist-secrets ok, 15 files; served index.html matches the build). No DB or API change. Human check in the Tempo browser on the founder's club (look only): header (₹35.9 Cr, 250 coins, bell), the new tab bar and page titles showed on Home, Auction, Leagues and Club and navigation worked. Seen: `/v1/league-invites` and `/v1/friends` return 404 from the staging API (not part of this change; the API may be behind the web). Header purse reads "₹35.9 Cr" while Market reads "₹35.90 Cr" (cosmetic).
 
+## Weekly scouting, scout-v2 (2027-01-01, branch feat/weekly-scouting, flag `scouting` OFF)
+- Founder request: a weekly scout for a small fee. The manager picks role, home region, batting hand, bowling
+  type (filtered by role) and ready-now or raw; the scout returns 3 players aged 17 to 20 with exact current
+  skills and a potential range (the ceiling never leaves the server). Sign at most one, for 100 L. A trip costs
+  20 Coins, burned through the ledger. Weeks start Monday, Asia/Kolkata, on the database clock.
+- Founder rule amendment (2027-01-01, AskUserQuestion answer "Ad = 1 extra trip/week", owner may update rules):
+  one verified rewarded video may unlock ONE extra scouting trip per week. It grants no money and no Coins,
+  needs both `scouting` and `ads_rewarded` (both off), and is not a reroll of an existing trip: the earlier
+  trip and its prospects stay as they were.
+- Changed files: backend/alembic/versions/0051_scout_trips.py (new; numbered 0049 until merge, re-pointed after 0050); backend/app/domains/scouting/service.py;
+  backend/app/domains/ads/rewards.py; backend/app/contracts/v1.py; backend/app/api/v1.py; backend/app/core/errors.py;
+  backend/app/domains/wallet/history.py; backend/dev/economy_sim.py; backend/dev/e2e_seed.py (`--scouting`, local
+  or test database only); backend/tests/api/test_scouting.py; backend/tests/unit/test_economy_sim.py;
+  apps/boundary/src/api/scout.ts; apps/boundary/src/api/ads.ts; apps/boundary/src/screens/server/ScoutCard.tsx;
+  apps/boundary/e2e-api/signed-in.spec.ts; packages/contracts/openapi.json; docs/economy-sim-report.md.
+- Database guarantees: one trip per club, week and kind (unique); at most one signing per trip (partial unique
+  index); an ad trip needs its own granted offer (unique, check). Fees and signings go through balanced ledger
+  postings with business keys; requests are idempotent.
+- Evidence (executed): ruff pass; mypy "no issues found in 102 source files"; full backend suite 632 passed,
+  2 skipped; scouting + ads tests 38 passed; simulator unit tests 15 passed; web tsc pass, Floodlight colour check
+  pass, lint 0 errors, unit 28 passed; e2e "scouting: choose what to look for ..." passed against a local API
+  with the flag on in that local database only (send for 20 Coins, 3 Spinner prospects, sign one, the player
+  appears in the squad, no horizontal scroll at 390 px, axe no serious or critical issues); full signed-in
+  e2e suite 33 passed, 2 skipped (the two need a live match, which is never started).
+- Not run: `npm run contract` (needs a configured service, printed "The service is not configured"); no
+  staging migration and no deploy (the flag is off, nothing visible changes).
+- Simulation gate: FAILED at the founder prices (see docs/economy-sim-report.md, "Weekly scouting, scout-v2").
+  The flag must stay off until a re-tuned policy passes.
+- Risks: migration 0049 points at 0045 because 0046 to 0048 are on other open branches; re-point
+  down_revision to the latest head before merging. The old scout-v1 offer endpoints are removed (the flag was
+  off, so no player used them); table scout_offers is kept read-only.
+- Rollback: `alembic downgrade 0045` (drops scout_trips and scout_prospects, restores the ad_offers currency
+  check) and revert the branch. With the flag off there is nothing to undo for players.
+- Separate Scouting screen (founder request "i want a seprate scouting screen please with all navigations and
+  stuffs sorted", 2027-01-01):
+  - Route `/scout` (registry id `scout`, group Club), a tool screen without the tab bar: summary (weekly trip,
+    Coins, week resets), "Where to look" (5 choices, Send scout for 20 Coins, the extra trip when unlocked),
+    "This week's prospects" (sign one; a signed player shows "Signed" and "Open profile"), "How scouting works".
+    Loading, flag-off ("Scouting is not open yet"), error with Try again, empty and squad-full states.
+  - The Club tab card is now a single button to `/scout`, placed under Purse and Coins, with one status line
+    (ready / prospects waiting / next trip in N days). Hidden while the flag is off.
+  - Navigation: "Back to Club" on Scouting; the squad player profile's back button is now "Back" and returns to
+    the screen it was opened from (squad, scouting, line-up), falling back to Home when opened directly (it used
+    to always go to Squad). The success note now appears only after the list refreshes.
+  - Changed files: apps/boundary/src/screens/server/Scout.tsx (new); ScoutCard.tsx; squad/Club.tsx;
+    squad/index.ts; profile/Profile.tsx; src/registry.ts; e2e-api/signed-in.spec.ts.
+  - Evidence (executed, local API, flag on in the local database only, fresh seeded club): e2e "scouting: open
+    from the Club tab, choose what to look for, send for Coins, sign one, open his profile, back to Club" passed
+    (profile Back returns to /scout, Back to Club returns to /club); new axe check "Scouting" passed; full
+    signed-in e2e 34 passed, 2 skipped; tsc pass; Floodlight colour check pass (175 files); lint 0 errors
+    (99 warnings, existing pattern); unit 28 passed. Backend unchanged in this step.
+  - Risk: profile Back opened from a shared link goes Home instead of Squad. Rollback: revert these files.
+- Scouting replaces "New talent" auctions (policy v2-scout-only; founder 2027-01-01: "new talent does not make
+  sense in auction until and unless users sell scouted player", chosen option "Replace; released leave"):
+  - While flag `scouting` is on: the market feeder lists no system lots and returns policy `v2-scout-only`;
+    launch seeding (`seed_initial_lots`) adds none; lots already open run to their end; players left in the
+    pool leave the game (status released, history reason `new_talent_off`); releasing a player sends him to
+    released instead of the pool. With the flag off nothing changes (policy v1-0.45).
+  - Changed files: backend/app/domains/market/feeder.py; backend/app/domains/players/release.py;
+    backend/tests/api/test_scouting.py (2 new tests, written first and seen failing); backend/dev/economy_sim.py
+    (4 scout_only scenarios); docs/economy-sim-report.md (section "Scouting replaces New talent").
+  - Evidence (executed): full backend suite on a fresh database 634 passed, 2 skipped; ruff pass; mypy app
+    "no issues found in 102 source files"; simulator unit tests 15 passed; `--launch` report: scout_only,
+    scout_only_coins and scout_only_grant_coins PASS all four gates; the 50% signing sensitivity FAILS.
+    One earlier run of the three related test files had test_release_rules fail once; two reruns of the same
+    files and the full suite passed, cause not found (watch for flakiness).
+  - Simulation gate: PASSES for this combined policy. Switching on still needs founder approval of the
+    deploy (migration 0049 on staging with a backup first, backend and web deploy, then the flag).
+  - Risks: thin affordability margin with Coin faucets (0.879 vs 0.85); Purse build-up and higher prices
+    without the New talent sink; a small early player base means a thin auction.
+  - Rollback: turn flag `scouting` off (the feeder resumes v1 on its next run; players already released stay
+    released); or revert the commit.
+
 ### Restore drill and uptime monitor (2027-01-01)
 - Staging restore drill PASS at 2027-01-01 16:49 UTC with the new `backend/dev/restore_drill_csv.py`. The local `pg_dump` is 16.2 and the staging server is Postgres 17.12, so `dev/backup_drill.py` (pg_dump based) cannot read it. The new drill copies every table of schema `public` to CSV inside one read-only REPEATABLE READ snapshot, creates a new local scratch database, runs `alembic upgrade` to the snapshot's revision, and loads the rows. It then checks that every table's row count equals the snapshot's and runs the same 7 ledger invariants as `backup_drill.py`, and finally drops the scratch database. Output: snapshot version 0045, 61 tables, 17,180 rows; restored version 0045, 61 tables, 17,180 rows; row-count mismatches none; unbalanced_transactions 0, transactions_with_under_two_entries 0, entries_crossing_currency 0, balances_not_equal_entries 0, negative_club_balances 0, currencies_not_conserved 0, escrow_not_matching_holds 0. The source is only read. Target-name and local-only guards are shared with `backup_drill.py`, and the drill only drops a database it created itself.
 - What the drill does not prove: it is a logical restore (data plus migrations), not a restore of Supabase's own physical backup, and it does not measure RTO for a full platform restore.

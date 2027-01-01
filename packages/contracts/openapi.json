@@ -7536,50 +7536,354 @@
         "title": "Scorecard",
         "type": "object"
       },
-      "ScoutAcceptOut": {
+      "ScoutBowlingChoice": {
         "additionalProperties": false,
         "properties": {
-          "offer_id": {
-            "title": "Offer Id",
+          "label": {
+            "title": "Label",
             "type": "string"
           },
-          "player_id": {
-            "title": "Player Id",
+          "roles": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Roles",
+            "type": "array"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "label",
+          "roles"
+        ],
+        "title": "ScoutBowlingChoice",
+        "type": "object"
+      },
+      "ScoutChoice": {
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "title": "Label",
             "type": "string"
           },
-          "price_lakh": {
-            "title": "Price Lakh",
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "label"
+        ],
+        "title": "ScoutChoice",
+        "type": "object"
+      },
+      "ScoutCriteria": {
+        "additionalProperties": false,
+        "properties": {
+          "batting_hand": {
+            "anyOf": [
+              {
+                "maxLength": 10,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batting Hand"
+          },
+          "bowling_style": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bowling Style"
+          },
+          "focus": {
+            "anyOf": [
+              {
+                "maxLength": 10,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Focus"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          }
+        },
+        "title": "ScoutCriteria",
+        "type": "object"
+      },
+      "ScoutCriteriaView": {
+        "additionalProperties": false,
+        "properties": {
+          "batting_hand": {
+            "anyOf": [
+              {
+                "maxLength": 10,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batting Hand"
+          },
+          "bowling_style": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bowling Style"
+          },
+          "focus": {
+            "anyOf": [
+              {
+                "maxLength": 10,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Focus"
+          },
+          "labels": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Labels",
+            "type": "array"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          }
+        },
+        "required": [
+          "labels"
+        ],
+        "title": "ScoutCriteriaView",
+        "type": "object"
+      },
+      "ScoutExtraTrip": {
+        "additionalProperties": false,
+        "properties": {
+          "can_watch": {
+            "title": "Can Watch",
+            "type": "boolean"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "unlocked": {
+            "title": "Unlocked",
+            "type": "boolean"
+          },
+          "used": {
+            "title": "Used",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled",
+          "used",
+          "unlocked",
+          "can_watch"
+        ],
+        "title": "ScoutExtraTrip",
+        "type": "object"
+      },
+      "ScoutFocusChoice": {
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "label",
+          "note"
+        ],
+        "title": "ScoutFocusChoice",
+        "type": "object"
+      },
+      "ScoutOptions": {
+        "additionalProperties": false,
+        "properties": {
+          "batting_hands": {
+            "items": {
+              "$ref": "#/components/schemas/ScoutChoice"
+            },
+            "title": "Batting Hands",
+            "type": "array"
+          },
+          "bowling_styles": {
+            "items": {
+              "$ref": "#/components/schemas/ScoutBowlingChoice"
+            },
+            "title": "Bowling Styles",
+            "type": "array"
+          },
+          "focus": {
+            "items": {
+              "$ref": "#/components/schemas/ScoutFocusChoice"
+            },
+            "title": "Focus",
+            "type": "array"
+          },
+          "regions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Regions",
+            "type": "array"
+          },
+          "roles": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Roles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "roles",
+          "regions",
+          "batting_hands",
+          "bowling_styles",
+          "focus"
+        ],
+        "title": "ScoutOptions",
+        "type": "object"
+      },
+      "ScoutOut": {
+        "additionalProperties": false,
+        "properties": {
+          "extra_trip": {
+            "$ref": "#/components/schemas/ScoutExtraTrip"
+          },
+          "fee_coins": {
+            "title": "Fee Coins",
             "type": "integer"
-          }
-        },
-        "required": [
-          "offer_id",
-          "player_id",
-          "price_lakh"
-        ],
-        "title": "ScoutAcceptOut",
-        "type": "object"
-      },
-      "ScoutDeclineOut": {
-        "additionalProperties": false,
-        "properties": {
-          "offer_id": {
-            "title": "Offer Id",
+          },
+          "options": {
+            "$ref": "#/components/schemas/ScoutOptions"
+          },
+          "policy_version": {
+            "title": "Policy Version",
             "type": "string"
           },
-          "status": {
-            "title": "Status",
-            "type": "string"
+          "prospects_per_trip": {
+            "title": "Prospects Per Trip",
+            "type": "integer"
+          },
+          "sign_price_lakh": {
+            "title": "Sign Price Lakh",
+            "type": "integer"
+          },
+          "trips": {
+            "items": {
+              "$ref": "#/components/schemas/ScoutTrip"
+            },
+            "title": "Trips",
+            "type": "array"
+          },
+          "week_ends_in_seconds": {
+            "title": "Week Ends In Seconds",
+            "type": "integer"
+          },
+          "weekly_trip_available": {
+            "title": "Weekly Trip Available",
+            "type": "boolean"
           }
         },
         "required": [
-          "offer_id",
-          "status"
+          "policy_version",
+          "fee_coins",
+          "sign_price_lakh",
+          "prospects_per_trip",
+          "week_ends_in_seconds",
+          "options",
+          "weekly_trip_available",
+          "extra_trip",
+          "trips"
         ],
-        "title": "ScoutDeclineOut",
+        "title": "ScoutOut",
         "type": "object"
       },
-      "ScoutOffer": {
+      "ScoutProspect": {
         "additionalProperties": false,
         "properties": {
           "age": {
@@ -7590,13 +7894,24 @@
             "title": "Batting",
             "type": "integer"
           },
+          "batting_hand": {
+            "title": "Batting Hand",
+            "type": "string"
+          },
           "bowling": {
             "title": "Bowling",
             "type": "integer"
           },
-          "expires_in_seconds": {
-            "title": "Expires In Seconds",
-            "type": "integer"
+          "bowling_style": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bowling Style"
           },
           "fielding": {
             "title": "Fielding",
@@ -7610,14 +7925,6 @@
             "title": "Name",
             "type": "string"
           },
-          "next_cycle_in_seconds": {
-            "title": "Next Cycle In Seconds",
-            "type": "integer"
-          },
-          "policy_version": {
-            "title": "Policy Version",
-            "type": "string"
-          },
           "potential_high": {
             "title": "Potential High",
             "type": "integer"
@@ -7626,26 +7933,30 @@
             "title": "Potential Low",
             "type": "integer"
           },
-          "price_lakh": {
-            "title": "Price Lakh",
-            "type": "integer"
-          },
           "rating": {
             "title": "Rating",
             "type": "integer"
+          },
+          "region": {
+            "title": "Region",
+            "type": "string"
           },
           "role": {
             "title": "Role",
             "type": "string"
           },
-          "status": {
-            "title": "Status",
-            "type": "string"
+          "signed": {
+            "title": "Signed",
+            "type": "boolean"
+          },
+          "slot": {
+            "title": "Slot",
+            "type": "integer"
           }
         },
         "required": [
           "id",
-          "status",
+          "slot",
           "name",
           "role",
           "age",
@@ -7653,27 +7964,135 @@
           "batting",
           "bowling",
           "fielding",
+          "batting_hand",
+          "bowling_style",
+          "region",
           "potential_low",
           "potential_high",
-          "price_lakh",
-          "policy_version",
-          "expires_in_seconds",
-          "next_cycle_in_seconds"
+          "signed"
         ],
-        "title": "ScoutOffer",
+        "title": "ScoutProspect",
         "type": "object"
       },
-      "ScoutOut": {
+      "ScoutSignOut": {
         "additionalProperties": false,
         "properties": {
-          "offer": {
-            "$ref": "#/components/schemas/ScoutOffer"
+          "player_id": {
+            "title": "Player Id",
+            "type": "string"
+          },
+          "price_lakh": {
+            "title": "Price Lakh",
+            "type": "integer"
+          },
+          "prospect_id": {
+            "title": "Prospect Id",
+            "type": "string"
           }
         },
         "required": [
-          "offer"
+          "prospect_id",
+          "player_id",
+          "price_lakh"
         ],
-        "title": "ScoutOut",
+        "title": "ScoutSignOut",
+        "type": "object"
+      },
+      "ScoutTrip": {
+        "additionalProperties": false,
+        "properties": {
+          "criteria": {
+            "$ref": "#/components/schemas/ScoutCriteriaView"
+          },
+          "expires_in_seconds": {
+            "title": "Expires In Seconds",
+            "type": "integer"
+          },
+          "fee_coins": {
+            "title": "Fee Coins",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "open": {
+            "title": "Open",
+            "type": "boolean"
+          },
+          "policy_version": {
+            "title": "Policy Version",
+            "type": "string"
+          },
+          "prospects": {
+            "items": {
+              "$ref": "#/components/schemas/ScoutProspect"
+            },
+            "title": "Prospects",
+            "type": "array"
+          },
+          "sign_price_lakh": {
+            "title": "Sign Price Lakh",
+            "type": "integer"
+          },
+          "signed_prospect_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signed Prospect Id"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "criteria",
+          "fee_coins",
+          "sign_price_lakh",
+          "policy_version",
+          "expires_in_seconds",
+          "open",
+          "signed_prospect_id",
+          "prospects"
+        ],
+        "title": "ScoutTrip",
+        "type": "object"
+      },
+      "ScoutTripIn": {
+        "additionalProperties": false,
+        "properties": {
+          "criteria": {
+            "$ref": "#/components/schemas/ScoutCriteria"
+          },
+          "kind": {
+            "default": "weekly",
+            "maxLength": 10,
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "title": "ScoutTripIn",
+        "type": "object"
+      },
+      "ScoutTripOut": {
+        "additionalProperties": false,
+        "properties": {
+          "trip": {
+            "$ref": "#/components/schemas/ScoutTrip"
+          }
+        },
+        "required": [
+          "trip"
+        ],
+        "title": "ScoutTripOut",
         "type": "object"
       },
       "SeasonAward": {
@@ -14243,7 +14662,7 @@
     },
     "/v1/scout": {
       "get": {
-        "operationId": "scout_offer_v1_scout_get",
+        "operationId": "scout_status_v1_scout_get",
         "responses": {
           "200": {
             "content": {
@@ -14256,20 +14675,20 @@
             "description": "Successful Response"
           }
         },
-        "summary": "Scout Offer"
+        "summary": "Scout Status"
       }
     },
-    "/v1/scout/{offer_id}/accept": {
+    "/v1/scout/prospects/{prospect_id}/sign": {
       "post": {
-        "operationId": "scout_accept_v1_scout__offer_id__accept_post",
+        "operationId": "scout_sign_v1_scout_prospects__prospect_id__sign_post",
         "parameters": [
           {
             "in": "path",
-            "name": "offer_id",
+            "name": "prospect_id",
             "required": true,
             "schema": {
               "format": "uuid",
-              "title": "Offer Id",
+              "title": "Prospect Id",
               "type": "string"
             }
           },
@@ -14297,7 +14716,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ScoutAcceptOut"
+                  "$ref": "#/components/schemas/ScoutSignOut"
                 }
               }
             },
@@ -14314,23 +14733,13 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Scout Accept"
+        "summary": "Scout Sign"
       }
     },
-    "/v1/scout/{offer_id}/decline": {
+    "/v1/scout/trips": {
       "post": {
-        "operationId": "scout_decline_v1_scout__offer_id__decline_post",
+        "operationId": "scout_trip_v1_scout_trips_post",
         "parameters": [
-          {
-            "in": "path",
-            "name": "offer_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Offer Id",
-              "type": "string"
-            }
-          },
           {
             "in": "header",
             "name": "Idempotency-Key",
@@ -14350,12 +14759,22 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScoutTripIn"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
-          "200": {
+          "201": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ScoutDeclineOut"
+                  "$ref": "#/components/schemas/ScoutTripOut"
                 }
               }
             },
@@ -14372,7 +14791,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Scout Decline"
+        "summary": "Scout Trip"
       }
     },
     "/v1/seasons/join-invite": {

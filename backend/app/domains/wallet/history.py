@@ -28,6 +28,7 @@ _REASON = {
     "cycle grant": "Club grant",
     "daily reward": "Daily reward",
     "scout signing": "Scout signing",
+    "scout trip": "Scouting trip",
 }
 _SOURCE = {"trade": "Trade reserve returned", "shop": "Shop purchase", "season_reward": "League prize",
            "ad_reward": "Reward", "auction": "Auction", "scout": "Scouting", "purse_grant": "Club grant"}

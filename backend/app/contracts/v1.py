@@ -780,7 +780,7 @@ class CompareOut(Strict):
 
 
 class AdOfferIn(Strict):
-    currency: str  # 'purse' | 'coins'
+    currency: str  # 'purse' | 'coins' | 'scout_trip'
     placement: str
 
 
@@ -790,9 +790,46 @@ class AdCallback(Strict):
     signature: str = Field(min_length=16, max_length=200)
 
 
-class ScoutOffer(Strict):
+class ScoutChoice(Strict):
+    value: str
+    label: str
+
+
+class ScoutBowlingChoice(Strict):
+    value: str
+    label: str
+    roles: list[str]
+
+
+class ScoutFocusChoice(Strict):
+    value: str
+    label: str
+    note: str
+
+
+class ScoutOptions(Strict):
+    roles: list[str]
+    regions: list[str]
+    batting_hands: list[ScoutChoice]
+    bowling_styles: list[ScoutBowlingChoice]
+    focus: list[ScoutFocusChoice]
+
+
+class ScoutCriteria(Strict):
+    role: str | None = Field(default=None, max_length=40)
+    region: str | None = Field(default=None, max_length=40)
+    batting_hand: str | None = Field(default=None, max_length=10)
+    bowling_style: str | None = Field(default=None, max_length=40)
+    focus: str | None = Field(default=None, max_length=10)
+
+
+class ScoutCriteriaView(ScoutCriteria):
+    labels: list[str]
+
+
+class ScoutProspect(Strict):
     id: str
-    status: str
+    slot: int
     name: str
     role: str
     age: int
@@ -800,27 +837,59 @@ class ScoutOffer(Strict):
     batting: int
     bowling: int
     fielding: int
+    batting_hand: str
+    bowling_style: str | None
+    region: str
     potential_low: int
     potential_high: int
-    price_lakh: int
+    signed: bool
+
+
+class ScoutTrip(Strict):
+    id: str
+    kind: str
+    criteria: ScoutCriteriaView
+    fee_coins: int
+    sign_price_lakh: int
     policy_version: str
     expires_in_seconds: int
-    next_cycle_in_seconds: int
+    open: bool
+    signed_prospect_id: str | None
+    prospects: list[ScoutProspect]
+
+
+class ScoutExtraTrip(Strict):
+    enabled: bool
+    used: bool
+    unlocked: bool
+    can_watch: bool
 
 
 class ScoutOut(Strict):
-    offer: ScoutOffer
+    policy_version: str
+    fee_coins: int
+    sign_price_lakh: int
+    prospects_per_trip: int
+    week_ends_in_seconds: int
+    options: ScoutOptions
+    weekly_trip_available: bool
+    extra_trip: ScoutExtraTrip
+    trips: list[ScoutTrip]
 
 
-class ScoutAcceptOut(Strict):
-    offer_id: str
+class ScoutTripIn(Strict):
+    kind: str = Field(default="weekly", max_length=10)  # 'weekly' | 'ad'
+    criteria: ScoutCriteria = Field(default_factory=ScoutCriteria)
+
+
+class ScoutTripOut(Strict):
+    trip: ScoutTrip
+
+
+class ScoutSignOut(Strict):
+    prospect_id: str
     player_id: str
     price_lakh: int
-
-
-class ScoutDeclineOut(Strict):
-    offer_id: str
-    status: str
 
 
 class IdentityOptions(Strict):
