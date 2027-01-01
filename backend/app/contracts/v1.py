@@ -128,6 +128,10 @@ class ListedPlayer(Strict):
     power: int
     accuracy: int
     composure: int
+    bat_hand: Literal["left", "right"]
+    # None for specialist batters and keepers, who do not bowl regularly. Display only: no engine reads it.
+    bowl_style: Literal["right_arm_fast", "left_arm_fast", "right_arm_medium", "off_spin", "leg_spin",
+                        "left_arm_orthodox", "left_arm_wrist"] | None
 
 
 class AuctionOut(Strict):

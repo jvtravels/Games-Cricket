@@ -96,7 +96,11 @@ export const Roster = z.object({ roster_version: z.number(), players: z.array(Pl
 export const Lineup = z.object({ roster_version: z.number(), xi: z.array(z.string()), bench: z.array(z.string()) });
 
 
-const Listed = z.object({ id: z.string(), name: z.string(), role: z.string(), age: z.number(), rating: z.number(), potential: z.number(), batting: z.number(), bowling: z.number(), fielding: z.number(), pace_handling: z.number(), spin_handling: z.number(), power: z.number(), accuracy: z.number(), composure: z.number() });
+// Batting hand and bowling type: display and search only, no match engine reads them.
+export const BOWL_STYLES = ["right_arm_fast", "left_arm_fast", "right_arm_medium", "off_spin", "leg_spin", "left_arm_orthodox", "left_arm_wrist"] as const;
+export type BowlStyle = (typeof BOWL_STYLES)[number];
+const Listed = z.object({ id: z.string(), name: z.string(), role: z.string(), age: z.number(), rating: z.number(), potential: z.number(), batting: z.number(), bowling: z.number(), fielding: z.number(), pace_handling: z.number(), spin_handling: z.number(), power: z.number(), accuracy: z.number(), composure: z.number(),
+  bat_hand: z.enum(["left", "right"]), bowl_style: z.enum(BOWL_STYLES).nullable() });
 export const Auction = z.object({
   id: z.string(), status: z.string(), kind: z.string(), reserve_lakh: z.number(), current_price_lakh: z.number(), min_next_bid_lakh: z.number(),
   end_at: z.string(), server_time: z.string(), bid_count: z.number(), revision: z.number(), i_am_seller: z.boolean(), i_am_leading: z.boolean(),
@@ -109,6 +113,7 @@ export type MarketCriteria = {
   role?: string; age_min?: number; age_max?: number; rating_min?: number; rating_max?: number; potential_min?: number; potential_max?: number;
   price_min?: number; price_max?: number; batting_min?: number; bowling_min?: number; fielding_min?: number; power_min?: number; accuracy_min?: number;
   composure_min?: number; pace_handling_min?: number; spin_handling_min?: number;
+  bat_hand?: "left" | "right"; bowl_style?: BowlStyle | "pace" | "spin";
   status?: "all" | "ending_soon" | "watched" | "leading"; source?: "all" | "peer" | "system"; fit?: boolean;
   sort?: "ending" | "price_asc" | "rating_desc" | "potential_desc" | "age_asc" | "fit" | "recent";
 };

@@ -2724,9 +2724,37 @@
             "title": "Age",
             "type": "integer"
           },
+          "bat_hand": {
+            "enum": [
+              "left",
+              "right"
+            ],
+            "title": "Bat Hand",
+            "type": "string"
+          },
           "batting": {
             "title": "Batting",
             "type": "integer"
+          },
+          "bowl_style": {
+            "anyOf": [
+              {
+                "enum": [
+                  "right_arm_fast",
+                  "left_arm_fast",
+                  "right_arm_medium",
+                  "off_spin",
+                  "leg_spin",
+                  "left_arm_orthodox",
+                  "left_arm_wrist"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bowl Style"
           },
           "bowling": {
             "title": "Bowling",
@@ -2788,7 +2816,9 @@
           "spin_handling",
           "power",
           "accuracy",
-          "composure"
+          "composure",
+          "bat_hand",
+          "bowl_style"
         ],
         "title": "ListedPlayer",
         "type": "object"

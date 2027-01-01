@@ -279,7 +279,7 @@ _AUCTION_SELECT = """
 select a.id, a.status, a.kind, a.reserve_lakh, a.current_price_lakh, a.end_at, a.bid_count,
        a.revision, a.buy_now_lakh, a.seller_club_id, a.leading_club_id, now() as server_time,
        p.id as pid, p.name, p.role, p.age, p.rating, p.potential, p.batting, p.bowling, p.fielding,
-       p.pace_handling, p.spin_handling, p.power, p.accuracy, p.composure,
+       p.pace_handling, p.spin_handling, p.power, p.accuracy, p.composure, p.bat_hand, p.bowl_style,
        sc.name as seller_name, bm.max_lakh as my_max, a.created_at as listed_at,
        (w.club_id is not null) as watched, (now() >= a.end_at) as past_end
 from auctions a join players p on p.id = a.player_id
@@ -323,7 +323,7 @@ def _project(r: Any, me: UUID) -> dict[str, Any]:
                    "potential": r.potential, "batting": r.batting, "bowling": r.bowling,
                    "fielding": r.fielding, "pace_handling": r.pace_handling,
                    "spin_handling": r.spin_handling, "power": r.power, "accuracy": r.accuracy,
-                   "composure": r.composure},
+                   "composure": r.composure, "bat_hand": r.bat_hand, "bowl_style": r.bowl_style},
     }
 
 
