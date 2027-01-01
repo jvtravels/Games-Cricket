@@ -137,3 +137,54 @@ class SeasonAward(Strict):
     club: str | None
     fixture_id: UUID | None
     value: int
+
+
+FormLabel = Literal["hot", "good", "neutral", "poor", "cold"]
+
+
+class FormSummary(Strict):
+    """Player form (policy form-v1): derived from public match facts only."""
+    policy: str
+    label: FormLabel
+    label_text: str
+    score: float
+    trend: Literal["up", "down", "flat"]
+    batting: float | None
+    bowling: float | None
+    sample: int
+    min_matches: int
+    days_since: float | None
+    reason: str
+
+
+class FormMatch(Strict):
+    fixture_id: UUID
+    played_at: datetime
+    opponent: str
+    won: bool
+    batted: bool
+    runs: int
+    balls: int
+    out: bool
+    bowl_balls: int
+    bowl_runs: int
+    wickets: int
+    bat_score: float | None
+    bowl_score: float | None
+    score: float | None
+
+
+class PlayerFormOut(FormSummary):
+    player_id: UUID
+    name: str
+    role: str
+    last5: list[FormMatch]
+
+
+class ClubFormItem(FormSummary):
+    player_id: UUID
+
+
+class ClubFormOut(Strict):
+    policy: str
+    items: list[ClubFormItem]

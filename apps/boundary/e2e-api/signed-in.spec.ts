@@ -189,6 +189,26 @@ test("squad analysis: size, balance, bench cover and a recommended XI", async ({
   expect(await noHorizontalScroll(page)).toBe(true);
 });
 
+test("player form: neutral until 3 matches on the profile, with form hints in analysis and the line-up", async ({ page }) => {
+  await page.goto("/squad");
+  await page.getByRole("button", { name: /open profile$/i }).first().click();
+  const form = page.getByRole("region", { name: "Form" });
+  await expect(form).toBeVisible({ timeout: 15_000 });
+  await expect(form.getByText("Neutral", { exact: true })).toBeVisible();  // no competitive matches in the seed
+  await expect(form.getByText(/Form stays neutral until .+ has batted or bowled in 3 league or playoff matches/)).toBeVisible();
+  await expect(form.getByText("Last five matches")).toBeVisible();
+  await expect(form.getByText(/Ability still matters most/)).toBeVisible();
+  expect(await noHorizontalScroll(page)).toBe(true);
+  await page.goto("/analysis");
+  const sec = page.getByRole("region", { name: "Form" });
+  await expect(sec).toBeVisible({ timeout: 15_000 });
+  await expect(sec.getByText(/No form changes to suggest/)).toBeVisible();
+  await page.goto("/s18");
+  await expect(page.getByText(/Starting XI, \d+ of 11/)).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(/In form, not in your XI|Out of form in your XI/)).toHaveCount(0);  // all neutral: no hint card
+  expect(await noHorizontalScroll(page)).toBe(true);
+});
+
 test("saved line-ups: save the current XI, rename it, then delete it", async ({ page }) => {
   await page.goto("/lineups");
   const name = `E2E ${Date.now() % 100000}`;

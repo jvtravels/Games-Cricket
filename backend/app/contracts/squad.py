@@ -77,6 +77,26 @@ class Recommended(Strict):
     changes: Changes
 
 
+class FormPick(Strict):
+    id: UUID
+    name: str
+    role: str
+    rating: int
+    label: Literal["hot", "good", "neutral", "poor", "cold"]
+    label_text: str
+    score: float
+    why: str
+
+
+class FormAdvice(Strict):
+    """Selection hints from form (policy form-v1). Advice only: the XI never changes by itself."""
+    policy: str
+    in_form_unpicked: list[FormPick]
+    out_of_form_picked: list[FormPick]
+    in_form_picked: int
+    note: str
+
+
 class SquadAnalysis(Strict):
     capacity: Capacity
     roles: list[RoleCount]
@@ -87,6 +107,7 @@ class SquadAnalysis(Strict):
     weaknesses: list[Weakness]
     bench: list[Cover]
     recommended: Recommended | None
+    form: FormAdvice
     note: str
 
 

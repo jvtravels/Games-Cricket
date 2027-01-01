@@ -1297,6 +1297,33 @@ Risks
 - Checks run locally on 2027-01-01, with output: full backend suite 603 passed, 2 skipped (was 538 before the last slices); the 24 new pitch tests passed; ruff clean; mypy --strict found no issues in 101 files; web typecheck clean; lint 0 errors (warnings all pre-existing); check:colors passed (no green); test:unit 28 passed. The two new e2e-api tests run in CI.
 - Rollback: turn `pitch_reports` off (new fixtures stop getting pitches; already published ones keep theirs and are still honoured). For a full rollback, run `alembic downgrade 0043` and revert the files. Live origins that carry a pitch then replay on the engine's own draw, so roll back only when no match with a published pitch is in flight.
 
+## Player form (spec section 11, P0, 2027-01-01)
+- Built (policy form-v1, `backend/app/domains/players/form.py`, every number in one versioned `FormPolicy`):
+  - Recent form indicator: In form / Good form / Neutral / Poor form / Out of form, with a Rising / Falling / Steady trend. Shown on the player profile, as tags in the Squad list, as arrows on Line-up tiles, and in Squad analysis.
+  - Last five eligible matches: league and playoff matches where the player batted or bowled at least an over, newest weighted most (5,4,3,2,1). Profile lists them with score line, result and per-match form.
+  - Batting form: runs against the role's expected score (top order 26, middle 22, lower middle 14, tail 6), strike rate against that match's own scoring rate adjusted for role (Anchor slower, Finisher faster), a small reward for not out and a penalty for a cheap duck.
+  - Bowling form: wickets per over bowled and economy against that match's scoring rate (needs 6+ balls).
+  - Context: role, match scoring rate, and opposition strength (average XI rating at the time, stored with each result; up to ±25% for a 40-point gap). All-rounders count both; bowlers mostly bowling; batters mostly batting.
+  - Recovery: after 3 days without a match, form halves every 10 days back towards neutral.
+  - Selection hints: Line-up shows "In form, not in your XI" and "Out of form in your XI"; Squad analysis has a Form section with "Could come in for X" and "Best cover" lines. Hints only: nothing changes until the manager saves.
+  - Insufficient data: neutral with a plain reason until 3 eligible matches; batting or bowling form needs 2 samples each.
+  - Limited simulation effect: at most ±2 batting and bowling points, applied only to the copy of the team built at kick-off, behind the `form_effects` flag, which is OFF. Players' stored ratings are never changed. Match origins stay immutable; the team records `form_policy` when the flag is on.
+- Migration 0045 (down 0044; renumbered after pitch conditions took 0044): nullable `bat_pos`, `team_rating`, `opp_rating` on `player_match_stats` (written in the same transaction as the result), and the `form_effects` flag (default off). Older rows read as neutral context.
+- API: `GET /v1/players/{id}/form` (any signed-in manager; only public match stats), `GET /v1/club/form` (own club), `form` block in `GET /v1/club/analysis`.
+- Files:
+  - New: `backend/alembic/versions/0045_player_form.py`, `backend/app/domains/players/form.py`, `backend/tests/api/test_player_form.py`, `apps/boundary/src/screens/server/profile/Form.tsx`
+  - Changed: `backend/app/domains/players/career.py`, `backend/app/domains/leagues/season_run.py`, `backend/app/domains/squad/analysis.py`, `backend/app/contracts/{careers,squad}.py`, `backend/app/api/careers.py`, `packages/contracts/openapi.json`, `apps/boundary/src/api/{careers,squad}.ts`, `apps/boundary/src/screens/server/{SquadList.tsx,profile/Profile.tsx,squad/Lineup.tsx,squad/Analysis.tsx}`, `apps/boundary/e2e-api/signed-in.spec.ts`
+- Evidence (executed locally, fresh databases):
+  - New backend tests: 14 passed (rules, window, role and opposition normalisation, recovery, trend, effect cap, context recorded, endpoints and privacy, flag off changes nothing, flag on nudges at most 2 and leaves `players` unchanged).
+  - Balance (v7 engine, 300 seeded matches each, same squads): even 0.493; one side at maximum form (+2 everywhere) 0.560; one side +8 ability 0.677. Maximum form is worth well under ability.
+  - Full backend suite 593 passed, 2 skipped; ruff clean; mypy (CI config) no issues in 101 files.
+  - Web (clean worktree): tsc clean, colour check passed, lint 0 errors, unit 28 passed. Signed-in browser tests against a local API: 31 passed, 1 skipped (live match, needs a started match), including the new form test and axe scans of Home, Squad, Squad analysis, Line-ups and Player profile. Screenshots at 390px, 320px and 1.5x text: no sideways scroll.
+- After merging pitch conditions (PR #14) and renumbering to 0045, re-run on fresh databases: backend 617 passed, 2 skipped; ruff and mypy clean; web tsc, colours, lint 0 errors, unit 28 passed; signed-in browser tests 32 passed, 2 skipped (live matches).
+- Not covered: the non-neutral form tags were not seen in a browser locally (the seed has no played matches, and matches are left to the founder); they are covered by backend tests and will show on the live club once it has 3+ matches. Form with the flag on has not been played in a live match.
+- Phase gate: turning `form_effects` on changes match outcomes (balance above). Needs founder approval; off until then.
+- Risks: the expected-score tables are a first estimate; tune after real matches. Two extra reads per Squad/Line-up load (club form).
+- Rollback: `alembic downgrade 0044` drops the columns and the flag; revert the files above. With the flag off, no match is affected.
+
 ### Pitch conditions: staging deploy and human check (2027-01-01)
 - PR #14 merged (ac774b6) after all six CI checks passed, including e2e-api with the two new pitch tests (lobby pitch report with an axe scan, and Analysis opening on the linked variant).
 - Shared staging database migrated 0043 → 0044. Before: read-only CSV snapshot of all 61 tables (17,177 rows, version 0043) in one REPEATABLE READ transaction, kept in a local cache folder (not durable storage). After: version 0044, `fixtures.pitch` and `matches.pitch` present, 0 fixtures exist so nothing needed a backfill.

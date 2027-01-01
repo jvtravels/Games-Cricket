@@ -4,6 +4,7 @@ import { PlayerRow } from "../../ui/game";
 import { useServer } from "../../api/server";
 import { useFocus } from "../../prefs";
 import { navigate } from "../../nav";
+import { FormTag, useClubForm } from "./profile/Form";
 
 const SR = { position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" } as const;
 const MIN = 16, MAX = 22, CMP = 3;
@@ -26,6 +27,7 @@ export function ServerSquad() {
   const refreshSquad = useServer((s) => s.refreshSquad);
   // The first app load fetches only the roster; the XI filter and the XI/Impact tags need the line-up.
   useEffect(() => { if (roster && !lineup) void refreshSquad(); }, [roster, lineup, refreshSquad]);
+  const forms = useClubForm();
   const [filter, setFilter] = useState<F>("all");
   const [cmp, setCmp] = useState<string[] | null>(null);
   const xi = new Set(lineup?.xi ?? []);
@@ -69,12 +71,13 @@ export function ServerSquad() {
       {players.map((p) => {
         const slot = xi.has(p.id) ? "XI" : bench.has(p.id) ? "Impact" : null;
         const picked = !!cmp?.includes(p.id);
+        const fl = forms.get(p.id)?.label;
         return (
           <button key={p.id} type="button" onClick={() => tap(p.id)} aria-pressed={cmp ? picked : undefined}
             disabled={!!cmp && !picked && cmp.length >= CMP}
             style={{ all: "unset", cursor: "pointer", position: "relative", display: "block", width: "100%", boxSizing: "border-box", borderRadius: 6, outline: picked ? "2px solid #3D63F5" : "none", outlineOffset: -2 }}>
             <PlayerRow n={p.name} role={`${p.role}, ${p.age}`} ovr={p.rating} h={60}
-              sub={<span style={{ fontSize: 12, color: "var(--muted)" }}>Potential {p.potential}{slot && <span style={{ marginLeft: 8, fontWeight: 800, color: slot === "XI" ? "#8FB0FF" : "var(--text)" }}>{slot}</span>}</span>} />
+              sub={<span style={{ fontSize: 12, color: "var(--muted)" }}>Potential {p.potential}{slot && <span style={{ marginLeft: 8, fontWeight: 800, color: slot === "XI" ? "#8FB0FF" : "var(--text)" }}>{slot}</span>}{fl && fl !== "neutral" && <span style={{ marginLeft: 8 }}><FormTag l={fl} small /></span>}</span>} />
             {/* The row's own text is its accessible name (WCAG 2.5.3 label in name); this only adds the action. */}
             <span style={SR}>{cmp ? ", select to compare" : ", open profile"}</span>
           </button>

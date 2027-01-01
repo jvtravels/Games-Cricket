@@ -69,9 +69,11 @@ def _lines(s: dict[str, Any]) -> list[dict[str, Any]]:
     for inn in s["innings"]:  # the first innings for each side; a super over is not a career innings
         main.setdefault(inn["bat"], inn)
     rows: dict[str, dict[str, Any]] = {}
+    strength = [_xi_rating(s["teams"][side]) for side in (0, 1)]
     for side in (0, 1):
         ids = list(s["teams"][side].get("xi") or [])
         bat, bowl = main.get(side), main.get(1 - side)
+        order = list((bat or {}).get("batters", {}))  # batters are added as they come in
         ids += [p for p in (bat or {}).get("batters", {}) if p not in ids]
         ids += [p for p in (bowl or {}).get("bowlers", {}) if p not in ids]
         for pid in ids:
@@ -82,8 +84,17 @@ def _lines(s: dict[str, Any]) -> list[dict[str, Any]]:
                          "fours": (b or {}).get("fours", 0), "sixes": (b or {}).get("sixes", 0),
                          "out": bool((b or {}).get("out")), "dismissal": (b or {}).get("dismissal"),
                          "bowl_balls": w.get("balls", 0), "bowl_runs": w.get("runs", 0),
-                         "wickets": w.get("wickets", 0), "won": s.get("winner") == side}
+                         "wickets": w.get("wickets", 0), "won": s.get("winner") == side,
+                         "bat_pos": order.index(pid) + 1 if pid in order and order.index(pid) < 11 else None,
+                         "team_rating": strength[side], "opp_rating": strength[1 - side]}
     return list(rows.values())
+
+
+def _xi_rating(team: dict[str, Any]) -> int | None:
+    """Average rating of a side's XI as it was at kick-off (form context, policy form-v1)."""
+    ps = team.get("players") or {}
+    vals = [int(ps[p]["rating"]) for p in team.get("xi") or [] if p in ps and ps[p].get("rating") is not None]
+    return max(0, min(99, round(sum(vals) / len(vals)))) if vals else None
 
 
 def _potm(lines: list[dict[str, Any]]) -> str | None:
@@ -103,12 +114,13 @@ def record_match(conn: Connection, f: Any, s: dict[str, Any]) -> None:
         club = clubs[r["side"]]
         got = conn.execute(text(
             "insert into player_match_stats (fixture_id, player_id, club_id, season_id, stage, batted, runs, balls, "
-            "fours, sixes, out, dismissal, bowl_balls, bowl_runs, wickets, won, potm) values (:f,:p,:c,:s,:st,:bt,"
-            ":r,:b,:f4,:s6,:o,:d,:bb,:br,:w,:won,:pm) on conflict do nothing returning player_id"),
+            "fours, sixes, out, dismissal, bowl_balls, bowl_runs, wickets, won, potm, bat_pos, team_rating, opp_rating) "
+            "values (:f,:p,:c,:s,:st,:bt,:r,:b,:f4,:s6,:o,:d,:bb,:br,:w,:won,:pm,:bp,:tr,:orr) "
+            "on conflict do nothing returning player_id"),
             {"f": f["id"], "p": r["pid"], "c": club, "s": f["season_id"], "st": f["stage"], "bt": r["batted"],
              "r": r["runs"], "b": r["balls"], "f4": r["fours"], "s6": r["sixes"], "o": r["out"], "d": r["dismissal"],
              "bb": r["bowl_balls"], "br": r["bowl_runs"], "w": r["wickets"], "won": r["won"],
-             "pm": r["pid"] == potm}).first()
+             "pm": r["pid"] == potm, "bp": r["bat_pos"], "tr": r["team_rating"], "orr": r["opp_rating"]}).first()
         if got is None:
             continue  # already recorded: never count twice
         _add_to_career(conn, f, club, r, r["pid"] == potm)
