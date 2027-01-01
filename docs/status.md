@@ -1150,3 +1150,11 @@ Risks
   - Migration 0039 follows 0037 because the squad-management migration (0038, another session) is not committed yet; when it is, it must point at 0039 so there is one head. Bowling plans use only engine functions that v7 keeps identical.
 - Rollback: turn `engine_v7` off (new matches go back to v6), or `alembic downgrade 0037` to remove the flag, then revert the files above.
 - Founder gate: approval needed before turning `engine_v7` on, staging first.
+- Update 2027-01-01, staging only (founder approved "yes", production untouched):
+  - Staging database migrated 0034 to 0039 (0035 club identity, 0036 league invites, 0037 player styles, 0039 engine_v7 flag; all additive). All 4,636 staging players have a batting hand and bowling type.
+  - Staging API redeployed by the founder; staging web published from 8f0ee7e.
+  - `engine_v7` switched on in staging only. Checked against the staging database: a new match would start on v7 and profiles show the "results" note. No match was started (the match test is the founder's).
+  - Staging played v3 before this, so v7 there also brings the v4 to v6 balance changes.
+  - Trade offer and counter rows now show each player's best specialisation (8f0ee7e). The live bowler picker still does not.
+  - CI at 8f0ee7e: backend, web, e2e, mobile and reference pass; e2e-api fails only the two older axe checks on Home and Wallet.
+  - Staging rollback: `update feature_flags set enabled = false where name = 'engine_v7'`. New matches go back to v3, and matches already started keep their version.
