@@ -1199,6 +1199,14 @@ Risks
 - Rollback: `alembic downgrade 0039` drops the preset tables and the two club_tactics columns; then revert the files above.
 - Founder gate: approval needed before turning `bowling_plans` on, staging first.
 
+## 2027-01-01 — The test setup is now also the main app (founder decision)
+- Founder chose "Make test the main app": one free server, one database and one website. There is no separate production copy. Changes are tested locally first, then published.
+- Web: published from 3abc06b to the Cloudflare Pages production branch (`design/floodlight-canvas-and-web`), so https://boundary-web.pages.dev now serves the app. https://staging.boundary-web.pages.dev still works as an alias for test builds. A stray preview alias `main.boundary-web.pages.dev` was also created by mistake; it is harmless.
+- Server: the same Render service `boundary-api-staging` and the same Supabase database. `render.yaml` CORS_ORIGINS now lists both web addresses. The live Render setting must be changed by the founder; until then, API calls from boundary-web.pages.dev are refused (checked: preflight 400 for the new address, 200 for staging).
+- Google sign-in on the new address needs `https://boundary-web.pages.dev/**` in the Supabase Auth redirect list. Email code sign-in needs no change.
+- Risks: no separate test copy, so a bad publish reaches players directly. Player data and staging test data are the same database. engine_v7 is on.
+- Rollback: republish an earlier build with `wrangler pages deploy ... --branch design/floodlight-canvas-and-web`, or roll back in the Cloudflare Pages dashboard. Removing the new address from CORS_ORIGINS stops it talking to the server.
+
 ## 2027-01-01: Minimum age 13+ (founder decision)
 - Decision: the founder chose a minimum age of 13+ (replaces the 18+ candidate in `docs/RELEASE_GATES.md`).
 - Built: the web Welcome screen (`apps/boundary/src/screens/auth.tsx`) has an "I am 13 or older" checkbox. Continue with Google, Email me a code and Enter stay disabled until it is ticked, with the note "You must be 13 or older to play Boundary."

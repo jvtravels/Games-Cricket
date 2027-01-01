@@ -3,7 +3,9 @@
 # and play, reminders) inside this single API process, and the API visits its own /health/live every 10 minutes
 # so the free service does not sleep (Render sets RENDER_EXTERNAL_URL). Founder approved this free setup on
 # 2027-01-01. Never run a separate worker or more than one API instance alongside it. For a bigger public launch,
-# move to plan: starter with a separate worker and set EMBEDDED_WORKER=false. Production is not defined here.
+# move to plan: starter with a separate worker and set EMBEDDED_WORKER=false.
+# Founder, 2027-01-01: this one free setup is also the main app (web at https://boundary-web.pages.dev, the Pages
+# production branch design/floodlight-canvas-and-web). There is no separate production server or database.
 # Free plans cannot run a pre-deploy command, so migrations are run by hand: alembic upgrade head (BOUNDARY_MIGRATION_URL).
 services:
   - type: web
@@ -23,7 +25,7 @@ services:
       - { key: JWKS_URL, sync: false }       # https://<ref>.supabase.co/auth/v1/.well-known/jwks.json
       - { key: JWT_ISSUER, sync: false }     # https://<ref>.supabase.co/auth/v1
       - { key: JWT_AUDIENCE, value: authenticated }
-      - { key: CORS_ORIGINS, value: "https://staging.boundary-web.pages.dev" }
+      - { key: CORS_ORIGINS, value: "https://staging.boundary-web.pages.dev,https://boundary-web.pages.dev" }  # main site + test alias
       - { key: FEATURE_PURCHASES, value: "false" }
       - { key: FEATURE_REWARDED_ADS, value: "false" }
       - { key: FEATURE_SPONSORS, value: "false" }
