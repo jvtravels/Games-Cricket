@@ -1520,6 +1520,7 @@ Founder answers 2027-01-01: "Tune, then decide" (money flags), "In-app report" (
 - Compatibility: the new web ignores extra fields from the old API (zod non-strict); the old web requires `recommendations` (Home) and `recommended` (squad analysis), so it would fail against the new API. Deploy the web first, then the API. Render API redeploy is manual (founder).
 - Rollback: revert the merge commit and redeploy web and API.
 - Risk: fewer hints make onboarding harder for new managers; Squad analysis weaknesses and bench cover remain as the factual guide.
+
 ## UI nits, staff viewer grant (2027-01-02)
 
 - PR #26 (merged 7906233): wallet grant Claim button is now the cobalt primary (`btn p`); the support "Sent" confirmation uses a new `check` icon instead of the person icon. Local: typecheck 0, lint 0 errors, colour check passed, 38 unit passed. CI: 12 of 12 checks passed.
@@ -1534,3 +1535,33 @@ Founder answers 2027-01-01: "Tune, then decide" (money flags), "In-app report" (
 - Fixed (web only, no engine change): the s34 page said "Impact is not in this engine version"; it now states the v3 rule. The live decision shows the rule in one line. The match plan explains Manual and Auto exactly. Mock S34 said the keeper can never leave (v3 allows it when another keeper stays) and "Use Impact from over 16".
 - Proposed for engine v4 (founder approval needed; version bump, golden/regression tests, balancing evidence): choose XI and nominees after the toss (two saved team sheets, bat-first and field-first); drop the keeper and 5-bowler condition on the swap with a designated stand-in keeper; optionally allow the swap at the fall of a wicket. See docs/SCREEN_MATRIX.md addendum 2027-01-02.
 - Rollback: revert the PR; no data or API change.
+
+## Feature flags: friends, staff_console on; bowling_plans kept off after balance check (2027-01-01)
+
+- Founder asked for friends, staff_console and bowling_plans to be handled ("you take care of this"); bowling plans was to be balance-checked first.
+- Staging flags turned on: `friends`, `staff_console` (no code deploy; the deployed API already serves both). `staff_members` is empty, so the staff API still answers 404 to everyone; it also needs an aal2 (MFA) token and has no web screen yet.
+- `bowling_plans` kept OFF. Balance check `python -m dev.bowling_plan_balance --matches 4000` (engine v7, paired seeds, home side with plan vs the engine choosing):
+  - best at death: home win 50.7% -> 47.0% (-3.6 pp +/- 1.0)
+  - spin first: 50.7% -> 47.0% (-3.7 pp +/- 1.0)
+  - pace only: 50.7% -> 49.4% (-1.3 pp +/- 0.9)
+  - weakest everywhere: 50.7% -> 43.7% (-7.0 pp +/- 1.1) FAIL (gate |shift| <= 5 pp)
+  - Reading: no plan gives an advantage (no exploit), but every plan tested makes the side slightly worse than the engine's own choices, so a manager who uses the feature in good faith loses matches. Not turned on; needs a design decision (e.g. warn in the screen, or only apply the plan among the engine's top choices) and a new balance run.
+- Changed files: `backend/tests/golden/test_bowling_plan.py` (adds engine v7; it is the live engine), new `backend/dev/bowling_plan_balance.py`, `docs/status.md`.
+- Evidence (executed): golden bowling-plan tests with v7: 16 passed. `test_friends`, `test_league_invites`, `test_staff_console`, `test_squad_management`, golden bowling plan on a fresh local DB: 42 passed. ruff and mypy clean on the new script. Local browser check with both flags on (friend request sent, "Waiting" shown, unknown club answered "No club with that name."; Bowlers by phase shows "Used in matches"; no page errors). Human check on boundary-web.pages.dev: Friends box shows on the Club screen of the real club (looked only, nothing pressed).
+- Risks: friends lets managers find clubs by exact name and compare totals (aggregate only, rule d). Receive cap stays on against purse passing between friends.
+- Rollback: set `friends` / `staff_console` back to false in `feature_flags`.
+
+## Bowling plans, option 1: plan picks only between the engine's own top two (2027-01-02)
+
+- Founder chose option 1 ("option 1 for bowling plans"): the plan only chooses among the bowlers the engine already rates as good choices.
+- Rule: each over the plan may only use the engine's own first or second choice (its own scoring, same intent), in the manager's list order; otherwise the engine chooses. Versioned as `bowl_plan_rule = "engine_top2"`, written into the origin plan by `plan_for_engine` only while `bowling_plans` is on. Origins without it keep the first rule (none were ever stored; the flag was never on). No randomness is drawn; the engine is untouched.
+- Balance check `python -m dev.bowling_plan_balance --matches 4000` (engine v7, rule engine_top2), gate |shift| <= 5 pp:
+  - best at death: 50.7% -> 49.8% (-0.9 pp +/- 0.9) PASS
+  - spin first: 50.7% -> 49.9% (-0.8 pp +/- 0.9) PASS
+  - pace only: 50.7% -> 50.2% (-0.5 pp +/- 0.8) PASS
+  - weakest everywhere: 50.7% -> 46.1% (-4.5 pp +/- 1.0) PASS
+  - GATE PASS. Sensible plans are now close to neutral; a deliberately bad plan still costs a little; no plan gives an advantage.
+- Changed files: `backend/app/domains/match/policy.py` (TOP_TWO, `engine_top_two`), `backend/app/domains/clubs/tactics.py` (stores the rule), `backend/dev/bowling_plan_balance.py` (`--rule`), `backend/tests/golden/test_bowling_plan.py` (top-two tests for v3-v7), `backend/tests/api/test_squad_management.py`, `apps/boundary/src/screens/server/squad/BowlPlan.tsx` (wording: the plan chooses between the engine's two best options), `docs/status.md`.
+- Evidence (executed): golden bowling-plan tests 32 passed; `test_squad_management`, `test_inbox_tactics_aging`, `test_opposition` on a fresh local DB 22 passed; ruff clean, mypy no issues (112 files); web tsc exit 0; colour check passed.
+- Risks: the plan now changes less than managers might expect; the screen says so. Close to the gate for a deliberately weak plan (-4.5 pp).
+- Rollback: set `bowling_plans` to false (matches already started keep their stored rule and replay unchanged).

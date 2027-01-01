@@ -16,7 +16,7 @@ import pytest
 from app.domains.match import policy
 from app.engine.registry import engine_for
 
-VERSIONS = ("v3", "v4", "v5", "v6")
+VERSIONS = ("v3", "v4", "v5", "v6", "v7")
 
 
 def _team(eng, prefix: str, seed: int):  # type: ignore[no-untyped-def]
@@ -100,6 +100,87 @@ def test_policy_draws_no_randomness(monkeypatch: pytest.MonkeyPatch) -> None:
     s = _match(eng, 7)
     side = eng.current(s)["bowl"]
     s["teams"][side]["plan"]["bowl_phases"] = {"powerplay": list(s["teams"][side]["xi"])}
+    calls = []
+    real = eng.random_for
+    monkeypatch.setattr(eng, "random_for", lambda *a: calls.append(a) or real(*a))
+    policy.with_bowling_plan(eng, s, {})
+    assert calls == []
+
+
+# Rule "engine_top2" (the one new matches store): the plan may only choose between the engine's own first and
+# second choice for that over, so it steers between good options and can't force a weak bowler on.
+
+def _plan_overs(eng, s, side: int):  # type: ignore[no-untyped-def]
+    """Play `s` over by over; for each over the plan filled, yield (bowler bowled, engine's top two)."""
+    out = []
+    while s["phase"] == "live":
+        i = eng.current(s)
+        step = policy.with_bowling_plan(eng, s, {})
+        if i["bowl"] == side and str(side) in step:
+            trial = copy.deepcopy(s)
+            c = step[str(side)]
+            if c.get("impact"):
+                eng.impact(trial, side, c["impact"]["incoming"], c["impact"]["outgoing"])
+            top = policy.engine_top_two(eng, trial, s["teams"][side]["plan"].get("bowl", "adaptive"))
+            out.append((c["bowler"], top))
+        eng.step_over(s, step)
+    return out
+
+
+@pytest.mark.parametrize("version", VERSIONS)
+def test_top_two_rule_only_picks_the_engines_own_top_two(version: str) -> None:
+    eng = engine_for(version)
+    filled = 0
+    for seed in range(10):
+        s = _match(eng, seed)
+        side = 1 - s["first"]
+        t = s["teams"][side]
+        worst = sorted((p for p in t["xi"] if eng.is_bowler(t["players"][p])),
+                       key=lambda p: (t["players"][p]["bowling"], p))
+        t["plan"]["bowl_phases"] = {"powerplay": worst, "middle": worst, "death": worst}
+        t["plan"]["bowl_plan_rule"] = policy.TOP_TWO
+        for bowler, top in _plan_overs(eng, s, side):
+            assert bowler in top and 1 <= len(top) <= 2
+            filled += 1
+    assert filled > 0
+
+
+@pytest.mark.parametrize("version", VERSIONS)
+def test_top_two_is_legal_and_starts_with_the_engines_pick(version: str) -> None:
+    eng = engine_for(version)
+    for seed in range(8):
+        s = _match(eng, seed)
+        while s["phase"] == "live":
+            top = policy.engine_top_two(eng, s, "adaptive")
+            assert top[0] == eng.choose_bowler(s, "adaptive")
+            assert set(top) <= set(eng.eligible_bowlers(s)) and len(set(top)) == len(top)
+            eng.step_over(s)
+
+
+@pytest.mark.parametrize("version", VERSIONS)
+def test_top_two_plan_naming_the_engines_choice_changes_nothing(version: str) -> None:
+    eng = engine_for(version)
+    for seed in range(6):
+        ref, s = _match(eng, seed), _match(eng, seed)
+        while ref["phase"] == "live":
+            pick = _bowler_of_next_over(eng, ref)
+            side = eng.current(s)["bowl"]
+            s["teams"][side]["plan"]["bowl_phases"] = {policy.phase_of(eng.current(s)["balls"] // 6): [pick]}
+            s["teams"][side]["plan"]["bowl_plan_rule"] = policy.TOP_TWO
+            eng.step_over(s, policy.with_bowling_plan(eng, s, {}))
+            eng.step_over(ref)
+            for t in s["teams"]:
+                t["plan"].pop("bowl_phases", None)
+                t["plan"].pop("bowl_plan_rule", None)
+            assert _digest(ref) == _digest(s)
+
+
+def test_top_two_draws_no_randomness(monkeypatch: pytest.MonkeyPatch) -> None:
+    eng = engine_for("v7")
+    s = _match(eng, 7)
+    side = eng.current(s)["bowl"]
+    s["teams"][side]["plan"]["bowl_phases"] = {"powerplay": list(s["teams"][side]["xi"])}
+    s["teams"][side]["plan"]["bowl_plan_rule"] = policy.TOP_TWO
     calls = []
     real = eng.random_for
     monkeypatch.setattr(eng, "random_for", lambda *a: calls.append(a) or real(*a))

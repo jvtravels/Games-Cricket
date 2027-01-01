@@ -3,6 +3,7 @@ bowler command. Nothing in the engine changes.
 
 - It only fills the bowling side's command when the manager didn't pick a bowler for that over, and only
   with a bowler the engine itself lists as eligible (4-over cap, no consecutive overs, a legal finish).
+  Under rule TOP_TWO (what new matches store) it is further limited to the engine's own top two for the over.
 - An empty command lets the engine suggest an Impact Player swap; a filled one doesn't. So when the plan fills
   an empty command, the same swap the engine would have suggested is computed on a copy and included, so
   the plan changes the bowler and nothing else.
@@ -18,6 +19,29 @@ PHASES = (("powerplay", 0, 6), ("middle", 6, 15), ("death", 15, 20))
 
 def phase_of(over: int) -> str:
     return next(name for name, lo, hi in PHASES if lo <= over < hi)
+
+
+# Plan rule version, stored in the origin plan as `bowl_plan_rule`. Origins without it use the first rule
+# (any eligible bowler); none were ever stored because the flag was off. TOP_TWO limits the plan to the two
+# bowlers the engine itself ranks best for that over, so a plan steers between good options and can't force
+# a weak bowler on (balance check: dev/bowling_plan_balance.py).
+TOP_TWO = "engine_top2"
+
+
+def engine_top_two(eng: Any, s: dict[str, Any], intent: str) -> list[str]:
+    """The engine's own first and second choice of bowler for the next over, by its own scoring.
+
+    The second choice is the engine's pick on a copy where the first choice has no overs left. That copy can
+    only make others less feasible, so the result is always a subset of the real eligible bowlers."""
+    first: str = eng.choose_bowler(s, intent)
+    t = copy.deepcopy(s)
+    eng.current(t)["bowlers"].setdefault(first, {"balls": 0, "runs": 0, "wickets": 0})["balls"] = 24
+    out = [first]
+    if eng.eligible_bowlers(t):
+        second: str = eng.choose_bowler(t, intent)
+        if second in eng.eligible_bowlers(s):
+            out.append(second)
+    return out
 
 
 def with_bowling_plan(eng: Any, s: dict[str, Any], step: dict[str, Any]) -> dict[str, Any]:
@@ -42,8 +66,12 @@ def with_bowling_plan(eng: Any, s: dict[str, Any], step: dict[str, Any]) -> dict
                     auto = v
     except (ValueError, KeyError):
         return step  # an illegal stored command: the caller's fallback handles it
-    eligible = eng.eligible_bowlers(trial)
-    pick = next((p for p in prefs if p in eligible), None)
+    if s["teams"][bowl]["plan"].get("bowl_plan_rule") == TOP_TWO:
+        intent = oc.get("intent", s["teams"][bowl]["plan"].get("bowl", "adaptive"))
+        allowed = engine_top_two(eng, trial, intent)
+    else:
+        allowed = eng.eligible_bowlers(trial)
+    pick = next((p for p in prefs if p in allowed), None)
     if pick is None:
         return step
     cmd = {**oc, "bowler": pick}

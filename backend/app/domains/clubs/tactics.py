@@ -14,7 +14,7 @@ from uuid import UUID
 from sqlalchemy import Connection, text
 
 from app.core.errors import ApiError, Reason
-from app.domains.match.policy import PHASES
+from app.domains.match.policy import PHASES, TOP_TWO
 from app.domains.squad.rules import BOWLING_ROLES
 
 PLANS = ("safe", "balanced", "attack", "adaptive")
@@ -107,4 +107,5 @@ def plan_for_engine(conn: Connection, club: UUID) -> dict[str, Any]:
     phases = {k: v for k, v in _phases(r.bowl_phases).items() if v}
     if phases and bowling_plans_enabled(conn):
         out["bowl_phases"] = phases
+        out["bowl_plan_rule"] = TOP_TWO
     return out
