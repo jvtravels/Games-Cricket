@@ -5,7 +5,7 @@ import { Portrait } from "../../../ui/game";
 import { api } from "../../../api/client";
 import { useServer } from "../../../api/server";
 import { BackBtn, Btn, Notice } from "../../squad/common";
-import { Arrow, FORM_TEXT, isGood, isPoor, useClubForm } from "../profile/Form";
+import { Arrow, FORM_TEXT, isGood, useClubForm } from "../profile/Form";
 import type { FormLabel } from "../../../api/careers";
 import { errMsg, lineupProblems, surname, useSquadData, Status, type P } from "./shared";
 
@@ -85,18 +85,7 @@ export function ServerLineup() {
         <>
           {problems.map((t) => <Notice key={t} icon="lock" tone="warn" title={t} body="Fix this before saving." />)}
           <div style={{ fontSize: 12, color: "var(--muted)" }}>{sel ? "Now tap a player in another group to swap." : "Tap a player, then tap one in another group to swap them."}</div>
-          {(() => {
-            const hot = (roster?.players ?? []).filter((p) => !xi.includes(p.id) && isGood(fl(p.id) ?? "neutral"));
-            const cold = get(xi).filter((p) => isPoor(fl(p.id) ?? "neutral"));
-            if (!hot.length && !cold.length) return null;
-            return (
-              <div role="note" className="card" style={{ padding: "10px 12px", fontSize: 13, display: "grid", gap: 4 }}>
-                {hot.length > 0 && <div><span style={{ color: "#8FB0FF", fontWeight: 800 }}>In form, not in your XI:</span> {hot.map((p) => p.name).join(", ")}.</div>}
-                {cold.length > 0 && <div><span style={{ fontWeight: 800 }}>Out of form in your XI:</span> {cold.map((p) => p.name).join(", ")}.</div>}
-                <div style={{ fontSize: 12, color: "var(--muted)" }}>Arrows show form from the last five matches. A hint only: ability matters most.</div>
-              </div>
-            );
-          })()}
+          <div style={{ fontSize: 12, color: "var(--muted)" }}>Arrows show form from the last five matches.</div>
           <div className="lbl">Starting XI, {xi.length} of 11</div>
           <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>{get(xi).map((p) => <Chip key={p.id} p={p} sel={sel === p.id} onClick={() => tap(p.id)} tag="XI" form={fl(p.id)} />)}</div>
           <div className="lbl">Impact bench, {bench.length} of 5</div>
