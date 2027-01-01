@@ -89,21 +89,22 @@ export function Discover() {
 }
 
 const CAPS = [4, 6, 8, 10]; const PLAYOFF = ["None", "Top 2", "Top 4"]; const CAD = ["One round a day", "One round a week"];
+const ChipPicker = ({ items, v, set, label }: { items: (string | number)[]; v: number; set: (i: number) => void; label: string }) => (
+  <div role="group" aria-label={label} className="row" style={{ gap: 8, flexWrap: "wrap" }}>{items.map((x, i) => <button key={x} type="button" className="chip" aria-pressed={i === v} onClick={() => set(i)} style={{ height: 44, cursor: "pointer", background: i === v ? "var(--pitch)" : undefined, color: i === v ? "var(--on-pitch)" : undefined }}>{x}</button>)}</div>
+);
+
 export function Create() {
   const [name, setName] = useState(""); const [cap, setCap] = useState(6); const [po, setPo] = useState(1); const [cad, setCad] = useState(0); const [pub, setPub] = useState(true);
   const rounds = (cap - 1) * 2; const days = cad === 0 ? rounds : rounds * 7;
-  const Chips = ({ items, v, set, label }: { items: (string | number)[]; v: number; set: (i: number) => void; label: string }) => (
-    <div role="group" aria-label={label} className="row" style={{ gap: 8, flexWrap: "wrap" }}>{items.map((x, i) => <button key={x} type="button" className="chip" aria-pressed={i === v} onClick={() => set(i)} style={{ height: 44, cursor: "pointer", background: i === v ? "var(--pitch)" : undefined, color: i === v ? "var(--on-pitch)" : undefined }}>{x}</button>)}</div>
-  );
   return (
     <Phone active="Leagues" title="Create league" sub="Free to join">
       <Back to="leagues" />
       <label htmlFor="ln" className="lbl">League name</label>
       <input id="ln" value={name} maxLength={30} onChange={(e) => setName(e.target.value)} placeholder="Harbour Cup" style={{ width: "100%", boxSizing: "border-box", height: 48, borderRadius: 6, border: "1px solid var(--line)", background: "var(--field)", color: "var(--ink)", padding: "0 12px", fontSize: 16 }} />
-      <div className="lbl">Clubs</div><Chips items={CAPS} v={CAPS.indexOf(cap)} set={(i) => setCap(CAPS[i])} label="Clubs" />
-      <div className="lbl">Pace</div><Chips items={CAD} v={cad} set={setCad} label="Pace" />
-      <div className="lbl">Playoffs</div><Chips items={PLAYOFF} v={po} set={setPo} label="Playoffs" />
-      <div className="lbl">Who can join</div><Chips items={["Public", "Invite only"]} v={pub ? 0 : 1} set={(i) => setPub(i === 0)} label="Visibility" />
+      <div className="lbl">Clubs</div><ChipPicker items={CAPS} v={CAPS.indexOf(cap)} set={(i) => setCap(CAPS[i])} label="Clubs" />
+      <div className="lbl">Pace</div><ChipPicker items={CAD} v={cad} set={setCad} label="Pace" />
+      <div className="lbl">Playoffs</div><ChipPicker items={PLAYOFF} v={po} set={setPo} label="Playoffs" />
+      <div className="lbl">Who can join</div><ChipPicker items={["Public", "Invite only"]} v={pub ? 0 : 1} set={(i) => setPub(i === 0)} label="Visibility" />
       <div className="raise" style={{ padding: 12, fontSize: 13 }}>Schedule preview: <b>{rounds} rounds</b>, {cap / 2} matches each, about <b>{days} {days === 1 ? "day" : "days"}</b> before playoffs. Every club plays each other twice.</div>
       <Btn label="Create league" disabled={name.trim().length < 3} onClick={() => useGame.getState().say("Creating leagues needs the online service")}>Create league</Btn>
       <div style={{ fontSize: 12, color: "var(--muted)" }}>Entry is free. Creating a room needs you to be signed in online; your choices stay on screen until then.</div>

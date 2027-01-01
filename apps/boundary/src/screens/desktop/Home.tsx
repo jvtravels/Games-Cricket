@@ -44,7 +44,7 @@ export function DesktopHome() {
           </div>
           {loading && !ready && <Loading what="your club" />}
           {error && !ready && <Err message={error} onRetry={reload} />}
-          {error && ready && <div role="alert" style={{ fontSize: 12, color: "var(--ball-t)" }}>Couldn't refresh: {error}</div>}
+          {error && ready && <div role="alert" style={{ fontSize: 12, color: "var(--ball-t)" }}>Couldn&apos;t refresh: {error}</div>}
           {ready && (next && club ? (
             <section className="raise glow" aria-label="Next fixture" style={{ padding: 28, background: "#1B2557" }}>
               <div className="row" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>

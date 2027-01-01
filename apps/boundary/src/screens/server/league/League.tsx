@@ -137,6 +137,17 @@ const SLOTS = Array.from({ length: 48 }, (_, i) => i * 30);
 const slotText = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${m % 60 ? "30" : "00"}`;
 const fieldStyle = { minHeight: 44, padding: "0 12px", borderRadius: 6, border: "1px solid var(--line)", background: "var(--field)", color: "var(--ink)", fontSize: 15, width: "100%" } as const;
 
+const Segmented = <T extends string | number>({ label, items, value, set, fmt }: { label: string; items: T[]; value: T; set: (v: T) => void; fmt: (v: T) => string }) => (
+  <div style={{ display: "grid", gap: 6 }}>
+    <div className="lbl">{label}</div>
+    <div className="row" role="radiogroup" aria-label={label} style={{ gap: 4, padding: 4, background: "var(--field)", borderRadius: 8 }}>
+      {items.map((v) => { const on = v === value; return (
+        <button key={String(v)} type="button" role="radio" aria-checked={on} onClick={() => set(v)} style={{ all: "unset", cursor: "pointer", flex: 1, minHeight: 40, display: "grid", placeItems: "center", borderRadius: 6, fontWeight: 700, fontSize: 14, background: on ? "var(--pitch)" : "transparent", color: on ? "var(--on-pitch)" : "var(--ink)" }}>{fmt(v)}</button>
+      ); })}
+    </div>
+  </div>
+);
+
 export function ServerCreateLeague() {
   const [name, setName] = useState("");
   const [visibility, setVis] = useState<"public" | "private">("public");
@@ -151,16 +162,6 @@ export function ServerCreateLeague() {
     try { await leagueApi.createLeague({ name: name.trim(), visibility, capacity, frequency, timezone: tz, start_minute: start }); navigate("leagues"); }
     catch (e) { setMsg(errText(e)); } finally { setBusy(false); }
   };
-  const Seg = <T extends string | number>({ label, items, value, set, fmt }: { label: string; items: T[]; value: T; set: (v: T) => void; fmt: (v: T) => string }) => (
-    <div style={{ display: "grid", gap: 6 }}>
-      <div className="lbl">{label}</div>
-      <div className="row" role="radiogroup" aria-label={label} style={{ gap: 4, padding: 4, background: "var(--field)", borderRadius: 8 }}>
-        {items.map((v) => { const on = v === value; return (
-          <button key={String(v)} type="button" role="radio" aria-checked={on} onClick={() => set(v)} style={{ all: "unset", cursor: "pointer", flex: 1, minHeight: 40, display: "grid", placeItems: "center", borderRadius: 6, fontWeight: 700, fontSize: 14, background: on ? "var(--pitch)" : "transparent", color: on ? "var(--on-pitch)" : "var(--ink)" }}>{fmt(v)}</button>
-        ); })}
-      </div>
-    </div>
-  );
   return (
     <Phone active="Leagues" title="Create a league" sub="You become the commissioner">
       <BackLink label="Leagues" onClick={() => navigate("leagues")} />
@@ -170,9 +171,9 @@ export function ServerCreateLeague() {
           <input id="league-name" value={name} maxLength={40} autoComplete="off" aria-invalid={!!checkName(name, 2, 40)} aria-describedby="league-name-note" placeholder="Harbour Cup" onChange={(e) => setName(e.target.value)} style={fieldStyle} />
           <FieldNote id="league-name-note" problem={checkName(name, 2, 40)} hint="2 to 40 characters. Players see this name." />
         </div>
-        <Seg label="Visibility" items={["public", "private"] as const} value={visibility} set={setVis} fmt={(v) => (v === "public" ? "Public" : "Invite only")} />
-        <Seg label="Clubs" items={CAPS} value={capacity} set={setCap} fmt={String} />
-        <Seg label="Matchdays per week" items={FREQS} value={frequency} set={setFreq} fmt={String} />
+        <Segmented label="Visibility" items={["public", "private"] as const} value={visibility} set={setVis} fmt={(v) => (v === "public" ? "Public" : "Invite only")} />
+        <Segmented label="Clubs" items={CAPS} value={capacity} set={setCap} fmt={String} />
+        <Segmented label="Matchdays per week" items={FREQS} value={frequency} set={setFreq} fmt={String} />
         <div style={{ display: "grid", gap: 6 }}>
           <label className="lbl" htmlFor="league-start">Match start time ({tz})</label>
           <select id="league-start" value={start} onChange={(e) => setStart(Number(e.target.value))} style={fieldStyle}>{SLOTS.map((m) => <option key={m} value={m}>{slotText(m)}</option>)}</select>

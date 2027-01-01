@@ -65,7 +65,7 @@ export function ServerHome() {
   return (
     <Phone active="Home" title={club?.name ?? "Home"} sub={club?.city}>
       <Status error={ready ? null : error} loading={loading && !ready} what="your club" onRetry={reload} />
-      {error && ready && <div role="alert" style={{ fontSize: 12, color: "var(--ball-t)" }}>Couldn't refresh: {error}</div>}
+      {error && ready && <div role="alert" style={{ fontSize: 12, color: "var(--ball-t)" }}>Couldn&apos;t refresh: {error}</div>}
       {ready && (
         <div className="card" style={{ padding: 16, background: "var(--hero, #1B2557)", border: 0 }} aria-label="Next fixture">
           {next && mine ? (

@@ -52,6 +52,15 @@ function Invite({ s, onSeason }: { s: Season; onSeason: (s: Season) => void }) {
   );
 }
 
+const SegmentedNumbers = ({ label, items, value, set }: { label: string; items: number[]; value: number; set: (n: number) => void }) => (
+  <div style={{ display: "grid", gap: 6 }}>
+    <div className="lbl">{label}</div>
+    <div className="row" role="radiogroup" aria-label={label} style={{ gap: 4 }}>
+      {items.map((v) => <button key={v} type="button" role="radio" aria-checked={v === value} onClick={() => set(v)} className="chip" style={{ flex: 1, minHeight: 48, cursor: "pointer", background: v === value ? "var(--pitch)" : undefined, color: v === value ? "var(--on-pitch)" : undefined }}>{v}</button>)}
+    </div>
+  </div>
+);
+
 function Edit({ s, onSeason }: { s: Season; onSeason: (s: Season) => void }) {
   const [name, setName] = useState(s.league_name);
   const [cap, setCap] = useState(s.capacity);
@@ -69,14 +78,6 @@ function Edit({ s, onSeason }: { s: Season; onSeason: (s: Season) => void }) {
       onSeason(await squadExtraApi.editSeason(s.id, b));
     } catch (e) { setMsg(errText(e)); } finally { setBusy(false); }
   };
-  const Seg = ({ label, items, value, set }: { label: string; items: number[]; value: number; set: (n: number) => void }) => (
-    <div style={{ display: "grid", gap: 6 }}>
-      <div className="lbl">{label}</div>
-      <div className="row" role="radiogroup" aria-label={label} style={{ gap: 4 }}>
-        {items.map((v) => <button key={v} type="button" role="radio" aria-checked={v === value} onClick={() => set(v)} className="chip" style={{ flex: 1, minHeight: 48, cursor: "pointer", background: v === value ? "var(--pitch)" : undefined, color: v === value ? "var(--on-pitch)" : undefined }}>{v}</button>)}
-      </div>
-    </div>
-  );
   return (
     <div className="card" style={{ padding: 12, display: "grid", gap: 12 }}>
       <div className="lbl">Edit league</div>
@@ -84,8 +85,8 @@ function Edit({ s, onSeason }: { s: Season; onSeason: (s: Season) => void }) {
       <label className="lbl" htmlFor="edit-name">League name</label>
       <input id="edit-name" value={name} maxLength={40} autoComplete="off" aria-invalid={!!checkName(name, 2, 40)} onChange={(e) => setName(e.target.value)} style={field} />
       <FieldNote id="edit-name-note" problem={checkName(name, 2, 40)} />
-      <Seg label="Clubs" items={CAPS} value={cap} set={setCap} />
-      <Seg label="Matchdays per week" items={FREQS} value={fr} set={setFr} />
+      <SegmentedNumbers label="Clubs" items={CAPS} value={cap} set={setCap} />
+      <SegmentedNumbers label="Matchdays per week" items={FREQS} value={fr} set={setFr} />
       {msg && <ErrorBox message={msg} />}
       <Btn label="Save changes" disabled={busy || !dirty || name.trim().length < 2 || !!checkName(name, 2, 40)} onClick={() => void save()}>{busy ? "Saving…" : "Save changes"}</Btn>
     </div>

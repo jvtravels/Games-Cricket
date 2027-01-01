@@ -78,7 +78,7 @@ export function Welcome() {
         <div style={{ flex: 1 }} />
         <div role="alert" style={{ display: "grid", gap: 10 }}>
           <div className="serif" style={{ fontSize: 30, fontWeight: 800, lineHeight: 1.05 }}>Your account is set to be deleted</div>
-          <div style={{ fontSize: 15, color: "var(--muted)" }}>It will be anonymised on {day}. Until then you can keep it exactly as it was. After that, it can't be restored.</div>
+          <div style={{ fontSize: 15, color: "var(--muted)" }}>It will be anonymised on {day}. Until then you can keep it exactly as it was. After that, it can&apos;t be restored.</div>
         </div>
         <div style={{ display: "grid", gap: 12 }}>
           <button className="btn p" disabled={busy} onClick={keep} style={{ minHeight: 54, fontSize: 16 }}>{busy ? "Restoring…" : "Keep my account"}</button>
