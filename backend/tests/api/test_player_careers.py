@@ -136,7 +136,7 @@ def test_retired_archive(client: TestClient, mk, engine: Engine) -> None:  # typ
     with engine.begin() as c:
         pid, name = c.execute(text("select id, name from players where club_id=:c and not nontradable "
                                    "order by id limit 1"), {"c": m.cid}).one()
-        c.execute(text("update players set created_at = now() - interval '400 days', starter_lock_until=null, "
+        c.execute(text("update players set age_year = floor(extract(epoch from now() - timestamptz '2026-12-28 00:00:00+00') / (364 * 86400.0))::int - 1, starter_lock_until=null, "
                        "retire_age = age + 1 where id=:p"), {"p": pid})
     age_due(engine)
     with engine.begin() as c:

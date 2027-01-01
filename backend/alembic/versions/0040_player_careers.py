@@ -109,6 +109,12 @@ alter table player_history
   add column ref_id uuid;
 
 alter table players add column retired_at timestamptz;
+-- Global ageing calendar (aging-calendar-v1): every player ages at the same game-year boundary, 364 days long,
+-- counted from 2026-12-28 00:00 UTC. age_year is the last game year the player was aged into; NULL means the year
+-- the player was created in. Players that exist now start in the current year, so nobody ages at deploy time.
+alter table players add column age_year integer;
+update players set age_year = floor(extract(epoch from now() - timestamptz '2026-12-28 00:00:00+00') / (364 * 86400.0))::int
+  where status <> 'retired';
 create index players_retired_idx on players (retired_at desc, id) where status = 'retired';
 
 -- Backfill only what is certain.
@@ -140,7 +146,7 @@ update players p set retired_at = (select max(effective_at) from player_history 
 
 SQL_DOWN = """
 drop index if exists players_retired_idx;
-alter table players drop column retired_at;
+alter table players drop column retired_at, drop column age_year;
 alter table player_history drop column from_club_id, drop column to_club_id, drop column price_lakh,
   drop column ref_kind, drop column ref_id;
 drop table player_titles, player_milestones, player_awards, player_careers, player_match_stats;

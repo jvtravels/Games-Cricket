@@ -26,6 +26,40 @@ const Cell = ({ l, v }: { l: string; v: string | number }) => (
   </div>
 );
 
+// Career phases (career-phases-v1) label the curve the match engine already applies; the bounds match the engine.
+const PHASES = [
+  { k: "development", label: "Development", ages: "to 25", note: "Training earns the most skill points." },
+  { k: "prime", label: "Prime", ages: "26 to 29", note: "Peak years: birthdays do not lower skills, and training still helps." },
+  { k: "decline", label: "Decline", ages: "30 on", note: "Each birthday takes a little power, fielding and bowling; batting from 34." },
+] as const;
+
+function Phase({ c }: { c: Career }) {
+  if (c.phase === "retired") return null;
+  const cur = PHASES.find((x) => x.k === c.phase);
+  return (
+    <div className="card" style={{ padding: 14, display: "grid", gap: 10 }}>
+      <div className="row" style={{ justifyContent: "space-between", alignItems: "baseline", gap: 10 }}>
+        <span style={{ fontSize: 14 }}>Career phase <b style={{ color: "#8FB0FF" }}>{cur?.label}</b></span>
+        <span className="num" style={{ fontSize: 13, color: "var(--muted)" }}>Age <b style={{ color: "var(--text)" }}>{c.age}</b></span>
+      </div>
+      <ol aria-label={`Career phase: ${cur?.label}, age ${c.age}`} style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "repeat(3, 1fr)", gap: 4 }}>
+        {PHASES.map((x) => {
+          const on = x.k === c.phase;
+          return (
+            <li key={x.k} aria-current={on ? "step" : undefined} style={{ display: "grid", gap: 4 }}>
+              <span aria-hidden style={{ height: 6, borderRadius: 6, background: on ? "#3D63F5" : "var(--line)" }} />
+              <span style={{ fontSize: 12, fontWeight: on ? 800 : 400, color: on ? "var(--text)" : "var(--muted)" }}>{x.label}<br /><span className="num">{x.ages}</span></span>
+            </li>
+          );
+        })}
+      </ol>
+      <div style={{ fontSize: 13, color: "var(--muted)", borderTop: "1px dashed var(--line)", paddingTop: 8 }}>
+        {cur?.note}{c.next_ageing_at ? <> Every player in the game ages together; next on <span className="num" style={{ color: "var(--text)" }}>{day(c.next_ageing_at)}</span>.</> : null}
+      </div>
+    </div>
+  );
+}
+
 function Record({ c }: { c: Career }) {
   const t = c.totals;
   const outs = t.innings - t.not_outs;
@@ -125,6 +159,7 @@ export function CareerPanel({ playerId }: { playerId: string }) {
   return (
     <section aria-label="Career" style={{ display: "grid", gap: 10 }}>
       <div className="lbl">Career</div>
+      <Phase c={c.data} />
       {c.data.totals.matches === 0
         ? <div className="card" style={{ padding: 14, fontSize: 13, color: "var(--muted)", borderStyle: "dashed" }}>No competitive matches yet. League and playoff matches count towards the career record.</div>
         : <Record c={c.data} />}

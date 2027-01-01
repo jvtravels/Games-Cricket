@@ -18,6 +18,7 @@ from uuid import UUID
 from sqlalchemy import Connection, text
 
 from app.core.errors import ApiError, Reason
+from app.domains.players.calendar import PHASES, next_ageing_at, phase
 
 
 @dataclass(frozen=True)
@@ -209,7 +210,8 @@ def _totals(row: Any) -> dict[str, Any]:
 
 
 def player_career(conn: Connection, player_id: UUID) -> dict[str, Any]:
-    p = conn.execute(text("select id, name, role, age, status, club_id, retired_at from players where id=:p"),
+    p = conn.execute(text("select id, name, role, age, status, club_id, retired_at, now() at_now from players "
+                          "where id=:p"),
                      {"p": player_id}).mappings().one_or_none()
     if p is None:
         raise ApiError(404, Reason.NOT_FOUND, "Player not found.")
@@ -253,7 +255,10 @@ def player_career(conn: Connection, player_id: UUID) -> dict[str, Any]:
         "m.bowl_runs, m.wickets, m.potm, m.won from player_match_stats m join clubs c on c.id=m.club_id "
         "where m.player_id=:p order by m.played_at desc limit 10"), {"p": player_id}).mappings()]
     return {"id": p["id"], "name": p["name"], "role": p["role"], "age": p["age"], "status": p["status"],
-            "club_id": p["club_id"], "retired_at": p["retired_at"], "totals": _totals(tot),
+            "club_id": p["club_id"], "retired_at": p["retired_at"],
+            "phase": phase(p["age"], p["status"] == "retired"), "phase_policy": PHASES.version,
+            "next_ageing_at": next_ageing_at(p["at_now"]) if p["status"] in ("owned", "system_pool") else None,
+            "totals": _totals(tot),
             "franchises": franchises, "transfers": transfers, "awards": awards, "milestones": milestones,
             "titles": titles, "recent": recent}
 

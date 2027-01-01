@@ -9,6 +9,8 @@ const AwardKind = z.enum(["potm", "season_most_runs", "season_most_wickets", "se
 
 export const Career = z.object({
   id, name: z.string(), role: z.string(), age: z.number(), status: z.string(), club_id: opt, retired_at: opt,
+  // Career phase is a label for the engine's curve (career-phases-v1); everyone ages together (aging-calendar-v1).
+  phase: z.enum(["development", "prime", "decline", "retired"]), phase_policy: z.string(), next_ageing_at: opt,
   totals: z.object({
     matches: z.number(), innings: z.number(), not_outs: z.number(), runs: z.number(), balls: z.number(), fours: z.number(), sixes: z.number(),
     fifties: z.number(), hundreds: z.number(), high_score: z.number().nullable(), high_score_not_out: z.boolean(),

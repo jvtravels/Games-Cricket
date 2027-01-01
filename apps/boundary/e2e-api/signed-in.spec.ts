@@ -47,6 +47,9 @@ test("player profile shows the career record, and club history has the retired a
   await expect(career).toBeVisible({ timeout: 15_000 });
   await expect(career.getByText(/No competitive matches yet|Matches/).first()).toBeVisible();
   await expect(career.getByText("Franchises")).toBeVisible();  // every player has joined a club
+  // Career phase (development, prime or decline) and the shared ageing date, from the server.
+  await expect(career.getByRole("list", { name: /^Career phase: (Development|Prime|Decline), age \d+$/ })).toBeVisible();
+  await expect(career.getByText(/Every player in the game ages together; next on/)).toBeVisible();
   expect(await noHorizontalScroll(page)).toBe(true);
   await page.goto("/s39");
   const archive = page.getByRole("region", { name: "Retired players" });

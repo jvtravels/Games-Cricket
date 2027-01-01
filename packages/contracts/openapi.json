@@ -685,6 +685,32 @@
             "title": "Name",
             "type": "string"
           },
+          "next_ageing_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Ageing At"
+          },
+          "phase": {
+            "enum": [
+              "development",
+              "prime",
+              "decline",
+              "retired"
+            ],
+            "title": "Phase",
+            "type": "string"
+          },
+          "phase_policy": {
+            "title": "Phase Policy",
+            "type": "string"
+          },
           "recent": {
             "items": {
               "$ref": "#/components/schemas/MatchLine"
@@ -738,6 +764,9 @@
           "status",
           "club_id",
           "retired_at",
+          "phase",
+          "phase_policy",
+          "next_ageing_at",
           "totals",
           "franchises",
           "transfers",

@@ -97,6 +97,9 @@ class CareerOut(Strict):
     status: str
     club_id: UUID | None
     retired_at: datetime | None
+    phase: Literal["development", "prime", "decline", "retired"]
+    phase_policy: str
+    next_ageing_at: datetime | None   # the next global ageing instant; None unless owned or in the pool
     totals: CareerTotals
     franchises: list[FranchiseSpell]
     transfers: list[TransferOut]

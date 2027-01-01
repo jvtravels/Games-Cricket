@@ -10,6 +10,7 @@ from app.db import run_in_transaction
 from app.domains.market import discovery as dv
 from app.domains.market.feeder import seed_initial_lots
 from app.domains.market.settlement import settle_auction
+from app.domains.players.starter import roster_legal_without
 from tests.api.conftest import auth
 from tests.api.test_auctions import Mgr
 
@@ -26,10 +27,19 @@ def mk(client: TestClient, token):  # type: ignore[no-untyped-def]
 
 
 def _list_player(client: TestClient, engine: Engine, s: Mgr, idx: int, reserve: int = 100, **attrs: Any) -> str:
-    """List the idx-th last roster player after stamping distinctive attributes on it."""
+    """List the idx-th last roster player after stamping distinctive attributes on it.
+
+    Starter squads are random, so about 1 in 150 cannot sell its two weakest players and stay legal;
+    walk up the roster to the first player whose sale keeps the squad legal (same rule as the API)."""
     with engine.begin() as c:
         c.execute(text("update players set starter_lock_until=null where club_id=:c"), {"c": s.cid})
-    pid = client.get("/v1/club/roster", headers=auth(s.tok)).json()["players"][-idx]["id"]
+    ids = [p["id"] for p in client.get("/v1/club/roster", headers=auth(s.tok)).json()["players"]]
+    with engine.begin() as c:
+        live = {str(r.player_id) for r in c.execute(text(
+            "select player_id from auctions where seller_club_id=:c and status in ('open','pending')"),
+            {"c": s.cid})}
+        pid = next(p for p in reversed(ids[:len(ids) - idx + 1])
+                   if roster_legal_without(c, uuid.UUID(s.cid), live | {p}))
     if attrs:
         sets = ", ".join(f"{k}=:{k}" for k in attrs)
         with engine.begin() as c:
