@@ -46,6 +46,8 @@ jobs:
       - run: npm run lint
       - run: npm run check:colors
       - run: npm run test:unit
+      - name: API build ships no demo or prototype modules
+        run: npm run check:demo
   e2e:
     runs-on: ubuntu-latest
     defaults: { run: { working-directory: apps/boundary } }
