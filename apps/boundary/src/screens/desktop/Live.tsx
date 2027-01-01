@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Phone } from "../../ui/kit";
 import { navigate } from "../../nav";
 import { api, type Fixture, type Live } from "../../api/client";
+import { pitchName } from "../server/league/PitchReport";
 import { Btn, ErrorBox, fxLink, overs, useFixture, useLoad, useMyClubId, usePageParams, useServerCountdown } from "../server/league/shared";
 import { BreakCard, Decision, Toss, ackedBreaks, outcomeSym } from "../server/league/Match";
 import { Empty, Loading, Muted, Panel } from "./parts";
@@ -27,7 +28,7 @@ function Scoreboard({ lv, fx, myName }: { lv: Live; fx: Fixture; myName: string 
       </div>
       <div className="row" style={{ justifyContent: "space-between", alignItems: "flex-end", marginTop: 8, gap: 16 }}>
         <div>
-          <div style={{ opacity: 0.8, fontSize: 14 }}>{fx.home_name} v {fx.away_name}, pitch: {lv.toss.pitch}</div>
+          <div style={{ opacity: 0.8, fontSize: 14 }}>{fx.home_name} v {fx.away_name}, {pitchName(lv.toss.pitch).toLowerCase()}</div>
           <div className="serif num" style={{ fontSize: 88, fontWeight: 800, lineHeight: 1 }} aria-label={`Score ${s.runs} for ${s.wickets}, ${overs(s.balls)} overs`}>{s.runs}/{s.wickets}</div>
         </div>
         <div style={{ textAlign: "right" }}>

@@ -7,6 +7,7 @@ import { useSyncExternalStore } from "react";
 const OK = [
   /^\/me$/, /^\/wallet$/, /^\/club\/roster$/, /^\/club\/lineup$/, /^\/me\/calendar$/,
   /^\/seasons\/[\w-]+$/, /^\/seasons\/[\w-]+\/standings$/, /^\/fixtures\/[\w-]+\/scorecard$/,
+  /^\/rules\/conditions$/, // published rules, the same for everyone
 ];
 const K = "boundary.offline.v1:";
 const ACCOUNT = `${K}account`;

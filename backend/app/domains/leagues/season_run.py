@@ -18,7 +18,7 @@ from app.core.errors import ApiError, Reason
 from app.db import lock_resources, run_in_transaction
 from app.domains.clubs.tactics import plan_for_engine
 from app.domains.leagues.schedule import _place, matchdays
-from app.domains.match import policy
+from app.domains.match import conditions, policy
 from app.domains.players import career
 from app.domains.wallet.ledger import Entry, ensure_club_accounts, post, system_account
 from app.engine.registry import engine_for, new_match_version
@@ -64,9 +64,9 @@ def record_result(conn: Connection, f: Any, s: dict[str, Any], seed: str, mode: 
     winner = None if w is None else (f["home_club_id"] if w == 0 else f["away_club_id"])
     conn.execute(text(
         "insert into matches (fixture_id, engine_version, seed, mode, outcome, winner_club_id, reason, "
-        "home_runs, home_wickets, home_balls, away_runs, away_wickets, away_balls) "
-        "values (:f,:v,:seed,:mode,:o,:w,:r,:hr,:hw,:hb,:ar,:aw,:ab)"),
-        {"f": f["id"], "v": version, "seed": seed, "mode": mode, "o": outcome, "w": winner,
+        "home_runs, home_wickets, home_balls, away_runs, away_wickets, away_balls, pitch) "
+        "values (:f,:v,:seed,:mode,:o,:w,:r,:hr,:hw,:hb,:ar,:aw,:ab,:pitch)"),
+        {"f": f["id"], "v": version, "seed": seed, "mode": mode, "o": outcome, "w": winner, "pitch": s.get("pitch"),
          "r": s["reason"], "hr": ih["runs"], "hw": ih["wickets"],
          "hb": 120 if ih["wickets"] == 10 else ih["balls"], "ar": ia["runs"], "aw": ia["wickets"],
          "ab": 120 if ia["wickets"] == 10 else ia["balls"]})
@@ -84,6 +84,9 @@ def play_fixture(conn: Connection, fixture_id: UUID) -> str:
     if f["status"] != "scheduled" or conn.execute(
             text("select now() < :t"), {"t": f["scheduled_at"]}).scalar_one():
         return "skipped"
+    if f["pitch"] is None:  # not published yet (e.g. scheduled moments before the flag): publish it at kick-off
+        conditions.assign_pitch(conn, fixture_id, f["home_club_id"], f["away_club_id"])
+        f = conn.execute(text("select * from fixtures where id=:f"), {"f": fixture_id}).mappings().one()
     from app.domains.match import live
     if live.enabled(conn):
         out = live.start_live(conn, f)
@@ -100,6 +103,7 @@ def play_fixture(conn: Connection, fixture_id: UUID) -> str:
         eng = engine_for(version)
         try:
             s = eng.new_match(str(fixture_id), home, away, seed, playoff)
+            conditions.apply_pitch(eng, s, f["pitch"])  # the published pitch; None keeps the engine's own draw
             for side, club in enumerate((f["home_club_id"], f["away_club_id"])):
                 s["teams"][side]["plan"].update(plan_for_engine(conn, club))  # saved bat/bowl plans
             policy.play(eng, s)  # eng.play, plus each side's saved bowling plan if it has one
@@ -170,6 +174,7 @@ def _schedule_playoff(conn: Connection, s: Any, stage: str, rnd: int, home: UUID
     for c in (home, away):
         conn.execute(text("insert into fixture_clubs (fixture_id, club_id, slot_start) values (:f,:c,:t)"),
                      {"f": fid, "c": c, "t": t})
+    conditions.assign_pitch(conn, fid, home, away)
 
 
 def _winner(conn: Connection, fixture_id: UUID, home: UUID) -> tuple[UUID, UUID]:

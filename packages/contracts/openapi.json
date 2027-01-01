@@ -673,6 +673,22 @@
             "title": "League Name",
             "type": "string"
           },
+          "pitch": {
+            "anyOf": [
+              {
+                "enum": [
+                  "balanced",
+                  "pace",
+                  "spin"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pitch"
+          },
           "result_text": {
             "anyOf": [
               {
@@ -1478,6 +1494,46 @@
           "age_days"
         ],
         "title": "CompareSide",
+        "type": "object"
+      },
+      "ConditionsRules": {
+        "additionalProperties": false,
+        "properties": {
+          "assigned_before_kickoff": {
+            "title": "Assigned Before Kickoff",
+            "type": "boolean"
+          },
+          "assignment_note": {
+            "title": "Assignment Note",
+            "type": "string"
+          },
+          "pitches": {
+            "items": {
+              "$ref": "#/components/schemas/PitchRule"
+            },
+            "title": "Pitches",
+            "type": "array"
+          },
+          "surface_note": {
+            "title": "Surface Note",
+            "type": "string"
+          },
+          "toss": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Toss",
+            "type": "array"
+          }
+        },
+        "required": [
+          "pitches",
+          "toss",
+          "surface_note",
+          "assignment_note",
+          "assigned_before_kickoff"
+        ],
+        "title": "ConditionsRules",
         "type": "object"
       },
       "CounterTrade": {
@@ -2328,6 +2384,22 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "pitch": {
+            "anyOf": [
+              {
+                "enum": [
+                  "balanced",
+                  "pace",
+                  "spin"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pitch"
           },
           "result_text": {
             "anyOf": [
@@ -4789,6 +4861,53 @@
           "why"
         ],
         "title": "Pick",
+        "type": "object"
+      },
+      "PitchRule": {
+        "additionalProperties": false,
+        "properties": {
+          "effects": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Effects",
+            "type": "array"
+          },
+          "key": {
+            "enum": [
+              "balanced",
+              "pace",
+              "spin"
+            ],
+            "title": "Key",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "recommended_variant": {
+            "enum": [
+              "balanced",
+              "pace",
+              "spin"
+            ],
+            "title": "Recommended Variant",
+            "type": "string"
+          },
+          "summary": {
+            "title": "Summary",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "name",
+          "summary",
+          "effects",
+          "recommended_variant"
+        ],
+        "title": "PitchRule",
         "type": "object"
       },
       "PlaceBid": {
@@ -12509,6 +12628,25 @@
           }
         },
         "summary": "Retired Players"
+      }
+    },
+    "/v1/rules/conditions": {
+      "get": {
+        "description": "Published pitch and toss rules: the same text for every manager.",
+        "operationId": "conditions_rules_v1_rules_conditions_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConditionsRules"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Conditions Rules"
       }
     },
     "/v1/scout": {
