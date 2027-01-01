@@ -37,7 +37,11 @@ def create_app(engine: Engine | None = None, verifier: Verifier | None = None) -
         for t in threads:
             t.join(timeout=20)
 
-    app = FastAPI(title="Boundary API", version="0.1.0", lifespan=lifespan)
+    # The interactive API docs list every route; show them only where no real players are (fail closed).
+    docs = settings.environment in ("local", "test", "staging")
+    app = FastAPI(title="Boundary API", version="0.1.0", lifespan=lifespan,
+                  docs_url="/docs" if docs else None, redoc_url="/redoc" if docs else None,
+                  openapi_url="/openapi.json" if docs else None)
     app.state.engine = engine or make_engine(settings.database_url)
     app.state.verifier = verifier or Verifier(JwksResolver(settings.jwks_url), settings.jwt_issuer,
                                               settings.jwt_audience)

@@ -1,6 +1,6 @@
 """LOCAL DEVELOPMENT ONLY: run the API with a locally signed-token verifier.
 
-  DATABASE_URL=postgresql+psycopg://... python -m dev.server [--port 8000]
+  ENVIRONMENT=local DATABASE_URL=postgresql+psycopg://... python -m dev.server [--port 8000]
 
 Refuses to start unless ENVIRONMENT is local/test. Runs migrations first."""
 import argparse

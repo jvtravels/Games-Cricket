@@ -71,8 +71,8 @@ from app.contracts.v1 import (
     Wallet,
 )
 from app.core.errors import ApiError, Reason
-from app.core.idempotency import run_idempotent
-from app.core.ratelimit import hit
+from app.core.idempotency import raise_if_rejection, run_idempotent
+from app.core.ratelimit import hit, hit_read
 from app.db import lock_resources, run_in_transaction
 from app.domains.accounts.privacy import (
     cancel_deletion,
@@ -138,6 +138,7 @@ def post_club(body: CreateClub, request: Request, response: Response, p: Current
                 create_club(c, p.account_id, body.name, body.city))))
 
     status, payload, replayed = run_in_transaction(request.app.state.engine, work)
+    raise_if_rejection(status, payload)
     response.status_code = status
     response.headers["Idempotent-Replayed"] = str(replayed).lower()
     return payload
@@ -215,6 +216,7 @@ def put_lineup(body: PutLineup, request: Request, response: Response, p: Current
                               handler=lambda: apply(c, club.id))
 
     status, payload, replayed = run_in_transaction(request.app.state.engine, work)
+    raise_if_rejection(status, payload)
     response.status_code = status
     response.headers["Idempotent-Replayed"] = str(replayed).lower()
     return payload
@@ -244,13 +246,17 @@ def post_train(player_id: UUID, body: TrainIn, request: Request, response: Respo
                 TrainOut(**train_player(c, club.id, player_id, body.skill)))))
 
     status, payload, replayed = run_in_transaction(request.app.state.engine, work)
+    raise_if_rejection(status, payload)
     response.status_code = status
     response.headers["Idempotent-Replayed"] = str(replayed).lower()
     return payload
 
 
 def _with_club(request: Request, p: Any, fn: Any) -> Any:
-    hit(request.app.state.engine, f"api:{p.account_id}", ACCOUNT_LIMIT, 60)
+    # Club-scoped reads: per-instance, best-effort limiter (no row written per read). Writes use _idem_write,
+    # which keeps the globally enforced PostgreSQL counter.
+    hit_read(f"api:{p.account_id}", ACCOUNT_LIMIT, 60)
+
     def work(c: Any) -> Any:
         club = _my_club_id(c, p.account_id)
         return fn(c, club.id)
@@ -282,7 +288,7 @@ def me_listings(request: Request, p: CurrentPrincipal) -> Any:
 
 NAME_CHECK_LIMIT = 60  # availability checks per account per minute
 CLUB_CREATE_LIMIT = 20  # club-create attempts per account per hour
-ACCOUNT_LIMIT = 600  # club-scoped requests per account per minute
+ACCOUNT_LIMIT = 600  # club-scoped reads per account per minute, per API instance (best effort)
 WRITE_LIMIT = 120  # mutations per account per minute
 SEARCH_LIMIT = 30  # directory searches per account per minute
 
@@ -306,6 +312,7 @@ def _idem_write(request: Request, response: Response, p: Any, key: str | None, o
             continue
     else:
         raise ApiError(503, Reason.RETRYABLE, "Busy. Please retry.", retryable=True)
+    raise_if_rejection(status, payload)
     response.status_code = status
     response.headers["Idempotent-Replayed"] = str(replayed).lower()
     return payload
@@ -613,6 +620,7 @@ def post_delete_account(body: DeleteAccount, request: Request, response: Respons
                               handler=lambda: (200, jsonable_encoder(request_deletion(c, p.account_id, club))))
 
     status, payload, replayed = run_in_transaction(request.app.state.engine, work)
+    raise_if_rejection(status, payload)
     response.status_code = status
     response.headers["Idempotent-Replayed"] = str(replayed).lower()
     return payload
@@ -636,6 +644,7 @@ def post_cancel_deletion(request: Request, response: Response, p: DeletingPrinci
                               handler=lambda: (200, jsonable_encoder(cancel_deletion(c, p.account_id))))
 
     status, payload, replayed = run_in_transaction(request.app.state.engine, work)
+    raise_if_rejection(status, payload)
     response.status_code = status
     response.headers["Idempotent-Replayed"] = str(replayed).lower()
     return payload
@@ -765,7 +774,10 @@ def ads_offer(body: AdOfferIn, request: Request, response: Response, p: CurrentP
 
 @router.post("/ads/callback")
 def ads_callback(body: AdCallback, request: Request) -> Any:
-    """Server-to-server from the ad network. Authenticated by signature, not by a user token."""
+    """Server-to-server from the ad network. Authenticated by signature, not by a user token. The signature
+    is verified first (no database work), so unsigned spam is refused without touching the shared limit."""
+    ads.verify_callback(secret=settings.ads_callback_secret, offer_id=body.offer_id,
+                        provider_txn=body.provider_txn, signature=body.signature)
     hit(request.app.state.engine, "ads_callback", 600, 60)
     return run_in_transaction(request.app.state.engine, lambda c: ads.grant_from_callback(
         c, secret=settings.ads_callback_secret, offer_id=body.offer_id,

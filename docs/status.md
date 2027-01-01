@@ -798,6 +798,19 @@ Founder decision 2027-01-01: stay on free Render. Free Render has no background 
   - Running a separate worker, or a second API instance, alongside it is unsupported.
 - Rollback: set `EMBEDDED_WORKER=false` (or remove it) in Render and redeploy.
 
+## Update 2027-01-01 (worker reliability, quality plan phase 1, PRI-162)
+- Problem (from the audit): one exception in any worker sweep ended the worker process. After a restart the same row sorted first again, so settlements, fixtures, live matches, purges and jobs could all stop behind one bad row. A job that killed the worker (crash, out of memory) was reclaimed forever, because `_fail` never ran and so `MAX_TRIES` never applied.
+- New `app/workers/sweep.py`: `item(kind, id, fn)` runs one row (already its own transaction), logs kind, id and the exception type only (never the message, which can carry bids or seeds), and backs that row off in this worker for 30 s doubling to 30 min. `run(name, fn, default)` does the same for a whole sweep. The backoff map only spaces out retries: it is bounded (10,000 keys), nothing is queued or locked in memory, and PostgreSQL stays the truth, so a restart simply retries each row once.
+- Per-row isolation in `settle_due`, `expire_due`, `cancel_due`, `start_due`, `play_due`, `age_due` (age and retire), `live_due` and `purge_due`. `purge_due` now selects ids, then purges each account in its own transaction and re-checks `status='deleting'` and the due time under `for update skip locked`; the anonymising steps are unchanged.
+- `runner.py`: the slow sweeps are one ordered list `SWEEPS`, each wrapped by `sweep.run`, inside the existing `run()` loop (separate and embedded worker alike). A failing sweep no longer ends the separate worker's pass; a database outage still does, and the platform restarts it as before.
+- `queue.claim`: a running job whose lease expired after `MAX_TRIES` is marked `dead` with `last_error='lease_expired'` instead of being handed to the next worker.
+- No migration. A durable quarantine table is deferred, because 0035/0036 from another session are not committed yet and a new number now would make two Alembic heads.
+- Rule added: `docs/ENGINEERING_RULES.md` backend rule 8.
+- Evidence (executed): 14 new tests (`tests/unit/test_sweep.py`, `tests/api/test_worker_isolation.py`) written first and seen failing (ImportError before `sweep.py` existed). After the change, the full backend suite on branch `fix/worker-reliability` against fresh local PostgreSQL 16: 356 passed after rebasing onto the embedded-worker commit (0afe6c0). `ruff check app tests` clean; `mypy app` strict clean (72 files). `test_embedded_worker` now also shortens `IDLE_PAUSE`, because a failing sweep no longer fails the pass.
+- Not covered: no real worker process was run against staging (staging has no worker). The outbox Realtime consumer is still missing; the in-app inbox reads the outbox directly, so inbox notices are unaffected.
+- Risks: a row that always fails is now retried every 30 min per worker and logged instead of stopping everything; watch the `sweep item failed` log line. An auction, fixture or account could sit unprocessed longer than before if its failure is permanent, so that log needs an alert once monitoring exists (phase 7).
+- Rollback: revert the commit. No schema or data change.
+
 ## 2027-01-01: Money simulation for the launch money features (report only; every flag stays off)
 - What: the offline economy simulator now models rewarded video (ads-v1), host clubs' welcome money and the "hosted season pays no reward" rule, grant-v1, daily-v1, the Coin shop, scout-v1 and the receive cap. It uses the real policy constants from `backend/app`. New `--launch` mode runs 18 scenarios with 5 seeds each. Results and founder decisions: `docs/economy-sim-report.md`, section "Launch policies (2027-01-01)".
 - Headline:
@@ -824,6 +837,55 @@ Founder decision 2027-01-01: stay on free Render. Free Render has no background 
   - Not a forecast and not a certification.
 - Rollback: revert this commit. It only touches the dev tool, its tests and docs.
 - Gate: founder to choose the decisions listed in the report. Each chosen number becomes a new versioned policy and is re-simulated before its flag is turned on.
+
+## Update 2027-01-01 (scalability, quality plan phase 6, PRI-167)
+Depends on phase 1 (`fix/worker-reliability`, PR #2); this branch is stacked on it.
+
+- Account lookup (`app/security.py`, new `resolve_account`): every authenticated request used to run `insert ... on conflict do update set auth_subject = auth_subject`, which rewrote the account row (a new row version and WAL) on every request. It is now one statement, `insert ... on conflict do nothing` plus a read of the existing row, so a known account is never written. Concurrent first sight is safe: the unique index makes exactly one insert win, and the rare request whose snapshot began before that commit gets no row and runs the statement again. The brief asked for "write when `last_seen` is older than 10 minutes", but `accounts` has no last-seen column and no migration number is free (0035/0036 are held by another session), so activity tracking is deferred; when a migration is possible the statement becomes `on conflict do update set last_seen = now() where accounts.last_seen < now() - interval '10 minutes'`.
+- Rate limits (`app/core/ratelimit.py`): writes and the anti-abuse caps (name check, club create, search, play-now, invite join, export, staff, ads callback) still use the PostgreSQL counter, unchanged and globally enforced. The general club-scoped read bucket (`api:<account>`, 600 per minute, used only by GET routes via `_with_club`; checked by script that all 23 callers are GETs) now uses `LocalLimiter`: an in-process, per-instance fixed window, bounded to 50,000 buckets (LRU). It is documented as best effort and non-authoritative: it resets on restart, N instances allow up to N times the cap, an evicted bucket starts again. Nothing competitive depends on it.
+- Live match snapshots (`app/domains/match/snapshots.py`, `live.py`): a poll used to replay the match from ball one. `live.rebuild` now resumes from the newest over-boundary snapshot whose inputs match exactly, and `advance` stores the new boundary after each over. Engine code is unchanged; a snapshot is a pickled copy of the engine's own state dict. The key is (match id, engine version, overs, sha256 chained over seed, playoff flag, toss choice and every earlier over's accepted command), so any different input is a different key and a stale entry can never be used. Storage is a bounded per-process LRU (1,024 entries, 32 MiB; a snapshot is about 23 KB); a miss is a full replay, which is always correct. Snapshots and keys are never returned, logged or persisted, and the key holds a one-way digest, never the seed. A durable snapshot table is deferred (needs a migration).
+- Load test (`backend/dev/loadtest.py`, local only, no paid service): runs migrations on a throwaway local database, seeds 200 clubs through a real uvicorn on 127.0.0.1 over HTTP (httpx, 16 threads), lists 100 auctions, then measures 1,000 requests per read endpoint and 4 rounds of 100 bids. Writes per request are INSERT/UPDATE/DELETE statements with rowcount > 0 counted on the API's engine; WAL bytes per request come from `pg_current_wal_lsn()` before and after each phase.
+- Measured (executed, same laptop, local PostgreSQL 16.2, default engine pool). Before = base commit cbd62da, after = this branch, run back to back with the same script:
+
+  | phase | p95 ms before | p95 ms after | writes/req before | writes/req after | WAL B/req before | WAL B/req after |
+  |---|---|---|---|---|---|---|
+  | GET /v1/me | 61.5 | 76.3 | 1.0 | 0.0 | 196 | 0 |
+  | GET /v1/me/bids | 72.5 | 67.6 | 2.0 | 0.0 | 415 | 0 |
+  | GET /v1/inbox | 86.0 | 85.0 | 2.0 | 0.0 | 373 | 0 |
+  | GET /v1/me/calendar | 73.6 | 80.4 | 2.0 | 0.0 | 374 | 0 |
+  | GET /v1/market/auctions | 100.0 | 137.4 | 2.0 | 0.0 | 374 | 1468 |
+  | GET /v1/club/roster | 105.9 | 122.1 | 1.0 | 0.0 | 200 | 4 |
+  | GET /v1/market/auctions/{id} | 122.3 | 114.5 | 2.0 | 0.0 | 373 | 0 |
+  | POST bid (rounds 1 to 4) | 300.7 / 601.0 / 364.7 / 450.7 | 245.5 / 373.4 / 331.0 / 349.5 | 12 / 16 / 16 / 16 | 11 / 15 / 15 / 15 | about 7,400 to 8,600 | about 5,900 to 15,000 |
+
+  Live state rebuild at over 34 (v3, in process, median of 20): full replay 7.46 ms before, 7.56 ms cold after, 0.17 ms resuming from the previous over's snapshot (about 23 KB per snapshot).
+- What the numbers say: reads no longer write anything (writes per request 0, WAL 0 on most read phases), and every bid does one write less. Latency on one laptop with no contention did not move beyond noise: an earlier identical pair of runs had the auction search p95 at 185.7 ms before and 95.4 ms after, the opposite of the table. Read latency here is dominated by request handling and RS256 verification, not by the removed writes. The WAL on the search phase after the change is not from our statements (writes counted 0); it is most likely PostgreSQL hint-bit or page-prune records. The benefit is fewer row versions, less vacuum and WAL, and no lock on the account row under many concurrent clients; this run cannot show how that plays out under real contention.
+- Tests written first and seen failing (collection ImportError before `resolve_account`, `LocalLimiter`, `snapshots` existed): `tests/api/test_scalability.py` (6: account row xmin unchanged over repeat requests, 8 concurrent first sights give one account, suspension seen without a write, reads write no `api:` rate-limit row while a write still counts `write:` in PostgreSQL, the read limit still returns 429 with retry-after, the local limiter windows and stays bounded), `tests/golden/test_live_snapshots.py` (20: snapshot resume equals full replay at every over for v3, v4, v5 and v6 with toss bat, field and none and legal, illegal and absent commands; resume from a distant snapshot and mutation safety per engine; a different command history, seed, toss, version or playoff flag never reuses a key; keys never contain the seed; the cache is bounded by entries and bytes), and `test_live_view_from_snapshots_equals_a_cold_full_replay` in `tests/api/test_live_match.py` (12 overs of a real live match through the API: the warm poll hits a snapshot and equals a cold-cache poll; the view has no seed, snapshot or RNG field).
+- Evidence (executed after the last edit): `ruff check app tests dev` clean; `mypy app` strict: no issues in 73 source files; full backend suite against local PostgreSQL 16, run four times on the final code: 383 passed three times; one run had 1 failed, 382 passed, and the failing test was not captured (that run did not print names, and `-p no:cacheprovider` disables `--lf`). Two further runs with `-rf` to catch it both passed 383. Treat it as an unidentified intermittent failure until CI shows otherwise. The match origin, seed and engine version are trigger-protected (`match_attempts_guard`), so the snapshot key does not need to cover them.
+- Not covered: no multi-instance run (the per-instance read limit and per-process cache were only exercised in one process); no staging or Render measurement; no HTTP-level live-poll load test (the live rebuild was timed in process); no long soak. Nothing here is a capacity claim.
+- Risks: with several API instances a client can make up to N times 600 reads per minute (acceptable for reads, writes stay global). The snapshot cache costs up to 32 MiB per process; on the free Render instance (512 MB, API plus embedded worker) that is a noticeable share, lower `CACHE` if memory is tight. A bug in the key would be caught by the replay-equality tests only for the inputs they cover; the key deliberately includes every input that `replay` reads.
+- Rollback: revert the commit. No schema, data or flag change; the old code path (full replay, DB read counter, row upsert) comes back as is.
+
+## Update 2027-01-01 (safe defaults and security, quality plan phase 2, PRI-163)
+
+- **Fail closed on environment.** `Settings.environment` now defaults to `production` (was `local`). Anything other than local/test already refused to start without `JWKS_URL` and `JWT_ISSUER` (`app.main.create_app`); now a missing `ENVIRONMENT` does too. Made explicit everywhere that relied on the old default: `tests/conftest.py` (sets `ENVIRONMENT=local` before the app is imported), the CI `backend` job, README dev command, `dev.server` and `dev.e2e_seed` usage lines, staging runbook. Already explicit and unchanged: `infra/compose.yaml` and `infra/.env.example` (local), `render.yaml` and `backend/.env.example` (staging), CI `e2e-api` (test). The Docker image sets nothing, so a container started without `ENVIRONMENT` is production.
+- **Ad callback.** The HMAC signature is verified (pure, no database) before the shared `ads_callback` rate limit, so forged callbacks no longer use up the limit that real ones need. The `ads_rewarded` flag stays off.
+- **Trade privacy.** accept, decline, cancel and counter check that the caller is one of the two clubs before any lock is taken; a non-party gets the same 404 `NOT_FOUND` ("Offer not found.") as a missing offer and never queues on the offer's locks. A party in the wrong role still gets 403.
+- **Ledger.** When a `business_key` already exists, `post()` compares the stored entries (currency and the multiset of account and delta) and raises `LedgerKeyConflict` (transaction rolls back) on a mismatch instead of returning silent success. Insufficient funds is detected by the constraint name (`ledger_accounts_check3`, the `balance >= 0` check, pinned by a test) from psycopg's diag, not message text. The old text match also turned the "balance may only change through journal entries" trigger error into INSUFFICIENT_FUNDS; it no longer does.
+  - The new check found a test that hid a real gap: the daily reward streak tests moved the stored last claim back a day and claimed again on the same real day, so the second "claim" reused the day's ledger key and silently paid nothing. The tests now move the server's day instead and assert the coins actually arrive. Production is unaffected (one claim per club per day is enforced under lock).
+- **Idempotent rejections.** A deterministic `ApiError` from a handler (4xx, not 429, not retryable) is now stored in `request_receipts` with its status and `{"rejection": {code, message, details, retryable}}`; a retry with the same key and body gets the same error without running again. The handler runs inside a savepoint, so its effects roll back and only the receipt commits. No migration needed (existing `http_status` and `response` columns). Retryable errors (503, 429, "please wait") are not stored. The web client makes a new key per request, so this does not change what users see.
+- **Dev token.** `accessToken()` returns `EXPO_PUBLIC_DEV_TOKEN` only when `__DEV__` or `EXPO_PUBLIC_E2E === "1"`. The CI `e2e-api` build sets `EXPO_PUBLIC_E2E=1`. New `apps/boundary/scripts/check-dist-secrets.mjs` fails when a JWT-shaped string is in `dist/` (Supabase's legacy public anon key, payload role `anon`, is allowed; it never prints the token). It runs in the manual `deploy-web-staging` workflow after the export and before the upload. Nothing was deployed.
+- Evidence (executed in this session, worktree on `fix/safe-defaults`, fresh local PostgreSQL `bt_p2`):
+  - Tests written first: 9 new tests failed before the fix (9 failed, 12 passed in the targeted run): default is production, missing ENVIRONMENT without JWKS refuses to start (subprocess import of `app.main`), 600 unsigned callbacks then a signed one is granted, outsider gets a uniform 404 on accept/decline/cancel/counter, outsider is refused while a party holds the offer lock, reused ledger key with different amounts fails, the constraint name is pinned, a rejected handler is rolled back and its rejection replayed, the API stores and replays a 403 rejection. After the fix: targeted files 46 passed.
+  - Full backend suite: 356 passed (first full run: 355 passed, 1 failed, the daily streak test above, fixed in the test). `ruff check app tests` clean; `mypy app` (strict) no issues in 71 files; web `tsc --noEmit` clean.
+  - Dist scan, manual runs: planted fake token in a temp dir exit 1, clean dir exit 0, anon-role token exit 0. Real `npm run build:web` with a fake `EXPO_PUBLIC_DEV_TOKEN` and no E2E flag: "ok, 14 files scanned, no tokens" (the guarded branch is removed from the bundle). Same build with `EXPO_PUBLIC_E2E=1`: FAIL, exit 1, one token in `_expo/static/js/web/__common-*.js`.
+- Not covered: the CI workflows themselves were not run here (they run on push); the staging deploy workflow with the new scan step was not dispatched. Playwright `e2e:api` was not run locally. No load test of the callback path.
+- Risks:
+  - Any deployment that relied on the old `local` default without setting `ENVIRONMENT` now refuses to start unless `JWKS_URL` and `JWT_ISSUER` are set. Staging (`render.yaml`) sets `staging` and needs those values anyway.
+  - A client that reuses one Idempotency-Key for a corrected retry after a 4xx now gets the stored rejection (or IDEMPOTENCY_KEY_REUSED if the body changed). The Boundary web client uses a fresh key per request; the old `apps/mobile` client was not checked.
+  - A future change that reposts an existing ledger key with different amounts now fails loudly (500) instead of silently; that is the intent, but it surfaces as an error to the user for that request.
+  - Unsigned callbacks are no longer rate limited at all; each costs one HMAC and no database work.
+- Rollback: revert the commit. No migration and no flag changes. Stored rejection receipts are ordinary `request_receipts` rows and are harmless after a revert.
 
 ## Update 2027-01-01 (web correctness and lint in CI, quality plan phase 3, PRI-164)
 
@@ -889,3 +951,40 @@ Risks
 - Borderline live-state calls needing founder confirmation: the final-minute auction countdown and "closes within a minute" rows stay coral as live; the last 5 seconds of the live match decision countdown is now coral text (it was amber); the brand logo and cricket-ball illustrations keep coral leather; the Coins/trophy metal gradients in `art3d.tsx` keep amber hex.
 - `--err` is the same colour as `--pitch-t`, so errors are told apart by the icon, words and outline, not by hue alone.
 - Rollback: revert the branch's commits. No data, migration or API contract to undo; the CI step goes with the revert.
+
+## Update 2027-01-01 (launch groundwork, quality plan phase 7, PRI-168)
+- What: groundwork for launch readiness. Local only; nothing deployed, no flag, migration, policy or app code changed.
+- Backup and restore drill, `backend/dev/backup_drill.py`:
+  - Dumps the source with `pg_dump` in custom format (schema `public`) inside a read-only REPEATABLE READ snapshot. It counts rows in that same snapshot, so counts stay exact even on a live source.
+  - Restores into a new scratch database, then checks that `alembic current` equals the repository head and the source revision.
+  - Compares row counts for every table and checks 7 ledger invariants: each transaction sums to 0; at least 2 entries per transaction; no cross-currency entry; balance equals the sum of entries; no negative club balance; each currency sums to 0; purse escrow equals active reservations plus open trade-offer holds, and coins escrow is 0.
+  - Prints PASS or FAIL per step, then drops the scratch database.
+  - Refuses a target name without the prefix `drill_`/`bt_`, a name that is not a plain identifier, the source's own name, a non-local target server, or an existing database. It drops only what it created.
+  - Passwords go through `PGPASSWORD`, never argv, and are masked in the output.
+- Tools: `pg_dump`/`pg_restore` are not on PATH and not in the backend venv. The `pgserver` pip package ships PostgreSQL 16.2 client tools in `pginstall/bin`; the drill finds them via `--pg-bin`, `BOUNDARY_PG_BIN`, PATH or that package.
+- Bug found by the drill and fixed before commit: a `--schema=public` dump runs `CREATE SCHEMA public`, which failed on a fresh database. The drill now drops the empty default schema in its own new database first.
+- Drill output (executed locally, PostgreSQL 16.2):
+  - Source `bt_p7src` was migrated to 0034 and seeded with `dev.e2e_seed --live` through a local `dev.server`, plus one escrowed bid. It held 5 clubs, 11 journal transactions, 22 entries, 1 active reservation, 1 open trade offer, 2 auctions and 6 fixtures.
+  - Target `bt_p7dst`: dump 161,619 bytes in 0.1 s, restore 0.3 s; alembic restored 0034 = source 0034 = repo head 0034; 52 tables, 429 rows, 0 differences; 7 ledger invariants hold; scratch database dropped. RESULT: PASS, exit 0.
+  - A run with a dummy password in the source URL printed `postgres:***@` and the password 0 times.
+  - Target `bt_p7src` (the source) and `boundary` were both refused.
+- Tests: `tests/unit/test_backup_drill.py` (19, guards, redaction, argv, count diff, exit code 2), written first and seen failing at collection. `tests/api/test_backup_drill.py` (2) runs the real drill on the test database after real money flows (an escrowed bid and a settled sale), checks the scratch database is gone, and checks that an existing database is refused and left alone. It skips with the reason when the tools are missing or older than the server.
+- Release gate: `docs/RELEASE_GATES.md` has a new "E status (2027-01-01)" table: each go/no-go item is done, partial or blocked on founder, with evidence from PRs #2 to #5 (all still open) and sections of this file. It also lists 8 open founder decisions, none of which are decided here.
+- Runbook: `docs/staging-runbook.md` has a "Backup and restore drill" section covering local use and the staging procedure. For staging: a read-only dump or a Supabase backup, always restored into a local scratch database, never over staging.
+- Evidence (executed after the last code edit):
+  - `ruff check app tests dev`: all checks passed.
+  - `mypy app`: no issues in 71 source files.
+  - The drill tests plus `test_migration_chain`: 23 passed.
+  - Without the tools: 2 skipped, with the reason printed.
+  - The full backend suite was not run, because no app code changed.
+- Not covered:
+  - No run against staging or a Supabase backup; the founder does that per the runbook.
+  - RPO/RTO not measured.
+  - Only schema `public` is dumped.
+  - CI uses a `postgres:17` service. If the runner's `pg_dump` is older than 17, the DB drill test skips there (it does not fail), so CI may not exercise it.
+  - Player ownership and roster invariants are not part of the drill checks.
+  - No "disable new registrations" switch exists (Section E).
+- Risks:
+  - `bt_` is an allowed prefix and other local sessions use `bt_*` databases. The existing-database refusal is what protects them.
+  - `--dump-file` keeps a file with player data.
+- Rollback: revert the commit. It only adds a dev tool, tests and docs.

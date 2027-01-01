@@ -53,22 +53,29 @@ def enqueue(conn: Connection, *, kind: str, dedupe_key: str, ref: str | None = N
 
 
 def claim(conn: Connection, limit: int = 2) -> list[Job]:
+    """A running job whose lease expired is reclaimed, unless it has used all its tries: then the worker
+    most likely died while running it (crash, out of memory), so it goes to `dead` instead of killing
+    the next worker too. `_fail` never runs in that case, so this is the only place the limit applies."""
     rows = conn.execute(
         text("""
         with due as (
-          select id from jobs
+          select id, (status = 'running' and tries >= :max) as spent from jobs
            where (status = 'queued' and run_at <= now())
               or (status = 'running' and lease_until < now())
            order by priority desc, run_at
            limit :n for update skip locked)
-        update jobs j set status='running', lease_token=gen_random_uuid(),
-               lease_until = now() + make_interval(secs => :lease), tries = j.tries + 1,
+        update jobs j set
+               status = case when due.spent then 'dead' else 'running' end,
+               lease_token = case when due.spent then null else gen_random_uuid() end,
+               lease_until = case when due.spent then null else now() + make_interval(secs => :lease) end,
+               tries = case when due.spent then j.tries else j.tries + 1 end,
+               last_error = case when due.spent then 'lease_expired' else j.last_error end,
                version = j.version + 1, updated_at = now()
           from due where j.id = due.id
-        returning j.id, j.kind, j.ref, j.payload, j.lease_token, j.tries"""),
-        {"n": limit, "lease": LEASE_SECONDS},
+        returning j.id, j.kind, j.ref, j.payload, j.lease_token, j.tries, j.status"""),
+        {"n": limit, "lease": LEASE_SECONDS, "max": MAX_TRIES},
     ).all()
-    return [Job(r.id, r.kind, r.ref, r.payload, r.lease_token, r.tries) for r in rows]
+    return [Job(r.id, r.kind, r.ref, r.payload, r.lease_token, r.tries) for r in rows if r.status == "running"]
 
 
 def heartbeat(conn: Connection, job: Job) -> None:

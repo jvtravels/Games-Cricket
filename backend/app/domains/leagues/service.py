@@ -17,6 +17,7 @@ from app.config import settings
 from app.core.errors import ApiError, Reason
 from app.core.moderation import check_name
 from app.db import lock_resources, run_in_transaction
+from app.workers import sweep
 from app.workers.queue import outbox_add
 
 CAPACITIES = (4, 6, 8, 10)
@@ -274,7 +275,8 @@ def cancel_due(engine: Engine, limit: int = 50) -> int:
         return 1
 
     for sid in ids:
-        done += run_in_transaction(engine, lambda c, sid=sid: one(c, sid))  # type: ignore[misc]
+        done += sweep.item("season.cancel", sid, lambda sid=sid: run_in_transaction(  # type: ignore[misc]
+            engine, lambda c: one(c, sid))) or 0
     return done
 
 
