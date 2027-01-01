@@ -89,9 +89,26 @@
             "title": "Id",
             "type": "string"
           },
+          "is_system": {
+            "default": false,
+            "title": "Is System",
+            "type": "boolean"
+          },
           "kind": {
             "title": "Kind",
             "type": "string"
+          },
+          "listed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Listed At"
           },
           "min_next_bid_lakh": {
             "title": "Min Next Bid Lakh",
@@ -107,6 +124,17 @@
               }
             ],
             "title": "My Max Lakh"
+          },
+          "my_state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "My State"
           },
           "player": {
             "$ref": "#/components/schemas/ListedPlayer"
@@ -138,6 +166,11 @@
           "status": {
             "title": "Status",
             "type": "string"
+          },
+          "watched": {
+            "default": false,
+            "title": "Watched",
+            "type": "boolean"
           }
         },
         "required": [
@@ -1642,6 +1675,283 @@
         "title": "MarkRead",
         "type": "object"
       },
+      "MarketCriteria": {
+        "additionalProperties": false,
+        "description": "Every field is optional; an empty object means every open auction. Ranges are inclusive.",
+        "properties": {
+          "accuracy_min": {
+            "anyOf": [
+              {
+                "maximum": 99.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accuracy Min"
+          },
+          "age_max": {
+            "anyOf": [
+              {
+                "maximum": 50.0,
+                "minimum": 15.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age Max"
+          },
+          "age_min": {
+            "anyOf": [
+              {
+                "maximum": 50.0,
+                "minimum": 15.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Age Min"
+          },
+          "batting_min": {
+            "anyOf": [
+              {
+                "maximum": 99.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batting Min"
+          },
+          "bowling_min": {
+            "anyOf": [
+              {
+                "maximum": 99.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bowling Min"
+          },
+          "composure_min": {
+            "anyOf": [
+              {
+                "maximum": 99.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Composure Min"
+          },
+          "fielding_min": {
+            "anyOf": [
+              {
+                "maximum": 99.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fielding Min"
+          },
+          "fit": {
+            "default": false,
+            "title": "Fit",
+            "type": "boolean"
+          },
+          "pace_handling_min": {
+            "anyOf": [
+              {
+                "maximum": 99.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pace Handling Min"
+          },
+          "potential_max": {
+            "anyOf": [
+              {
+                "maximum": 99.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Potential Max"
+          },
+          "potential_min": {
+            "anyOf": [
+              {
+                "maximum": 99.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Potential Min"
+          },
+          "power_min": {
+            "anyOf": [
+              {
+                "maximum": 99.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Power Min"
+          },
+          "price_max": {
+            "anyOf": [
+              {
+                "maximum": 20000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Max"
+          },
+          "price_min": {
+            "anyOf": [
+              {
+                "maximum": 20000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Min"
+          },
+          "rating_max": {
+            "anyOf": [
+              {
+                "maximum": 99.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating Max"
+          },
+          "rating_min": {
+            "anyOf": [
+              {
+                "maximum": 99.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating Min"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "enum": [
+                  "Opener",
+                  "Anchor",
+                  "Middle order",
+                  "Finisher",
+                  "Wicketkeeper",
+                  "All-rounder",
+                  "Fast bowler",
+                  "Spinner"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          },
+          "sort": {
+            "default": "ending",
+            "enum": [
+              "ending",
+              "price_asc",
+              "rating_desc",
+              "potential_desc",
+              "age_asc",
+              "fit",
+              "recent"
+            ],
+            "title": "Sort",
+            "type": "string"
+          },
+          "source": {
+            "default": "all",
+            "enum": [
+              "all",
+              "peer",
+              "system"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "spin_handling_min": {
+            "anyOf": [
+              {
+                "maximum": 99.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Spin Handling Min"
+          },
+          "status": {
+            "default": "all",
+            "enum": [
+              "all",
+              "ending_soon",
+              "watched",
+              "leading"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "title": "MarketCriteria",
+        "type": "object"
+      },
       "MatchCommand": {
         "additionalProperties": false,
         "properties": {
@@ -1866,6 +2176,26 @@
         "title": "NewListing",
         "type": "object"
       },
+      "NewSavedSearch": {
+        "additionalProperties": false,
+        "properties": {
+          "criteria": {
+            "$ref": "#/components/schemas/MarketCriteria"
+          },
+          "name": {
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "criteria"
+        ],
+        "title": "NewSavedSearch",
+        "type": "object"
+      },
       "NewTradeOffer": {
         "additionalProperties": false,
         "properties": {
@@ -1916,6 +2246,18 @@
           "max_lakh"
         ],
         "title": "PlaceBid",
+        "type": "object"
+      },
+      "PlayNow": {
+        "additionalProperties": false,
+        "properties": {
+          "timezone": {
+            "default": "Asia/Kolkata",
+            "title": "Timezone",
+            "type": "string"
+          }
+        },
+        "title": "PlayNow",
         "type": "object"
       },
       "PlayerOut": {
@@ -2144,6 +2486,52 @@
         "title": "Roster",
         "type": "object"
       },
+      "SavedSearchOut": {
+        "additionalProperties": false,
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "criteria": {
+            "$ref": "#/components/schemas/MarketCriteria"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_seen_at": {
+            "format": "date-time",
+            "title": "Last Seen At",
+            "type": "string"
+          },
+          "match_count": {
+            "title": "Match Count",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "new_count": {
+            "title": "New Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "criteria",
+          "new_count",
+          "match_count",
+          "created_at",
+          "last_seen_at"
+        ],
+        "title": "SavedSearchOut",
+        "type": "object"
+      },
       "ScoreBatter": {
         "additionalProperties": false,
         "properties": {
@@ -2348,6 +2736,10 @@
             "title": "Is Commissioner",
             "type": "boolean"
           },
+          "is_host": {
+            "title": "Is Host",
+            "type": "boolean"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -2357,7 +2749,8 @@
           "club_id",
           "name",
           "city",
-          "is_commissioner"
+          "is_commissioner",
+          "is_host"
         ],
         "title": "SeasonMember",
         "type": "object"
@@ -2387,6 +2780,10 @@
           "frequency": {
             "title": "Frequency",
             "type": "integer"
+          },
+          "hosted": {
+            "title": "Hosted",
+            "type": "boolean"
           },
           "i_am_commissioner": {
             "title": "I Am Commissioner",
@@ -2423,6 +2820,13 @@
               }
             ],
             "title": "Invite Token"
+          },
+          "joined_names": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Joined Names",
+            "type": "array"
           },
           "league_id": {
             "format": "uuid",
@@ -2499,7 +2903,9 @@
           "starts_at",
           "cancel_reason",
           "invite_expires_at",
-          "invite_token"
+          "invite_token",
+          "hosted",
+          "joined_names"
         ],
         "title": "SeasonOut",
         "type": "object"
@@ -3110,6 +3516,26 @@
         ],
         "title": "Wallet",
         "type": "object"
+      },
+      "WatchOut": {
+        "additionalProperties": false,
+        "properties": {
+          "auction_id": {
+            "format": "uuid",
+            "title": "Auction Id",
+            "type": "string"
+          },
+          "watched": {
+            "title": "Watched",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "auction_id",
+          "watched"
+        ],
+        "title": "WatchOut",
+        "type": "object"
       }
     }
   },
@@ -3194,6 +3620,26 @@
           }
         },
         "summary": "Worker"
+      }
+    },
+    "/staff/v1/overview": {
+      "get": {
+        "operationId": "overview_staff_v1_overview_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Overview Staff V1 Overview Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Overview"
       }
     },
     "/v1/ads/callback": {
@@ -4601,6 +5047,18 @@
               "title": "Limit",
               "type": "integer"
             }
+          },
+          {
+            "in": "query",
+            "name": "offset",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "maximum": 500,
+              "minimum": 0,
+              "title": "Offset",
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -4630,6 +5088,64 @@
           }
         },
         "summary": "Leagues Discover"
+      }
+    },
+    "/v1/leagues/play-now": {
+      "post": {
+        "operationId": "league_play_now_v1_leagues_play_now_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlayNow"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeasonOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "League Play Now"
       }
     },
     "/v1/leagues/{league_id}/new-season": {
@@ -4692,7 +5208,7 @@
     },
     "/v1/market/auctions": {
       "get": {
-        "operationId": "market_list_v1_market_auctions_get",
+        "operationId": "market_search_v1_market_auctions_get",
         "parameters": [
           {
             "in": "query",
@@ -4701,6 +5217,16 @@
             "schema": {
               "anyOf": [
                 {
+                  "enum": [
+                    "Opener",
+                    "Anchor",
+                    "Middle order",
+                    "Finisher",
+                    "Wicketkeeper",
+                    "All-rounder",
+                    "Fast bowler",
+                    "Spinner"
+                  ],
                   "type": "string"
                 },
                 {
@@ -4708,6 +5234,354 @@
                 }
               ],
               "title": "Role"
+            }
+          },
+          {
+            "in": "query",
+            "name": "age_min",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 50,
+                  "minimum": 15,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Age Min"
+            }
+          },
+          {
+            "in": "query",
+            "name": "age_max",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 50,
+                  "minimum": 15,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Age Max"
+            }
+          },
+          {
+            "in": "query",
+            "name": "rating_min",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 99,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Rating Min"
+            }
+          },
+          {
+            "in": "query",
+            "name": "rating_max",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 99,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Rating Max"
+            }
+          },
+          {
+            "in": "query",
+            "name": "potential_min",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 99,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Potential Min"
+            }
+          },
+          {
+            "in": "query",
+            "name": "potential_max",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 99,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Potential Max"
+            }
+          },
+          {
+            "in": "query",
+            "name": "price_min",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 20000,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Price Min"
+            }
+          },
+          {
+            "in": "query",
+            "name": "price_max",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 20000,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Price Max"
+            }
+          },
+          {
+            "in": "query",
+            "name": "batting_min",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 99,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Batting Min"
+            }
+          },
+          {
+            "in": "query",
+            "name": "bowling_min",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 99,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Bowling Min"
+            }
+          },
+          {
+            "in": "query",
+            "name": "fielding_min",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 99,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Fielding Min"
+            }
+          },
+          {
+            "in": "query",
+            "name": "power_min",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 99,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Power Min"
+            }
+          },
+          {
+            "in": "query",
+            "name": "accuracy_min",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 99,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Accuracy Min"
+            }
+          },
+          {
+            "in": "query",
+            "name": "composure_min",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 99,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Composure Min"
+            }
+          },
+          {
+            "in": "query",
+            "name": "pace_handling_min",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 99,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Pace Handling Min"
+            }
+          },
+          {
+            "in": "query",
+            "name": "spin_handling_min",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 99,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Spin Handling Min"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "enum": [
+                "all",
+                "ending_soon",
+                "watched",
+                "leading"
+              ],
+              "title": "Status",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "source",
+            "required": false,
+            "schema": {
+              "default": "all",
+              "enum": [
+                "all",
+                "peer",
+                "system"
+              ],
+              "title": "Source",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "fit",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Fit",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "ending",
+              "enum": [
+                "ending",
+                "price_asc",
+                "rating_desc",
+                "potential_desc",
+                "age_asc",
+                "fit",
+                "recent"
+              ],
+              "title": "Sort",
+              "type": "string"
             }
           },
           {
@@ -4729,6 +5603,7 @@
             "schema": {
               "anyOf": [
                 {
+                  "maxLength": 400,
                   "type": "string"
                 },
                 {
@@ -4761,7 +5636,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Market List"
+        "summary": "Market Search"
       },
       "post": {
         "operationId": "market_list_player_v1_market_auctions_post",
@@ -5042,6 +5917,120 @@
           }
         },
         "summary": "Market Cancel"
+      }
+    },
+    "/v1/market/auctions/{auction_id}/watch": {
+      "delete": {
+        "operationId": "market_unwatch_v1_market_auctions__auction_id__watch_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "auction_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Auction Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Market Unwatch"
+      },
+      "put": {
+        "operationId": "market_watch_v1_market_auctions__auction_id__watch_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "auction_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Auction Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Market Watch"
       }
     },
     "/v1/market/typical-price": {
@@ -5331,6 +6320,226 @@
           }
         },
         "summary": "Me Listings"
+      }
+    },
+    "/v1/me/saved-searches": {
+      "get": {
+        "operationId": "me_saved_v1_me_saved_searches_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SavedSearchOut"
+                  },
+                  "title": "Response Me Saved V1 Me Saved Searches Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Me Saved"
+      },
+      "post": {
+        "operationId": "me_save_search_v1_me_saved_searches_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewSavedSearch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedSearchOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Me Save Search"
+      }
+    },
+    "/v1/me/saved-searches/{search_id}": {
+      "delete": {
+        "operationId": "me_delete_search_v1_me_saved_searches__search_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "search_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Search Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SavedSearchOut"
+                  },
+                  "title": "Response Me Delete Search V1 Me Saved Searches  Search Id  Delete",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Me Delete Search"
+      }
+    },
+    "/v1/me/saved-searches/{search_id}/seen": {
+      "post": {
+        "operationId": "me_search_seen_v1_me_saved_searches__search_id__seen_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "search_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Search Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedSearchOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Me Search Seen"
+      }
+    },
+    "/v1/me/watchlist": {
+      "get": {
+        "operationId": "me_watchlist_v1_me_watchlist_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AuctionOut"
+                  },
+                  "title": "Response Me Watchlist V1 Me Watchlist Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Me Watchlist"
       }
     },
     "/v1/players/{player_id}/train": {

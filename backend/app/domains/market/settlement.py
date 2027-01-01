@@ -10,7 +10,7 @@ from sqlalchemy import Connection, Engine, text
 
 from app.core.money import fee_lakh
 from app.db import lock_resources, run_in_transaction
-from app.domains.market.auctions import over_pair_cap
+from app.domains.market.auctions import followers, notify, over_pair_cap
 from app.domains.players.starter import MAX_ROSTER, roster_for_engine, roster_legal_without
 from app.domains.wallet.ledger import Entry, ensure_club_accounts, post, system_account
 from app.engine.v3 import engine as v3
@@ -33,6 +33,10 @@ def _finish(conn: Connection, auction_id: UUID, status: str, reason: str) -> Non
                       "where id=:a"), {"s": status, "a": auction_id})
     outbox_add(conn, topic=f"auction:{auction_id}", kind="auction.closed", resource_id=str(auction_id),
                payload={"status": status, "reason": reason})
+    # Everyone who bid or watched hears the outcome; the winner gets auction.won/cancelled instead.
+    buyer = conn.execute(text("select leading_club_id from auctions where id=:a"), {"a": auction_id}).scalar_one()
+    notify(conn, followers(conn, auction_id, exclude={buyer} if buyer else None), "auction.ended", auction_id,
+           status=status)
 
 
 def settle_auction(conn: Connection, auction_id: UUID) -> str:

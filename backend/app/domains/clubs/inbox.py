@@ -10,7 +10,11 @@ from sqlalchemy import Connection, text
 from app.core.errors import ApiError, Reason
 
 _TEXT: dict[str, tuple[str, str]] = {
-    "bid.outbid": ("You were outbid", "Another manager raised the bid."),
+    "bid.outbid": ("You were outbid", "Another manager went above your maximum bid."),
+    "bid.leading": ("You are leading", "Your bid is now the highest."),
+    "auction.ending": ("Auction ending soon", "An auction you bid on or watch closes in about 10 minutes."),
+    "auction.extended": ("Auction extended", "A late bid added time to an auction you follow."),
+    "auction.ended": ("Auction ended", "An auction you bid on or watched has finished. See the result."),
     "auction.won": ("You won an auction", "The player has joined your squad."),
     "auction.sold": ("Your player sold", "The sale proceeds have been paid to your purse."),
     "auction.updated": ("Auction updated", "An auction you follow changed."),
@@ -25,7 +29,7 @@ _TEXT: dict[str, tuple[str, str]] = {
     "season.completed": ("Season finished", "Check the final standings."),
     "season.cancelled": ("Season cancelled", "Your league did not go ahead."),
 }
-_FIELDS = ("price_lakh", "fee_lakh", "auction_id", "season_id", "offer_id")
+_FIELDS = ("price_lakh", "fee_lakh", "auction_id", "season_id", "offer_id", "status")
 
 
 def _item(r: Any) -> dict[str, Any]:

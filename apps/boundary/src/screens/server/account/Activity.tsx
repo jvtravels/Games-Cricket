@@ -8,7 +8,7 @@ import { Row } from "../../extra/parts";
 
 // Only kinds the backend inbox emits (backend/app/domains/clubs/inbox.py). Others fall back to the server title.
 const LABEL: Record<string, string> = {
-  "bid.outbid": "Auction", "auction.won": "Auction", "auction.sold": "Auction", "auction.updated": "Auction", "auction.closed": "Auction", "auction.cancelled": "Auction",
+  "bid.outbid": "Auction", "bid.leading": "Auction", "auction.ending": "Auction", "auction.extended": "Auction", "auction.ended": "Auction", "auction.won": "Auction", "auction.sold": "Auction", "auction.updated": "Auction", "auction.closed": "Auction", "auction.cancelled": "Auction",
   "trade.offered": "Trade", "trade.accepted": "Trade", "trade.declined": "Trade", "trade.expired": "Trade",
   "season.full": "League", "season.started": "League", "season.completed": "League", "season.cancelled": "League",
 };
@@ -41,7 +41,8 @@ export function ServerActivity() {
         const fresh = i.seq > (seen.current ?? lastRead);
         const price = typeof i.data.price_lakh === "number" ? ` Price ${lakh(i.data.price_lakh)}.` : "";
         const fee = typeof i.data.fee_lakh === "number" && i.data.fee_lakh > 0 ? ` Fee ${lakh(i.data.fee_lakh)}.` : "";
-        const dest = group ? DEST[group] : undefined;
+        const aid = typeof i.data.auction_id === "string" ? i.data.auction_id : null;
+        const dest = group === "Auction" && aid ? `bid?l=${aid}` : group ? DEST[group] : undefined;
         const body = (
           <span style={{ display: "grid", gap: 2 }}>
             <span><b>{i.title}</b>{fresh && <span className="chip" style={{ height: 20, fontSize: 11, marginLeft: 8 }}>New</span>}</span>

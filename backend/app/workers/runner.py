@@ -11,6 +11,7 @@ from app.domains.accounts.privacy import erase_auth_users, purge_due
 from app.domains.leagues.schedule import start_due
 from app.domains.leagues.season_run import play_due
 from app.domains.leagues.service import cancel_due
+from app.domains.market.discovery import notify_ending, prune_watches
 from app.domains.market.settlement import settle_due
 from app.domains.market.trades import expire_due
 from app.domains.match.live import live_due
@@ -36,6 +37,8 @@ def main() -> None:
             last_beat = time.monotonic()
         if time.monotonic() - last_sweep >= 30:
             settle_due(engine)
+            notify_ending(engine)
+            prune_watches(engine)
             expire_due(engine)
             purge(engine)
             cancel_due(engine)

@@ -27,6 +27,7 @@ export const S: Record<string, Entry> = {
   s11: { name: "My bids", C: S11MyBids, group: "Market" },
   s12: { name: "Sell or release", C: S12SellRelease, group: "Market" },
   s13: { name: "My listings", C: S13MyListings, group: "Market" },
+  watch: { name: "Watchlist", C: S13MyListings, group: "Market" },
   s14: { name: "Transfers", C: S14Transfers, group: "Market" },
   s16: { name: "Player profile", C: S16PlayerProfile, group: "Market" },
   s17: { name: "Train player", C: S17TrainPlayer, group: "Market" },

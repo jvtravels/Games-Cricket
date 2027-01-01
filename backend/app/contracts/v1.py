@@ -147,6 +147,10 @@ class AuctionOut(Strict):
     buy_now_lakh: int | None
     seller_name: str | None
     player: ListedPlayer
+    is_system: bool = False
+    watched: bool = False
+    my_state: str | None = None
+    listed_at: datetime | None = None
 
 
 class TypicalPrice(Strict):

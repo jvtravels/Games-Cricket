@@ -4,8 +4,6 @@ Lock protocol (contract section 5): discover the affected resource set, take typ
 in one sorted call, re-read, and if the set changed roll back and retry. Ledger account locks are
 taken up front in a second sorted call and never in the middle of a posting sequence.
 Settlement (expiry, transfer, fee, refunds) is a separate slice."""
-import base64
-import json
 from typing import Any
 from uuid import UUID
 
@@ -116,6 +114,23 @@ def cancel_listing(conn: Connection, club_id: UUID, auction_id: UUID) -> None:
         raise ApiError(409, Reason.BIDS_EXIST, "A listing cannot be cancelled once it has a bid.")
     conn.execute(text("update auctions set status='cancelled', revision=revision+1, "
                       "updated_at=now() where id=:a"), {"a": auction_id})
+
+
+def followers(conn: Connection, auction_id: UUID, *, exclude: set[UUID] | None = None) -> list[UUID]:
+    """Clubs that bid on or watch an auction (never the seller), sorted so notices go out in a stable order."""
+    rows = conn.execute(text(
+        "select bidder_club_id as c from bid_maxima where auction_id=:a union "
+        "select club_id from auction_watches where auction_id=:a"), {"a": auction_id}).all()
+    seller = conn.execute(text("select seller_club_id from auctions where id=:a"),
+                          {"a": auction_id}).scalar_one_or_none()
+    skip = (exclude or set()) | ({seller} if seller else set())
+    return sorted((r.c for r in rows if r.c not in skip), key=str)
+
+
+def notify(conn: Connection, clubs: list[UUID], kind: str, auction_id: UUID, **extra: Any) -> None:
+    for c in clubs:
+        outbox_add(conn, topic=f"club:{c}", kind=kind, resource_id=str(auction_id),
+                   payload={"auction_id": str(auction_id), **extra})
 
 
 def _escrow(conn: Connection, club_id: UUID, amount: int, *, key: str, reason: str,
@@ -246,6 +261,10 @@ def place_bid(conn: Connection, club_id: UUID, auction_id: UUID, max_lakh: int,
     if prior is not None and prior != leader:
         outbox_add(conn, topic=f"club:{prior}", kind="bid.outbid", resource_id=str(auction_id),
                    payload={"auction_id": str(auction_id)})
+    if leader == club_id and prior != club_id and price_override is None:
+        notify(conn, [club_id], "bid.leading", auction_id, price_lakh=price)
+    if upd.extended:  # anti-snipe moved the deadline: tell everyone following except the bidder
+        notify(conn, followers(conn, auction_id, exclude={club_id}), "auction.extended", auction_id)
     return {"auction_id": str(auction_id), "status": "open", "current_price_lakh": price,
             "end_at": upd.end_at.isoformat(), "leading": leader == club_id,
             "my_max_lakh": max_lakh, "my_escrow_lakh": max_lakh if leader == club_id else 0,
@@ -260,11 +279,31 @@ select a.id, a.status, a.kind, a.reserve_lakh, a.current_price_lakh, a.end_at, a
        a.revision, a.buy_now_lakh, a.seller_club_id, a.leading_club_id, now() as server_time,
        p.id as pid, p.name, p.role, p.age, p.rating, p.potential, p.batting, p.bowling, p.fielding,
        p.pace_handling, p.spin_handling, p.power, p.accuracy, p.composure,
-       sc.name as seller_name, bm.max_lakh as my_max
+       sc.name as seller_name, bm.max_lakh as my_max, a.created_at as listed_at,
+       (w.club_id is not null) as watched, (now() >= a.end_at) as past_end
 from auctions a join players p on p.id = a.player_id
 left join clubs sc on sc.id = a.seller_club_id
 left join bid_maxima bm on bm.auction_id = a.id and bm.bidder_club_id = :me
+left join auction_watches w on w.auction_id = a.id and w.club_id = :me
 """
+
+
+def my_state(r: Any, me: UUID) -> str | None:
+    """Where this club stands in an auction it bid on (My bids groups). None if it never bid."""
+    if r.my_max is None:
+        return None
+    leading = r.leading_club_id == me
+    if r.status == "open":
+        if r.past_end:
+            return "awaiting_settlement"
+        return "leading" if leading else "outbid"
+    if r.status == "pending":
+        return "awaiting_settlement"
+    if r.status == "sold":
+        return "won" if leading else "lost"
+    if r.status == "cancelled":
+        return "cancelled"
+    return "expired"
 
 
 def _project(r: Any, me: UUID) -> dict[str, Any]:
@@ -276,6 +315,8 @@ def _project(r: Any, me: UUID) -> dict[str, Any]:
         "end_at": r.end_at, "server_time": r.server_time, "bid_count": r.bid_count,
         "revision": r.revision, "i_am_seller": r.seller_club_id == me, "i_am_leading": leading,
         "my_max_lakh": r.my_max, "seller_name": r.seller_name,
+        "is_system": r.seller_club_id is None, "watched": bool(r.watched), "my_state": my_state(r, me),
+        "listed_at": r.listed_at,
         "buy_now_lakh": r.buy_now_lakh if r.status == "open" and r.bid_count == 0 else None,
         "player": {"id": r.pid, "name": r.name, "role": r.role, "age": r.age, "rating": r.rating,
                    "potential": r.potential, "batting": r.batting, "bowling": r.bowling,
@@ -287,41 +328,18 @@ def _project(r: Any, me: UUID) -> dict[str, Any]:
 
 def get_auction(conn: Connection, me: UUID, auction_id: UUID) -> dict[str, Any]:
     r = conn.execute(text(_AUCTION_SELECT + " where a.id=:id"), {"me": me, "id": auction_id}).one_or_none()
-    involved = r is not None and (r.seller_club_id == me or r.my_max is not None)
+    involved = r is not None and (r.seller_club_id == me or r.my_max is not None or r.watched)
     if r is None or (r.status != "open" and not involved):
         raise ApiError(404, Reason.NOT_FOUND, "Auction not found.")
     return _project(r, me)
 
 
-def _enc(end_at: Any, aid: UUID) -> str:
-    return base64.urlsafe_b64encode(json.dumps([end_at.isoformat(), str(aid)]).encode()).decode()
-
-
-def _dec(cursor: str) -> tuple[str, str]:
-    try:
-        end_at, aid = json.loads(base64.urlsafe_b64decode(cursor.encode()))
-        UUID(aid)
-        return str(end_at), str(aid)
-    except Exception as exc:
-        raise ApiError(422, Reason.INVALID, "Invalid cursor.") from exc
-
-
 def list_open(conn: Connection, me: UUID, *, role: str | None, limit: int,
               cursor: str | None) -> tuple[list[dict[str, Any]], str | None]:
-    limit = max(1, min(limit, 50))
-    where, args = ["a.status='open'", "a.end_at > now()"], {"me": me, "lim": limit + 1}
-    if role:
-        where.append("p.role=:role")
-        args["role"] = role
-    if cursor:
-        e, i = _dec(cursor)
-        where.append("(a.end_at, a.id) > (cast(:ce as timestamptz), cast(:ci as uuid))")
-        args["ce"], args["ci"] = e, i
-    rows = conn.execute(text(_AUCTION_SELECT + " where " + " and ".join(where) +
-                             " order by a.end_at, a.id limit :lim"), args).all()
-    page = rows[:limit]
-    nxt = _enc(page[-1].end_at, page[-1].id) if len(rows) > limit else None
-    return [_project(r, me) for r in page], nxt
+    """Kept for callers that only filter by role; the market screen uses discovery.search."""
+    from app.domains.market.discovery import search
+
+    return search(conn, me, {"role": role} if role else {}, limit=limit, cursor=cursor)
 
 
 def my_bids(conn: Connection, me: UUID) -> list[dict[str, Any]]:

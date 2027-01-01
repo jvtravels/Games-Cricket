@@ -6,6 +6,7 @@ import { Ico } from "../../../ui/art";
 import { navigate } from "../../../nav";
 import { api, ApiError } from "../../../api/client";
 import { useServer } from "../../../api/server";
+import { WatchBtn } from "./Watch";
 import { BackBtn, KV, State, errMsg, fetchAuction, lakh, spoken, stepFor, timeLeft, useFetched, useServerClock } from "./shared";
 
 export function ServerBid() {
@@ -47,7 +48,8 @@ export function ServerBid() {
   );
 
   if (closed) {
-    const won = a.i_am_leading && a.my_max_lakh != null;
+    const won = a.my_state ? a.my_state === "won" : a.i_am_leading && a.my_max_lakh != null;
+    const settling = a.my_state === "awaiting_settlement";
     return (
       <Phone active="Market" title="Auction detail" sub="Closed, read-only">
         {back}
@@ -58,7 +60,8 @@ export function ServerBid() {
           <div style={{ fontSize: 14, color: "var(--muted)" }}>{a.status === "open" ? "Settling" : a.status === "settled" || a.status === "sold" ? "Final price" : `Status: ${a.status}`}, {a.bid_count} bid{a.bid_count === 1 ? "" : "s"}</div>
         </div>
         {won && <State tone="ok" icon="shield" label="Won" title={`${p.name} is yours`}>You paid {lakh(a.current_price_lakh)}, never more than your private maximum. Place them in your lineup from the squad tab.</State>}
-        {!won && a.my_max_lakh != null && <State icon="lock" label="Lost" title="You did not win this auction">Your reserved purse is released. Nothing was charged.</State>}
+        {settling && <State icon="clock" label="Settling" title="Time is up, the result is being confirmed">If you were leading, the player joins your squad shortly. Check My bids.</State>}
+        {!won && !settling && a.my_max_lakh != null && <State icon="lock" label="Lost" title="You did not win this auction">Your reserved purse is released. Nothing was charged.</State>}
         {a.i_am_seller && <State icon="lock" label="Your listing" title="This listing has ended">Check My listings for the outcome.</State>}
         <button type="button" className="btn s" style={{ width: "100%" }} onClick={() => { void useServer.getState().load(); navigate("market"); }}>Back to market</button>
       </Phone>
@@ -93,10 +96,10 @@ export function ServerBid() {
   };
 
   return (
-    <Phone active="Market" title="Auction detail" sub="Peer auction, live">
+    <Phone active="Market" title="Auction detail" sub={a.is_system ? "New talent, live" : "Player sale, live"}>
       {back}
       <Raise glow style={{ padding: 14, display: "grid", gap: 10 }}>
-        {head(<span className="chip live">{final ? "Live, final minute" : "Live auction"}</span>)}
+        {head(<span className="row" style={{ gap: 6, flexWrap: "wrap" }}><span className="chip live">{final ? "Live, final minute" : "Live auction"}</span>{a.is_system && <span className="chip" style={{ borderColor: "var(--pitch)", color: "var(--pitch-t)" }}>New talent</span>}</span>)}
         <div className="div" />
         <div style={{ textAlign: "center" }}>
           <div className="lbl">Ends in</div>
@@ -109,7 +112,10 @@ export function ServerBid() {
           <div><div className="lbl">{a.bid_count ? "Current price" : "Reserve price"}</div><div className="serif num" style={{ fontSize: 28, fontWeight: 800 }}>{lakh(a.current_price_lakh)}</div></div>
           <div style={{ textAlign: "right" }}><div className="lbl">Next minimum</div><div className="serif num" style={{ fontSize: 28, fontWeight: 800 }}>{lakh(min)}</div></div>
         </div>
-        {a.seller_name && <div style={{ fontSize: 12, color: "var(--muted)" }}>Listed by {a.seller_name}</div>}
+        <div className="row" style={{ justifyContent: "space-between", gap: 8 }}>
+          <div style={{ fontSize: 12, color: "var(--muted)" }}>{a.is_system ? "New talent from BOUNDARY, no previous club" : a.seller_name ? `Listed by ${a.seller_name}` : ""}</div>
+          {!a.i_am_seller && <WatchBtn id={a.id} watched={a.watched} name={p.name} big onChange={() => void r.reload()} />}
+        </div>
       </Raise>
 
       {a.i_am_seller && <State icon="lock" label="Your listing" title="You can't bid on your own player">{a.bid_count === 0 ? "No bids yet. You can cancel from My listings while there are none." : "Bids are in. The sale completes when the timer ends."}<div style={{ marginTop: 8 }}><button type="button" className="btn s" onClick={() => navigate("s13")}>My listings</button></div></State>}

@@ -93,9 +93,12 @@ export function useFetched<T>(fn: () => Promise<T>, deps: unknown[], pollMs = 0,
 export const fetchAuction = (id: string) => api.auction(id);
 export type { Auction };
 
-export const mineChip = (a: Auction): { text: string; kind: "lead" | "out" | "sell" | "won" | "lost" } | null => {
+export const STATE_TEXT: Record<string, string> = { leading: "You are leading", outbid: "You were outbid", awaiting_settlement: "Settling", won: "Won", lost: "Lost", cancelled: "Cancelled", expired: "Expired" };
+export const mineChip = (a: Auction): { text: string; kind: "lead" | "out" | "sell" | "won" | "lost" | "wait" } | null => {
   if (a.i_am_seller) return { text: "Your listing", kind: "sell" };
   if (a.my_max_lakh == null) return null;
+  const s = a.my_state;
+  if (s) return { text: STATE_TEXT[s] ?? s, kind: s === "leading" ? "lead" : s === "outbid" ? "out" : s === "won" ? "won" : s === "awaiting_settlement" ? "wait" : "lost" };
   if (a.status === "open") return a.i_am_leading ? { text: "You are leading", kind: "lead" } : { text: "You were outbid", kind: "out" };
   return a.i_am_leading ? { text: "Won", kind: "won" } : { text: "Lost", kind: "lost" };
 };

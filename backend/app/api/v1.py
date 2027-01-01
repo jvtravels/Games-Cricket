@@ -11,7 +11,6 @@ from app.contracts.v1 import (
     AdCallback,
     AdOfferIn,
     AuctionOut,
-    AuctionPage,
     BidOut,
     BracketItem,
     CalendarItem,
@@ -258,12 +257,7 @@ def _with_club(request: Request, p: Any, fn: Any) -> Any:
     return run_in_transaction(request.app.state.engine, work)
 
 
-@router.get("/market/auctions", response_model=AuctionPage)
-def market_list(request: Request, p: CurrentPrincipal, role: str | None = None,
-                limit: Annotated[int, Query(ge=1, le=50)] = 20, cursor: str | None = None) -> Any:
-    items, nxt = _with_club(request, p, lambda c, me: mk.list_open(c, me, role=role, limit=limit,
-                                                                    cursor=cursor))
-    return {"items": items, "next_cursor": nxt}
+# GET /v1/market/auctions (search with filters and sorting) lives in app/api/market.py.
 
 
 @router.get("/market/typical-price", response_model=TypicalPrice)
