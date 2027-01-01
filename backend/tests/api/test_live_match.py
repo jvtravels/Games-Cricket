@@ -242,3 +242,28 @@ def test_scorecard_only_after_completion_and_only_for_participants(client: TestC
     assert {"name", "balls", "runs", "wickets"} <= set(first["bowlers"][0])
     assert "seed" not in str(sc).lower()
     assert out1.c.get(f"/v1/fixtures/{fid}/scorecard", headers=auth(out1.tok)).status_code == 404
+
+
+def test_live_view_from_snapshots_equals_a_cold_full_replay(client: TestClient, mk, engine: Engine, flag) -> None:  # type: ignore[no-untyped-def]
+    """Polls resume from the latest over-boundary snapshot; a cold cache (full replay) must give the same view,
+    and the view never carries the snapshot, the seed or any RNG state."""
+    from app.domains.match.snapshots import CACHE
+    fid, h, a, _, _ = _go_live(client, mk, engine)
+    for k in range(12):
+        _due(engine, fid)
+        live.live_due(engine)
+        CACHE.clear()
+        cold = _get(h, f"/v1/fixtures/{fid}/live")
+        hits = CACHE.hits
+        warm = _get(h, f"/v1/fixtures/{fid}/live")
+        assert CACHE.hits > hits, k  # the second poll resumed from a snapshot
+        for v in (cold, warm):
+            v.pop("server_time")
+        assert warm == cold, k
+        low = str(warm).lower()
+        assert "seed" not in low and "snapshot" not in low and "rng" not in low
+    with engine.begin() as c:
+        CACHE.clear()
+        s_cold, _ = live.replay(c, uuid.UUID(fid))
+        s_warm, _ = live.replay(c, uuid.UUID(fid))
+    assert s_cold == s_warm
