@@ -824,3 +824,40 @@ Founder decision 2027-01-01: stay on free Render. Free Render has no background 
   - Not a forecast and not a certification.
 - Rollback: revert this commit. It only touches the dev tool, its tests and docs.
 - Gate: founder to choose the decisions listed in the report. Each chosen number becomes a new versioned policy and is re-simulated before its flag is turned on.
+
+## Update 2027-01-01 (launch groundwork, quality plan phase 7, PRI-168)
+- What: groundwork for launch readiness. Local only; nothing deployed, no flag, migration, policy or app code changed.
+- Backup and restore drill, `backend/dev/backup_drill.py`:
+  - Dumps the source with `pg_dump` in custom format (schema `public`) inside a read-only REPEATABLE READ snapshot. It counts rows in that same snapshot, so counts stay exact even on a live source.
+  - Restores into a new scratch database, then checks that `alembic current` equals the repository head and the source revision.
+  - Compares row counts for every table and checks 7 ledger invariants: each transaction sums to 0; at least 2 entries per transaction; no cross-currency entry; balance equals the sum of entries; no negative club balance; each currency sums to 0; purse escrow equals active reservations plus open trade-offer holds, and coins escrow is 0.
+  - Prints PASS or FAIL per step, then drops the scratch database.
+  - Refuses a target name without the prefix `drill_`/`bt_`, a name that is not a plain identifier, the source's own name, a non-local target server, or an existing database. It drops only what it created.
+  - Passwords go through `PGPASSWORD`, never argv, and are masked in the output.
+- Tools: `pg_dump`/`pg_restore` are not on PATH and not in the backend venv. The `pgserver` pip package ships PostgreSQL 16.2 client tools in `pginstall/bin`; the drill finds them via `--pg-bin`, `BOUNDARY_PG_BIN`, PATH or that package.
+- Bug found by the drill and fixed before commit: a `--schema=public` dump runs `CREATE SCHEMA public`, which failed on a fresh database. The drill now drops the empty default schema in its own new database first.
+- Drill output (executed locally, PostgreSQL 16.2):
+  - Source `bt_p7src` was migrated to 0034 and seeded with `dev.e2e_seed --live` through a local `dev.server`, plus one escrowed bid. It held 5 clubs, 11 journal transactions, 22 entries, 1 active reservation, 1 open trade offer, 2 auctions and 6 fixtures.
+  - Target `bt_p7dst`: dump 161,619 bytes in 0.1 s, restore 0.3 s; alembic restored 0034 = source 0034 = repo head 0034; 52 tables, 429 rows, 0 differences; 7 ledger invariants hold; scratch database dropped. RESULT: PASS, exit 0.
+  - A run with a dummy password in the source URL printed `postgres:***@` and the password 0 times.
+  - Target `bt_p7src` (the source) and `boundary` were both refused.
+- Tests: `tests/unit/test_backup_drill.py` (19, guards, redaction, argv, count diff, exit code 2), written first and seen failing at collection. `tests/api/test_backup_drill.py` (2) runs the real drill on the test database after real money flows (an escrowed bid and a settled sale), checks the scratch database is gone, and checks that an existing database is refused and left alone. It skips with the reason when the tools are missing or older than the server.
+- Release gate: `docs/RELEASE_GATES.md` has a new "E status (2027-01-01)" table: each go/no-go item is done, partial or blocked on founder, with evidence from PRs #2 to #5 (all still open) and sections of this file. It also lists 8 open founder decisions, none of which are decided here.
+- Runbook: `docs/staging-runbook.md` has a "Backup and restore drill" section covering local use and the staging procedure. For staging: a read-only dump or a Supabase backup, always restored into a local scratch database, never over staging.
+- Evidence (executed after the last code edit):
+  - `ruff check app tests dev`: all checks passed.
+  - `mypy app`: no issues in 71 source files.
+  - The drill tests plus `test_migration_chain`: 23 passed.
+  - Without the tools: 2 skipped, with the reason printed.
+  - The full backend suite was not run, because no app code changed.
+- Not covered:
+  - No run against staging or a Supabase backup; the founder does that per the runbook.
+  - RPO/RTO not measured.
+  - Only schema `public` is dumped.
+  - CI uses a `postgres:17` service. If the runner's `pg_dump` is older than 17, the DB drill test skips there (it does not fail), so CI may not exercise it.
+  - Player ownership and roster invariants are not part of the drill checks.
+  - No "disable new registrations" switch exists (Section E).
+- Risks:
+  - `bt_` is an allowed prefix and other local sessions use `bt_*` databases. The existing-database refusal is what protects them.
+  - `--dump-file` keeps a file with player data.
+- Rollback: revert the commit. It only adds a dev tool, tests and docs.

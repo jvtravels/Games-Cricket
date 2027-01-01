@@ -49,3 +49,40 @@ Estimate monthly USD = paid API+worker+DB + storage/egress/realtime overage+back
 - [ ] If enabling vouchers: qualified legal/platform signoff, funded sponsor inventory, age/geography/terms and independent claim, no paid eligibility.
 - [ ] If enabling sponsors: content rights, clear disclosure and consent, verified aggregate reporting and moderation.
 Public free core can ship without the last four flags; no P2 activation until corresponding approval.
+
+### E status (2027-01-01, quality plan phase 7, PRI-168)
+Recorded from the repository and executed local evidence only. Nothing has been measured on staging or on a phone. "Done" means done for the web pilot on local evidence, not certified. PRs #2 to #5 are open and not merged, so their fixes are not on the main branch yet. Status sections named below are in `docs/status.md`.
+
+| Criterion | Status | Evidence | What is missing |
+|---|---|---|---|
+| Founder approved product defaults and compatibility | blocked on founder | "Open founder decisions" below; `docs/economy-sim-report.md` "Launch policies (2027-01-01)" | The 8 decisions below |
+| P0 security | partial | PR #3 (fail-closed settings, ad callback HMAC first, trade party checks, ledger key conflicts, stored 4xx receipts, dist secret scan); "staff console" section (denials audited, not-found to non-staff) | Independent security review (section C); real Supabase JWKS on staging; merge #3 |
+| P0 integrity (ledger, ownership) | partial | Migration 0001 DB triggers (balanced, immutable journal; balances only via entries; club balance >= 0); `tests/api/test_ledger_invariants.py`; backup drill ledger checks (this phase) | 1000+ client concurrency run on real Postgres (section A); PR #5 load test is 200 clubs on one laptop |
+| P0 recovery | partial | PR #2 (per-row sweep isolation, dead-letter after max tries); "free hosting: worker inside the API" section; backup and restore drill executed locally (`backend/dev/backup_drill.py`, `docs/staging-runbook.md`) | Drill against a staging backup or read-only dump; measured RPO/RTO; worker-stale alert; merge #2 |
+| P1 player screens real or intentionally gated | partial | `docs/screen-matrix-status.md` | Screen 48 support/report is local only (founder decision below); other Partial rows in that file |
+| Staff hidden | done | "staff console" section: `/staff/operations` not linked, `noindex`, non-staff get not-found; grants only via CLI with audit | Real MFA sign-in on staging |
+| Accessibility evidence | partial | PR #4 (axe on 5 screens, 0 serious/critical); "signed-in Lighthouse" section (Squad a11y 100) | Screen reader pass on a device; remaining screens |
+| Physical E2E | blocked on founder | None yet | Native Android testing on physical devices (founder decision below); two-phone manual E2E from section D |
+| Restore evidenced | partial | Local drill PASS (status "Update 2027-01-01 (launch groundwork ...)") | Same drill from a staging backup, run by the founder |
+| Monitoring evidenced | partial | `/health/live`, `/health/ready`, `/health/worker` exist | No alerting or uptime monitor configured; no error tracking |
+| Load budgets evidenced | partial | PR #5 (local p50/p95, writes per request, WAL per request) | Staging steps 20/50/100 sessions and 30 min soaks (section B) |
+| Original assets and calibration attribution | partial | `backend/data-license`; Floodlight rule forbids real athlete/league artwork | Not re-audited in this phase |
+| Policy, privacy, terms, contact | blocked on founder | `docs/legal/*-DRAFT.md`, `docs/legal/legal-research-2026-12-31.md` | Lawyer review (founder decision below); published contact |
+| Store review | blocked on founder | Web is the first channel (founder, 2026-12-31) | Play Console work only after native Android testing |
+| No deployed demo code | partial | PR #3 (dev token only under `__DEV__`/E2E flag, `check-dist-secrets.mjs` in the staging deploy); `dev.server` and `dev.e2e_seed` refuse outside `ENVIRONMENT=local|test` | Merge #3; check the staging build once it exists |
+| Release version ruleset/hash, rollback, runbook | partial | Engine versions with golden hashes (v3 to v6); `docs/staging-runbook.md` rollback section | Record release SHA, engine version and migration head per deploy |
+| Support ownership, incident channels | blocked on founder | None | Founder names owner and channel |
+| Migration backup | partial | Runbook: snapshot before a migration deploy; drill proves a custom-format dump restores to head | Founder confirms the Supabase backup option for the chosen plan |
+| Pilot invited release, gradual rollout | blocked on founder | None | Founder approval |
+| Feature kill switches tested | partial | All 12 `feature_flags` rows default false; tests pin the defaults | Toggle test on staging; no "disable new registrations" switch exists yet |
+| Ads / purchase / vouchers / sponsors | blocked on founder | `ads_rewarded` default off; no purchase, voucher or sponsor code | Only if the founder enables them, with the approvals in the list above |
+
+#### Open founder decisions (not decided here)
+1. `engine_v6` on or off (balance gates pass within noise of v5; "engine v6 balance gates" section).
+2. `live_matches` on for staging.
+3. Purse grant value (`purse_grant`) and the trade receive cap value (`receive_cap`, 600 L per 28 days candidate) from `docs/economy-sim-report.md`.
+4. Minimum age 18+ for the pilot.
+5. Lawyer review of `docs/legal` (privacy notice, terms of play, legal research).
+6. Screen 48: build a support/report endpoint, or ship copy that points to a contact address.
+7. A paid Render worker, or keep the embedded worker on free Render.
+8. Native Android testing (devices, timing) before any store launch.
