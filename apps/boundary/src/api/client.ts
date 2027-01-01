@@ -96,7 +96,16 @@ export const Roster = z.object({ roster_version: z.number(), players: z.array(Pl
 export const Lineup = z.object({ roster_version: z.number(), xi: z.array(z.string()), bench: z.array(z.string()) });
 
 
-const Listed = z.object({ id: z.string(), name: z.string(), role: z.string(), age: z.number(), rating: z.number(), potential: z.number(), batting: z.number(), bowling: z.number(), fielding: z.number(), pace_handling: z.number(), spin_handling: z.number(), power: z.number(), accuracy: z.number(), composure: z.number() });
+// Batting hand and bowling type: display and search only, no match engine reads them.
+export const BOWL_STYLES = ["right_arm_fast", "left_arm_fast", "right_arm_medium", "off_spin", "leg_spin", "left_arm_orthodox", "left_arm_wrist"] as const;
+export type BowlStyle = (typeof BOWL_STYLES)[number];
+export const SPEC_CODES = ["opener", "powerplay_aggressor", "anchor", "middle_order", "spin_specialist", "pace_specialist", "finisher", "keeper_batter",
+  "new_ball", "swing", "strike", "fast", "controller", "attacking_spinner", "economical", "death",
+  "batting_all_rounder", "bowling_all_rounder", "pace_bowling_all_rounder", "spin_bowling_all_rounder"] as const;
+export type SpecCode = (typeof SPEC_CODES)[number];
+const Listed = z.object({ id: z.string(), name: z.string(), role: z.string(), age: z.number(), rating: z.number(), potential: z.number(), batting: z.number(), bowling: z.number(), fielding: z.number(), pace_handling: z.number(), spin_handling: z.number(), power: z.number(), accuracy: z.number(), composure: z.number(),
+  bat_hand: z.enum(["left", "right"]), bowl_style: z.enum(BOWL_STYLES).nullable(),
+  specialisations: z.array(z.enum(SPEC_CODES)) });
 export const Auction = z.object({
   id: z.string(), status: z.string(), kind: z.string(), reserve_lakh: z.number(), current_price_lakh: z.number(), min_next_bid_lakh: z.number(),
   end_at: z.string(), server_time: z.string(), bid_count: z.number(), revision: z.number(), i_am_seller: z.boolean(), i_am_leading: z.boolean(),
@@ -109,6 +118,7 @@ export type MarketCriteria = {
   role?: string; age_min?: number; age_max?: number; rating_min?: number; rating_max?: number; potential_min?: number; potential_max?: number;
   price_min?: number; price_max?: number; batting_min?: number; bowling_min?: number; fielding_min?: number; power_min?: number; accuracy_min?: number;
   composure_min?: number; pace_handling_min?: number; spin_handling_min?: number;
+  bat_hand?: "left" | "right"; bowl_style?: BowlStyle | "pace" | "spin";
   status?: "all" | "ending_soon" | "watched" | "leading"; source?: "all" | "peer" | "system"; fit?: boolean;
   sort?: "ending" | "price_asc" | "rating_desc" | "potential_desc" | "age_asc" | "fit" | "recent";
 };
@@ -132,7 +142,14 @@ export const SavedSearch = z.object({ id: z.string(), name: z.string(), criteria
 export type SavedSearch = z.infer<typeof SavedSearch>;
 const Watch = z.object({ auction_id: z.string(), watched: z.boolean(), ending_alert: z.boolean().default(false) });
 export const Bid = z.object({ auction_id: z.string(), status: z.string(), current_price_lakh: z.number(), end_at: z.string(), leading: z.boolean(), my_max_lakh: z.number(), my_escrow_lakh: z.number(), min_next_bid_lakh: z.number(), extended: z.boolean(), revision: z.number() });
-export const Tactics = z.object({ captain_id: z.string().nullable().optional(), vice_id: z.string().nullable().optional(), bat_plan: z.string(), bowl_plan: z.string(), impact_plan: z.string(), version: z.number(), captain_effect: z.boolean() });
+export const BowlPhases = z.object({ powerplay: z.array(z.string()).default([]), middle: z.array(z.string()).default([]), death: z.array(z.string()).default([]) });
+export type BowlPhases = z.infer<typeof BowlPhases>;
+export const Tactics = z.object({
+  captain_id: z.string().nullable().optional(), vice_id: z.string().nullable().optional(), keeper_id: z.string().nullable().optional(),
+  bat_plan: z.string(), bowl_plan: z.string(), impact_plan: z.string(), version: z.number(), captain_effect: z.boolean(),
+  // Preferred bowlers per phase; saved always, used in matches only while bowling_plan_active (server flag).
+  bowl_phases: BowlPhases.default({ powerplay: [], middle: [], death: [] }), bowling_plan_active: z.boolean().default(false),
+});
 export const Season = z.object({
   id: z.string(), league_id: z.string(), league_name: z.string(), number: z.number(), status: z.string(), visibility: z.string(), capacity: z.number(), frequency: z.number(),
   timezone: z.string(), start_minute: z.number(), member_count: z.number(), seats_left: z.number(), commissioner_name: z.string(), i_am_member: z.boolean(), i_am_commissioner: z.boolean(),
@@ -142,7 +159,17 @@ export const Fixture = z.object({
   id: z.string(), season_id: z.string(), stage: z.string(), round: z.number(), home_club_id: z.string(), away_club_id: z.string(), home_name: z.string(), away_name: z.string(),
   scheduled_at: z.string(), status: z.string(), home_score: z.string().nullable().optional(), away_score: z.string().nullable().optional(), winner_club_id: z.string().nullable().optional(), result_text: z.string().nullable().optional(),
 });
-export const CalendarItem = Fixture.extend({ league_name: z.string() });
+// Badges are optional so calendar data saved offline before they existed still parses.
+const FixtureBadge = z.object({ name: z.string(), crest: z.string(), kit_primary: z.string(), kit_secondary: z.string(), kit_pattern: z.string() });
+// Fair value: median plus the middle-half range of recent comparable sales (server: market/auctions.typical_price).
+export const TypicalPrice = z.object({ typical_lakh: z.number().nullable(), low_lakh: z.number().nullable().optional(), high_lakh: z.number().nullable().optional(), confidence: z.enum(["none", "low", "normal"]).optional(), sample_size: z.number(), window_days: z.number().optional() });
+export type TypicalPrice = z.infer<typeof TypicalPrice>;
+export const PlayerHistory = z.object({ player_id: z.string(), name: z.string(), events: z.array(z.object({ kind: z.string(), label: z.string(), at: z.string(), club_name: z.string().nullable(), price_lakh: z.number().nullable() })) });
+export type PlayerHistory = z.infer<typeof PlayerHistory>;
+export const WalletTx = z.object({ id: z.string(), at: z.string(), currency: z.enum(["purse", "coins"]), source: z.string(), label: z.string(), available_delta: z.number(), reserved_delta: z.number(), ref: z.string().nullable() });
+export type WalletTx = z.infer<typeof WalletTx>;
+export const WalletTxPage = z.object({ items: z.array(WalletTx), next_cursor: z.string().nullable() });
+export const CalendarItem = Fixture.extend({ league_name: z.string(), home_badge: FixtureBadge.optional(), away_badge: FixtureBadge.optional() });
 export const Standing = z.object({ rank: z.number(), club_id: z.string(), name: z.string(), played: z.number(), wins: z.number(), losses: z.number(), ties: z.number(), no_contests: z.number(), points: z.number(), nrr: z.number(), rf: z.number(), bf: z.number(), ra: z.number(), ba: z.number() });
 /** The plan this club locked for the current over (backend match_commands.command). Unknown keys dropped. */
 const softStr = z.string().nullish().catch(undefined);
@@ -151,7 +178,7 @@ export const MyCommand = z.object({
   impact: z.object({ incoming: z.string(), outgoing: z.string() }).nullish().catch(undefined),
 }).transform((o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as { over_no?: number; intent?: string | null; bowler?: string | null; next_batter?: string | null; impact?: { incoming: string; outgoing: string } | null });
 export type MyCommand = z.infer<typeof MyCommand>;
-const LivePlayer = z.object({ id: z.string(), name: z.string(), overs_left: z.number().nullable().optional() });
+const LivePlayer = z.object({ id: z.string(), name: z.string(), overs_left: z.number().nullable().optional(), specialisations: z.array(z.enum(SPEC_CODES)).default([]) });
 export const Live = z.object({
   fixture_id: z.string(), status: z.string(), over_no: z.number(), window_ends_at: z.string(), server_time: z.string(), innings: z.number(), my_side: z.string(),
   score: z.object({ runs: z.number(), wickets: z.number(), balls: z.number(), target: z.number().nullable() }),
@@ -191,7 +218,8 @@ export const api = {
   lineup: () => call(Lineup, "GET", "/club/lineup"),
   putLineup: (expected_roster_version: number, xi: string[], bench: string[]) => call(Lineup, "PUT", "/club/lineup", { expected_roster_version, xi, bench }, true),
   tactics: () => call(Tactics, "GET", "/club/tactics"),
-  putTactics: (t: { expected_version: number; captain_id?: string | null; vice_id?: string | null; bat_plan: string; bowl_plan: string; impact_plan: string }) => call(Tactics, "PUT", "/club/tactics", t, true),
+  /** keeper_id and bowl_phases: leave out to keep what is saved. */
+  putTactics: (t: { expected_version: number; captain_id?: string | null; vice_id?: string | null; keeper_id?: string | null; bowl_phases?: BowlPhases; bat_plan: string; bowl_plan: string; impact_plan: string }) => call(Tactics, "PUT", "/club/tactics", t, true),
   auctions: (o: MarketCriteria & { cursor?: string; limit?: number } = {}) => call(AuctionPage, "GET", `/market/auctions${q(Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === "boolean" ? String(v) : v])))}`),
   watch: (id: string, endingAlert = true) => call(Watch, "PUT", `/market/auctions/${id}/watch`, { ending_alert: endingAlert }, true),
   unwatch: (id: string) => call(Watch, "DELETE", `/market/auctions/${id}/watch`, undefined, true),
@@ -205,7 +233,9 @@ export const api = {
   myListings: () => call(z.array(Auction), "GET", "/me/listings"),
   bid: (id: string, max_lakh: number) => call(Bid, "POST", `/market/auctions/${id}/bids`, { max_lakh }, true),
   buyNow: (id: string) => call(Auction, "POST", `/market/auctions/${id}/buy-now`, {}, true),
-  typicalPrice: (playerId: string) => call(z.object({ typical_lakh: z.number().nullable(), sample_size: z.number() }), "GET", `/market/typical-price?player_id=${encodeURIComponent(playerId)}`),
+  typicalPrice: (playerId: string) => call(TypicalPrice, "GET", `/market/typical-price?player_id=${encodeURIComponent(playerId)}`),
+  walletTx: (q: { currency?: "purse" | "coins"; cursor?: string | null; limit?: number }) => call(WalletTxPage, "GET", `/wallet/transactions?limit=${q.limit ?? 20}${q.currency ? `&currency=${q.currency}` : ""}${q.cursor ? `&cursor=${encodeURIComponent(q.cursor)}` : ""}`),
+  playerHistory: (playerId: string) => call(PlayerHistory, "GET", `/players/${encodeURIComponent(playerId)}/history`),
   listPlayer: (l: { player_id: string; reserve_lakh: number; duration_hours: number; buy_now_lakh?: number | null }) => call(Auction, "POST", "/market/auctions", l, true),
   cancelListing: (id: string) => call(Auction, "POST", `/market/auctions/${id}/cancel`, {}, true),
   releasePlayer: (id: string) => call(z.object({ player_id: z.string(), roster_version: z.number() }), "POST", `/club/players/${id}/release`, { confirm: true }, true),

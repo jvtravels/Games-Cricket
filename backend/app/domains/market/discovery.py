@@ -22,6 +22,9 @@ ENDING_SOON_S = 3600  # the "ending soon" filter: closes within the hour
 ENDING_NOTICE_S = 600  # the one-time notice to bidders and watchers: 10 minutes before the close
 WATCH_KEEP_DAYS = 7  # ended auctions stay on the watchlist this long so the final outcome is visible
 MAX_OFFSET = 500
+# Bowling-type groups for the "any pace" / "any spin" filter (players.bowl_style, migration 0037).
+PACE_STYLES = ("right_arm_fast", "left_arm_fast", "right_arm_medium")
+SPIN_STYLES = ("off_spin", "leg_spin", "left_arm_orthodox", "left_arm_wrist")
 
 # The starter squad the frozen engine deals every club; a role counts as "needed" while the club has
 # fewer of it than this template. A search aid only: the engine never reads it.
@@ -77,6 +80,16 @@ def _where(crit: dict[str, Any], me: UUID, needs: list[str]) -> tuple[list[str],
         where.append("a.seller_club_id is not null")
     elif source == "system":
         where.append("a.seller_club_id is null")
+    if crit.get("bat_hand"):
+        where.append("p.bat_hand = :bat_hand")
+        args["bat_hand"] = crit["bat_hand"]
+    style = crit.get("bowl_style")
+    if style in ("pace", "spin"):
+        where.append("p.bowl_style = any(cast(:bowl_styles as text[]))")
+        args["bowl_styles"] = list(PACE_STYLES if style == "pace" else SPIN_STYLES)
+    elif style:
+        where.append("p.bowl_style = :bowl_style")
+        args["bowl_style"] = style
     if crit.get("fit"):
         where.append("p.role = any(cast(:needs as text[]))")
     return where, args

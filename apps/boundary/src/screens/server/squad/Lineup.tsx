@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Phone } from "../../../ui/kit";
+import { navigate } from "../../../nav";
 import { Portrait } from "../../../ui/game";
 import { api } from "../../../api/client";
 import { useServer } from "../../../api/server";
@@ -84,6 +85,10 @@ export function ServerLineup() {
             <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>{rest.map((p) => <Chip key={p.id} p={p} sel={sel === p.id} onClick={() => tap(p.id)} tag="Squad" />)}</div>
           </>)}
           <div style={{ fontSize: 12, color: "var(--muted)" }}>The server checks every save.</div>
+          <div className="row" style={{ gap: 8 }}>
+            <button type="button" className="btn s" onClick={() => navigate("lineups")} style={{ minHeight: 44, flex: 1 }}>Saved line-ups</button>
+            <button type="button" className="btn s" onClick={() => navigate("analysis")} style={{ minHeight: 44, flex: 1 }}>Recommended XI</button>
+          </div>
           {msg && <div role={msg.ok ? "status" : "alert"} className="card" style={{ padding: "10px 12px", fontSize: 13, borderColor: msg.ok ? "var(--line)" : "var(--err)" }}>{msg.t}</div>}
           <div style={{ flex: 1 }} />
           <div className="row" style={{ gap: 8 }}>

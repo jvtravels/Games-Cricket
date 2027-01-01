@@ -2,10 +2,12 @@ import { useState } from "react";
 import { Phone } from "../../../ui/kit";
 import { Trophy3 } from "../../../ui/art3d";
 import { Crest } from "../../../ui/GroupSquad";
+import { ClubBadge } from "../../../ui/ClubBadge";
 import { navigate } from "../../../nav";
 import { api, leagueApi, type Fixture, type Season } from "../../../api/client";
 import { FieldNote } from "../../../ui/field";
 import { PlayNowButton } from "./PlayNow";
+import { InviteFriends, InvitesCard } from "./Invites";
 import { checkInvite, checkName, cleanInvite } from "../../../validate";
 import { BackLink, Btn, DONE, Empty, ErrorBox, Loading, errText, fixtureStatus, fxLink, nrr, ord, seasonStatus, stageName, useLoad, useMyClubId, useSeason, when, usePageParams } from "./shared";
 
@@ -46,11 +48,13 @@ export function ServerLeaguesHub() {
     try { await api.leaveSeason(s.id); await mine.reload(); } catch (e) { setMsg(errText(e)); } finally { setBusy(null); }
   };
   const next = (id: string) => cal.data?.find((c) => c.season_id === id);
+  const myId = useMyClubId();
   return (
     <Phone active="Leagues" title="Leagues" sub={mine.data ? `${mine.data.length} season${mine.data.length === 1 ? "" : "s"}` : undefined}>
       {mine.loading && !mine.data && <Loading what="your leagues" />}
       {mine.error && <ErrorBox message={mine.error} onRetry={mine.reload} />}
       {msg && <ErrorBox message={msg} />}
+      <InvitesCard onJoined={mine.reload} />
       {mine.data && mine.data.length === 0 && <Empty title="No leagues yet" text="Join a public league or start your own. Every season is played by real clubs." />}
       {mine.data?.map((s) => {
         const n = next(s.id);
@@ -58,7 +62,9 @@ export function ServerLeaguesHub() {
           <SeasonCard key={s.id} s={s}>
             {n && (
               <div className="row" style={{ gap: 10, borderTop: "1.5px dashed var(--seam-soft)", paddingTop: 10 }}>
-                <Crest n={n.home_name} size={30} tone={1} />
+                {(() => { const b = n.home_club_id === myId ? n.away_badge : n.home_badge; return b
+                  ? <ClubBadge name={b.name} crest={b.crest} primary={b.kit_primary} secondary={b.kit_secondary} pattern={b.kit_pattern} size={30} />
+                  : <Crest n={n.home_club_id === myId ? n.away_name : n.home_name} size={30} tone={1} />; })()}
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div className="lbl">{n.status === "live" ? "Live now" : "Next fixture"}, {stageName(n.stage)} round {n.round}</div>
                   <div className="serif" style={{ fontSize: 17, fontWeight: 800 }}>{n.home_name} v {n.away_name}</div>
@@ -80,6 +86,7 @@ export function ServerLeaguesHub() {
             {s.status === "recruiting" && (
               <>
                 {s.i_am_commissioner && s.invite_token && <div className="card num" style={{ padding: "8px 12px", fontSize: 13 }}>Invite code <b style={{ userSelect: "all" }}>{s.invite_token}</b>{s.invite_expires_at ? `, valid until ${when(s.invite_expires_at)}` : ""}</div>}
+                {s.seats_left > 0 && <InviteFriends seasonId={s.id} joined={s.joined_names} />}
                 <Btn kind="g" label={`Leave this league: ${s.league_name}`} disabled={busy === s.id} onClick={() => leave(s)}>Leave this league</Btn>
               </>
             )}
@@ -248,7 +255,7 @@ export function ServerTable() {
             <tbody>
               {t.data.map((r) => { const mine = r.club_id === me; return (
                 <tr key={r.club_id} style={{ background: mine ? "var(--pitch-d)" : undefined, fontWeight: mine ? 800 : 400 }} aria-current={mine ? "true" : undefined}>
-                  <td className="num">{r.rank}</td><td style={{ textAlign: "left" }}>{r.name}</td>
+                  <td className="num">{r.rank}</td><td style={{ textAlign: "left" }}><button type="button" onClick={() => navigate(`s39?c=${r.club_id}`)} aria-label={`${r.name}, open club profile`} style={{ all: "unset", cursor: "pointer", minHeight: 44, display: "inline-flex", alignItems: "center", textDecoration: "underline", textDecorationStyle: "dotted", textUnderlineOffset: 3 }}>{r.name}</button></td>
                   <td className="num">{r.played}</td><td className="num">{r.wins}</td><td className="num">{r.losses}</td><td className="num">{r.ties}</td>
                   <td className="num">{r.points}</td><td className="num">{nrr(r.nrr)}</td>
                 </tr>

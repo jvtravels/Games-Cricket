@@ -18,6 +18,7 @@ from app.core.money import fee_lakh
 from app.db import lock_resources, run_in_transaction
 from app.domains.market.auctions import PAIR_WEEKLY_CAP_LAKH, pair_flow, require_not_live
 from app.domains.market.settlement import _recompute_lineup
+from app.domains.players.specialisations import with_specialisations
 from app.domains.players.starter import MAX_ROSTER, roster_legal_without
 from app.domains.wallet.ledger import Entry, ensure_club_accounts, post, system_account
 from app.workers import sweep
@@ -293,7 +294,7 @@ def expire_due(engine: Engine, limit: int = 50) -> int:
 
 
 _PLAYER_COLS = ("p.id, p.name, p.role, p.age, p.rating, p.potential, p.batting, p.bowling, p.fielding, "
-                "p.pace_handling, p.spin_handling, p.power, p.accuracy, p.composure")
+                "p.pace_handling, p.spin_handling, p.power, p.accuracy, p.composure, p.bat_hand, p.bowl_style")
 
 
 def _view(conn: Connection, me: UUID, o: Any) -> dict[str, Any]:
@@ -310,8 +311,10 @@ def _view(conn: Connection, me: UUID, o: Any) -> dict[str, Any]:
         "other_club_id": o["recipient_club_id"] if mine else o["proposer_club_id"],
         "topup_lakh": o["topup_lakh"], "fee_lakh": o["fee_lakh"] if mine else 0,
         "counter_of": o["counter_of"], "expires_at": o["expires_at"], "created_at": o["created_at"],
-        "give": [{k: v for k, v in r.items() if k != "side"} for r in items if r["side"] == "give"],
-        "get": [{k: v for k, v in r.items() if k != "side"} for r in items if r["side"] == "get"],
+        "give": [with_specialisations({k: v for k, v in r.items() if k != "side"})
+                 for r in items if r["side"] == "give"],
+        "get": [with_specialisations({k: v for k, v in r.items() if k != "side"})
+                for r in items if r["side"] == "get"],
     }
 
 

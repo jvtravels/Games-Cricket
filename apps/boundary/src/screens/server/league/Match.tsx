@@ -3,6 +3,7 @@ import { ErrText, Phone } from "../../../ui/kit";
 import { Crest } from "../../../ui/GroupSquad";
 import { navigate } from "../../../nav";
 import { api, leagueApi, type Fixture, type Live } from "../../../api/client";
+import { bestSpec } from "../Specialisations";
 import { BackLink, Btn, DONE, Empty, ErrorBox, Loading, errText, fixtureStatus, fxLink, overs, stageName, useFixture, useLoad, useMyClubId, usePageParams, useServerCountdown, when } from "./shared";
 
 const BAT_INTENTS = ["safe", "balanced", "attack", "adaptive"] as const;
@@ -138,13 +139,13 @@ export function Decision({ lv, fid, secs, reload }: { lv: Live; fid: string; sec
       {!batting && lv.bowlers.length > 0 && (
         <Select id="bowler" label="Bowler for this over" value={bowler} onChange={setBowler}>
           <option value="">Saved plan chooses</option>
-          {lv.bowlers.map((b) => <option key={b.id} value={b.id}>{b.name}{b.overs_left != null ? `, ${b.overs_left} over${b.overs_left === 1 ? "" : "s"} left` : ""}</option>)}
+          {lv.bowlers.map((b) => <option key={b.id} value={b.id}>{b.name}{bestSpec(b.specialisations, true)}{b.overs_left != null ? `, ${b.overs_left} over${b.overs_left === 1 ? "" : "s"} left` : ""}</option>)}
         </Select>
       )}
       {batting && lv.batters.length > 0 && (
         <Select id="nextb" label="Next batter if a wicket falls" value={nextB} onChange={setNextB}>
           <option value="">Saved batting order</option>
-          {lv.batters.map((b) => <option key={b.id} value={b.id}>{b.name}</option>)}
+          {lv.batters.map((b) => <option key={b.id} value={b.id}>{b.name}{bestSpec(b.specialisations, false)}</option>)}
         </Select>
       )}
       {lv.impact && lv.impact.bench.length > 0 && (

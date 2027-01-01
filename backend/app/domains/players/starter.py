@@ -76,22 +76,19 @@ def roster_for_engine(conn: Connection, club_id: UUID) -> list[dict[str, Any]]:
     """Owned players in engine shape (used to validate a lineup with the frozen engine)."""
     rows = conn.execute(text("select * from players where club_id=:c and status='owned' "
                              "order by created_at, id"), {"c": club_id}).mappings().all()
-    return [{"id": str(r["id"]), "role": r["role"], "rating": r["rating"],
+    return [{"id": str(r["id"]), "name": r["name"], "role": r["role"], "rating": r["rating"],
              **{a: r[a] for a in ATTRS}} for r in rows]
 
 
 def set_lineup(conn: Connection, club_id: UUID, xi: list[UUID], bench: list[UUID]) -> None:
     """Validate with the frozen engine rules, then replace the lineup. Caller holds the club lock."""
     from app.core.errors import ApiError, Reason  # local: avoid import cycle at module load
+    from app.domains.squad.rules import problems
 
     roster = roster_for_engine(conn, club_id)
-    owned = {p["id"] for p in roster}
-    ids = [str(i) for i in (*xi, *bench)]
-    if len(set(ids)) != len(ids) or not set(ids) <= owned:
-        raise ApiError(422, Reason.INVALID, "Lineup must use distinct players from your own squad.")
-    if not v3.valid_xi(roster, [str(i) for i in xi], [str(i) for i in bench]):  # type: ignore[no-untyped-call]
-        raise ApiError(422, Reason.INVALID,
-                       "Need 11 players, 5 on the bench, a wicketkeeper and at least 5 bowlers.")
+    probs = problems(roster, [str(i) for i in xi], [str(i) for i in bench])
+    if probs:  # empty exactly when the frozen engine's valid_xi accepts the selection
+        raise ApiError(422, Reason.INVALID, " ".join(probs), details={"problems": probs})
     conn.execute(text("delete from lineup_members where club_id=:c"), {"c": club_id})
     for kind, group in (("XI", xi), ("bench", bench)):
         for i, pid in enumerate(group, start=1):

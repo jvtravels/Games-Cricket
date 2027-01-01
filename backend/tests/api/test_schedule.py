@@ -56,6 +56,11 @@ def test_start_creates_full_schedule(client: TestClient, mk, engine: Engine, cap
         assert x["scheduled_at"][14:16] in ("00", "30")
     cal = client.get("/v1/me/calendar", headers=auth(ms[2].tok)).json()
     assert len([x for x in cal if x["season_id"] == sid]) == cap - 1
+    # Both sides carry a badge (default identity) so the Leagues row can draw the opponent crest.
+    for x in cal:
+        for side in ("home", "away"):
+            b = x[f"{side}_badge"]
+            assert b["name"] == x[f"{side}_name"] and b["crest"] and b["kit_primary"] and b["kit_pattern"]
     assert start_due(engine) == 0  # idempotent
     # a started season cannot be left or joined
     assert _post(ms[1], f"/v1/seasons/{sid}/leave").status_code == 409

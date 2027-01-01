@@ -90,7 +90,8 @@ def test_compare_only_between_friends_and_shows_no_players_or_money(mk, flag) ->
     r = a.get(f"/friends/{b.cid}/compare")
     assert r.status_code == 200
     body = r.json()
-    assert set(body) == {"me", "them"}
+    assert set(body) == {"me", "them", "head_to_head"}
+    assert body["head_to_head"] == {"played": 0, "my_wins": 0, "their_wins": 0, "other": 0, "recent": []}
     for side in (body["me"], body["them"]):
         assert set(side) == {"club_id", "name", "city", "squad_size", "top11_total", "top11_average", "age_days"}
         assert side["squad_size"] >= 11 and side["top11_total"] > 0 and side["top11_average"] > 0
@@ -106,3 +107,40 @@ def test_friend_limits(mk, flag, engine: Engine) -> None:  # type: ignore[no-unt
     for p in people[:service.MAX_PENDING_OUT]:
         assert a.post("/friends/requests", {"club_name": p.name}).status_code == 200
     assert a.post("/friends/requests", {"club_name": people[-1].name}).status_code == 409
+
+
+def test_friend_request_and_accept_reach_the_inbox(mk, flag) -> None:  # type: ignore[no-untyped-def]
+    flag(True)
+    a, b = mk(), mk()
+    a.post("/friends/requests", {"club_name": b.name})
+    assert b.get("/inbox").json()["items"][0]["kind"] == "friend.requested"
+    b.post(f"/friends/{a.cid}/accept")
+    assert a.get("/inbox").json()["items"][0]["kind"] == "friend.accepted"
+
+
+def test_head_to_head_counts_finished_meetings_from_each_side(mk, flag, engine: Engine) -> None:  # type: ignore[no-untyped-def]
+    from app.domains.leagues.schedule import start_due
+    from tests.api.test_auctions import Mgr
+    from tests.api.test_leagues import _create, _post
+
+    flag(True)
+    fs = [mk() for _ in range(4)]
+    ms = [Mgr(f.c, f.tok, f.cid) for f in fs]
+    sid = _create(ms[0], cap=4).json()["id"]
+    for m in ms[1:]:
+        assert _post(m, f"/v1/seasons/{sid}/join").status_code == 200
+    with engine.begin() as c:
+        c.execute(text("update seasons set starts_at = now() - interval '1 second' where id=:s"), {"s": sid})
+    assert start_due(engine) >= 1
+    assert fs[0].post(f"/dev/seasons/{sid}/fast-forward").status_code == 200
+    a, b = fs[0], fs[1]
+    a.post("/friends/requests", {"club_name": b.name})
+    b.post(f"/friends/{a.cid}/accept")
+    ha = a.get(f"/friends/{b.cid}/compare").json()["head_to_head"]
+    hb = b.get(f"/friends/{a.cid}/compare").json()["head_to_head"]
+    assert ha["played"] >= 1 and ha["my_wins"] + ha["their_wins"] + ha["other"] == ha["played"]
+    assert (ha["my_wins"], ha["their_wins"], ha["played"]) == (hb["their_wins"], hb["my_wins"], hb["played"])
+    assert 1 <= len(ha["recent"]) <= 5
+    for x, y in zip(ha["recent"], hb["recent"], strict=True):
+        assert x["fixture_id"] == y["fixture_id"] and (x["won"] is None) == (y["won"] is None)
+        assert x["won"] is None or x["won"] != y["won"]

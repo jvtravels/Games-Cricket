@@ -6,6 +6,7 @@ import { RewardCard } from "./ads/RewardCard";
 import { GrantCard } from "./GrantCard";
 import { ShopCard } from "./ShopCard";
 import { DailyCard } from "./DailyCard";
+import { WalletHistory } from "./WalletHistory";
 
 const lakh = (n: number) => (n >= 100 ? `₹${(n / 100).toFixed(n % 100 ? 2 : 0)} Cr` : `₹${n} L`);
 
@@ -28,6 +29,7 @@ export function ServerWallet() {
           </div>
         </div>
       )}
+      <WalletHistory />
       <DailyCard />
       <GrantCard />
       <ShopCard />
