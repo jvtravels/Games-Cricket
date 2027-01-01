@@ -2,7 +2,7 @@ import { forgetLocalData } from "./local";
 import { create } from "zustand";
 import { api, ApiError, onWaking, setTokenProvider, type Me, type Roster, type Wallet, type Lineup, type Tactics, type Inbox, type CalendarItem } from "./client";
 import { accessToken, signOut } from "../auth";
-import { useGame } from "../store";
+import { useSession } from "../session";
 
 setTokenProvider(accessToken);
 
@@ -56,5 +56,5 @@ onWaking((waking) => useServer.setState({ waking }));
  *  the signed-in flags. The next boot then starts at sign-in instead of calling the API without a session. */
 export async function signOutAndForget() {
   try { await signOut(); }
-  finally { useServer.getState().clear(); useGame.setState({ user: null, onboarded: false }); }
+  finally { useServer.getState().clear(); useSession.getState().clear(); }
 }

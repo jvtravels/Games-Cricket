@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type MouseEvent } from "react";
 import { S, route } from "../registry";
 import { navigate } from "../nav";
 import { useGame } from "../store";
+import { useSession } from "../session";
 import { OVERRIDES } from "../screens";
 
 // One route renders any screen by id. Taps are resolved to the next screen by the registry rules until each screen is wired to real state.
@@ -32,8 +33,8 @@ export default function ScreenRoute() {
   };
 
   const real = !!OVERRIDES[cur];
-  const gtoast = useGame((st) => st.toast);
-  useEffect(() => { if (!gtoast) return; const t = setTimeout(() => useGame.getState().say(null), 2400); return () => clearTimeout(t); }, [gtoast]);
+  const gtoast = useSession((st) => st.toast);
+  useEffect(() => { if (!gtoast) return; const t = setTimeout(() => useSession.getState().say(null), 2400); return () => clearTimeout(t); }, [gtoast]);
   const { C } = S[cur];
   if (missing) return (
     <div role="main" style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 24, background: "var(--bg, #0B0C12)", color: "#F2F4FA", textAlign: "center" }}>

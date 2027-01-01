@@ -1,7 +1,7 @@
 import { Phone } from "../../ui/kit";
 import { Credit3, Coin3 } from "../../ui/art3d";
 import { useServer } from "../../api/server";
-import { BackBtn } from "../squad/common";
+import { BackBtn } from "../../ui/parts";
 import { RewardCard } from "./ads/RewardCard";
 import { GrantCard } from "./GrantCard";
 import { ShopCard } from "./ShopCard";

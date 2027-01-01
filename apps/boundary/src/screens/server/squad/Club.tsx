@@ -2,10 +2,10 @@ import { useState } from "react";
 import { Phone } from "../../../ui/kit";
 import { Ico } from "../../../ui/art";
 import { Credit3, Coin3 } from "../../../ui/art3d";
-import { Crest } from "../../../ui/GroupSquad";
+import { Crest } from "../../../ui/Crest";
 import { navigate } from "../../../nav";
 import { signOutAndForget, useServer } from "../../../api/server";
-import { Btn } from "../../squad/common";
+import { Btn } from "../../../ui/parts";
 import { lakh } from "./shared";
 import { FriendsCard } from "../FriendsCard";
 

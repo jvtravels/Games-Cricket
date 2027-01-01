@@ -4,7 +4,7 @@ import { navigate } from "../../../nav";
 import { accountApi } from "../../../api/account";
 import { useServer } from "../../../api/server";
 import { BackBtn, State, lakh, useFetched } from "../market/shared";
-import { Row } from "../../extra/parts";
+import { Row } from "../../../ui/parts";
 
 // Only kinds the backend inbox emits (backend/app/domains/clubs/inbox.py). Others fall back to the server title.
 const LABEL: Record<string, string> = {

@@ -3,7 +3,7 @@ import { Phone, ErrText } from "../ui/kit";
 import { FieldNote, problemBorder } from "../ui/field";
 import { Ball3, Bat3, Stumps3 } from "../ui/art3d";
 import { navigate } from "../nav";
-import { useGame } from "../store";
+import { useSession } from "../session";
 import { API_ENABLED } from "../api/client";
 import { signOutAndForget, useServer } from "../api/server";
 import { googleEnabled, googleSignIn, sendCode, verifyCode } from "../auth";
@@ -14,7 +14,7 @@ const RESEND_WAIT = 30;
 const input = { height: 54, borderRadius: 6, padding: "0 14px", fontSize: 17, fontWeight: 600, background: "var(--card)", color: "var(--text)", border: "1px solid var(--line)", width: "100%", boxSizing: "border-box" as const, outline: "none" };
 
 export function Welcome() {
-  const setUser = useGame((s) => s.setUser);
+  const setUser = useSession((s) => s.setUser);
   const [step, setStep] = useState<"start" | "code">("start");
   const [email, setEmail] = useState(""); const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false); const [err, setErr] = useState("");
@@ -42,7 +42,7 @@ export function Welcome() {
       try { const d = await accountApi.deletionState(); if (d.status === "deleting" && d.purge_at) { setPendingDelete(d.purge_at); return; } } catch { /* fall through to the normal error */ }
       setErr(st.error ?? "Can't reach the server."); return;
     }
-    if (st.me?.club) { useGame.getState().finish(); navigate("home"); } else navigate("s03");
+    if (st.me?.club) { useSession.getState().finish(); navigate("home"); } else navigate("s03");
   };
   const google = async () => {
     setBusy(true); setErr("");

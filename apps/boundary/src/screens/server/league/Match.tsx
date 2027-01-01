@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { ErrText, Phone } from "../../../ui/kit";
-import { Crest } from "../../../ui/GroupSquad";
+import { Crest } from "../../../ui/Crest";
 import { navigate } from "../../../nav";
 import { api, leagueApi, type Fixture, type Live } from "../../../api/client";
 import { BackLink, Btn, DONE, Empty, ErrorBox, Loading, errText, fixtureStatus, fxLink, overs, stageName, useFixture, useLoad, useMyClubId, usePageParams, useServerCountdown, when } from "./shared";

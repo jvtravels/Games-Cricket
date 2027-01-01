@@ -1,6 +1,7 @@
 import { create } from "zustand";
 import { persist, createJSONStorage } from "zustand/middleware";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { useSession } from "./session";
 import type { BallEv, Club, Decision, Fixture, FixtureResult, LedgerEntry, Lineup, Listing, Match, Player, Policy } from "./game/types";
 import { CLUBS, START_LINEUP, START_SQUAD, genFixtures, genXI } from "./game/seed";
 import { DEFAULT_POLICY, newMatch, playOver, simToEnd } from "./game/engine";
@@ -19,12 +20,10 @@ export function lineupIssues(squad: Player[], l: Lineup): LineupIssue[] {
 }
 
 interface State {
-  user: { email: string; provider: "email" | "google" } | null; setUser: (u: State["user"]) => void;
-  onboarded: boolean; cr: number; coins: number; ledger: LedgerEntry[];
+  cr: number; coins: number; ledger: LedgerEntry[];
   squad: Player[]; lineup: Lineup; savedLineup: Lineup; policy: Policy; version: number;
   listings: Listing[]; seedN: number; clubName: string; city: string; crest: number; setClub: (c: { name: string; city: string; crest: number }) => void;
   clubs: Club[]; fixtures: Fixture[]; round: number; match: Match | null; lastMatch: Match | null; lastReward: number;
-  toast: string | null;
   finish: () => void; reset: () => void; say: (t: string | null) => void;
   reserved: () => number; available: () => number;
   tick: (now: number) => void;
@@ -39,17 +38,18 @@ const fresh = () => {
     cr: START_CR, coins: START_COINS, ledger: [{ id: "l0", t: now, cur: "CR" as const, delta: START_CR, balance: START_CR, memo: "Starting grant" }, { id: "l1", t: now, cur: "COINS" as const, delta: START_COINS, balance: START_COINS, memo: "Starting grant" }],
     squad: START_SQUAD, lineup: START_LINEUP, savedLineup: START_LINEUP, policy: DEFAULT_POLICY, version: 14,
     listings: Array.from({ length: 7 }, (_, k) => newListing(1, k, now, true)), seedN: 1, clubName: "Marlow XI", city: "Marlow Bay", crest: 3,
-    clubs: CLUBS, fixtures: genFixtures(), round: 1, match: null as Match | null, lastMatch: null as Match | null, lastReward: 0, toast: null as string | null,
+    clubs: CLUBS, fixtures: genFixtures(), round: 1, match: null as Match | null, lastMatch: null as Match | null, lastReward: 0,
   };
 };
 const entry = (cur: "CR" | "COINS", delta: number, balance: number, memo: string): LedgerEntry => ({ id: `l${Date.now()}${Math.random().toString(36).slice(2, 6)}`, t: Date.now(), cur, delta, balance, memo });
 
 export const useGame = create<State>()(persist((set, get) => ({
-  onboarded: false, user: null, setUser: (user) => set({ user }), ...fresh(),
-  finish: () => set({ onboarded: true }),
+  ...fresh(),
+  // Session fields live in ./session; these keep the prototype screens working unchanged.
+  finish: () => useSession.getState().finish(),
   setClub: ({ name, city, crest }) => set({ clubName: name, city, crest }),
-  reset: () => set({ onboarded: false, user: null, ...fresh() }),
-  say: (t) => set({ toast: t }),
+  reset: () => { set({ ...fresh() }); useSession.getState().clear(); },
+  say: (t) => useSession.getState().say(t),
   reserved: () => get().listings.filter((l) => l.status === "live" && l.leader === "user").reduce((a, l) => a + l.userMax, 0),
   available: () => get().cr - get().reserved(),
 

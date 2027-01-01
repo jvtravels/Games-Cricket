@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Phone } from "../../../ui/kit";
 import { api } from "../../../api/client";
 import { useServer } from "../../../api/server";
-import { BackBtn, Btn, SegC } from "../../squad/common";
+import { BackBtn, Btn, SegC } from "../../../ui/parts";
 import { errMsg, useSquadData, Status } from "./shared";
 
 const PLANS = [{ v: "safe", l: "Safe" }, { v: "balanced", l: "Balanced" }, { v: "attack", l: "Attack" }, { v: "adaptive", l: "Adaptive" }] as const;

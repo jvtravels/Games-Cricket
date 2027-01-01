@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Phone } from "../../../ui/kit";
-import { Crest } from "../../../ui/GroupSquad";
+import { Crest } from "../../../ui/Crest";
 import { navigate } from "../../../nav";
 import { api, leagueApi, type Season } from "../../../api/client";
 import { useServer } from "../../../api/server";

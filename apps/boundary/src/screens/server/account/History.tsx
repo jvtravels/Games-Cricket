@@ -3,7 +3,7 @@ import { navigate } from "../../../nav";
 import { accountApi } from "../../../api/account";
 import { useServer } from "../../../api/server";
 import { BackBtn, State, useFetched } from "../market/shared";
-import { Row } from "../../extra/parts";
+import { Row } from "../../../ui/parts";
 
 const ord = (n: number) => `${n}${n % 100 >= 11 && n % 100 <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[n % 10] ?? "th"}`;
 const STATUS: Record<string, string> = { recruiting: "Recruiting", active: "In progress", playoffs: "Playoffs", completed: "Finished", cancelled: "Cancelled" };

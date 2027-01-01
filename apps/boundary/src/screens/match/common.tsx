@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import type { Club, Fixture, Innings, Match } from "../../game/types";
 import { oversText } from "../../game/engine";
 
@@ -18,17 +17,7 @@ const acked = new Set<string>();
 export const ackBreak = (id: string) => { acked.add(id); };
 export const breakAcked = (id: string) => acked.has(id);
 
-export const Btn = ({ kind = "p", label, onClick, children, disabled, grow }: { kind?: "p" | "s" | "g"; label: string; onClick: () => void; children: ReactNode; disabled?: boolean; grow?: boolean }) => (
-  <button type="button" className={`btn ${kind}`} aria-label={label} onClick={onClick} disabled={disabled} style={{ flex: grow ? 1 : undefined, opacity: disabled ? 0.5 : 1 }}>{children}</button>
-);
-
-export const Empty = ({ title, text, children }: { title: string; text: string; children?: ReactNode }) => (
-  <div className="card" style={{ padding: 16, display: "grid", gap: 10, borderStyle: "dashed" }}>
-    <div className="serif" style={{ fontSize: 20, fontWeight: 800 }}>{title}</div>
-    <div style={{ fontSize: 13, color: "var(--muted)" }}>{text}</div>
-    {children}
-  </div>
-);
+export { ActBtn as Btn, Empty } from "../../ui/parts";
 
 export const LINEUP_TEXT: Record<string, string> = {
   size: "Your XI needs exactly 11 players.",

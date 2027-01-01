@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Phone } from "../../../ui/kit";
 import { Trophy3 } from "../../../ui/art3d";
-import { Crest } from "../../../ui/GroupSquad";
+import { Crest } from "../../../ui/Crest";
 import { navigate } from "../../../nav";
 import { api, leagueApi, type Fixture, type Season } from "../../../api/client";
 import { FieldNote } from "../../../ui/field";

@@ -5,8 +5,7 @@ import { usePrefs } from "../../../prefs";
 import { accountApi, type DeleteOut } from "../../../api/account";
 import { signOutAndForget } from "../../../api/server";
 import { BackBtn, State, errMsg } from "../market/shared";
-import { Btn } from "../../match/common";
-import { Row, Switch } from "../../extra/parts";
+import { ActBtn as Btn, Row, Switch } from "../../../ui/parts";
 
 const day = (iso: string) => { const t = Date.parse(iso); return Number.isNaN(t) ? iso : new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" }); };
 

@@ -3,7 +3,7 @@ import { Phone } from "../../../ui/kit";
 import { Portrait } from "../../../ui/game";
 import { api } from "../../../api/client";
 import { useServer } from "../../../api/server";
-import { BackBtn, Btn, Notice, OvrBadge } from "../../squad/common";
+import { BackBtn, Btn, Notice, OvrBadge } from "../../../ui/parts";
 import { errMsg, useSquadData, Status, type P } from "./shared";
 
 export function ServerCaptain() {

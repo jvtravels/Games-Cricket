@@ -1,5 +1,5 @@
 import { Phone } from "../../../ui/kit";
-import { Crest } from "../../../ui/GroupSquad";
+import { Crest } from "../../../ui/Crest";
 import { navigate } from "../../../nav";
 import { api } from "../../../api/client";
 import { BackBtn, KV, State, useFetched } from "../market/shared";

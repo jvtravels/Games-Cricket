@@ -3,7 +3,7 @@ import { Phone } from "../../../ui/kit";
 import { Portrait } from "../../../ui/game";
 import { api } from "../../../api/client";
 import { useServer } from "../../../api/server";
-import { BackBtn, Btn, Notice } from "../../squad/common";
+import { BackBtn, Btn, Notice } from "../../../ui/parts";
 import { errMsg, lineupProblems, surname, useSquadData, Status, type P } from "./shared";
 
 const Chip = ({ p, sel, onClick, tag }: { p: P; sel: boolean; onClick: () => void; tag?: string }) => (

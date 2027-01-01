@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { Platform } from "react-native";
 import { setNav } from "../nav";
 import { useGame } from "../store";
+import { useSession } from "../session";
 import { usePrefs } from "../prefs";
 import { CrashScreen } from "../ui/CrashScreen";
 
@@ -21,7 +22,7 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
 }
 
 export default function Layout() {
-  useEffect(() => { if (API_ENABLED && useGame.getState().user) void useServer.getState().load(); }, []);
+  useEffect(() => { if (API_ENABLED && useSession.getState().user) void useServer.getState().load(); }, []);
   useEffect(() => { const t = setInterval(() => useGame.getState().tick(Date.now()), 1000); return () => clearInterval(t); }, []);
   const rm = usePrefs((p) => p.reduceMotion);
   const lt = usePrefs((p) => p.largeText);

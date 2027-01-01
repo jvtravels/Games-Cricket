@@ -1,12 +1,12 @@
 import { Phone } from "../../ui/kit";
 import { PlayerRow } from "../../ui/game";
 import { navigate } from "../../nav";
-import { useGame } from "../../store";
+import { useSession } from "../../session";
 import { useServer } from "../../api/server";
 
 export function ServerStarter() {
   const roster = useServer((s) => s.roster);
-  const finish = useGame((s) => s.finish);
+  const finish = useSession((s) => s.finish);
   const players = [...(roster?.players ?? [])].sort((a, b) => b.rating - a.rating);
   return (
     <Phone active="" noTabs>
