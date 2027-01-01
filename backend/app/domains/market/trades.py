@@ -11,6 +11,7 @@ from uuid import UUID, uuid4
 
 from sqlalchemy import Connection, Engine, text
 
+from app.config import settings
 from app.core.errors import ApiError, Reason
 from app.core.money import fee_lakh
 from app.db import lock_resources, run_in_transaction
@@ -31,6 +32,24 @@ def _lock_all(conn: Connection, players: list[UUID], clubs: list[UUID]) -> dict[
     accts = {c: ensure_club_accounts(conn, c) for c in clubs}
     lock_resources(conn, [("ledger", str(v)) for m in accts.values() for v in m.values()])
     return accts
+
+
+def _receive_cap_on(conn: Connection) -> bool:
+    return bool(conn.execute(text("select coalesce((select enabled from feature_flags "
+                                  "where name='receive_cap'), false)")).scalar_one())
+
+
+def _check_receive_cap(conn: Connection, recipient: UUID, topup: int) -> None:
+    """Collusion limit: a club may receive only so much top-up purse per window, across every counterparty.
+    Off unless the receive_cap flag is on. Counts accepted top-ups only (what the simulation modelled)."""
+    if topup <= 0 or not _receive_cap_on(conn):
+        return
+    got = conn.execute(text(
+        "select coalesce(sum(topup_lakh),0) from trade_offers where status='accepted' and "
+        "recipient_club_id=:c and closed_at > now() - make_interval(days => :d)"),
+        {"c": recipient, "d": settings.receive_cap_days}).scalar_one()
+    if int(got) + topup > settings.receive_cap_lakh:
+        raise ApiError(409, Reason.TRADE_CAP, "That club cannot receive more purse in trades right now.")
 
 
 def _pair_flow(conn: Connection, a: UUID, b: UUID) -> int:
@@ -74,6 +93,7 @@ def create_offer(conn: Connection, proposer: UUID, recipient: UUID, give: list[U
         raise ApiError(429, Reason.TRADE_CAP, "Daily trade offer limit reached.")
     if _pair_flow(conn, proposer, recipient) + topup > PAIR_WEEKLY_CAP_LAKH:
         raise ApiError(409, Reason.TRADE_CAP, "Weekly purse limit with this club reached.")
+    _check_receive_cap(conn, recipient, topup)
     fee = fee_lakh(topup) if topup > 0 else 0
     oid = uuid4()
     if topup + fee > 0:
@@ -189,6 +209,7 @@ def accept(conn: Connection, club: UUID, offer_id: UUID) -> dict[str, Any]:
                 raise ApiError(409, Reason.TRADE_CLOSED, "A player is no longer available.")
     if _pair_flow(conn, prop, rec) + o["topup_lakh"] > PAIR_WEEKLY_CAP_LAKH:
         raise ApiError(409, Reason.TRADE_CAP, "Weekly purse limit with this club reached.")
+    _check_receive_cap(conn, rec, o["topup_lakh"])
     for pid in give:
         conn.execute(text("update players set club_id=:c, version=version+1, updated_at=now() "
                           "where id=:p"), {"c": rec, "p": pid})

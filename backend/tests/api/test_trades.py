@@ -196,3 +196,31 @@ def test_other_club_tradable_players_listing(client: TestClient, mk, engine: Eng
     assert client.get(f"/v1/clubs/{a.cid}/players", headers=auth(a.tok)).status_code == 404
     assert client.get(f"/v1/clubs/{uuid.uuid4()}/players", headers=auth(a.tok)).status_code == 404
     assert client.get(f"/v1/clubs/{b.cid}/players").status_code == 401
+
+
+def _flag(engine: Engine, on: bool) -> None:
+    with engine.begin() as c:
+        c.execute(text("update feature_flags set enabled=:o where name='receive_cap'"), {"o": on})
+
+
+def test_receive_cap_flag_is_off_by_default_and_limits_when_on(client: TestClient, mk, engine: Engine,  # type: ignore[no-untyped-def]
+                                                               monkeypatch: pytest.MonkeyPatch) -> None:
+    from app.config import settings
+    with engine.begin() as c:
+        assert c.execute(text("select enabled from feature_flags where name='receive_cap'")).scalar_one() is False
+    monkeypatch.setattr(settings, "receive_cap_lakh", 300)
+    a, b, sa, sb = _pair(client, mk, engine)
+    # off: a 200 L top-up is fine and the second one too (pair cap is far higher)
+    o1 = _offer(a, b, [sa[-1]["id"]], [sb[-1]["id"]], topup=200).json()["id"]
+    assert _post(b, f"/v1/trades/{o1}/accept").status_code == 200
+    _flag(engine, True)
+    try:
+        # on: b already received 200 of 300, so another 200 is refused (proposer a pays, b receives)
+        r = _offer(a, b, [sa[-2]["id"]], [sb[-2]["id"]], topup=200)
+        assert r.status_code == 409 and r.json()["code"] == "TRADE_CAP", r.text
+        # within the limit is fine, and the payer is not limited by what they pay
+        assert _offer(a, b, [sa[-2]["id"]], [sb[-2]["id"]], topup=100).status_code == 201
+        # the direction matters: b paying a is not receiving for b
+        assert _offer(b, a, [sb[-3]["id"]], [sa[-3]["id"]], topup=250).status_code == 201
+    finally:
+        _flag(engine, False)
