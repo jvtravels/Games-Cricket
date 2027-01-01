@@ -1365,3 +1365,10 @@ Risks
 - Risks: matches played before 0046 have no splits, so reports start thin. Renumbered to 0046 after player form took 0045.
 - Rollback: `alembic downgrade 0045` (drops the table only); revert the PR. The web hides the Scout link when `opponent_id` is missing.
 - Seen, not fixed: `POST /v1/dev/seasons/{id}/fast-forward` (dev only) returns 500 when one of the clubs already has a live fixture (the one-live-fixture guard).
+
+### Purse grant tuned: grant-v2 (2027-01-01)
+- Founder decision: tune, then decide. New `python -m dev.economy_sim --tune` sweep (no ads, no scouting, no daily/shop; receive cap 600 L). 250 L per 28 days is the smallest grant that passes all four gates at worst seed in early launch, scale with hosts, scale, and collusion with the receive cap. Top-decile share under collusion is 0.240 against the 0.25 limit, a thin margin. Details and raw output: `docs/economy-sim-report.md` "Grant tuning".
+- `app/domains/wallet/grants.py`: `POLICIES` keeps grant-v1 (100 L) for history and `POLICY` is now grant-v2 (250 L). Each claim already stores its policy version. No migration.
+- Checks: backend 618 passed, 2 skipped (full suite, local Postgres); ruff clean; mypy strict no issues (102 files). New unit test pins grant-v2 and the sweep's no-ads setup.
+- Staging: `receive_cap` is turned on now (value 600 L, unchanged). `purse_grant` is turned on only after the founder redeploys the API with this change, so no claim is paid under grant-v1. Production is untouched.
+- Rollback: turn `purse_grant`/`receive_cap` off (claims already paid stay in the ledger as normal grants); revert the PR to go back to grant-v1.
