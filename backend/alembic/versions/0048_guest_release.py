@@ -14,7 +14,7 @@ the table, constraint, columns and flag. No ledger or match row is changed eithe
 from alembic import op
 
 revision = "0048"
-down_revision = "0045"
+down_revision = "0047"
 
 SQL_UP = """
 alter table accounts
