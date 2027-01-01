@@ -25,7 +25,8 @@ def _rows(conn: Connection, sql: str, /, **p: Any) -> list[dict[str, Any]]:
 
 def export_data(c: Connection, account_id: UUID) -> dict[str, Any]:
     """Everything we hold about the caller. Never includes tokens, seeds or other clubs' private data."""
-    acct = _rows(c, "select id, status, locale, timezone, policy_version, policy_accepted_at, created_at "
+    acct = _rows(c, "select id, status, locale, timezone, policy_version, policy_accepted_at, "
+                    "age_confirmed_at, age_policy, created_at "
                     "from accounts where id=:a", a=account_id)[0]
     club = _rows(c, "select id, name, city, created_at from clubs where account_id=:a", a=account_id)
     out: dict[str, Any] = {"account": acct, "club": club[0] if club else None}

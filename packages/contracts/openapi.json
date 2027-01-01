@@ -91,6 +91,48 @@
         "title": "AdOfferIn",
         "type": "object"
       },
+      "AgeConfirmationIn": {
+        "additionalProperties": false,
+        "description": "The sign-up checkbox \"I am 13 or older\". Only this exact shape is accepted; no birth date or age.",
+        "properties": {
+          "confirmed": {
+            "const": true,
+            "title": "Confirmed",
+            "type": "boolean"
+          },
+          "minimum_age": {
+            "const": 13,
+            "title": "Minimum Age",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "minimum_age",
+          "confirmed"
+        ],
+        "title": "AgeConfirmationIn",
+        "type": "object"
+      },
+      "AgeConfirmationOut": {
+        "additionalProperties": false,
+        "properties": {
+          "age_confirmed_at": {
+            "format": "date-time",
+            "title": "Age Confirmed At",
+            "type": "string"
+          },
+          "age_policy": {
+            "title": "Age Policy",
+            "type": "string"
+          }
+        },
+        "required": [
+          "age_confirmed_at",
+          "age_policy"
+        ],
+        "title": "AgeConfirmationOut",
+        "type": "object"
+      },
       "ApplyPreset": {
         "additionalProperties": false,
         "properties": {
@@ -4939,6 +4981,10 @@
             "title": "Account Id",
             "type": "string"
           },
+          "age_confirmed": {
+            "title": "Age Confirmed",
+            "type": "boolean"
+          },
           "club": {
             "anyOf": [
               {
@@ -4967,7 +5013,8 @@
         "required": [
           "account_id",
           "status",
-          "club"
+          "club",
+          "age_confirmed"
         ],
         "title": "Me",
         "type": "object"
@@ -13315,6 +13362,45 @@
           }
         },
         "summary": "Me"
+      }
+    },
+    "/v1/me/age-confirmation": {
+      "post": {
+        "description": "Record the minimum-age confirmation once (database clock). Repeats return the first record unchanged, so no\nIdempotency-Key is needed. Works for guests: it carries no value and affects nobody else.",
+        "operationId": "post_age_confirmation_v1_me_age_confirmation_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgeConfirmationIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgeConfirmationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Age Confirmation"
       }
     },
     "/v1/me/bids": {

@@ -1,5 +1,6 @@
 import { API_ENABLED } from "../api/client";
 import { useServer } from "../api/server";
+import { pendingAgeConfirmation } from "../api/age";
 import { Stack, router, useLocalSearchParams, type ErrorBoundaryProps } from "expo-router";
 import { useEffect } from "react";
 import { Platform } from "react-native";
@@ -23,7 +24,8 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
 }
 
 export default function Layout() {
-  useEffect(() => { if (API_ENABLED && useGame.getState().user) void useServer.getState().load(); }, []);
+  // Also load after the Google redirect (no local user yet) so the age tick made before it is sent.
+  useEffect(() => { if (API_ENABLED && (useGame.getState().user || pendingAgeConfirmation())) void useServer.getState().load(); }, []);
   useEffect(() => { const t = setInterval(() => useGame.getState().tick(Date.now()), 1000); return () => clearInterval(t); }, []);
   const rm = usePrefs((p) => p.reduceMotion);
   const lt = usePrefs((p) => p.largeText);

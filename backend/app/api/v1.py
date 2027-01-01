@@ -10,6 +10,8 @@ from app.config import settings
 from app.contracts.v1 import (
     AdCallback,
     AdOfferIn,
+    AgeConfirmationIn,
+    AgeConfirmationOut,
     AuctionInsight,
     AuctionOut,
     BidOut,
@@ -147,9 +149,29 @@ def _club(conn: Any, account_id: Any) -> ClubOut | None:
 @router.get("/me", response_model=Me)
 def me(request: Request, p: CurrentPrincipal) -> Me:
     def work(c: Any) -> Me:
+        confirmed = c.execute(text("select age_confirmed_at is not null from accounts where id=:a"),
+                              {"a": p.account_id}).scalar_one()
         n = guest_notice(c, p.account_id)
         return Me(account_id=p.account_id, status=p.status, club=_club(c, p.account_id),
-                  guest_notice=GuestNotice(**n) if n else None)
+                  guest_notice=GuestNotice(**n) if n else None, age_confirmed=bool(confirmed))
+    return run_in_transaction(request.app.state.engine, work)
+
+
+AGE_POLICY = "min-age-13-v1"  # RELEASE_GATES decision 4; a new rule gets a new policy id
+
+
+@router.post("/me/age-confirmation", response_model=AgeConfirmationOut)
+def post_age_confirmation(body: AgeConfirmationIn, request: Request, p: CurrentPrincipal) -> Any:
+    """Record the minimum-age confirmation once (database clock). Repeats return the first record unchanged, so no
+    Idempotency-Key is needed. Works for guests: it carries no value and affects nobody else."""
+    hit(request.app.state.engine, f"write:{p.account_id}", WRITE_LIMIT, 60)
+
+    def work(c: Any) -> AgeConfirmationOut:
+        c.execute(text("update accounts set age_confirmed_at=now(), age_policy=:pol, version=version+1, updated_at=now() "
+                       "where id=:a and age_confirmed_at is null"), {"a": p.account_id, "pol": AGE_POLICY})
+        r = c.execute(text("select age_confirmed_at, age_policy from accounts where id=:a"),
+                      {"a": p.account_id}).one()
+        return AgeConfirmationOut(age_confirmed_at=r.age_confirmed_at, age_policy=r.age_policy)
     return run_in_transaction(request.app.state.engine, work)
 
 
