@@ -37,8 +37,7 @@ export const OppositionReport = z.object({
   vs_pace: Split, vs_spin: Split,
   recent: ClubPublic.shape.recent,
   head_to_head: HeadToHead.nullable(),
-  recommendations: z.array(z.object({ code: z.string(), text: z.string(), evidence: z.string() })),
-  sample: z.object({ matches: z.number(), window: z.number(), advice_policy: z.string() }),
+  sample: z.object({ matches: z.number(), window: z.number() }),
 });
 export type OppositionReport = z.infer<typeof OppositionReport>;
 export type OppSplit = z.infer<typeof Split>;

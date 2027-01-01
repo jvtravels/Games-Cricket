@@ -8,6 +8,7 @@ from typing import Any
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
 
+from app.domains.clubs.service import create_club
 from app.domains.match import live
 from app.domains.opposition import splits
 from tests.api import test_live_match, test_season_play
@@ -226,7 +227,7 @@ def test_report_never_reveals_or_reflects_the_opponents_selection(
     rep = r.json()
     assert not (_keys(rep) & BANNED_KEYS), _keys(rep) & BANNED_KEYS
     assert rep["club"]["id"] == str(them.cid) and rep["club"]["is_me"] is False
-    assert rep["sample"]["matches"] >= 3 and rep["sample"]["advice_policy"] == "opp-advice-v1"
+    assert rep["sample"]["matches"] >= 3 and "recommendations" not in rep
     assert [p["phase"] for p in rep["phases"]] == ["powerplay", "middle", "death"]
     assert sum(p["batting"]["balls"] for p in rep["phases"]) == rep["vs_pace"]["balls"] + rep[
         "vs_spin"
@@ -235,7 +236,6 @@ def test_report_never_reveals_or_reflects_the_opponents_selection(
     assert 1 <= len(rep["key_batters"]) <= 3 and 1 <= len(rep["key_bowlers"]) <= 3
     assert any(p["basis"] == "matches" for p in rep["key_batters"])
     assert set(rep["key_batters"][0]) == PLAYER_KEYS  # public identity and scorecard figures only
-    assert rep["recommendations"], "a played season gives at least one evidence-based note"
 
     # The opponent reorders its XI, changes its bench and its plans: the report must not move at all.
     lu = _get(them, "/v1/club/lineup")
@@ -280,7 +280,7 @@ def test_report_for_a_new_club_is_empty_but_honest(client: TestClient, mk) -> No
     assert r.status_code == 200, r.text
     rep = r.json()
     assert rep["sample"]["matches"] == 0 and rep["recent"] == []
-    assert rep["recommendations"][0]["code"] == "thin_evidence"
+    assert "recommendations" not in rep  # no advice on how to play them, only facts
     assert all(p["phase"] and p["batting"]["balls"] == 0 for p in rep["phases"])
     assert rep["overview"]["squad_size"] >= 11
     assert sum(x["count"] for x in rep["overview"]["roles"]) == rep["overview"]["squad_size"]
@@ -294,6 +294,23 @@ def test_report_needs_a_known_public_club(client: TestClient, mk) -> None:  # ty
     me = mk()
     assert me.c.get(f"/v1/clubs/{uuid.uuid4()}/analysis", headers=auth(me.tok)).status_code == 404
     assert client.get(f"/v1/clubs/{me.cid}/analysis").status_code == 401
+
+
+def test_host_clubs_can_be_scouted_but_keep_their_selection_private(
+    client: TestClient, mk, engine: Engine
+) -> None:  # type: ignore[no-untyped-def]
+    """Host clubs fill most leagues, so managers must be able to scout them. Their club page stays hidden."""
+    me = mk()
+    with engine.begin() as c:
+        acct = c.execute(text("insert into accounts (status) values ('onboarding') returning id")).scalar_one()
+        host = create_club(c, acct, f"Testville {uuid.uuid4().int % 10**12:012d} Hosts", "Pune")
+        c.execute(text("update clubs set is_platform=true where id=:c"), {"c": host["id"]})
+    r = me.c.get(f"/v1/clubs/{host['id']}/analysis", headers=auth(me.tok))
+    assert r.status_code == 200, r.text
+    rep = r.json()
+    assert rep["overview"]["squad_size"] >= 11
+    assert not (_keys(rep) & BANNED_KEYS), _keys(rep) & BANNED_KEYS
+    assert me.c.get(f"/v1/clubs/{host['id']}/public", headers=auth(me.tok)).status_code == 404
 
 
 def test_lobby_and_desk_never_carry_the_opponents_selection(

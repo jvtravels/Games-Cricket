@@ -5323,30 +5323,6 @@
         "title": "NewTradeOffer",
         "type": "object"
       },
-      "OppAdvice": {
-        "additionalProperties": false,
-        "properties": {
-          "code": {
-            "title": "Code",
-            "type": "string"
-          },
-          "evidence": {
-            "title": "Evidence",
-            "type": "string"
-          },
-          "text": {
-            "title": "Text",
-            "type": "string"
-          }
-        },
-        "required": [
-          "code",
-          "text",
-          "evidence"
-        ],
-        "title": "OppAdvice",
-        "type": "object"
-      },
       "OppClub": {
         "additionalProperties": false,
         "properties": {
@@ -5657,10 +5633,6 @@
       "OppSample": {
         "additionalProperties": false,
         "properties": {
-          "advice_policy": {
-            "title": "Advice Policy",
-            "type": "string"
-          },
           "matches": {
             "title": "Matches",
             "type": "integer"
@@ -5672,8 +5644,7 @@
         },
         "required": [
           "matches",
-          "window",
-          "advice_policy"
+          "window"
         ],
         "title": "OppSample",
         "type": "object"
@@ -5851,13 +5822,6 @@
             "title": "Recent",
             "type": "array"
           },
-          "recommendations": {
-            "items": {
-              "$ref": "#/components/schemas/OppAdvice"
-            },
-            "title": "Recommendations",
-            "type": "array"
-          },
           "record": {
             "$ref": "#/components/schemas/PublicRecord"
           },
@@ -5884,7 +5848,6 @@
           "vs_spin",
           "recent",
           "head_to_head",
-          "recommendations",
           "sample"
         ],
         "title": "OppositionReportOut",
