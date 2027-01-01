@@ -963,6 +963,63 @@ LAUNCH GATE SUMMARY (worst seed; PASS/FAIL)
   cand_small_launch_grant_ads8            PASS            PASS            PASS            PASS
 ```
 
+## Weekly scouting, scout-v2 (2027-01-01)
+
+Founder request: scouting once a week for a small Coin fee. The manager picks what to look for (role, home
+region, batting hand, bowling type, ready-now or raw), the scout brings back three players aged 17 to 20, and
+the club may sign one of them. Founder prices: 20 Coins per trip, 100 L to sign one. One extra trip per week
+may be unlocked by a rewarded video (no money granted; needs the ads flag). The flag `scouting` stays OFF.
+
+Assumptions (`dev/economy_sim.py`, `scout_trip` 0.5, `scout_take` 0.25): half of the clubs that can pay the
+20 Coins send the weekly trip; a quarter of trips sign a prospect. Each signing burns 100 L and adds one
+player. Full `--launch` run, 5 seeds, 25,000 club-years per scenario. Conservation passed in every scenario.
+Affordability = share of clubs with at least 1,000 L purse (gate: 0.85 or more, worst seed).
+
+| Scenario | Trips / seed | Signed / seed | Purse burned by scouting | Affordability mean (worst) | Gate |
+|---|---|---|---|---|---|
+| baseline (nothing on) | 0 | 0 | 0 | 0.484 | fail (existing) |
+| scout_v2 alone (only the 250 welcome Coins) | 11,996 | 2,652 | 265,200 L | 0.284 (0.234) | fail |
+| scout_v2 + real Coin faucets | 113,021 | 21,805 | 2,180,540 L | 0.215 (0.052) | fail |
+| scout_v2 + grant-v1 + Coin faucets + receive cap | 112,509 | 22,225 | 2,222,500 L | 0.873 (0.798) | fail (top-decile worst 0.254) |
+| cand_grant_coins (same, without scouting) | 0 | 0 | 0 | 0.935 | pass |
+
+What it says (synthetic, not a forecast):
+- At 100 L per signing, scouting is a large Purse sink once clubs have steady Coins: about 2.2 M L a seed,
+  a third of all system-lot sales. It pushes the best candidate package (grant + Coins) from pass to fail.
+- With only the welcome Coins, each club can afford about 12 trips in total, so the feature runs dry.
+- Extra minted players (about 22k a seed) also add roster pressure and releases.
+
+Founder options (nothing is switched on), one of:
+(a) allow a signing only once every 4 weeks, (b) lower the signing price to about 25 L, or (c) keep the
+current prices and only turn scouting on together with a larger Purse faucet. Each option needs a re-run.
+
+### Scouting replaces "New talent" (policy v2-scout-only, founder decision 2027-01-01)
+
+Founder: "new talent does not make sense in auction until and unless users sell scouted player". Chosen
+option (AskUserQuestion, 2027-01-01): "Replace; released leave". While the `scouting` flag is on the feeder
+lists no system lots, launch seeding adds none, lots already open run to their end, and players left in the
+pool or released by a club leave the game. The sim models this with `max_open=0` (no system lots; it still
+keeps up to 30 pool players before trimming, the real code releases them all, which only removes supply).
+Prices unchanged: 20 Coins a trip, 100 L a signing. Full `--launch` run, 5 seeds, 25,000 club-years each.
+
+| Scenario | Signed / seed | Scouting burn | New talent burn | Affordability mean (worst) | Top-decile worst | Gate |
+|---|---|---|---|---|---|---|
+| scout_v2 + Coin faucets (New talent on) | 21,805 | 2,180,540 L | 4,159,510 L | 0.215 (0.052) | 0.332 | fail |
+| scout_only (welcome Coins only) | 2,834 | 283,380 L | 0 | 0.986 (0.981) | 0.173 | pass |
+| scout_only_coins (real Coin faucets) | 23,793 | 2,379,280 L | 0 | 0.883 (0.879) | 0.237 | pass |
+| scout_only_grant_coins (+ grant-v1, receive cap) | 23,851 | 2,385,060 L | 0 | 0.992 (0.991) | 0.178 | pass |
+| SENSITIVITY scout_only_coins, half of trips sign | 36,491 | 3,649,060 L | 0 | 0.804 (0.792) | 0.260 | fail |
+
+What it says (synthetic, not a forecast):
+- "New talent" sales were the largest Purse sink (about 4.2 M L a seed). Removing it leaves room for
+  scouting at the founder prices: all four gates pass in the three scout_only scenarios.
+- Margin is thin with Coin faucets on (affordability 0.879 against 0.85). If more than about a third of
+  trips end in a signing, the gate fails again (the 50% sensitivity fails), so the signing rate must be
+  watched after switch-on.
+- Without the New talent sink, Purse builds up when Coin faucets are off (mean purse per club 4,000 L to
+  6,922 L over 5 years in scout_only); median sale price 1,164 L vs 742 L. Watch for price inflation.
+- Not simulated: a very small early launch, where the auction would hold only the few players managers list.
+
 ## Grant tuning (2027-01-01): grant-v2 = 250 L per 28 days, with the receive cap
 
 Founder decision 2027-01-01: tune the purse grant and the receive cap in the simulation until every gate passes, then turn them on in staging only; if a gate still fails, they stay off.

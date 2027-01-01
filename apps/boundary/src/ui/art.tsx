@@ -23,6 +23,7 @@ export const ICONS: Record<string, ReactNode> = {
   train: <><path d="M4 12h3M17 12h3M7 8v8M17 8v8M7 12h10" /></>,
   scout: <><circle cx="10.5" cy="10.5" r="6" /><path d="M15 15l5 5" /></>,
   alert: <><circle cx="12" cy="12" r="9" /><path d="M12 7.5v5.5M12 16.5v.5" /></>,
+  check: <><circle cx="12" cy="12" r="9" /><path d="M8 12.5l2.8 2.8L16.5 9.5" /></>,
 };
 
 export const Ico = ({ n, size = 24, color = "currentColor" }: { n: keyof typeof ICONS | string; size?: number; color?: string }) => (

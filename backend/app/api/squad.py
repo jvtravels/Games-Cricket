@@ -1,9 +1,9 @@
-"""Squad management routes: analysis and recommended XI (read), saved line-ups and per-league line-ups
+"""Squad management routes: analysis (read), saved line-ups and per-league line-ups
 (idempotent, rate-limited writes under the club lock)."""
-from typing import Annotated, Any, Literal
+from typing import Any
 from uuid import UUID
 
-from fastapi import APIRouter, Query, Request, Response
+from fastapi import APIRouter, Request, Response
 
 from app.api.v1 import IdemKey, _idem_write, _with_club
 from app.contracts.squad import (
@@ -24,9 +24,8 @@ router = APIRouter(prefix="/v1")
 
 
 @router.get("/club/squad/analysis", response_model=SquadAnalysis)
-def squad_analysis(request: Request, p: CurrentPrincipal,
-                   variant: Annotated[Literal["balanced", "spin", "pace"], Query()] = "balanced") -> Any:
-    return _with_club(request, p, lambda c, me: an.analysis(c, me, variant))
+def squad_analysis(request: Request, p: CurrentPrincipal) -> Any:
+    return _with_club(request, p, an.analysis)
 
 
 @router.get("/club/lineups", response_model=PresetList)

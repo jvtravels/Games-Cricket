@@ -109,7 +109,7 @@ export function ServerSupport() {
         <Btn label={busy ? "Sending report" : "Send report"} disabled={!canSend} onClick={() => void send()}>{busy ? "Sending…" : "Send report"}</Btn>
         <div id="rep-note" style={{ fontSize: 12, color: "var(--muted)" }}>Reports go to the Boundary team and only you and staff can read them. Do not include passwords or card details. You can send 5 reports an hour and 20 a day.</div>
         {err && <State tone="err" icon="lock" label="Not sent" title={err} />}
-        {sent && <State tone="ok" icon="user" label="Sent" title="Report sent">Thanks. It is in the list below as Open until staff look at it. Reference <span className="num">{sent.id.slice(0, 8).toUpperCase()}</span>.</State>}
+        {sent && <State tone="ok" icon="check" label="Sent" title="Report sent">Thanks. It is in the list below as Open until staff look at it. Reference <span className="num">{sent.id.slice(0, 8).toUpperCase()}</span>.</State>}
       </section>
 
       <section aria-labelledby="mine-h" style={{ display: "grid", gap: 8 }}>

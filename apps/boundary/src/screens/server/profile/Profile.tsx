@@ -1,6 +1,6 @@
 import { Phone } from "../../../ui/kit";
 import { Portrait, tierOf } from "../../../ui/game";
-import { navigate } from "../../../nav";
+import { back, navigate } from "../../../nav";
 import { BackLink, Btn, Empty, ErrorBox, Loading } from "../league/shared";
 import { KV, useFetched } from "../market/shared";
 import { intelApi } from "../../../api/intel";
@@ -43,7 +43,8 @@ export function ServerProfile() {
   const t = p ? tierOf(p.rating) : null;
   return (
     <Phone active="Squad" title="Player profile" sub={p?.name}>
-      <BackLink label="Back to squad" onClick={() => navigate("squad")} />
+      {/* Back to wherever the player was opened from (squad, scouting, a line-up); opened directly, it falls back to Home. */}
+      <BackLink label="Back" onClick={back} />
       {loading && !p && <Loading what="your squad" />}
       {error && <ErrorBox message={error} onRetry={reload} />}
       {!loading && !error && players.length === 0 && <Empty title="No players yet" text="Your squad is empty. Sign players in the market." ><Btn kind="s" label="Open market" onClick={() => navigate("market")}>Open market</Btn></Empty>}

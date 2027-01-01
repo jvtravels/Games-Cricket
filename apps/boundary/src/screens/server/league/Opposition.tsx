@@ -38,27 +38,6 @@ function Fig({ k, v, sub }: { k: string; v: string | number; sub?: string }) {
   );
 }
 
-function Advice({ r }: { r: OppositionReport }) {
-  return (
-    <section className="raise glow" aria-label="How to play them" style={{ padding: 14, display: "grid", gap: 10 }}>
-      <div className="lbl">How to play them</div>
-      <ol style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 10 }}>
-        {r.recommendations.map((a, i) => (
-          <li key={a.code} style={{ ...(i ? seam : {}), paddingTop: i ? 10 : 0, display: "flex", gap: 10 }}>
-            <span aria-hidden className="serif num" style={{ color: "#8FB0FF", fontWeight: 800, fontSize: 18, lineHeight: 1.2, minWidth: 18 }}>{i + 1}</span>
-            <span style={{ flex: 1, minWidth: 0 }}>
-              <span style={{ fontSize: 15, fontWeight: 700 }}>{a.text}</span><br />
-              <span className="num" style={muted}>Evidence: {a.evidence}</span>
-            </span>
-          </li>
-        ))}
-      </ol>
-      {r.recommendations.length === 0 && <div style={{ fontSize: 14 }}>Nothing in their record stands out yet. Play your usual game.</div>}
-      <div style={muted}>Suggestions only, from their finished matches. They never change how a match is played.</div>
-    </section>
-  );
-}
-
 function PlayerRow({ p, i, kind }: { p: OppPlayer; i: number; kind: "bat" | "bowl" }) {
   const fig = kind === "bat"
     ? (p.matches ? `${p.runs} runs${p.strike_rate !== null ? `, SR ${p.strike_rate.toFixed(0)}` : ""}${p.average !== null ? `, avg ${p.average.toFixed(1)}` : ""}` : "No matches for them yet")
@@ -105,8 +84,6 @@ function Body({ r }: { r: OppositionReport }) {
         </div>
       </div>
       <div style={muted}>{n ? `Phase and pace/spin figures come from their last ${n} finished match${n === 1 ? "" : "es"} with ball data (up to ${r.sample.window}).` : "No finished matches with ball data yet. Phase figures start from their next match."}</div>
-
-      <Advice r={r} />
 
       <Section label="Key batters" note="Ranked on runs for this club, then rating. Not a prediction of who plays.">
         {r.key_batters.length ? r.key_batters.map((p, i) => <PlayerRow key={p.id} p={p} i={i} kind="bat" />) : <div style={muted}>No batters in the squad.</div>}

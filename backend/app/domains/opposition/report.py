@@ -9,9 +9,7 @@ It NEVER reads the club's selected XI, bench, batting order, line-up presets, le
 choice, bat/bowl plans or phase plans, match commands, tosses, seeds or any player's skills, potential or
 specialisations. Squad lists are ordered by rating then id, never by line-up order, so the order cannot leak a
 selection either. There is no "likely XI". Everything is history: no future outcome is simulated.
-
-Recommendations are deterministic rules (policy `opp-advice-v1`) over the same public evidence, each with the
-evidence it used and a minimum sample."""
+It gives no advice on how to play them (founder decision 2027-01-01): managers read the facts and decide."""
 
 from typing import Any
 from uuid import UUID
@@ -23,10 +21,7 @@ from app.domains.players.profile import BOWL_LABEL
 from app.domains.squad.rules import BATTERS, ROLE_ORDER
 from app.engine.v7.engine import PACE_TYPES, SPIN_TYPES
 
-ADVICE_POLICY = "opp-advice-v1"
 WINDOW = 10  # most recent completed matches with phase data
-MIN_MATCHES = 3  # below this, no evidence-based recommendation is made
-MIN_BALLS = 60  # a split needs at least ten overs before it is compared
 EARLY_WICKETS = 3  # "early collapse": three or more wickets in the powerplay
 KEY = 3  # key batters / bowlers shown
 STRONG = 60  # rating counted as a genuine option for depth and variety
@@ -190,107 +185,8 @@ def _depth(squad: list[dict[str, Any]], innings: list[Any]) -> dict[str, Any]:
     }
 
 
-def _advice(
-    bat: dict[str, Any],
-    bowl: dict[str, Any],
-    vs: dict[str, Any],
-    depth: dict[str, Any],
-    variety: dict[str, Any],
-    key_bat: list[Any],
-    matches: int,
-) -> list[dict[str, str]]:
-    out: list[dict[str, str]] = []
-    if matches < MIN_MATCHES:
-        out.append(
-            {
-                "code": "thin_evidence",
-                "text": f"Only {matches} of their matches have phase data so far. "
-                "Treat the numbers below as early signs, not patterns.",
-                "evidence": f"{matches} matches",
-            }
-        )
-    else:
-        p, s = vs["pace"], vs["spin"]
-        if p["balls"] >= MIN_BALLS and s["balls"] >= MIN_BALLS:
-            gap = (p["run_rate"] or 0) - (s["run_rate"] or 0)
-            if abs(gap) >= 1:
-                slow, fast = ("spin", "pace") if gap > 0 else ("pace", "spin")
-                out.append(
-                    {
-                        "code": f"bowl_{slow}",
-                        "text": f"They score slower against {slow}. "
-                        f"Give your {slow} bowlers more of the overs.",
-                        "evidence": f"{vs[slow]['run_rate']} an over against {slow}, "
-                        f"{vs[fast]['run_rate']} against {fast}",
-                    }
-                )
-        phases = [
-            (ph, bowl[ph])
-            for ph in ("powerplay", "middle", "death")
-            if bowl[ph]["balls"] >= MIN_BALLS
-        ]
-        if len(phases) >= 2:
-            ph, worst = max(phases, key=lambda t: t[1]["run_rate"] or 0)
-            tip = {
-                "powerplay": "Attack early while the field is up.",
-                "middle": "Keep wickets in hand and push hard through the middle overs.",
-                "death": "Keep wickets in hand for a late push.",
-            }[ph]
-            out.append(
-                {
-                    "code": f"target_{ph}",
-                    "text": f"Their bowling is most expensive in the {ph} overs. {tip}",
-                    "evidence": f"{worst['run_rate']} an over conceded in the {ph} overs",
-                }
-            )
-        if depth["innings"] >= MIN_MATCHES and 2 * depth["early_collapses"] >= depth["innings"]:
-            out.append(
-                {
-                    "code": "attack_top_order",
-                    "text": "Their top order has been rushed before. Open with "
-                    "your most attacking bowlers.",
-                    "evidence": f"{depth['early_collapses']} of "
-                    f"{depth['innings']} innings lost {EARLY_WICKETS}+ wickets in the powerplay",
-                }
-            )
-        team_runs = sum(bat[ph]["runs"] for ph in bat)
-        if (
-            key_bat
-            and key_bat[0]["matches"]
-            and team_runs
-            and 100 * key_bat[0]["runs"] >= 35 * team_runs
-        ):
-            out.append(
-                {
-                    "code": "key_batter",
-                    "text": f"Much of their scoring runs through {key_bat[0]['name']}. "
-                    "An early wicket there changes their innings.",
-                    "evidence": f"{key_bat[0]['runs']} runs for the club",
-                }
-            )
-    if variety["spin"] == 0:
-        out.append(
-            {
-                "code": "no_spin",
-                "text": "They have no spin bowlers in the squad. Batters strong against pace "
-                "are worth backing.",
-                "evidence": "0 spin bowlers",
-            }
-        )
-    elif variety["pace"] == 0:
-        out.append(
-            {
-                "code": "no_pace",
-                "text": "They have no pace bowlers in the squad. Batters strong against spin "
-                "are worth backing.",
-                "evidence": "0 pace bowlers",
-            }
-        )
-    return out
-
-
 def report(conn: Connection, me: UUID, club_id: UUID) -> dict[str, Any]:
-    pub = public_profile(conn, me, club_id)  # 404 for unknown, platform and closed clubs
+    pub = public_profile(conn, me, club_id, include_hosts=True)  # 404 for unknown and closed clubs; hosts allowed
     squad = _squad(conn, club_id)
     fixtures = [
         r.fixture_id
@@ -351,6 +247,5 @@ def report(conn: Connection, me: UUID, club_id: UUID) -> dict[str, Any]:
         "vs_spin": vs["spin"],
         "recent": pub["recent"],
         "head_to_head": pub["head_to_head"],
-        "recommendations": _advice(bat, bowl, vs, depth, variety, key_bat, len(fixtures)),
-        "sample": {"matches": len(fixtures), "window": WINDOW, "advice_policy": ADVICE_POLICY},
+        "sample": {"matches": len(fixtures), "window": WINDOW},
     }

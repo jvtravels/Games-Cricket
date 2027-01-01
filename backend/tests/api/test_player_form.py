@@ -183,18 +183,14 @@ def test_form_endpoints_and_privacy(client: TestClient, mk, engine: Engine) -> N
                           {"c": uuid.UUID(ms[0].cid)}).scalar_one()
     assert len(mine["items"]) == owned and mine["policy"] == "form-v1"
 
-    a = _get(ms[0], "/v1/club/squad/analysis")
-    assert a["form"]["policy"] == "form-v1" and "hint" in a["form"]["note"]
-    xi = set(_get(ms[0], "/v1/club/lineup")["xi"])
-    assert all(p["id"] not in xi and p["label"] in ("hot", "good") for p in a["form"]["in_form_unpicked"])
-    assert all(p["id"] in xi and p["label"] in ("poor", "cold") for p in a["form"]["out_of_form_picked"])
+    # Form is shown per player; the analysis no longer turns it into selection advice.
+    assert "form" not in _get(ms[0], "/v1/club/squad/analysis")
 
 
 def test_player_without_matches_is_neutral(client: TestClient, mk, engine: Engine) -> None:  # type: ignore[no-untyped-def]
     _sid, ms = _started(client, mk, engine, 4)  # season started, nothing played yet
     items = _get(ms[0], "/v1/club/form")["items"]
     assert items and all(i["label"] == "neutral" and i["score"] == 0 and i["sample"] == 0 for i in items)
-    assert _get(ms[0], "/v1/club/squad/analysis")["form"]["in_form_unpicked"] == []
 
 
 def _flag(engine: Engine, on: bool) -> None:

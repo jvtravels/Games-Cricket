@@ -17,11 +17,10 @@ const Overview = z.object({
 });
 // route: where the row opens (null when it is no longer ours); player_id: set when the route is the player profile.
 const Activity = z.object({ kind: z.string(), title: z.string(), detail: z.string(), at: z.string(), route: z.string().nullable(), player_id: z.string().nullable() });
-const Rec = z.object({ key: z.string(), title: z.string(), reason: z.string(), action_label: z.string(), route: z.string() });
 const Quick = z.object({ key: z.string(), label: z.string(), route: z.string() });
 const DeskOut = z.object({
   badge: Badge, next_match: NextMatch.nullable(), last_result: LastResult.nullable(), attention: z.array(Attention), overview: Overview,
-  activity: z.array(Activity), recommendations: z.array(Rec), quick_actions: z.array(Quick),
+  activity: z.array(Activity), quick_actions: z.array(Quick),
 });
 export type Desk = z.infer<typeof DeskOut>;
 export type DeskNext = z.infer<typeof NextMatch>;

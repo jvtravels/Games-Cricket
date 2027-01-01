@@ -91,6 +91,48 @@
         "title": "AdOfferIn",
         "type": "object"
       },
+      "AgeConfirmationIn": {
+        "additionalProperties": false,
+        "description": "The sign-up checkbox \"I am 13 or older\". Only this exact shape is accepted; no birth date or age.",
+        "properties": {
+          "confirmed": {
+            "const": true,
+            "title": "Confirmed",
+            "type": "boolean"
+          },
+          "minimum_age": {
+            "const": 13,
+            "title": "Minimum Age",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "minimum_age",
+          "confirmed"
+        ],
+        "title": "AgeConfirmationIn",
+        "type": "object"
+      },
+      "AgeConfirmationOut": {
+        "additionalProperties": false,
+        "properties": {
+          "age_confirmed_at": {
+            "format": "date-time",
+            "title": "Age Confirmed At",
+            "type": "string"
+          },
+          "age_policy": {
+            "title": "Age Policy",
+            "type": "string"
+          }
+        },
+        "required": [
+          "age_confirmed_at",
+          "age_policy"
+        ],
+        "title": "AgeConfirmationOut",
+        "type": "object"
+      },
       "ApplyPreset": {
         "additionalProperties": false,
         "properties": {
@@ -173,13 +215,6 @@
             "title": "Risks",
             "type": "array"
           },
-          "signals": {
-            "items": {
-              "$ref": "#/components/schemas/InsightSignal"
-            },
-            "title": "Signals",
-            "type": "array"
-          },
           "valuation": {
             "$ref": "#/components/schemas/TypicalPrice"
           }
@@ -193,7 +228,6 @@
           "development",
           "fit",
           "replacement",
-          "signals",
           "risks"
         ],
         "title": "AuctionInsight",
@@ -1047,33 +1081,6 @@
           "titles"
         ],
         "title": "CareerTotals",
-        "type": "object"
-      },
-      "Changes": {
-        "additionalProperties": false,
-        "properties": {
-          "added": {
-            "items": {
-              "format": "uuid",
-              "type": "string"
-            },
-            "title": "Added",
-            "type": "array"
-          },
-          "removed": {
-            "items": {
-              "format": "uuid",
-              "type": "string"
-            },
-            "title": "Removed",
-            "type": "array"
-          }
-        },
-        "required": [
-          "added",
-          "removed"
-        ],
-        "title": "Changes",
         "type": "object"
       },
       "ClubBadge": {
@@ -2166,13 +2173,6 @@
             },
             "title": "Quick Actions",
             "type": "array"
-          },
-          "recommendations": {
-            "items": {
-              "$ref": "#/components/schemas/DeskRecommendation"
-            },
-            "title": "Recommendations",
-            "type": "array"
           }
         },
         "required": [
@@ -2182,7 +2182,6 @@
           "attention",
           "overview",
           "activity",
-          "recommendations",
           "quick_actions"
         ],
         "title": "DeskOut",
@@ -2267,40 +2266,6 @@
           "route"
         ],
         "title": "DeskQuickAction",
-        "type": "object"
-      },
-      "DeskRecommendation": {
-        "additionalProperties": false,
-        "properties": {
-          "action_label": {
-            "title": "Action Label",
-            "type": "string"
-          },
-          "key": {
-            "title": "Key",
-            "type": "string"
-          },
-          "reason": {
-            "title": "Reason",
-            "type": "string"
-          },
-          "route": {
-            "title": "Route",
-            "type": "string"
-          },
-          "title": {
-            "title": "Title",
-            "type": "string"
-          }
-        },
-        "required": [
-          "key",
-          "title",
-          "reason",
-          "action_label",
-          "route"
-        ],
-        "title": "DeskRecommendation",
         "type": "object"
       },
       "EarnedAchievement": {
@@ -2593,47 +2558,6 @@
         "title": "FixtureOut",
         "type": "object"
       },
-      "FormAdvice": {
-        "additionalProperties": false,
-        "description": "Selection hints from form (policy form-v1). Advice only: the XI never changes by itself.",
-        "properties": {
-          "in_form_picked": {
-            "title": "In Form Picked",
-            "type": "integer"
-          },
-          "in_form_unpicked": {
-            "items": {
-              "$ref": "#/components/schemas/FormPick"
-            },
-            "title": "In Form Unpicked",
-            "type": "array"
-          },
-          "note": {
-            "title": "Note",
-            "type": "string"
-          },
-          "out_of_form_picked": {
-            "items": {
-              "$ref": "#/components/schemas/FormPick"
-            },
-            "title": "Out Of Form Picked",
-            "type": "array"
-          },
-          "policy": {
-            "title": "Policy",
-            "type": "string"
-          }
-        },
-        "required": [
-          "policy",
-          "in_form_unpicked",
-          "out_of_form_picked",
-          "in_form_picked",
-          "note"
-        ],
-        "title": "FormAdvice",
-        "type": "object"
-      },
       "FormMatch": {
         "additionalProperties": false,
         "properties": {
@@ -2734,63 +2658,6 @@
           "score"
         ],
         "title": "FormMatch",
-        "type": "object"
-      },
-      "FormPick": {
-        "additionalProperties": false,
-        "properties": {
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "label": {
-            "enum": [
-              "hot",
-              "good",
-              "neutral",
-              "poor",
-              "cold"
-            ],
-            "title": "Label",
-            "type": "string"
-          },
-          "label_text": {
-            "title": "Label Text",
-            "type": "string"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "rating": {
-            "title": "Rating",
-            "type": "integer"
-          },
-          "role": {
-            "title": "Role",
-            "type": "string"
-          },
-          "score": {
-            "title": "Score",
-            "type": "number"
-          },
-          "why": {
-            "title": "Why",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "role",
-          "rating",
-          "label",
-          "label_text",
-          "score",
-          "why"
-        ],
-        "title": "FormPick",
         "type": "object"
       },
       "FranchiseSpell": {
@@ -3604,52 +3471,6 @@
           "text"
         ],
         "title": "InsightRisk",
-        "type": "object"
-      },
-      "InsightSignal": {
-        "additionalProperties": false,
-        "properties": {
-          "key": {
-            "title": "Key",
-            "type": "string"
-          },
-          "label": {
-            "title": "Label",
-            "type": "string"
-          },
-          "rank": {
-            "title": "Rank",
-            "type": "integer"
-          },
-          "squad_best": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Squad Best"
-          },
-          "value": {
-            "title": "Value",
-            "type": "number"
-          },
-          "why": {
-            "title": "Why",
-            "type": "string"
-          }
-        },
-        "required": [
-          "key",
-          "label",
-          "why",
-          "value",
-          "squad_best",
-          "rank"
-        ],
-        "title": "InsightSignal",
         "type": "object"
       },
       "JoinInvite": {
@@ -4939,6 +4760,10 @@
             "title": "Account Id",
             "type": "string"
           },
+          "age_confirmed": {
+            "title": "Age Confirmed",
+            "type": "boolean"
+          },
           "club": {
             "anyOf": [
               {
@@ -4967,7 +4792,8 @@
         "required": [
           "account_id",
           "status",
-          "club"
+          "club",
+          "age_confirmed"
         ],
         "title": "Me",
         "type": "object"
@@ -5274,30 +5100,6 @@
           "get_player_ids"
         ],
         "title": "NewTradeOffer",
-        "type": "object"
-      },
-      "OppAdvice": {
-        "additionalProperties": false,
-        "properties": {
-          "code": {
-            "title": "Code",
-            "type": "string"
-          },
-          "evidence": {
-            "title": "Evidence",
-            "type": "string"
-          },
-          "text": {
-            "title": "Text",
-            "type": "string"
-          }
-        },
-        "required": [
-          "code",
-          "text",
-          "evidence"
-        ],
-        "title": "OppAdvice",
         "type": "object"
       },
       "OppClub": {
@@ -5610,10 +5412,6 @@
       "OppSample": {
         "additionalProperties": false,
         "properties": {
-          "advice_policy": {
-            "title": "Advice Policy",
-            "type": "string"
-          },
           "matches": {
             "title": "Matches",
             "type": "integer"
@@ -5625,8 +5423,7 @@
         },
         "required": [
           "matches",
-          "window",
-          "advice_policy"
+          "window"
         ],
         "title": "OppSample",
         "type": "object"
@@ -5804,13 +5601,6 @@
             "title": "Recent",
             "type": "array"
           },
-          "recommendations": {
-            "items": {
-              "$ref": "#/components/schemas/OppAdvice"
-            },
-            "title": "Recommendations",
-            "type": "array"
-          },
           "record": {
             "$ref": "#/components/schemas/PublicRecord"
           },
@@ -5837,45 +5627,9 @@
           "vs_spin",
           "recent",
           "head_to_head",
-          "recommendations",
           "sample"
         ],
         "title": "OppositionReportOut",
-        "type": "object"
-      },
-      "Pick": {
-        "additionalProperties": false,
-        "properties": {
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "rating": {
-            "title": "Rating",
-            "type": "integer"
-          },
-          "role": {
-            "title": "Role",
-            "type": "string"
-          },
-          "why": {
-            "title": "Why",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "role",
-          "rating",
-          "why"
-        ],
-        "title": "Pick",
         "type": "object"
       },
       "PitchRule": {
@@ -5901,15 +5655,6 @@
             "title": "Name",
             "type": "string"
           },
-          "recommended_variant": {
-            "enum": [
-              "balanced",
-              "pace",
-              "spin"
-            ],
-            "title": "Recommended Variant",
-            "type": "string"
-          },
           "summary": {
             "title": "Summary",
             "type": "string"
@@ -5919,8 +5664,7 @@
           "key",
           "name",
           "summary",
-          "effects",
-          "recommended_variant"
+          "effects"
         ],
         "title": "PitchRule",
         "type": "object"
@@ -7009,45 +6753,6 @@
         "title": "PutTactics",
         "type": "object"
       },
-      "Recommended": {
-        "additionalProperties": false,
-        "properties": {
-          "bench": {
-            "items": {
-              "$ref": "#/components/schemas/Brief"
-            },
-            "title": "Bench",
-            "type": "array"
-          },
-          "changes": {
-            "$ref": "#/components/schemas/Changes"
-          },
-          "variant": {
-            "enum": [
-              "balanced",
-              "spin",
-              "pace"
-            ],
-            "title": "Variant",
-            "type": "string"
-          },
-          "xi": {
-            "items": {
-              "$ref": "#/components/schemas/Pick"
-            },
-            "title": "Xi",
-            "type": "array"
-          }
-        },
-        "required": [
-          "variant",
-          "xi",
-          "bench",
-          "changes"
-        ],
-        "title": "Recommended",
-        "type": "object"
-      },
       "ReleaseOut": {
         "additionalProperties": false,
         "properties": {
@@ -7526,50 +7231,354 @@
         "title": "Scorecard",
         "type": "object"
       },
-      "ScoutAcceptOut": {
+      "ScoutBowlingChoice": {
         "additionalProperties": false,
         "properties": {
-          "offer_id": {
-            "title": "Offer Id",
+          "label": {
+            "title": "Label",
             "type": "string"
           },
-          "player_id": {
-            "title": "Player Id",
+          "roles": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Roles",
+            "type": "array"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "label",
+          "roles"
+        ],
+        "title": "ScoutBowlingChoice",
+        "type": "object"
+      },
+      "ScoutChoice": {
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "title": "Label",
             "type": "string"
           },
-          "price_lakh": {
-            "title": "Price Lakh",
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "label"
+        ],
+        "title": "ScoutChoice",
+        "type": "object"
+      },
+      "ScoutCriteria": {
+        "additionalProperties": false,
+        "properties": {
+          "batting_hand": {
+            "anyOf": [
+              {
+                "maxLength": 10,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batting Hand"
+          },
+          "bowling_style": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bowling Style"
+          },
+          "focus": {
+            "anyOf": [
+              {
+                "maxLength": 10,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Focus"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          }
+        },
+        "title": "ScoutCriteria",
+        "type": "object"
+      },
+      "ScoutCriteriaView": {
+        "additionalProperties": false,
+        "properties": {
+          "batting_hand": {
+            "anyOf": [
+              {
+                "maxLength": 10,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batting Hand"
+          },
+          "bowling_style": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bowling Style"
+          },
+          "focus": {
+            "anyOf": [
+              {
+                "maxLength": 10,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Focus"
+          },
+          "labels": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Labels",
+            "type": "array"
+          },
+          "region": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Region"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          }
+        },
+        "required": [
+          "labels"
+        ],
+        "title": "ScoutCriteriaView",
+        "type": "object"
+      },
+      "ScoutExtraTrip": {
+        "additionalProperties": false,
+        "properties": {
+          "can_watch": {
+            "title": "Can Watch",
+            "type": "boolean"
+          },
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "unlocked": {
+            "title": "Unlocked",
+            "type": "boolean"
+          },
+          "used": {
+            "title": "Used",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "enabled",
+          "used",
+          "unlocked",
+          "can_watch"
+        ],
+        "title": "ScoutExtraTrip",
+        "type": "object"
+      },
+      "ScoutFocusChoice": {
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "label",
+          "note"
+        ],
+        "title": "ScoutFocusChoice",
+        "type": "object"
+      },
+      "ScoutOptions": {
+        "additionalProperties": false,
+        "properties": {
+          "batting_hands": {
+            "items": {
+              "$ref": "#/components/schemas/ScoutChoice"
+            },
+            "title": "Batting Hands",
+            "type": "array"
+          },
+          "bowling_styles": {
+            "items": {
+              "$ref": "#/components/schemas/ScoutBowlingChoice"
+            },
+            "title": "Bowling Styles",
+            "type": "array"
+          },
+          "focus": {
+            "items": {
+              "$ref": "#/components/schemas/ScoutFocusChoice"
+            },
+            "title": "Focus",
+            "type": "array"
+          },
+          "regions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Regions",
+            "type": "array"
+          },
+          "roles": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Roles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "roles",
+          "regions",
+          "batting_hands",
+          "bowling_styles",
+          "focus"
+        ],
+        "title": "ScoutOptions",
+        "type": "object"
+      },
+      "ScoutOut": {
+        "additionalProperties": false,
+        "properties": {
+          "extra_trip": {
+            "$ref": "#/components/schemas/ScoutExtraTrip"
+          },
+          "fee_coins": {
+            "title": "Fee Coins",
             "type": "integer"
-          }
-        },
-        "required": [
-          "offer_id",
-          "player_id",
-          "price_lakh"
-        ],
-        "title": "ScoutAcceptOut",
-        "type": "object"
-      },
-      "ScoutDeclineOut": {
-        "additionalProperties": false,
-        "properties": {
-          "offer_id": {
-            "title": "Offer Id",
+          },
+          "options": {
+            "$ref": "#/components/schemas/ScoutOptions"
+          },
+          "policy_version": {
+            "title": "Policy Version",
             "type": "string"
           },
-          "status": {
-            "title": "Status",
-            "type": "string"
+          "prospects_per_trip": {
+            "title": "Prospects Per Trip",
+            "type": "integer"
+          },
+          "sign_price_lakh": {
+            "title": "Sign Price Lakh",
+            "type": "integer"
+          },
+          "trips": {
+            "items": {
+              "$ref": "#/components/schemas/ScoutTrip"
+            },
+            "title": "Trips",
+            "type": "array"
+          },
+          "week_ends_in_seconds": {
+            "title": "Week Ends In Seconds",
+            "type": "integer"
+          },
+          "weekly_trip_available": {
+            "title": "Weekly Trip Available",
+            "type": "boolean"
           }
         },
         "required": [
-          "offer_id",
-          "status"
+          "policy_version",
+          "fee_coins",
+          "sign_price_lakh",
+          "prospects_per_trip",
+          "week_ends_in_seconds",
+          "options",
+          "weekly_trip_available",
+          "extra_trip",
+          "trips"
         ],
-        "title": "ScoutDeclineOut",
+        "title": "ScoutOut",
         "type": "object"
       },
-      "ScoutOffer": {
+      "ScoutProspect": {
         "additionalProperties": false,
         "properties": {
           "age": {
@@ -7580,13 +7589,24 @@
             "title": "Batting",
             "type": "integer"
           },
+          "batting_hand": {
+            "title": "Batting Hand",
+            "type": "string"
+          },
           "bowling": {
             "title": "Bowling",
             "type": "integer"
           },
-          "expires_in_seconds": {
-            "title": "Expires In Seconds",
-            "type": "integer"
+          "bowling_style": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bowling Style"
           },
           "fielding": {
             "title": "Fielding",
@@ -7600,14 +7620,6 @@
             "title": "Name",
             "type": "string"
           },
-          "next_cycle_in_seconds": {
-            "title": "Next Cycle In Seconds",
-            "type": "integer"
-          },
-          "policy_version": {
-            "title": "Policy Version",
-            "type": "string"
-          },
           "potential_high": {
             "title": "Potential High",
             "type": "integer"
@@ -7616,26 +7628,30 @@
             "title": "Potential Low",
             "type": "integer"
           },
-          "price_lakh": {
-            "title": "Price Lakh",
-            "type": "integer"
-          },
           "rating": {
             "title": "Rating",
             "type": "integer"
+          },
+          "region": {
+            "title": "Region",
+            "type": "string"
           },
           "role": {
             "title": "Role",
             "type": "string"
           },
-          "status": {
-            "title": "Status",
-            "type": "string"
+          "signed": {
+            "title": "Signed",
+            "type": "boolean"
+          },
+          "slot": {
+            "title": "Slot",
+            "type": "integer"
           }
         },
         "required": [
           "id",
-          "status",
+          "slot",
           "name",
           "role",
           "age",
@@ -7643,27 +7659,135 @@
           "batting",
           "bowling",
           "fielding",
+          "batting_hand",
+          "bowling_style",
+          "region",
           "potential_low",
           "potential_high",
-          "price_lakh",
-          "policy_version",
-          "expires_in_seconds",
-          "next_cycle_in_seconds"
+          "signed"
         ],
-        "title": "ScoutOffer",
+        "title": "ScoutProspect",
         "type": "object"
       },
-      "ScoutOut": {
+      "ScoutSignOut": {
         "additionalProperties": false,
         "properties": {
-          "offer": {
-            "$ref": "#/components/schemas/ScoutOffer"
+          "player_id": {
+            "title": "Player Id",
+            "type": "string"
+          },
+          "price_lakh": {
+            "title": "Price Lakh",
+            "type": "integer"
+          },
+          "prospect_id": {
+            "title": "Prospect Id",
+            "type": "string"
           }
         },
         "required": [
-          "offer"
+          "prospect_id",
+          "player_id",
+          "price_lakh"
         ],
-        "title": "ScoutOut",
+        "title": "ScoutSignOut",
+        "type": "object"
+      },
+      "ScoutTrip": {
+        "additionalProperties": false,
+        "properties": {
+          "criteria": {
+            "$ref": "#/components/schemas/ScoutCriteriaView"
+          },
+          "expires_in_seconds": {
+            "title": "Expires In Seconds",
+            "type": "integer"
+          },
+          "fee_coins": {
+            "title": "Fee Coins",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "open": {
+            "title": "Open",
+            "type": "boolean"
+          },
+          "policy_version": {
+            "title": "Policy Version",
+            "type": "string"
+          },
+          "prospects": {
+            "items": {
+              "$ref": "#/components/schemas/ScoutProspect"
+            },
+            "title": "Prospects",
+            "type": "array"
+          },
+          "sign_price_lakh": {
+            "title": "Sign Price Lakh",
+            "type": "integer"
+          },
+          "signed_prospect_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Signed Prospect Id"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "criteria",
+          "fee_coins",
+          "sign_price_lakh",
+          "policy_version",
+          "expires_in_seconds",
+          "open",
+          "signed_prospect_id",
+          "prospects"
+        ],
+        "title": "ScoutTrip",
+        "type": "object"
+      },
+      "ScoutTripIn": {
+        "additionalProperties": false,
+        "properties": {
+          "criteria": {
+            "$ref": "#/components/schemas/ScoutCriteria"
+          },
+          "kind": {
+            "default": "weekly",
+            "maxLength": 10,
+            "title": "Kind",
+            "type": "string"
+          }
+        },
+        "title": "ScoutTripIn",
+        "type": "object"
+      },
+      "ScoutTripOut": {
+        "additionalProperties": false,
+        "properties": {
+          "trip": {
+            "$ref": "#/components/schemas/ScoutTrip"
+          }
+        },
+        "required": [
+          "trip"
+        ],
+        "title": "ScoutTripOut",
         "type": "object"
       },
       "SeasonAward": {
@@ -8126,9 +8250,6 @@
           "capacity": {
             "$ref": "#/components/schemas/Capacity"
           },
-          "form": {
-            "$ref": "#/components/schemas/FormAdvice"
-          },
           "groups": {
             "$ref": "#/components/schemas/Groups"
           },
@@ -8136,26 +8257,12 @@
             "title": "Lineup Valid",
             "type": "boolean"
           },
-          "note": {
-            "title": "Note",
-            "type": "string"
-          },
           "problems": {
             "items": {
               "type": "string"
             },
             "title": "Problems",
             "type": "array"
-          },
-          "recommended": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/Recommended"
-              },
-              {
-                "type": "null"
-              }
-            ]
           },
           "roles": {
             "items": {
@@ -8183,10 +8290,7 @@
           "lineup_valid",
           "problems",
           "weaknesses",
-          "bench",
-          "recommended",
-          "form",
-          "note"
+          "bench"
         ],
         "title": "SquadAnalysis",
         "type": "object"
@@ -8923,27 +9027,6 @@
             "title": "Next Eligible Epoch",
             "type": "integer"
           },
-          "recommendation": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/TrainingSuggestion"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "recommendation_note": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Recommendation Note"
-          },
           "skills": {
             "items": {
               "$ref": "#/components/schemas/SkillState"
@@ -8967,33 +9050,9 @@
           "growth_cap",
           "xp_per_session",
           "skills",
-          "recommendation",
-          "recommendation_note",
           "history"
         ],
         "title": "TrainingState",
-        "type": "object"
-      },
-      "TrainingSuggestion": {
-        "additionalProperties": false,
-        "properties": {
-          "reasons": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Reasons",
-            "type": "array"
-          },
-          "skill": {
-            "title": "Skill",
-            "type": "string"
-          }
-        },
-        "required": [
-          "skill",
-          "reasons"
-        ],
-        "title": "TrainingSuggestion",
         "type": "object"
       },
       "TransferOut": {
@@ -10727,23 +10786,6 @@
     "/v1/club/squad/analysis": {
       "get": {
         "operationId": "squad_analysis_v1_club_squad_analysis_get",
-        "parameters": [
-          {
-            "in": "query",
-            "name": "variant",
-            "required": false,
-            "schema": {
-              "default": "balanced",
-              "enum": [
-                "balanced",
-                "spin",
-                "pace"
-              ],
-              "title": "Variant",
-              "type": "string"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "content": {
@@ -10754,16 +10796,6 @@
               }
             },
             "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
           }
         },
         "summary": "Squad Analysis"
@@ -13317,6 +13349,45 @@
         "summary": "Me"
       }
     },
+    "/v1/me/age-confirmation": {
+      "post": {
+        "description": "Record the minimum-age confirmation once (database clock). Repeats return the first record unchanged, so no\nIdempotency-Key is needed. Works for guests: it carries no value and affects nobody else.",
+        "operationId": "post_age_confirmation_v1_me_age_confirmation_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AgeConfirmationIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AgeConfirmationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Age Confirmation"
+      }
+    },
     "/v1/me/bids": {
       "get": {
         "operationId": "me_bids_v1_me_bids_get",
@@ -14194,7 +14265,7 @@
     },
     "/v1/scout": {
       "get": {
-        "operationId": "scout_offer_v1_scout_get",
+        "operationId": "scout_status_v1_scout_get",
         "responses": {
           "200": {
             "content": {
@@ -14207,20 +14278,20 @@
             "description": "Successful Response"
           }
         },
-        "summary": "Scout Offer"
+        "summary": "Scout Status"
       }
     },
-    "/v1/scout/{offer_id}/accept": {
+    "/v1/scout/prospects/{prospect_id}/sign": {
       "post": {
-        "operationId": "scout_accept_v1_scout__offer_id__accept_post",
+        "operationId": "scout_sign_v1_scout_prospects__prospect_id__sign_post",
         "parameters": [
           {
             "in": "path",
-            "name": "offer_id",
+            "name": "prospect_id",
             "required": true,
             "schema": {
               "format": "uuid",
-              "title": "Offer Id",
+              "title": "Prospect Id",
               "type": "string"
             }
           },
@@ -14248,7 +14319,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ScoutAcceptOut"
+                  "$ref": "#/components/schemas/ScoutSignOut"
                 }
               }
             },
@@ -14265,23 +14336,13 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Scout Accept"
+        "summary": "Scout Sign"
       }
     },
-    "/v1/scout/{offer_id}/decline": {
+    "/v1/scout/trips": {
       "post": {
-        "operationId": "scout_decline_v1_scout__offer_id__decline_post",
+        "operationId": "scout_trip_v1_scout_trips_post",
         "parameters": [
-          {
-            "in": "path",
-            "name": "offer_id",
-            "required": true,
-            "schema": {
-              "format": "uuid",
-              "title": "Offer Id",
-              "type": "string"
-            }
-          },
           {
             "in": "header",
             "name": "Idempotency-Key",
@@ -14301,12 +14362,22 @@
             }
           }
         ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScoutTripIn"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
-          "200": {
+          "201": {
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/ScoutDeclineOut"
+                  "$ref": "#/components/schemas/ScoutTripOut"
                 }
               }
             },
@@ -14323,7 +14394,7 @@
             "description": "Validation Error"
           }
         },
-        "summary": "Scout Decline"
+        "summary": "Scout Trip"
       }
     },
     "/v1/seasons/join-invite": {

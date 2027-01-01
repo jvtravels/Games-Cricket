@@ -3,7 +3,7 @@ import { AxeBuilder } from "@axe-core/playwright";
 import { readFileSync } from "node:fs";
 
 const seed = JSON.parse(readFileSync(process.env.E2E_SEED ?? "e2e-seed.json", "utf8")) as {
-  alice_club: string; bid_auction: string; buy_auction: string; live_fixture?: string; trade_give?: string; league_name?: string; bob_club_id?: string;
+  alice_club: string; bid_auction: string; buy_auction: string; live_fixture?: string; trade_give?: string; league_name?: string; scouting?: boolean; bob_club_id?: string;
 };
 const noHorizontalScroll = (p: import("@playwright/test").Page) =>
   p.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
@@ -120,11 +120,10 @@ test("fixture lobby: pitch report names the published pitch, its effects and the
   expect(a11y.violations.filter((v) => v.impact === "critical" || v.impact === "serious")).toEqual([]);
 });
 
-test("squad analysis opens on the pitch variant the lobby links to", async ({ page }) => {
+test("squad analysis ignores an old pitch-variant link and offers no pitch picks", async ({ page }) => {
   await page.goto("/analysis?variant=spin");
-  await expect(page.getByRole("radio", { name: "Spin" })).toHaveAttribute("aria-checked", "true", { timeout: 15_000 });
-  await page.goto("/analysis?variant=pace");
-  await expect(page.getByRole("radio", { name: "Pace" })).toHaveAttribute("aria-checked", "true", { timeout: 15_000 });
+  await expect(page.getByRole("region", { name: "Bench cover" })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("radio", { name: "Spin" })).toHaveCount(0);
 });
 
 test("keyboard: Tab reaches a squad row with a visible focus ring and Enter opens it", async ({ page }) => {
@@ -178,18 +177,17 @@ test("match plan: change the batting plan and save it", async ({ page }) => {
   await expect(page.getByText("Match plan saved.")).toBeVisible({ timeout: 10_000 });
 });
 
-test("squad analysis: size, balance, bench cover and a recommended XI", async ({ page }) => {
+test("squad analysis: size, balance and bench cover, never a recommended XI", async ({ page }) => {
   await page.goto("/analysis");
   await expect(page.getByRole("meter", { name: "Squad size" })).toBeVisible({ timeout: 15_000 });
   await expect(page.getByRole("region", { name: "Bench cover" })).toBeVisible();
-  await expect(page.getByRole("heading", { name: "Recommended XI" })).toBeVisible();
-  await page.getByRole("radiogroup", { name: "Recommendation" }).getByRole("radio", { name: "Spin" }).click();
-  await expect(page.getByText(/current XI/).first()).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole("heading", { name: "Recommended XI" })).toHaveCount(0);
+  await expect(page.getByRole("radiogroup", { name: "Recommendation" })).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Bench cover" }).getByText(/rating change/)).toBeVisible();
   expect(await noHorizontalScroll(page)).toBe(true);
 });
 
-test("player form: neutral until 3 matches on the profile, with form hints in analysis and the line-up", async ({ page }) => {
+test("player form: neutral until 3 matches on the profile; analysis and line-up give no form advice", async ({ page }) => {
   await page.goto("/squad");
   await page.getByRole("button", { name: /open profile$/i }).first().click();
   const form = page.getByRole("region", { name: "Form" });
@@ -200,12 +198,11 @@ test("player form: neutral until 3 matches on the profile, with form hints in an
   await expect(form.getByText(/Ability still matters most/)).toBeVisible();
   expect(await noHorizontalScroll(page)).toBe(true);
   await page.goto("/analysis");
-  const sec = page.getByRole("region", { name: "Form" });
-  await expect(sec).toBeVisible({ timeout: 15_000 });
-  await expect(sec.getByText(/No form changes to suggest/)).toBeVisible();
+  await expect(page.getByRole("region", { name: "Bench cover" })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("region", { name: "Form" })).toHaveCount(0);
   await page.goto("/s18");
   await expect(page.getByText(/Starting XI, \d+ of 11/)).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByText(/In form, not in your XI|Out of form in your XI/)).toHaveCount(0);  // all neutral: no hint card
+  await expect(page.getByText(/In form, not in your XI|Out of form in your XI/)).toHaveCount(0);  // never a pick/drop hint
   expect(await noHorizontalScroll(page)).toBe(true);
 });
 
@@ -264,11 +261,12 @@ test("line-up: each tile shows the first name, so players who share a surname ca
   }
 });
 
-test("training: a suggested skill, train it, and the session shows in skill history", async ({ page }) => {
+test("training: no suggested skill, train one, and the session shows in skill history", async ({ page }) => {
   await page.goto("/s17");
-  const card = page.getByLabel(/^Suggested training: /);
-  await expect(card).toBeVisible({ timeout: 15_000 });
-  const skill = (await card.getAttribute("aria-label"))!.replace(/^Suggested training: /, "").split(".")[0];
+  const btn = page.getByRole("button", { name: /^Train / }).and(page.locator(":enabled")).first();
+  await expect(btn).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByLabel(/^Suggested training: /)).toHaveCount(0);
+  const skill = (await btn.getAttribute("aria-label"))!.replace(/^Train /, "");
   await expect(page.getByRole("heading", { name: "Skill history" })).toBeVisible();
   await expect(page.getByText(/^No skill changes yet/)).toBeVisible();
   await page.getByRole("button", { name: `Train ${skill}`, exact: true }).click();
@@ -278,11 +276,44 @@ test("training: a suggested skill, train it, and the session shows in skill hist
   expect(await noHorizontalScroll(page)).toBe(true);
 });
 
+test("scouting: open from the Club tab, choose what to look for, send for Coins, sign one, open his profile, back to Club", async ({ page }) => {
+  test.skip(!seed.scouting, "seed was made without --scouting");
+  await page.goto("/club");
+  await page.getByRole("button", { name: /^Open scouting\. Your weekly scout is ready/ }).click();
+  await expect(page).toHaveURL(/\/scout$/);
+  await expect(page.getByRole("heading", { name: "Scouting", level: 1 })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText(/No prospects yet/)).toBeVisible();
+  await page.getByLabel("Role").selectOption({ label: "Spinner" });
+  await page.getByLabel("Looking for").selectOption({ index: 1 });
+  await page.getByRole("button", { name: /^Send scout for 20 Coins/ }).click();
+  await expect(page.getByRole("status").filter({ hasText: /three prospects/ })).toBeVisible();
+  const prospects = page.getByRole("region", { name: "This week's prospects" }).getByRole("listitem");
+  await expect(prospects).toHaveCount(3);
+  for (const p of await prospects.all()) await expect(p).toContainText("Spinner");
+  await expect(page.getByText(/Your scout has been out this week/)).toBeVisible();
+  const first = prospects.first();
+  const name = (await first.locator(".serif").first().textContent()) ?? "";
+  await first.getByRole("button", { name: /^Sign .* for ₹1 Cr$/ }).click();
+  await expect(page.getByRole("status").filter({ hasText: `${name} has joined your squad.` })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Sign / })).toHaveCount(0);
+  await expect(first).toContainText("Signed");
+  expect(await noHorizontalScroll(page)).toBe(true);
+  await first.getByRole("button", { name: `Open profile: ${name}` }).click();
+  await expect(page).toHaveURL(/\/s16$/);
+  await expect(page.getByText(name).filter({ visible: true }).first()).toBeVisible({ timeout: 15_000 });
+  await page.getByRole("button", { name: "Back", exact: true }).filter({ visible: true }).click();
+  await expect(page).toHaveURL(/\/scout$/);
+  await page.getByRole("button", { name: "Back to Club" }).filter({ visible: true }).click();
+  await expect(page).toHaveURL(/\/club$/);
+  await expect(page.getByRole("button", { name: /^Open scouting\. Prospects are waiting|^Open scouting\. Your scout has been out/ })).toBeVisible({ timeout: 15_000 });
+});
+
 test("opposition report: opened from a rival's club page, it never shows their line-up", async ({ page }) => {
   test.skip(!seed.bob_club_id, "seed has no rival club");
   await page.goto(`/s39?c=${seed.bob_club_id}`);
   await page.getByRole("button", { name: /Opposition report/ }).click();
-  await expect(page.getByRole("region", { name: "How to play them" })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("region", { name: "Key batters" })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("region", { name: "How to play them" })).toHaveCount(0);
   await expect(page.getByText(/line-up, batting order, captain and match plans stay private/)).toBeVisible();
   for (const h of ["Key batters", "Key bowlers", "By phase", "Batting depth", "Bowling variety"]) {
     await expect(page.getByText(h, { exact: true }).first()).toBeVisible();
@@ -320,7 +351,7 @@ test("support: send an in-app report and see it listed as open (screen 48)", asy
 // Accessibility scan (axe-core) of the five main signed-in screens. Fails on serious or critical issues only;
 // moderate and minor ones are printed so they stay visible without blocking.
 // Tab screens show the primary navigation; squad tool screens (no tabs) show their Back button instead.
-for (const [name, path, tabs] of [["Home", "/home", true], ["Squad", "/squad", true], ["Market", "/market", true], ["League", "/leagues", true], ["Wallet", "/s41", true], ["Squad analysis", "/analysis", false], ["Saved line-ups", "/lineups", false], ["Bowlers by phase", "/bowlplan", false], ["Captaincy", "/s54", false], ["Training", "/s17", false], ["Player profile", "/s16", true], ["Club history", "/s39", true], ["Support", "/s48", true]] as const) {
+for (const [name, path, tabs] of [["Home", "/home", true], ["Squad", "/squad", true], ["Market", "/market", true], ["League", "/leagues", true], ["Wallet", "/s41", true], ["Squad analysis", "/analysis", false], ["Saved line-ups", "/lineups", false], ["Bowlers by phase", "/bowlplan", false], ["Captaincy", "/s54", false], ["Training", "/s17", false], ["Player profile", "/s16", true], ["Club history", "/s39", true], ["Support", "/s48", true], ["Scouting", "/scout", false]] as const) {
   test(`accessibility: ${name} has no serious or critical axe violations`, async ({ page }) => {
     await page.goto(path);
     await expect(tabs ? page.getByRole("navigation", { name: "Primary" }) : page.getByRole("button", { name: /^Back/ }).first()).toBeVisible({ timeout: 15_000 });

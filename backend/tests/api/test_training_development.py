@@ -1,4 +1,5 @@
-"""Section 10 gaps: training suggestion, next-session upgrade hint and per-player skill history."""
+"""Section 10: next-session upgrade hint and per-player skill history. No training suggestion (founder decision
+2027-01-01: make the game competitive, not easy)."""
 import uuid
 from typing import Any
 
@@ -6,7 +7,6 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
 
 from app.domains.players.aging import age_due
-from app.domains.players.development import RELEVANT
 from app.domains.players.training import current_week
 from tests.api.conftest import auth
 
@@ -28,34 +28,13 @@ def _first(client: TestClient, tok: str) -> dict[str, Any]:
     return dict(client.get("/v1/club/roster", headers=auth(tok)).json()["players"][0])
 
 
-def test_suggestion_is_a_relevant_skill_below_potential(client: TestClient, token) -> None:  # type: ignore[no-untyped-def]
+def test_training_state_never_suggests_a_skill(client: TestClient, token, engine: Engine) -> None:  # type: ignore[no-untyped-def]
     t = token()
     _club(client, t)
     for p in client.get("/v1/club/roster", headers=auth(t)).json()["players"][:6]:
         st = _state(client, t, p["id"])
-        rec = st["recommendation"]
-        assert rec is not None
-        skill = next(s for s in st["skills"] if s["skill"] == rec["skill"])
-        assert not skill["at_potential"]
-        assert rec["skill"] in RELEVANT[p["role"]] or rec["skill"] == "fielding"
-        assert 1 <= len(rec["reasons"]) <= 2 and all(isinstance(x, str) and x for x in rec["reasons"])
-
-
-def test_no_suggestion_when_trained_capped_or_all_at_potential(client: TestClient, token, engine: Engine) -> None:  # type: ignore[no-untyped-def]
-    t = token()
-    _club(client, t)
-    pid = _first(client, t)["id"]
-    with engine.begin() as c:
-        week = current_week(c)
-        c.execute(text("update players set growth=4, growth_cycle=:cy where id=:p"), {"cy": week // 4, "p": pid})
-    st = _state(client, t, pid)
-    assert st["recommendation"] is None and st["recommendation_note"]
-    with engine.begin() as c:
-        c.execute(text("update players set growth=0, batting=potential, bowling=potential, fielding=potential, "
-                       "pace_handling=potential, spin_handling=potential, power=potential, accuracy=potential, "
-                       "composure=potential where id=:p"), {"p": pid})
-    st = _state(client, t, pid)
-    assert st["recommendation"] is None and "potential" in st["recommendation_note"]
+        assert not {"recommendation", "recommendation_note", "potential"} & set(st)
+        assert len(st["skills"]) == 8
 
 
 def test_next_session_upgrade_flag(client: TestClient, token, engine: Engine) -> None:  # type: ignore[no-untyped-def]

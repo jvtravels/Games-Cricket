@@ -70,4 +70,15 @@ s50 `/staff/operations` browser-checked at 390 px against a local API: granted v
 Founder rule: an opponent's playing XI is never shared. The API and this screen never return or hint at their selected XI, bench, batting order, line-up presets, captain or keeper, batting, bowling or phase plans, toss choices or commands, and nothing is listed in line-up order or framed as a "likely XI".
 | ID | Route / page | Main action and data | Acceptance / edge case |
 |---|---|---|---|
-| 56 | /opp?c=[clubId] (from lobby s29, Home next match, club history) | Overview (record, squad shape, role counts), key batters and bowlers, batting depth, bowling variety, powerplay 1–6 / middle 7–15 / death 16–20, batting vs pace and vs spin, recent results, head to head, evidence-based recommendations (policy opp-advice-v1) | built only from finished matches (last 10) and public profile fields; identical before and after the opponent changes line-up or plans; fewer than 3 matches shows "thin evidence"; unknown or private club 404; splits start with matches played after migration 0046 |
+| 56 | /opp?c=[clubId] (from lobby s29, Home next match, club history) | Overview (record, squad shape, role counts), key batters and bowlers, batting depth, bowling variety, powerplay 1–6 / middle 7–15 / death 16–20, batting vs pace and vs spin, recent results, head to head. No advice on how to play them (founder 2027-01-01) | built only from finished matches (last 10) and public profile fields; identical before and after the opponent changes line-up or plans; with no finished matches the header says so; unknown or private club 404; splits start with matches played after migration 0046 |
+
+## Addendum 2027-01-01: competitive, not easy (founder decision)
+Founder: "we want to make game competitive not easy". Screens describe facts (the squad, sale prices, pitch rules, a player's numbers); they never make the manager's choice for them. Removed from the API and screens: the recommended XI and its pitch variants, form-based pick and drop advice, "better player left out" weakness, suggested training skill, auction engine-strength signals and intel risks that judge a price (`above_range`, `buy_now_high`, `role_covered`), Home "Suggestions, optional", pitch text telling you whom to pick, and `recommended_variant`. Kept: bench cover, usual line-up column, recent-sale price range and comparables, role counts against the typical XI shape, replacement rating change, age and potential facts, thin market, squad full and purse.
+| ID | Route / page | Change | Acceptance |
+|---|---|---|---|
+| 06 | /home | no suggestions section | desk response has no `recommendations` |
+| 17 | /players/[id]/training | no "Suggested this week" card or chip | training state has no `recommendation`, `recommendation_note` or `potential` |
+| 18 | /squad/lineup | "Squad analysis" link, no "Recommended XI" | — |
+| — | /analysis (squad analysis) | size, balance, strength, weaknesses, bench cover; Edit line-up and Saved line-ups | no `recommended`, `form`, `note`; no variant query |
+| — | market intel and price guide | facts only; label "Recent sales (median)" not "Fair value" | no `signals`; no price-judging risks |
+| 29 | pitch report | engine facts only; button "Edit line-up" | no `recommended_variant`; no "in the XI" or "makes the most" text |

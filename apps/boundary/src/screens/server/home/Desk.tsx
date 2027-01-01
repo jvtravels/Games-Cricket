@@ -184,19 +184,3 @@ export function QuickActions({ items }: { items: Desk["quick_actions"] }) {
     </nav>
   );
 }
-
-export function Recommendations({ items }: { items: Desk["recommendations"] }) {
-  if (items.length === 0) return null;
-  return (
-    <section className="raise" aria-label="Suggestions for your club" style={{ padding: "8px 14px" }}>
-      <Lbl>Suggestions, optional</Lbl>
-      {items.map((r, i) => (
-        <div key={r.key} style={{ padding: "8px 0", borderTop: i ? "1px dashed var(--line)" : "none", display: "grid", gap: 4 }}>
-          <div style={{ fontWeight: 700, fontSize: 14 }}>{r.title}</div>
-          <div style={{ fontSize: 12, color: "var(--muted)" }}><b style={{ color: "var(--text)" }}>Why: </b>{r.reason}</div>
-          <button className="btn g" onClick={() => navigate(r.route)} style={{ minHeight: 44, justifySelf: "start" }}>{r.action_label} ›</button>
-        </div>
-      ))}
-    </section>
-  );
-}

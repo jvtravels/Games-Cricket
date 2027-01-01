@@ -2,6 +2,7 @@ import { forgetLocalData } from "./local";
 import { create } from "zustand";
 import { api, ApiError, onWaking, setTokenProvider, type Me, type Roster, type Wallet, type Lineup, type Tactics, type Inbox, type CalendarItem } from "./client";
 import { accessToken, signOut } from "../auth";
+import { forgetAgeConfirmation, settleAge } from "./age";
 import { useGame } from "../store";
 
 setTokenProvider(accessToken);
@@ -38,7 +39,8 @@ export const useServer = create<ServerState>((set, get) => ({
   load: async () => {
     set({ status: "loading", error: null });
     try {
-      const me = await api.me();
+      // A sign-up tick waiting on this device (e.g. after the Google redirect) is sent here, once.
+      const me = await settleAge(await api.me());
       if (!me.club) { set({ me, wallet: null, roster: null, status: "ready" }); return; }
       const [wallet, roster] = await Promise.all([api.wallet(), api.roster()]);
       set({ me, wallet, roster, status: "ready" });
@@ -56,5 +58,5 @@ onWaking((waking) => useServer.setState({ waking }));
  *  the signed-in flags. The next boot then starts at sign-in instead of calling the API without a session. */
 export async function signOutAndForget() {
   try { await signOut(); }
-  finally { useServer.getState().clear(); useGame.setState({ user: null, onboarded: false }); }
+  finally { forgetAgeConfirmation(); useServer.getState().clear(); useGame.setState({ user: null, onboarded: false }); }
 }

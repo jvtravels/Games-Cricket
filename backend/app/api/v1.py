@@ -10,6 +10,8 @@ from app.config import settings
 from app.contracts.v1 import (
     AdCallback,
     AdOfferIn,
+    AgeConfirmationIn,
+    AgeConfirmationOut,
     AuctionInsight,
     AuctionOut,
     BidOut,
@@ -70,9 +72,10 @@ from app.contracts.v1 import (
     ReleasePlayer,
     Roster,
     Scorecard,
-    ScoutAcceptOut,
-    ScoutDeclineOut,
     ScoutOut,
+    ScoutSignOut,
+    ScoutTripIn,
+    ScoutTripOut,
     SeasonMember,
     SeasonOut,
     ShopBuyOut,
@@ -147,9 +150,29 @@ def _club(conn: Any, account_id: Any) -> ClubOut | None:
 @router.get("/me", response_model=Me)
 def me(request: Request, p: CurrentPrincipal) -> Me:
     def work(c: Any) -> Me:
+        confirmed = c.execute(text("select age_confirmed_at is not null from accounts where id=:a"),
+                              {"a": p.account_id}).scalar_one()
         n = guest_notice(c, p.account_id)
         return Me(account_id=p.account_id, status=p.status, club=_club(c, p.account_id),
-                  guest_notice=GuestNotice(**n) if n else None)
+                  guest_notice=GuestNotice(**n) if n else None, age_confirmed=bool(confirmed))
+    return run_in_transaction(request.app.state.engine, work)
+
+
+AGE_POLICY = "min-age-13-v1"  # RELEASE_GATES decision 4; a new rule gets a new policy id
+
+
+@router.post("/me/age-confirmation", response_model=AgeConfirmationOut)
+def post_age_confirmation(body: AgeConfirmationIn, request: Request, p: CurrentPrincipal) -> Any:
+    """Record the minimum-age confirmation once (database clock). Repeats return the first record unchanged, so no
+    Idempotency-Key is needed. Works for guests: it carries no value and affects nobody else."""
+    hit(request.app.state.engine, f"write:{p.account_id}", WRITE_LIMIT, 60)
+
+    def work(c: Any) -> AgeConfirmationOut:
+        c.execute(text("update accounts set age_confirmed_at=now(), age_policy=:pol, version=version+1, updated_at=now() "
+                       "where id=:a and age_confirmed_at is null"), {"a": p.account_id, "pol": AGE_POLICY})
+        r = c.execute(text("select age_confirmed_at, age_policy from accounts where id=:a"),
+                      {"a": p.account_id}).one()
+        return AgeConfirmationOut(age_confirmed_at=r.age_confirmed_at, age_policy=r.age_policy)
     return run_in_transaction(request.app.state.engine, work)
 
 
@@ -931,23 +954,23 @@ def ads_callback(body: AdCallback, request: Request) -> Any:
 
 
 @router.get("/scout", response_model=ScoutOut)
-def scout_offer(request: Request, p: CurrentPrincipal) -> Any:
+def scout_status(request: Request, p: CurrentPrincipal) -> Any:
     return run_in_transaction(request.app.state.engine,
-                              lambda c: scouting.current(c, _my_club_id(c, p.account_id).id))
+                              lambda c: scouting.status(c, _my_club_id(c, p.account_id).id))
 
 
-@router.post("/scout/{offer_id}/accept", response_model=ScoutAcceptOut)
-def scout_accept(offer_id: UUID, request: Request, response: Response, p: CurrentPrincipal,
-                 idempotency_key: IdemKey = None) -> Any:
-    return _idem_write(request, response, p, idempotency_key, f"POST /v1/scout/{offer_id}/accept", {},
-                       lambda c, club: scouting.accept(c, club, offer_id))
+@router.post("/scout/trips", response_model=ScoutTripOut, status_code=201)
+def scout_trip(body: ScoutTripIn, request: Request, response: Response, p: CurrentPrincipal,
+               idempotency_key: IdemKey = None) -> Any:
+    return _idem_write(request, response, p, idempotency_key, "POST /v1/scout/trips", body.model_dump(),
+                       lambda c, club: scouting.send(c, club, body.kind, body.criteria.model_dump()), ok=201)
 
 
-@router.post("/scout/{offer_id}/decline", response_model=ScoutDeclineOut)
-def scout_decline(offer_id: UUID, request: Request, response: Response, p: CurrentPrincipal,
-                  idempotency_key: IdemKey = None) -> Any:
-    return _idem_write(request, response, p, idempotency_key, f"POST /v1/scout/{offer_id}/decline", {},
-                       lambda c, club: scouting.decline(c, club, offer_id))
+@router.post("/scout/prospects/{prospect_id}/sign", response_model=ScoutSignOut)
+def scout_sign(prospect_id: UUID, request: Request, response: Response, p: CurrentPrincipal,
+               idempotency_key: IdemKey = None) -> Any:
+    return _idem_write(request, response, p, idempotency_key, f"POST /v1/scout/prospects/{prospect_id}/sign", {},
+                       lambda c, club: scouting.sign(c, club, prospect_id))
 
 
 @router.get("/club/identity", response_model=IdentityOut)

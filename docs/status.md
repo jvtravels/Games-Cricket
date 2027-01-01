@@ -1349,6 +1349,79 @@ Risks
 - Rollback: republish the previous build (ecb2487 era) with `wrangler pages deploy`, or roll back in the Cloudflare Pages dashboard.
 - Deployed (2027-01-01): web from ebf81ae published to boundary-web.pages.dev and the staging alias (check-dist-secrets ok, 15 files; served index.html matches the build). No DB or API change. Human check in the Tempo browser on the founder's club (look only): header (₹35.9 Cr, 250 coins, bell), the new tab bar and page titles showed on Home, Auction, Leagues and Club and navigation worked. Seen: `/v1/league-invites` and `/v1/friends` return 404 from the staging API (not part of this change; the API may be behind the web). Header purse reads "₹35.9 Cr" while Market reads "₹35.90 Cr" (cosmetic).
 
+## Weekly scouting, scout-v2 (2027-01-01, branch feat/weekly-scouting, flag `scouting` OFF)
+- Founder request: a weekly scout for a small fee. The manager picks role, home region, batting hand, bowling
+  type (filtered by role) and ready-now or raw; the scout returns 3 players aged 17 to 20 with exact current
+  skills and a potential range (the ceiling never leaves the server). Sign at most one, for 100 L. A trip costs
+  20 Coins, burned through the ledger. Weeks start Monday, Asia/Kolkata, on the database clock.
+- Founder rule amendment (2027-01-01, AskUserQuestion answer "Ad = 1 extra trip/week", owner may update rules):
+  one verified rewarded video may unlock ONE extra scouting trip per week. It grants no money and no Coins,
+  needs both `scouting` and `ads_rewarded` (both off), and is not a reroll of an existing trip: the earlier
+  trip and its prospects stay as they were.
+- Changed files: backend/alembic/versions/0051_scout_trips.py (new; numbered 0049 until merge, re-pointed after 0050); backend/app/domains/scouting/service.py;
+  backend/app/domains/ads/rewards.py; backend/app/contracts/v1.py; backend/app/api/v1.py; backend/app/core/errors.py;
+  backend/app/domains/wallet/history.py; backend/dev/economy_sim.py; backend/dev/e2e_seed.py (`--scouting`, local
+  or test database only); backend/tests/api/test_scouting.py; backend/tests/unit/test_economy_sim.py;
+  apps/boundary/src/api/scout.ts; apps/boundary/src/api/ads.ts; apps/boundary/src/screens/server/ScoutCard.tsx;
+  apps/boundary/e2e-api/signed-in.spec.ts; packages/contracts/openapi.json; docs/economy-sim-report.md.
+- Database guarantees: one trip per club, week and kind (unique); at most one signing per trip (partial unique
+  index); an ad trip needs its own granted offer (unique, check). Fees and signings go through balanced ledger
+  postings with business keys; requests are idempotent.
+- Evidence (executed): ruff pass; mypy "no issues found in 102 source files"; full backend suite 632 passed,
+  2 skipped; scouting + ads tests 38 passed; simulator unit tests 15 passed; web tsc pass, Floodlight colour check
+  pass, lint 0 errors, unit 28 passed; e2e "scouting: choose what to look for ..." passed against a local API
+  with the flag on in that local database only (send for 20 Coins, 3 Spinner prospects, sign one, the player
+  appears in the squad, no horizontal scroll at 390 px, axe no serious or critical issues); full signed-in
+  e2e suite 33 passed, 2 skipped (the two need a live match, which is never started).
+- Not run: `npm run contract` (needs a configured service, printed "The service is not configured"); no
+  staging migration and no deploy (the flag is off, nothing visible changes).
+- Simulation gate: FAILED at the founder prices (see docs/economy-sim-report.md, "Weekly scouting, scout-v2").
+  The flag must stay off until a re-tuned policy passes.
+- Risks: migration 0049 points at 0045 because 0046 to 0048 are on other open branches; re-point
+  down_revision to the latest head before merging. The old scout-v1 offer endpoints are removed (the flag was
+  off, so no player used them); table scout_offers is kept read-only.
+- Rollback: `alembic downgrade 0045` (drops scout_trips and scout_prospects, restores the ad_offers currency
+  check) and revert the branch. With the flag off there is nothing to undo for players.
+- Separate Scouting screen (founder request "i want a seprate scouting screen please with all navigations and
+  stuffs sorted", 2027-01-01):
+  - Route `/scout` (registry id `scout`, group Club), a tool screen without the tab bar: summary (weekly trip,
+    Coins, week resets), "Where to look" (5 choices, Send scout for 20 Coins, the extra trip when unlocked),
+    "This week's prospects" (sign one; a signed player shows "Signed" and "Open profile"), "How scouting works".
+    Loading, flag-off ("Scouting is not open yet"), error with Try again, empty and squad-full states.
+  - The Club tab card is now a single button to `/scout`, placed under Purse and Coins, with one status line
+    (ready / prospects waiting / next trip in N days). Hidden while the flag is off.
+  - Navigation: "Back to Club" on Scouting; the squad player profile's back button is now "Back" and returns to
+    the screen it was opened from (squad, scouting, line-up), falling back to Home when opened directly (it used
+    to always go to Squad). The success note now appears only after the list refreshes.
+  - Changed files: apps/boundary/src/screens/server/Scout.tsx (new); ScoutCard.tsx; squad/Club.tsx;
+    squad/index.ts; profile/Profile.tsx; src/registry.ts; e2e-api/signed-in.spec.ts.
+  - Evidence (executed, local API, flag on in the local database only, fresh seeded club): e2e "scouting: open
+    from the Club tab, choose what to look for, send for Coins, sign one, open his profile, back to Club" passed
+    (profile Back returns to /scout, Back to Club returns to /club); new axe check "Scouting" passed; full
+    signed-in e2e 34 passed, 2 skipped; tsc pass; Floodlight colour check pass (175 files); lint 0 errors
+    (99 warnings, existing pattern); unit 28 passed. Backend unchanged in this step.
+  - Risk: profile Back opened from a shared link goes Home instead of Squad. Rollback: revert these files.
+- Scouting replaces "New talent" auctions (policy v2-scout-only; founder 2027-01-01: "new talent does not make
+  sense in auction until and unless users sell scouted player", chosen option "Replace; released leave"):
+  - While flag `scouting` is on: the market feeder lists no system lots and returns policy `v2-scout-only`;
+    launch seeding (`seed_initial_lots`) adds none; lots already open run to their end; players left in the
+    pool leave the game (status released, history reason `new_talent_off`); releasing a player sends him to
+    released instead of the pool. With the flag off nothing changes (policy v1-0.45).
+  - Changed files: backend/app/domains/market/feeder.py; backend/app/domains/players/release.py;
+    backend/tests/api/test_scouting.py (2 new tests, written first and seen failing); backend/dev/economy_sim.py
+    (4 scout_only scenarios); docs/economy-sim-report.md (section "Scouting replaces New talent").
+  - Evidence (executed): full backend suite on a fresh database 634 passed, 2 skipped; ruff pass; mypy app
+    "no issues found in 102 source files"; simulator unit tests 15 passed; `--launch` report: scout_only,
+    scout_only_coins and scout_only_grant_coins PASS all four gates; the 50% signing sensitivity FAILS.
+    One earlier run of the three related test files had test_release_rules fail once; two reruns of the same
+    files and the full suite passed, cause not found (watch for flakiness).
+  - Simulation gate: PASSES for this combined policy. Switching on still needs founder approval of the
+    deploy (migration 0049 on staging with a backup first, backend and web deploy, then the flag).
+  - Risks: thin affordability margin with Coin faucets (0.879 vs 0.85); Purse build-up and higher prices
+    without the New talent sink; a small early player base means a thin auction.
+  - Rollback: turn flag `scouting` off (the feeder resumes v1 on its next run; players already released stay
+    released); or revert the commit.
+
 ### Restore drill and uptime monitor (2027-01-01)
 - Staging restore drill PASS at 2027-01-01 16:49 UTC with the new `backend/dev/restore_drill_csv.py`. The local `pg_dump` is 16.2 and the staging server is Postgres 17.12, so `dev/backup_drill.py` (pg_dump based) cannot read it. The new drill copies every table of schema `public` to CSV inside one read-only REPEATABLE READ snapshot, creates a new local scratch database, runs `alembic upgrade` to the snapshot's revision, and loads the rows. It then checks that every table's row count equals the snapshot's and runs the same 7 ledger invariants as `backup_drill.py`, and finally drops the scratch database. Output: snapshot version 0045, 61 tables, 17,180 rows; restored version 0045, 61 tables, 17,180 rows; row-count mismatches none; unbalanced_transactions 0, transactions_with_under_two_entries 0, entries_crossing_currency 0, balances_not_equal_entries 0, negative_club_balances 0, currencies_not_conserved 0, escrow_not_matching_holds 0. The source is only read. Target-name and local-only guards are shared with `backup_drill.py`, and the drill only drops a database it created itself.
 - What the drill does not prove: it is a logical restore (data plus migrations), not a restore of Supabase's own physical backup, and it does not measure RTO for a full platform restore.
@@ -1366,6 +1439,10 @@ Risks
 - Rollback: `alembic downgrade 0045` (drops the table only); revert the PR. The web hides the Scout link when `opponent_id` is missing.
 - Seen, not fixed: `POST /v1/dev/seasons/{id}/fast-forward` (dev only) returns 500 when one of the clubs already has a live fixture (the one-live-fixture guard).
 - Deployed (2027-01-01): web from the merge of origin (opposition analysis, restore drill) plus the midnight navy background gradient (#030D16 / #07080D / #020B12 with 2% grain) published to boundary-web.pages.dev and the staging alias (served index.html matches the build; check-dist-secrets ok). Typecheck, colour check and static Playwright 10 passed. Human check in the Tempo browser on the founder's club (look only): Home, Squad and Leagues show the header, tab bar, page titles and the darker navy background; navigation worked. Still the Floodlight departure noted above (navy background gradient joins the header, tab bar and heading).
+- Human check after deploy (2027-01-01, staging, look only, founder's club, 390px): a rival manager's club page shows "Opposition report"; the report renders every section (how to play them, key batters and bowlers marked "Not a prediction of who plays", by phase, pace/spin, depth, variety, squad shape "Their chosen XI stays private.", recent, head to head, privacy footer). 0 page errors, no horizontal scroll. Two problems found:
+  - With no finished matches the advice read "Only 0 of their matches have phase data so far." Founder decision (2027-01-01): remove the "How to play them" suggestions entirely, as advice is not good for players. Removed from the API (`recommendations`, `OppAdvice`, `sample.advice_policy`, policy `opp-advice-v1`), the screen and the matrix; the report now gives facts only. The header already says when there are no finished matches yet.
+  - The report returned 404 ("Club not found") for host clubs, which fill most leagues, so the Scout and club-page links to them were dead. Fixed (branch `fix/opposition-hosts`): the report accepts host clubs through `public_profile(..., include_hosts=True)`; unknown and closed clubs still 404. The host club's public page (s39) still 404s from the league table, as before this feature; left for a founder decision (show a minimal host page, or stop linking host rows).
+  - Tests: new `test_host_clubs_can_be_scouted_but_keep_their_selection_private` (200, no banned keys, public page still 404) and the report tests assert `recommendations` is absent. Checks on a fresh database: backend 669 passed, 2 skipped; ruff clean; mypy no issues (111 files); OpenAPI regenerated, `--check` ok; web tsc clean, lint 0 errors, colour check passed, unit 38 passed. Needs an API redeploy on Render; the web must deploy after the API (old web expects `recommendations`). Rollback: revert the PR (no migration).
 
 ### Purse grant tuned: grant-v2 (2027-01-01)
 - Founder decision: tune, then decide. New `python -m dev.economy_sim --tune` sweep (no ads, no scouting, no daily/shop; receive cap 600 L). 250 L per 28 days is the smallest grant that passes all four gates at worst seed in early launch, scale with hosts, scale, and collusion with the receive cap. Top-decile share under collusion is 0.240 against the 0.25 limit, a thin margin. Details and raw output: `docs/economy-sim-report.md` "Grant tuning".
@@ -1401,6 +1478,48 @@ Founder decision 2027-01-01: screen 48 is an in-app report stored on the server 
 - Risks: an absent guest gets no warning before release. Friendships of a released club are kept (it may still show in a friend's list). Data export lists only the current club, not a released one. A released guest's old club keeps its name in histories next to any new club with the same name. Lock order (account, club, then trade/season) can deadlock with a concurrent trade cancel; `run_in_transaction` retries.
 - Rollback: turn `guest_release` off (stops warnings and releases at once). Code: revert the commit. Schema: `alembic downgrade 0045` (released clubs are re-attached to placeholder accounts with status `deleted`; players already returned to the pool stay there).
 - Phase gate: turning the flag on in staging or production needs founder approval and the human check.
+
+## Pending items closed: grant-v2, support reports, guest release, age record (2027-01-01)
+
+Founder answers 2027-01-01: "Tune, then decide" (money flags), "In-app report" (screen 48), "Warn, then release" (guests), plus the 13+ record from RELEASE_GATES decision 4.
+
+- Merged:
+  - PR #18: grant-v2 = 250 L per 28 days. It passes all launch gates in the tune sweep; collusion top-10 share is 0.240 against the 0.25 limit.
+  - PR #19: support reports, migration 0047.
+  - PR #21: guest release, migration 0048.
+  - PR #22: age record, migration 0050.
+  - Migration chain: 0045 → 0046 (b7, opposition analysis) → 0047 → 0048 → 0050. 0049 (scouting trips, PR #20) re-points when it merges.
+- PR #21 was merged while its backend and e2e-api checks were still running (the watch returned early and there is no branch protection). All six checks then finished green on the same commit. Locally the full suite had passed (651 passed, 2 skipped).
+- Staging DB: migrated 0046 → 0047 → 0048 → 0050. Before each step a read-only CSV snapshot was taken under `~/.cache/boundary-wt/backups/pre00NN-*`: 17,181, 17,181 and 17,183 rows. 0050 was applied before PR #22 merged, so new code never meets an old schema.
+- Staging flags turned on: `purse_grant` (the API already runs grant-v2; no claims existed under v1) and `guest_release`. Every account got `last_seen_at = now` at migration, so no club can be released before about 31 Jan 2027. Already on: engine_v7, form_effects, pitch_reports, live_matches, receive_cap, friends, staff_console. Still off: daily reward, shop, scouting, ads, sponsors, purchases, vouchers.
+- Staging API: it served the PR #21 code (guest_notice in `/v1/me`, support routes) but had not picked up PR #22 about 15 minutes after the merge, so `/v1/me/age-confirmation` is not live yet. Until the next manual Render redeploy, the web never shows the age gate (the field is missing, so it does not block).
+- Web published from d8c23c7 to both Pages branches (production alias and `staging`). The secret scan passed.
+- Human check in the Tempo browser, signed in as RR, 390 px:
+  - Club → Settings → "Support and reports" opens screen 48 with the FAQ, categories, counter and limits text.
+  - A 9-character message shows "1 more character needed" with Send disabled.
+  - One labelled test report was sent: "Report sent", reference 0FCDE376, listed as "Open, waiting for staff". The row exists on staging.
+  - Home loads; no guest notice (expected for an active account). Wallet shows "Cycle grant: Claim ₹2.50 Cr" (not claimed, to leave the club's purse alone).
+  - `/staff/operations` shows "Page not found" for this non-staff account, as designed.
+  - Not checked: the age gate (needs the API redeploy), the guest warning (needs 23 days away), the pitch report (RR has no fixtures yet).
+- Open points:
+  - `staff_members` is empty on staging, so nobody can read or resolve reports until the founder grants a staff member (CLI, audited, MFA).
+  - Small visual nits: the Claim button is white rather than cobalt, and the "Sent" badge uses a person icon.
+- Risks: the thin collusion margin for grant-v2; report spam is capped per account only; the staff viewer role can resolve; the restore drill is logical, not a Supabase physical restore.
+- Rollback:
+  - Flags: turn `purse_grant` or `guest_release` off in `feature_flags`.
+  - Code: revert the merge commits.
+  - Schema: `alembic downgrade 0048 / 0047 / 0046` in order.
+  - Data: restore from the pre-migration snapshots if needed.
+
+## Update 2027-01-01 (competitive, not easy; branch feat/competitive-no-answers)
+- Founder decision 2027-01-01: "we want to make game competitive not easy". Research picked the places where the game answered decisions for the manager; those were removed, descriptive facts were kept (see SCREEN_MATRIX addendum of the same date).
+- Removed (API + web): line-up "In form, not in your XI" swap hint card (form arrows stay); recommended XI with Balanced/Spin/Pace variants and one-tap apply; form pick/drop advice; `better_unpicked` weakness; training "Suggested this week"; auction intel `signals` (engine scoring formulas) and risks `above_range`, `buy_now_high`, `role_covered`; Home "Suggestions, optional"; prescriptive pitch effects and `recommended_variant`. "Fair value" relabelled "Recent sales (median)".
+- Deliberately kept: "Fits my squad" market filter (compares role counts with the public typical XI that squad analysis already shows; saved searches depend on it) and exact potential in the market (changing what is visible is a game-design proposal, not part of this change).
+- Changed files: backend/app/domains/squad/{analysis,__init__}.py, backend/app/api/squad.py, backend/app/contracts/{squad,v1}.py, backend/app/domains/players/{training,development}.py, backend/app/domains/market/insight.py, backend/app/domains/home/desk.py, backend/app/domains/match/conditions.py, tests (squad_management, player_form, training_development, market_insight, home_desk, golden/pitch_conditions), packages/contracts/openapi.json, apps/boundary src/api/{squad,desk,intel,squadExtra,client}.ts, screens squad/{Analysis,Home,Lineup}, home/Desk, market/{Intel,PlayerHistory}, profile/Training, league/PitchReport, e2e-api/signed-in.spec.ts, docs.
+- No migration, no engine change (V3 weights untouched), no economy change.
+- Compatibility: the new web ignores extra fields from the old API (zod non-strict); the old web requires `recommendations` (Home) and `recommended` (squad analysis), so it would fail against the new API. Deploy the web first, then the API. Render API redeploy is manual (founder).
+- Rollback: revert the merge commit and redeploy web and API.
+- Risk: fewer hints make onboarding harder for new managers; Squad analysis weaknesses and bench cover remain as the factual guide.
 
 ## Feature flags: friends, staff_console on; bowling_plans kept off after balance check (2027-01-01)
 

@@ -51,6 +51,19 @@ class Me(Strict):
     status: str
     club: ClubOut | None
     guest_notice: GuestNotice | None = None
+    age_confirmed: bool
+
+
+class AgeConfirmationIn(Strict):
+    """The sign-up checkbox "I am 13 or older". Only this exact shape is accepted; no birth date or age."""
+    model_config = ConfigDict(extra="forbid", strict=True)
+    minimum_age: Literal[13]
+    confirmed: Literal[True]
+
+
+class AgeConfirmationOut(Strict):
+    age_confirmed_at: datetime
+    age_policy: str
 
 
 class PlayerOut(Strict):
@@ -115,11 +128,6 @@ class SkillState(Strict):
     next_session_upgrade: bool  # the next session raises this skill by at least a point
 
 
-class TrainingSuggestion(Strict):
-    skill: str
-    reasons: list[str]  # one or two plain sentences
-
-
 class SkillChange(Strict):
     source: Literal["training", "ageing"]
     skill: str
@@ -136,8 +144,6 @@ class TrainingState(Strict):
     growth_cap: int
     xp_per_session: int
     skills: list[SkillState]
-    recommendation: TrainingSuggestion | None
-    recommendation_note: str | None  # why there is no suggestion
     history: list[SkillChange]  # skill changes while at the caller's club, newest first
 
 
@@ -563,7 +569,6 @@ class PitchRule(Strict):
     name: str
     summary: str
     effects: list[str]
-    recommended_variant: Literal["balanced", "pace", "spin"]
 
 
 class ConditionsRules(Strict):
@@ -767,7 +772,7 @@ class CompareOut(Strict):
 
 
 class AdOfferIn(Strict):
-    currency: str  # 'purse' | 'coins'
+    currency: str  # 'purse' | 'coins' | 'scout_trip'
     placement: str
 
 
@@ -777,9 +782,46 @@ class AdCallback(Strict):
     signature: str = Field(min_length=16, max_length=200)
 
 
-class ScoutOffer(Strict):
+class ScoutChoice(Strict):
+    value: str
+    label: str
+
+
+class ScoutBowlingChoice(Strict):
+    value: str
+    label: str
+    roles: list[str]
+
+
+class ScoutFocusChoice(Strict):
+    value: str
+    label: str
+    note: str
+
+
+class ScoutOptions(Strict):
+    roles: list[str]
+    regions: list[str]
+    batting_hands: list[ScoutChoice]
+    bowling_styles: list[ScoutBowlingChoice]
+    focus: list[ScoutFocusChoice]
+
+
+class ScoutCriteria(Strict):
+    role: str | None = Field(default=None, max_length=40)
+    region: str | None = Field(default=None, max_length=40)
+    batting_hand: str | None = Field(default=None, max_length=10)
+    bowling_style: str | None = Field(default=None, max_length=40)
+    focus: str | None = Field(default=None, max_length=10)
+
+
+class ScoutCriteriaView(ScoutCriteria):
+    labels: list[str]
+
+
+class ScoutProspect(Strict):
     id: str
-    status: str
+    slot: int
     name: str
     role: str
     age: int
@@ -787,27 +829,59 @@ class ScoutOffer(Strict):
     batting: int
     bowling: int
     fielding: int
+    batting_hand: str
+    bowling_style: str | None
+    region: str
     potential_low: int
     potential_high: int
-    price_lakh: int
+    signed: bool
+
+
+class ScoutTrip(Strict):
+    id: str
+    kind: str
+    criteria: ScoutCriteriaView
+    fee_coins: int
+    sign_price_lakh: int
     policy_version: str
     expires_in_seconds: int
-    next_cycle_in_seconds: int
+    open: bool
+    signed_prospect_id: str | None
+    prospects: list[ScoutProspect]
+
+
+class ScoutExtraTrip(Strict):
+    enabled: bool
+    used: bool
+    unlocked: bool
+    can_watch: bool
 
 
 class ScoutOut(Strict):
-    offer: ScoutOffer
+    policy_version: str
+    fee_coins: int
+    sign_price_lakh: int
+    prospects_per_trip: int
+    week_ends_in_seconds: int
+    options: ScoutOptions
+    weekly_trip_available: bool
+    extra_trip: ScoutExtraTrip
+    trips: list[ScoutTrip]
 
 
-class ScoutAcceptOut(Strict):
-    offer_id: str
+class ScoutTripIn(Strict):
+    kind: str = Field(default="weekly", max_length=10)  # 'weekly' | 'ad'
+    criteria: ScoutCriteria = Field(default_factory=ScoutCriteria)
+
+
+class ScoutTripOut(Strict):
+    trip: ScoutTrip
+
+
+class ScoutSignOut(Strict):
+    prospect_id: str
     player_id: str
     price_lakh: int
-
-
-class ScoutDeclineOut(Strict):
-    offer_id: str
-    status: str
 
 
 class IdentityOptions(Strict):
@@ -1002,16 +1076,9 @@ class OppVariety(Strict):
     styles: list[OppStyleCount]
 
 
-class OppAdvice(Strict):
-    code: str
-    text: str
-    evidence: str
-
-
 class OppSample(Strict):
     matches: int
     window: int
-    advice_policy: str
 
 
 class OppClub(Strict):
@@ -1038,7 +1105,6 @@ class OppositionReportOut(Strict):
     vs_spin: OppSplit
     recent: list[PublicResult]
     head_to_head: HeadToHead | None
-    recommendations: list[OppAdvice]
     sample: OppSample
 
 
@@ -1110,14 +1176,6 @@ class DeskActivity(Strict):
     player_id: UUID | None
 
 
-class DeskRecommendation(Strict):
-    key: str
-    title: str
-    reason: str
-    action_label: str
-    route: str
-
-
 class DeskQuickAction(Strict):
     key: str
     label: str
@@ -1131,7 +1189,6 @@ class DeskOut(Strict):
     attention: list[DeskAttention]
     overview: DeskOverview
     activity: list[DeskActivity]
-    recommendations: list[DeskRecommendation]
     quick_actions: list[DeskQuickAction]
 
 
@@ -1182,15 +1239,6 @@ class InsightReplacement(Strict):
     deltas: dict[str, int]
 
 
-class InsightSignal(Strict):
-    key: str
-    label: str
-    why: str
-    value: float
-    squad_best: float | None
-    rank: int
-
-
 class InsightRisk(Strict):
     code: str
     severity: Literal["info", "warn"]
@@ -1206,7 +1254,6 @@ class AuctionInsight(Strict):
     development: InsightDevelopment
     fit: InsightFit
     replacement: InsightReplacement | None
-    signals: list[InsightSignal]
     risks: list[InsightRisk]
 
 
