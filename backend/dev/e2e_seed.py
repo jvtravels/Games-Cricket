@@ -1,6 +1,6 @@
 """LOCAL/CI ONLY: seed two clubs and two peer auctions for the browser e2e suite.
 
-  DATABASE_URL=... API_URL=http://127.0.0.1:8000 python -m dev.e2e_seed out.json
+  ENVIRONMENT=local DATABASE_URL=... API_URL=http://127.0.0.1:8000 python -m dev.e2e_seed out.json
 
 Refuses to run outside ENVIRONMENT=local|test. Uses the dev token signer, never real accounts."""
 import json

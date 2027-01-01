@@ -4,11 +4,21 @@ from dataclasses import dataclass
 from uuid import UUID
 
 from sqlalchemy import Connection, text
+from sqlalchemy.exc import IntegrityError
 
 from app.core.errors import ApiError, Reason
 from app.db import lock_resources
 
 Currency = str  # 'purse' | 'coins'
+
+# Postgres' generated name for "check (club_id is null or balance >= 0)" on ledger_accounts (migration 0001).
+# tests/integration/test_ledger.py pins it, so a renamed constraint fails CI instead of turning into a 500.
+NON_NEGATIVE_CHECK = "ledger_accounts_check3"
+
+
+class LedgerKeyConflict(RuntimeError):
+    """A business_key was reused for a different movement. A server bug, never a client error: the
+    transaction rolls back rather than reporting the earlier, different posting as success."""
 
 
 @dataclass(frozen=True)
@@ -74,6 +84,7 @@ def post(
         text("select id from journal_tx where business_key=:b"), {"b": business_key}
     ).scalar_one_or_none()
     if existing is not None:
+        _require_same(conn, existing, currency, entries, business_key)
         return existing, False
     tx_id = conn.execute(
         text(
@@ -91,11 +102,24 @@ def post(
                          "values (:t,:a,:c,:d)"),
                     {"t": tx_id, "a": e.account_id, "c": currency, "d": e.delta},
                 )
-    except Exception as exc:
-        if "ledger_accounts_check" in str(exc) or "balance" in str(exc):
+    except IntegrityError as exc:
+        diag = getattr(getattr(exc, "orig", None), "diag", None)
+        if getattr(diag, "constraint_name", None) == NON_NEGATIVE_CHECK:
             raise ApiError(409, Reason.INSUFFICIENT_FUNDS, "Insufficient available balance.") from exc
         raise
     return tx_id, True
+
+
+def _require_same(conn: Connection, tx_id: UUID, currency: Currency, entries: list[Entry],
+                  business_key: str) -> None:
+    """A replay must describe the same movement: currency and the multiset of (account, delta)."""
+    rows = conn.execute(text("select account_id, currency, delta from journal_entries where tx_id=:t"),
+                        {"t": tx_id}).all()
+    stored = sorted((str(r.account_id), r.currency, int(r.delta)) for r in rows)
+    wanted = sorted((str(e.account_id), currency, e.delta) for e in entries)
+    if stored != wanted:
+        # the key names the business event (no amounts, balances or tokens)
+        raise LedgerKeyConflict(f"ledger business_key reused with different entries: {business_key}")
 
 
 def balance(conn: Connection, account_id: UUID) -> int:

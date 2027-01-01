@@ -4,7 +4,9 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
-    environment: str = "local"
+    # Fail closed: unset means production. Local dev, CI and tests set ENVIRONMENT=local (or test) explicitly;
+    # anything other than local/test requires JWKS_URL and JWT_ISSUER at startup (app.main.create_app).
+    environment: str = "production"
     database_url: str = "postgresql+psycopg://boundary:boundary@localhost:5432/boundary"
     # JWT validation (Supabase Auth). All three are required outside tests.
     jwks_url: str = ""

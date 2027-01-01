@@ -3,6 +3,10 @@ a skip is NOT a pass and CI must provide the database."""
 import os
 from collections.abc import Iterator
 
+# The app defaults to ENVIRONMENT=production (fail closed). Tests run as local unless the caller says otherwise;
+# this must happen before app.config is imported anywhere.
+os.environ.setdefault("ENVIRONMENT", "local")
+
 import pytest
 from alembic.config import Config
 from sqlalchemy import Engine, text

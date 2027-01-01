@@ -18,6 +18,8 @@ jobs:
       - run: npm run build:web
         env:
           EXPO_PUBLIC_API_URL: ${{ vars.STAGING_API_URL }}
+      - name: Refuse to publish a bundle that contains a token
+        run: node scripts/check-dist-secrets.mjs dist
       - uses: cloudflare/wrangler-action@v3
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
