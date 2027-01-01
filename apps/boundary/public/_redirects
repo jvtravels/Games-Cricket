@@ -1,1 +1,3 @@
-/*  /index.html  200
+# No catch-all rule: Cloudflare Pages already serves index.html for unknown paths (there is no top-level 404.html),
+# and a "/* /index.html 200" rule would also answer missing /_expo/static chunks with HTML. Those now get a real 404
+# from dist/_expo/static/404.html (written by scripts/web-postbuild.js).

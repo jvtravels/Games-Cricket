@@ -32,3 +32,13 @@ if (fs.existsSync(sw)) { fs.writeFileSync(sw, fs.readFileSync(sw, 'utf8').replac
     console.log('web-postbuild: boot splash and font preload added');
   }
 }
+
+// A chunk that no longer exists (an old tab after a deploy, or the deploy itself still propagating) must fail as a 404.
+// Without this, Pages answers with the app's index.html, status 200, under the "immutable" cache header for
+// /_expo/static/*, and the browser keeps that HTML as the script: the app stays blank until the cache is cleared.
+// Pages serves a 404.html for missing files in its own folder and below, and only there.
+{
+  const nf = path.join(__dirname, '..', 'dist', '_expo', 'static', '404.html');
+  fs.writeFileSync(nf, '<!doctype html><meta charset="utf-8"><title>Not found</title><p>Not found. Reload the app to get the current version.</p>\n');
+  console.log('web-postbuild: _expo/static/404.html written');
+}
