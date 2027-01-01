@@ -53,6 +53,16 @@ def codes(row: Any) -> list[str]:
     return [*bat, *bowl, *ar]
 
 
+def match_codes(player: dict[str, Any]) -> list[str]:
+    """Codes for a player inside a match state (the kick-off snapshot the engine plays with). The snapshot has
+    no bowl_style column; v7 derives it from the id with the same rule as migration 0037."""
+    try:
+        bat, bowl, ar = v7.specialisations(player)  # type: ignore[no-untyped-call]
+    except KeyError:  # a snapshot missing a skill the rule reads: show nothing rather than guess
+        return []
+    return [*bat, *bowl, *ar]
+
+
 def with_specialisations(player: dict[str, Any]) -> dict[str, Any]:
     """A market player dict plus its specialisation codes (ListedPlayer.specialisations)."""
     return {**player, "specialisations": codes(player)}

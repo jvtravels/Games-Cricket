@@ -1174,6 +1174,10 @@ Risks
   - Trade offer and counter rows now show each player's best specialisation (8f0ee7e). The live bowler picker still does not.
   - CI at 8f0ee7e: backend, web, e2e, mobile and reference pass; e2e-api fails only the two older axe checks on Home and Wallet.
   - Staging rollback: `update feature_flags set enabled = false where name = 'engine_v7'`. New matches go back to v3, and matches already started keep their version.
+- Update 2027-01-01, live pickers: the live match bowler picker and the next-batter picker name each player's strongest bowling or batting specialisation (for example "Asha Rao, death-overs specialist, 2 overs left"). The codes come from the match's kick-off snapshot, with the same rule the engine plays, and only for the viewer's own players.
+  - Files: `backend/app/domains/match/live.py`, `backend/app/domains/players/specialisations.py` (`match_codes`), `backend/app/contracts/v1.py` (`LivePlayer.specialisations`), `packages/contracts/openapi.json`, `backend/tests/api/test_live_match.py` (new test), `apps/boundary/src/api/client.ts`, `apps/boundary/src/screens/server/Specialisations.tsx` (`bestSpec`), `apps/boundary/src/screens/server/league/Match.tsx`.
+  - Evidence: full backend suite 533 passed, 2 skipped on a fresh database; ruff and mypy clean; tsc clean; colour check passed; web unit tests 28 passed. Not browser-checked in a live match, because matches are the founder's test.
+  - Rollback: revert this commit. It is display only, with no migration and no engine change.
 
 ## 2027-01-01 — Squad management (spec section 9, P0)
 - What:
@@ -1210,3 +1214,11 @@ Risks
   - Guests can't save presets.
 - Rollback: `alembic downgrade 0039` drops the preset tables and the two club_tactics columns; then revert the files above.
 - Founder gate: approval needed before turning `bowling_plans` on, staging first.
+
+## 2027-01-01 — The test setup is now also the main app (founder decision)
+- Founder chose "Make test the main app": one free server, one database and one website. There is no separate production copy. Changes are tested locally first, then published.
+- Web: published from 3abc06b to the Cloudflare Pages production branch (`design/floodlight-canvas-and-web`), so https://boundary-web.pages.dev now serves the app. https://staging.boundary-web.pages.dev still works as an alias for test builds. A stray preview alias `main.boundary-web.pages.dev` was also created by mistake; it is harmless.
+- Server: the same Render service `boundary-api-staging` and the same Supabase database. `render.yaml` CORS_ORIGINS now lists both web addresses. The live Render setting must be changed by the founder; until then, API calls from boundary-web.pages.dev are refused (checked: preflight 400 for the new address, 200 for staging).
+- Google sign-in on the new address needs `https://boundary-web.pages.dev/**` in the Supabase Auth redirect list. Email code sign-in needs no change.
+- Risks: no separate test copy, so a bad publish reaches players directly. Player data and staging test data are the same database. engine_v7 is on.
+- Rollback: republish an earlier build with `wrangler pages deploy ... --branch design/floodlight-canvas-and-web`, or roll back in the Cloudflare Pages dashboard. Removing the new address from CORS_ORIGINS stops it talking to the server.

@@ -3636,6 +3636,36 @@
               }
             ],
             "title": "Overs Left"
+          },
+          "specialisations": {
+            "default": [],
+            "items": {
+              "enum": [
+                "opener",
+                "powerplay_aggressor",
+                "anchor",
+                "middle_order",
+                "spin_specialist",
+                "pace_specialist",
+                "finisher",
+                "keeper_batter",
+                "new_ball",
+                "swing",
+                "strike",
+                "fast",
+                "controller",
+                "attacking_spinner",
+                "economical",
+                "death",
+                "batting_all_rounder",
+                "bowling_all_rounder",
+                "pace_bowling_all_rounder",
+                "spin_bowling_all_rounder"
+              ],
+              "type": "string"
+            },
+            "title": "Specialisations",
+            "type": "array"
           }
         },
         "required": [

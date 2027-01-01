@@ -499,6 +499,7 @@ class LivePlayer(Strict):
     id: str
     name: str
     overs_left: int | None = None
+    specialisations: list[SpecialisationCode] = []
 
 
 class LiveScore(Strict):

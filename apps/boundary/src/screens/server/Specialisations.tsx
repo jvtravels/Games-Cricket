@@ -14,6 +14,14 @@ export const SPEC_LABEL: Record<SpecCode, string> = {
   pace_bowling_all_rounder: "Pace-bowling all-rounder", spin_bowling_all_rounder: "Spin-bowling all-rounder",
 };
 
+const BOWLING: ReadonlySet<SpecCode> = new Set<SpecCode>(["new_ball", "swing", "strike", "fast", "controller", "attacking_spinner", "economical", "death"]);
+
+/** The strongest bowling (or batting) specialisation as ", death-overs specialist" for option text; "" if none. */
+export function bestSpec(codes: readonly SpecCode[], bowling: boolean): string {
+  const c = codes.find((x) => BOWLING.has(x) === bowling && !x.endsWith("all_rounder"));
+  return c ? `, ${SPEC_LABEL[c].toLowerCase()}` : "";
+}
+
 /** "Finisher, plays spin well" for row text and screen-reader labels; "" when there are none. */
 export function specText(codes: readonly SpecCode[]): string {
   return codes.map((c, i) => (i === 0 ? SPEC_LABEL[c] : SPEC_LABEL[c].toLowerCase())).join(", ");
