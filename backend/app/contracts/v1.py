@@ -268,6 +268,12 @@ class SeasonOut(Strict):
     cancel_reason: str | None
     invite_expires_at: datetime | None
     invite_token: str | None
+    hosted: bool
+    joined_names: list[str]
+
+
+class PlayNow(Strict):
+    timezone: str = "Asia/Kolkata"
 
 
 class SeasonMember(Strict):
@@ -275,6 +281,7 @@ class SeasonMember(Strict):
     name: str
     city: str
     is_commissioner: bool
+    is_host: bool
 
 
 class LeaveOut(Strict):

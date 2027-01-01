@@ -48,6 +48,7 @@ from app.contracts.v1 import (
     NewTradeOffer,
     PlaceBid,
     PlayerOut,
+    PlayNow,
     PutLineup,
     PutTactics,
     ReleaseOut,
@@ -436,8 +437,9 @@ def player_release(player_id: UUID, body: ReleasePlayer, request: Request, respo
 
 @router.get("/leagues/discover", response_model=list[SeasonOut])
 def leagues_discover(request: Request, p: CurrentPrincipal,
-                     limit: Annotated[int, Query(ge=1, le=50)] = 20) -> Any:
-    return _with_club(request, p, lambda c, me: lg.discover(c, me, limit))
+                     limit: Annotated[int, Query(ge=1, le=50)] = 20,
+                     offset: Annotated[int, Query(ge=0, le=500)] = 0) -> Any:
+    return _with_club(request, p, lambda c, me: lg.discover(c, me, limit, offset))
 
 
 @router.get("/me/leagues", response_model=list[SeasonOut])
@@ -462,6 +464,14 @@ def league_create(body: NewLeague, request: Request, response: Response, p: Curr
                        lambda c, me: lg.create_league(c, me, body.name, body.visibility, body.capacity,
                                                       body.frequency, body.timezone, body.start_minute),
                        ok=201)
+
+
+@router.post("/leagues/play-now", response_model=SeasonOut, status_code=201)
+def league_play_now(body: PlayNow, request: Request, response: Response, p: CurrentPrincipal,
+                    idempotency_key: IdemKey = None) -> Any:
+    hit(request.app.state.engine, f"playnow:{p.account_id}", 6, 3600)
+    return _idem_write(request, response, p, idempotency_key, "POST /v1/leagues/play-now", body.model_dump(),
+                       lambda c, me: lg.play_now(c, me, body.timezone), ok=201)
 
 
 @router.post("/seasons/join-invite", response_model=SeasonOut)

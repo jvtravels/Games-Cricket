@@ -19,12 +19,14 @@ class Settings(BaseSettings):
     feature_vouchers: bool = False
     # Per-club limit on live seasons (a policy, not a rule: CLAUDE.md amendment b). Platform default 50.
     max_live_seasons: int = 50
+    # Quick leagues (host clubs fill every other seat) one club may run at once. A policy, default 2.
+    max_play_now: int = 2
     # Collusion limit (flag receive_cap, default off): most trade top-up purse one club may receive per window.
     # Values come from docs/economy-sim-report.md (600 L per 28 days); the founder approves them before the flag is on.
-    receive_cap_lakh: int = 600
-    receive_cap_days: int = 28
     # Staff console (flag staff_console, default off): require a second factor (Supabase aal2 claim).
     staff_require_mfa: bool = True
+    receive_cap_lakh: int = 600
+    receive_cap_days: int = 28
     # Shared secret for the rewarded-video callback. Empty = the callback endpoint is disabled.
     ads_callback_secret: str = ""
     # Server-only. Lets the deletion job remove a person's login record from Supabase Auth. Empty = the job

@@ -102,7 +102,7 @@ export const Tactics = z.object({ captain_id: z.string().nullable().optional(), 
 export const Season = z.object({
   id: z.string(), league_id: z.string(), league_name: z.string(), number: z.number(), status: z.string(), visibility: z.string(), capacity: z.number(), frequency: z.number(),
   timezone: z.string(), start_minute: z.number(), member_count: z.number(), seats_left: z.number(), commissioner_name: z.string(), i_am_member: z.boolean(), i_am_commissioner: z.boolean(),
-  recruiting_deadline: z.string(), starts_at: z.string().nullable(), cancel_reason: z.string().nullable(), invite_expires_at: z.string().nullable(), invite_token: z.string().nullable(),
+  recruiting_deadline: z.string(), starts_at: z.string().nullable(), cancel_reason: z.string().nullable(), invite_expires_at: z.string().nullable(), invite_token: z.string().nullable(), hosted: z.boolean().default(false), joined_names: z.array(z.string()).default([]),
 });
 export const Fixture = z.object({
   id: z.string(), season_id: z.string(), stage: z.string(), round: z.number(), home_club_id: z.string(), away_club_id: z.string(), home_name: z.string(), away_name: z.string(),
@@ -161,7 +161,7 @@ export const api = {
   listPlayer: (l: { player_id: string; reserve_lakh: number; duration_hours: number; buy_now_lakh?: number | null }) => call(Auction, "POST", "/market/auctions", l, true),
   cancelListing: (id: string) => call(Auction, "POST", `/market/auctions/${id}/cancel`, {}, true),
   releasePlayer: (id: string) => call(z.object({ player_id: z.string(), roster_version: z.number() }), "POST", `/club/players/${id}/release`, { confirm: true }, true),
-  discoverLeagues: () => call(z.array(Season), "GET", "/leagues/discover"),
+  discoverLeagues: () => call(z.array(Season), "GET", "/leagues/discover?limit=50"),
   myLeagues: () => call(z.array(Season), "GET", "/me/leagues"),
   season: (id: string) => call(Season, "GET", `/seasons/${id}`),
   joinSeason: (id: string) => call(Season, "POST", `/seasons/${id}/join`, {}, true),
@@ -176,7 +176,7 @@ export const api = {
 };
 
 // Leagues: creation, invites, members, bracket (backend/app/contracts/v1.py)
-export const SeasonMember = z.object({ club_id: z.string(), name: z.string(), city: z.string(), is_commissioner: z.boolean() });
+export const SeasonMember = z.object({ club_id: z.string(), name: z.string(), city: z.string(), is_commissioner: z.boolean(), is_host: z.boolean().default(false) });
 export const BracketItem = z.object({
   id: z.string(), stage: z.string(), round: z.number(), status: z.string(), scheduled_at: z.string(), home_club_id: z.string(), away_club_id: z.string(),
   home_name: z.string(), away_name: z.string(), winner_club_id: z.string().nullable(), outcome: z.string().nullable(),
@@ -195,6 +195,7 @@ export type Scorecard = z.infer<typeof Scorecard>;
 export const leagueApi = {
   scorecard: (fixtureId: string) => call(Scorecard, "GET", `/fixtures/${fixtureId}/scorecard`),
   createLeague: (b: { name: string; visibility: "public" | "private"; capacity: number; frequency: number; timezone: string; start_minute: number }) => call(Season, "POST", "/leagues", b, true),
+  playNow: () => call(Season, "POST", "/leagues/play-now", { timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Kolkata" }, true),
   joinInvite: (token: string) => call(Season, "POST", "/seasons/join-invite", { token: token.trim() }, true),
   members: (id: string) => call(z.array(SeasonMember), "GET", `/seasons/${id}/members`),
   bracket: (id: string) => call(z.array(BracketItem), "GET", `/seasons/${id}/bracket`),

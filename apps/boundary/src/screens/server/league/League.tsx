@@ -5,6 +5,7 @@ import { Crest } from "../../../ui/GroupSquad";
 import { navigate } from "../../../nav";
 import { api, leagueApi, type Fixture, type Season } from "../../../api/client";
 import { FieldNote } from "../../../ui/field";
+import { PlayNowButton } from "./PlayNow";
 import { checkInvite, checkName, cleanInvite } from "../../../validate";
 import { BackLink, Btn, DONE, Empty, ErrorBox, Loading, errText, fixtureStatus, fxLink, nrr, ord, seasonStatus, stageName, useLoad, useMyClubId, useSeason, when, usePageParams } from "./shared";
 
@@ -23,6 +24,12 @@ function SeasonCard({ s, onOpen, children }: { s: Season; onOpen?: () => void; c
         <span className="chip" style={{ flex: "none" }}>{seasonStatus(s.status)}</span>
       </div>
       <div className="num" style={{ fontSize: 13, color: "var(--muted)" }}>{s.member_count} of {s.capacity} clubs{s.status === "recruiting" ? `, ${s.seats_left} seat${s.seats_left === 1 ? "" : "s"} left` : ""}{s.starts_at ? `, starts ${when(s.starts_at)}` : ""}</div>
+      {s.joined_names.length > 0 && s.status === "recruiting" && (
+        <div style={{ fontSize: 13 }}>
+          Already in: {s.joined_names.join(", ")}{s.member_count > s.joined_names.length ? ` and ${s.member_count - s.joined_names.length} more` : ""}
+          {s.hosted && <span className="chip" style={{ height: 20, fontSize: 11, marginLeft: 8 }}>Host clubs</span>}
+        </div>
+      )}
       {onOpen && <Btn kind="s" label={`Open ${s.league_name}`} onClick={onOpen}>Open</Btn>}
       {children}
     </div>
@@ -109,6 +116,7 @@ export function ServerDiscover() {
         </div>
         <FieldNote id="invite-note" problem={checkInvite(code)} hint="Paste the code or link your commissioner sent you." />
       </div>
+      <div className="card" style={{ padding: 12 }}><PlayNowButton /></div>
       {list.loading && !list.data && <Loading what="open leagues" />}
       {list.error && <ErrorBox message={list.error} onRetry={list.reload} />}
       {list.data && list.data.length === 0 && <Empty title="No open leagues" text="No public league is recruiting right now. Create one and invite others." />}

@@ -220,10 +220,13 @@ def _reward(conn: Connection, season_id: UUID, size: int, champ: UUID, runner: U
     members = [r.club_id for r in conn.execute(text(
         "select club_id from season_members where season_id=:s order by club_id"), {"s": season_id})]
     mint = system_account(conn, "mint", "purse", "mint")
+    hosted = bool(conn.execute(text("select has_platform from seasons where id=:s"), {"s": season_id}).scalar_one())
     for club in members:
         kind, amt = ("champion", c_amt) if club == champ else ("runner_up", r_amt) if club == runner else ("participation", p_amt)
         paid, why = True, None
-        if fixtures_played.get(club, 0) < max(1, (size - 1) // 2):
+        if hosted:  # host clubs are computer-run: no money comes out of a league that has one
+            paid, why = False, "hosted_league"
+        elif fixtures_played.get(club, 0) < max(1, (size - 1) // 2):
             paid, why = False, "too_few_played"
         elif conn.execute(text("select count(*) from season_rewards where club_id=:c and paid and "
                                "created_at > now() - interval '30 days'"), {"c": club}).scalar_one() >= REWARD_CAP_30D:

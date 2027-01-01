@@ -52,6 +52,6 @@ def search_clubs(conn: Connection, me: UUID, query: str, limit: int = 20) -> lis
         raise ApiError(422, Reason.INVALID, "Type at least 2 characters.")
     esc = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
     rows = conn.execute(text(
-        "select id, name, city from clubs where id<>:me and name_normalized like :p escape '\\' "
+        "select id, name, city from clubs where id<>:me and not is_platform and name_normalized like :p escape '\\' "
         "order by name_normalized limit :n"), {"me": me, "p": f"{esc}%", "n": limit}).all()
     return [{"id": r.id, "name": r.name, "city": r.city} for r in rows]

@@ -69,7 +69,7 @@ def create_offer(conn: Connection, proposer: UUID, recipient: UUID, give: list[U
     if not give and topup == 0:
         raise ApiError(422, Reason.INVALID, "A trade needs a player or a payment from you.")
     accts = _lock_all(conn, [*give, *get], [proposer, recipient])
-    if conn.execute(text("select 1 from clubs where id=:c"), {"c": recipient}).first() is None:
+    if conn.execute(text("select 1 from clubs where id=:c and not is_platform"), {"c": recipient}).first() is None:
         raise ApiError(404, Reason.NOT_FOUND, "Club not found.")
     require_not_live(conn, proposer, recipient)
     for pids, owner in ((give, proposer), (get, recipient)):

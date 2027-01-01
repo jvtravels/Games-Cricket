@@ -52,6 +52,9 @@ def _live_count(conn: Connection, club: UUID) -> int:
 
 _SEL = ("select s.*, l.name as league_name, l.visibility, l.commissioner_club_id, "
         "c.name as commissioner_name, "
+        "(select coalesce(array_agg(x.name), '{}') from (select c2.name from season_members m2 "
+        " join clubs c2 on c2.id=m2.club_id where m2.season_id=s.id order by m2.joined_at, c2.id limit 3) x) "
+        " as joined_names, "
         "(select count(*) from season_members m where m.season_id=s.id) as member_count, "
         "exists(select 1 from season_members m where m.season_id=s.id and m.club_id=:me) as i_member "
         "from seasons s join leagues l on l.id=s.league_id join clubs c on c.id=l.commissioner_club_id")
@@ -70,6 +73,7 @@ def _view(row: Any, me: UUID, token: str | None = None) -> dict[str, Any]:
         "starts_at": row["starts_at"], "cancel_reason": row["cancel_reason"],
         "invite_expires_at": row["invite_expires_at"] if mine else None,
         "invite_token": token if mine else None,
+        "hosted": row["has_platform"], "joined_names": list(row["joined_names"]),
     }
 
 
@@ -220,11 +224,11 @@ def update_season(conn: Connection, club: UUID, season_id: UUID, *, name: str | 
     return get_season(conn, club, season_id)
 
 
-def discover(conn: Connection, me: UUID, limit: int = 20) -> list[dict[str, Any]]:
+def discover(conn: Connection, me: UUID, limit: int = 20, offset: int = 0) -> list[dict[str, Any]]:
     rows = conn.execute(text(
         _SEL + " where s.status='recruiting' and l.visibility='public' and "
         "(select count(*) from season_members m where m.season_id=s.id) < s.capacity "
-        "order by s.created_at desc, s.id limit :n"), {"me": me, "n": limit}).mappings().all()
+        "order by s.created_at desc, s.id limit :n offset :o"), {"me": me, "n": limit, "o": offset}).mappings().all()
     return [_view(r, me) for r in rows]
 
 
@@ -237,9 +241,11 @@ def my_seasons(conn: Connection, me: UUID) -> list[dict[str, Any]]:
 
 def members(conn: Connection, me: UUID, season_id: UUID) -> list[dict[str, Any]]:
     _get(conn, me, season_id)
-    return [{"club_id": r.id, "name": r.name, "city": r.city, "is_commissioner": r.is_c}
+    return [{"club_id": r.id, "name": r.name, "city": r.city, "is_commissioner": r.is_c,
+             "is_host": r.is_platform}
             for r in conn.execute(text(
-                "select c.id, c.name, c.city, (c.id = l.commissioner_club_id) as is_c from season_members m "
+                "select c.id, c.name, c.city, c.is_platform, (c.id = l.commissioner_club_id) as is_c "
+                "from season_members m "
                 "join clubs c on c.id=m.club_id join seasons s on s.id=m.season_id "
                 "join leagues l on l.id=s.league_id where m.season_id=:s order by m.joined_at, c.id"),
                 {"s": season_id})]
@@ -254,6 +260,8 @@ def cancel_due(engine: Engine, limit: int = 50) -> int:
 
     def one(c: Connection, sid: UUID) -> int:
         lock_resources(c, [("season", str(sid))])
+        if _hosted_deadline(c, sid):
+            return 0
         r = c.execute(text("update seasons set status='cancelled', cancel_reason='recruiting_timeout', "
                            "invite_hash=null, updated_at=now() where id=:s and status='recruiting' and "
                            "starts_at is null and recruiting_deadline <= now() returning id"),
@@ -291,3 +299,94 @@ def new_season(conn: Connection, club: UUID, league_id: UUID) -> dict[str, Any]:
     conn.execute(text("insert into season_members (season_id, club_id) values (:s,:c)"), {"s": sid, "c": club})
     token = _new_invite(conn, sid)
     return _view(_get(conn, club, sid), club, token)
+
+
+# ---- platform (host) clubs ---------------------------------------------------------------------------------
+
+def _pick_hosts(conn: Connection, season_id: UUID, n: int) -> list[UUID]:
+    """Least-used host clubs first, never one already in this season or at the live-season limit."""
+    rows = conn.execute(text(
+        "select c.id from clubs c where c.is_platform and not exists "
+        "(select 1 from season_members m where m.season_id=:s and m.club_id=c.id) "
+        "and (select count(*) from season_members m2 join seasons s2 on s2.id=m2.season_id "
+        "     where m2.club_id=c.id and s2.status in ('recruiting','active','playoffs')) < :cap "
+        "order by (select count(*) from season_members m3 join seasons s3 on s3.id=m3.season_id "
+        "         where m3.club_id=c.id and s3.status in ('recruiting','active','playoffs')), c.id limit :n"),
+        {"s": season_id, "cap": settings.max_live_seasons, "n": n}).all()
+    return [r.id for r in rows]
+
+
+def fill_hosts(conn: Connection, season_id: UUID, target: int) -> int:
+    """Seat host clubs until the season has `target` members (capped at capacity). Returns how many were added.
+    If that makes the season full, the normal 10-minute start is scheduled and the humans are told."""
+    lock_resources(conn, [("season", str(season_id))])
+    s = conn.execute(text("select status, capacity from seasons where id=:s for update"),
+                     {"s": season_id}).one()
+    if s.status != "recruiting":
+        return 0
+    have = int(conn.execute(text("select count(*) from season_members where season_id=:s"),
+                            {"s": season_id}).scalar_one())
+    want = max(0, min(target, s.capacity) - have)
+    if want == 0:
+        return 0
+    picks = _pick_hosts(conn, season_id, want)
+    if len(picks) < want:
+        raise ApiError(409, Reason.SEASON_FULL, "No host clubs are free right now. Try again later.")
+    lock_resources(conn, [("club", str(c)) for c in sorted(picks, key=str)])
+    for c in picks:
+        conn.execute(text("insert into season_members (season_id, club_id) values (:s,:c)"),
+                     {"s": season_id, "c": c})
+    conn.execute(text("update seasons set has_platform=true, updated_at=now() where id=:s"), {"s": season_id})
+    if have + len(picks) == s.capacity:
+        conn.execute(text("update seasons set starts_at = now() + make_interval(mins => :m), "
+                          "updated_at=now() where id=:s"), {"m": START_DELAY_MIN, "s": season_id})
+        for r in conn.execute(text("select m.club_id from season_members m join clubs c on c.id=m.club_id "
+                                   "where m.season_id=:s and not c.is_platform"), {"s": season_id}):
+            outbox_add(conn, topic=f"club:{r.club_id}", kind="season.full", resource_id=str(season_id),
+                       payload={"season_id": str(season_id), "starts_in_minutes": START_DELAY_MIN})
+    return len(picks)
+
+
+def _hosted_deadline(conn: Connection, season_id: UUID) -> bool:
+    """A hosted season past its recruiting deadline is never cancelled. With at least one real manager in it the
+    empty seats are filled with hosts and it starts; with none, the deadline is simply pushed out a week so the
+    open league stays on offer. Returns True when it handled the season."""
+    s = conn.execute(text("select has_platform, status, capacity from seasons where id=:s"),
+                     {"s": season_id}).one()
+    if not s.has_platform or s.status != "recruiting":
+        return False
+    humans = int(conn.execute(text(
+        "select count(*) from season_members m join clubs c on c.id=m.club_id where m.season_id=:s "
+        "and not c.is_platform"), {"s": season_id}).scalar_one())
+    if humans == 0:
+        conn.execute(text("update seasons set recruiting_deadline = now() + make_interval(days => :d), "
+                          "updated_at=now() where id=:s"), {"d": RECRUIT_DAYS, "s": season_id})
+    else:
+        fill_hosts(conn, season_id, s.capacity)
+    return True
+
+
+PLAY_NOW_SIZE = 6
+
+
+def play_now(conn: Connection, club: UUID, tz: str) -> dict[str, Any]:
+    """A private 6-club league with the empty seats taken by host clubs, so the season starts in 10 minutes."""
+    _validate(PLAY_NOW_SIZE, 2, tz, 1140)
+    lock_resources(conn, [("club", str(club))])
+    open_n = int(conn.execute(text(
+        "select count(*) from leagues l join seasons s on s.league_id=l.id where l.commissioner_club_id=:c "
+        "and s.has_platform and s.status in ('recruiting','active','playoffs')"), {"c": club}).scalar_one())
+    if open_n >= settings.max_play_now:
+        raise ApiError(409, Reason.SEASON_CAP,
+                       f"You can have {settings.max_play_now} quick leagues running at once. Finish one first.")
+    name = conn.execute(text("select name from clubs where id=:c"), {"c": club}).scalar_one()
+    base = f"{name} Quick League"[:40].rstrip()
+    lname = base
+    n = 1
+    while conn.execute(text("select 1 from leagues where lower(name)=lower(:n)"), {"n": lname}).first():
+        n += 1
+        suffix = f" {n}"
+        lname = base[: 40 - len(suffix)].rstrip() + suffix
+    v = create_league(conn, club, lname, "private", PLAY_NOW_SIZE, 2, tz, 1140)
+    fill_hosts(conn, v["id"], PLAY_NOW_SIZE)
+    return get_season(conn, club, v["id"])

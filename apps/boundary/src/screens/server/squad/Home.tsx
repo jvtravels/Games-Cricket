@@ -6,6 +6,7 @@ import { navigate } from "../../../nav";
 import { useServer } from "../../../api/server";
 import { usePrefs } from "../../../prefs";
 import { lakh, Status } from "./shared";
+import { PlayNowButton } from "../league/PlayNow";
 
 const when = (iso: string) => new Date(iso).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 
@@ -79,7 +80,10 @@ export function ServerHome() {
               <span className="chip">Fixtures</span>
               <div className="serif" style={{ fontSize: 24, fontWeight: 800, margin: "10px 0 0" }}>No fixture scheduled</div>
               <div style={{ fontSize: 13, opacity: 0.85 }}>Join a league to get fixtures.</div>
-              <button className="btn p" onClick={() => navigate("leagues")} style={{ marginTop: 12, width: "100%" }}>Find a league</button>
+              <div style={{ marginTop: 12, display: "grid", gap: 8 }}>
+                <PlayNowButton />
+                <button className="btn s" onClick={() => navigate("leagues")} style={{ width: "100%" }}>Find a league</button>
+              </div>
             </>
           )}
         </div>

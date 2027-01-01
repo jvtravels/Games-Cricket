@@ -131,7 +131,8 @@ export function ServerClubs() {
             <div key={m.club_id} className="raise" style={{ padding: "10px 12px", display: "flex", alignItems: "center", gap: 10, minHeight: 48 }}>
               <Crest n={m.name} size={32} tone={i + 1} />
               <div style={{ flex: 1, minWidth: 0 }}><b>{m.name}</b><div style={{ fontSize: 12, color: "var(--muted)" }}>{m.city}</div></div>
-              {m.is_commissioner && <span className="chip" style={{ height: 22, fontSize: 12 }}>Commissioner</span>}
+              {m.is_host && <span className="chip" style={{ height: 22, fontSize: 12 }}>Host club</span>}
+              {m.is_commissioner && !m.is_host && <span className="chip" style={{ height: 22, fontSize: 12 }}>Commissioner</span>}
               {m.club_id === me && <span className="chip" style={{ height: 22, fontSize: 12 }}>You</span>}
             </div>
           ))}

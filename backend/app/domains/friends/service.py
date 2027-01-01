@@ -58,7 +58,7 @@ def list_all(conn: Connection, club: UUID) -> dict[str, Any]:
 
 def request(conn: Connection, club: UUID, club_name: str) -> dict[str, Any]:
     _require(conn)
-    target = conn.execute(text("select id from clubs where name_normalized=:n"),
+    target = conn.execute(text("select id from clubs where name_normalized=:n and not is_platform"),
                           {"n": normalize(club_name)}).scalar_one_or_none()
     if target is None:
         raise ApiError(404, Reason.NOT_FOUND, "No club with that name.")
