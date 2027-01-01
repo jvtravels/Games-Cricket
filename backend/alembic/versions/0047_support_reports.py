@@ -14,7 +14,7 @@ Additive only. Rollback: downgrade drops the table and its indexes; nothing else
 from alembic import op
 
 revision = "0047"
-down_revision = "0045"
+down_revision = "0046"
 
 SQL_UP = r"""
 create table support_reports (
