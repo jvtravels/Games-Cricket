@@ -705,3 +705,16 @@ Migration 0026 (`scout_offers`, flag `scouting` default off). `domains/scouting/
 - Not measured: signed-in screens, a real phone on a real network, the Render-hosted build (localhost has no network latency). Re-run against staging once it exists.
 - Decision: screen code splitting is not needed for the first-load target on this evidence; revisit if a signed-in screen or the staging run scores under 90.
 - Added `docs/TEAM_PROCESS.md` (hats, lifecycle, definition of done) next to `docs/ENGINEERING_RULES.md`.
+
+## Guest mode and club identity (2027-01-01)
+- Guest mode: Supabase anonymous sign-in (`is_anonymous` claim). Server-side `Principal.is_guest`; `_idem_write` fails closed with 403 `GUEST_RESTRICTED` for every write except `GUEST_OPS` (tactics, inbox read, identity). Guests can create a club and read. Web: "Try it as a guest first" on the welcome screen and a `GuestCard` that upgrades via email code keeping the same user id. Needs anonymous sign-ins enabled in Supabase; CAPTCHA and 30-day guest cleanup are not built.
+- Club identity (migration 0030): crest, two kit colours, kit pattern, manager avatar; free presets from server-held allow-lists, two colours must differ (DB check). `GET/PUT /v1/club/identity`; web `IdentityCard`.
+- Tests: test_guest (4) and test_identity (7) pass; ruff, mypy, OpenAPI check and web typecheck clean. Not run: browser or device check, real Supabase guest sign-in.
+- Still open: reputation and achievements, server-derived tutorial checklist, lost-login recovery, Apple/password sign-in.
+
+## Update 2027-01-01 (engine v6: platform-independent surface draw)
+- New engine version v6 = v5 with the pitch surface drawn by an Irwin-Hall normal (sum of 12 `random()` values) instead of `random.gauss`, which calls libm and differs by one bit between macOS and Linux (golden seed 343). v3, v4 and v5 are untouched; the V3 weights are unchanged.
+- Flag `engine_v6`, default off (migration 0029). Matches keep the version they started with. Not enabled anywhere.
+- Balancing evidence (executed, 1000 seeds each, same squads): surface mean -0.000 (v5) vs -0.007 (v6), SD 0.361 vs 0.368 (3000 draws). Mean innings runs 186.6 (v5) vs 184.4 (v6), SD 38.5 vs 37.1; mean wickets 6.94 vs 6.92. The 2.2-run drop is about 1.8 standard errors, so it is borderline, not proven to be a real shift. Win shares and the tactic-dominance script were NOT re-run for v6; do that before the flag is turned on.
+- Tests: 50 frozen v6 hashes (`tests/golden/fixtures/v6_golden.json`, generated on macOS; the Linux CI run is the cross-platform proof and has not happened yet), the normal's shape, flag default, and version selection. Executed locally: golden, engine-version and migration tests 32 passed before the last test was added; full backend suite 339 passed, 8 failed. The 8 failures are in other sessions' unfinished tests (`test_identity.py`, `test_platform_teams.py`), not engine code.
+- Caveat: `math.exp` in the weight step could in principle also differ across libm builds; the seed 343 diagnostic showed only gauss differing. CI on Linux is the check.
