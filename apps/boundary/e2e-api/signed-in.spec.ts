@@ -162,6 +162,7 @@ test("squad analysis: size, balance, bench cover and a recommended XI", async ({
   await expect(page.getByRole("heading", { name: "Recommended XI" })).toBeVisible();
   await page.getByRole("radiogroup", { name: "Recommendation" }).getByRole("radio", { name: "Spin" }).click();
   await expect(page.getByText(/current XI/).first()).toBeVisible({ timeout: 10_000 });
+  await expect(page.getByRole("region", { name: "Bench cover" }).getByText(/rating change/)).toBeVisible();
   expect(await noHorizontalScroll(page)).toBe(true);
 });
 
@@ -199,6 +200,25 @@ test("squad: compare two of my players side by side", async ({ page }) => {
   await rows.nth(1).click();
   await page.getByRole("button", { name: "Compare", exact: true }).click();
   await expect(page).toHaveURL(/compare\?ids=/);
+});
+
+test("squad: opened directly, the list knows who is in the XI (filter and tags)", async ({ page }) => {
+  // Regression (live test 2027-01-01): the app's first load fetched only the roster, so on a cold
+  // visit the XI filter showed nobody and no row carried its XI or Impact tag.
+  await page.goto("/squad");
+  await page.getByRole("button", { name: "XI", exact: true }).click();
+  await expect(page.getByText("11 shown")).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByRole("button", { name: /open profile$/i })).toHaveCount(11);
+});
+
+test("line-up: each tile shows the first name, so players who share a surname can be told apart", async ({ page }) => {
+  await page.goto("/s18");
+  const tiles = page.getByRole("button", { name: /^XI: / });
+  await expect(tiles).toHaveCount(11, { timeout: 15_000 });
+  for (const t of await tiles.all()) {
+    const full = ((await t.getAttribute("aria-label")) ?? "").replace(/^XI: /, "").split(",")[0];
+    expect((await t.innerText()).replace(/\s+/g, " ")).toContain(full);
+  }
 });
 
 test("training: a suggested skill, train it, and the session shows in skill history", async ({ page }) => {

@@ -106,7 +106,7 @@ export function ServerAnalysis() {
           </ul>
         </Section>
 
-        <Section title="Bench cover" sub="Who replaces each starter, and the rating drop">
+        <Section title="Bench cover" sub="Who replaces each starter, and the rating change (minus means the cover is weaker)">
           <ul style={{ listStyle: "none", margin: 0, padding: 0 }}>
             {a.bench.map((b, i) => (
               <li key={b.starter.id} style={{ display: "flex", gap: 8, alignItems: "center", padding: "7px 0", borderTop: i ? "1px dashed var(--line)" : "none", fontSize: 13 }}>
@@ -134,7 +134,7 @@ export function ServerAnalysis() {
                 return (
                   <li key={p.id} style={{ fontSize: 13 }}>
                     <span style={{ fontWeight: 700 }}>{p.name}</span> <span className="num" style={{ color: "var(--muted)" }}>{p.rating}</span>
-                    {isNew && <span style={{ marginLeft: 6, fontSize: 11, fontWeight: 800, color: "#8FB0FF" }}>IN</span>}
+                    {isNew && <>{" "}<span aria-hidden style={{ marginLeft: 6, fontSize: 11, fontWeight: 800, color: "#8FB0FF" }}>IN</span><span style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" }}>, new in XI</span></>}
                     <div style={{ fontSize: 12, color: "var(--muted)" }}>{p.why}</div>
                   </li>
                 );

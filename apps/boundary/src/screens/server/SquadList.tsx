@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Phone } from "../../ui/kit";
 import { PlayerRow } from "../../ui/game";
 import { useServer } from "../../api/server";
@@ -23,6 +23,9 @@ export function ServerSquad() {
   const roster = useServer((s) => s.roster);
   const lineup = useServer((s) => s.lineup);
   const status = useServer((s) => s.status);
+  const refreshSquad = useServer((s) => s.refreshSquad);
+  // The first app load fetches only the roster; the XI filter and the XI/Impact tags need the line-up.
+  useEffect(() => { if (roster && !lineup) void refreshSquad(); }, [roster, lineup, refreshSquad]);
   const [filter, setFilter] = useState<F>("all");
   const [cmp, setCmp] = useState<string[] | null>(null);
   const xi = new Set(lineup?.xi ?? []);
