@@ -3,6 +3,9 @@ import { Phone, ErrText } from "../../../ui/kit";
 import { Raise } from "../../../ui/game";
 import { navigate } from "../../../nav";
 import { useServer } from "../../../api/server";
+import { identityApi, type Identity } from "../../../api/identity";
+import { AppHeader, formatPurse } from "../../../ui/AppHeader";
+import { ClubBadge } from "../../../ui/ClubBadge";
 import { Status } from "./shared";
 import { deskApi, type Desk } from "../../../api/desk";
 import { Activity, Attention, NextMatchHero, Overview, QuickActions, Recommendations } from "../home/Desk";
@@ -12,6 +15,9 @@ import { PlayNowButton } from "../league/PlayNow";
 export function ServerHome() {
   const me = useServer((s) => s.me);
   const inbox = useServer((s) => s.inbox);
+  const wallet = useServer((s) => s.wallet);
+  const [ident, setIdent] = useState<Identity | null>(null);
+  useEffect(() => { let on = true; identityApi.get().then((i) => { if (on) setIdent(i); }).catch(() => {}); return () => { on = false; }; }, []);
   const refresh = useServer((s) => s.refreshHome);
   const [desk, setDesk] = useState<Desk | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -24,8 +30,14 @@ export function ServerHome() {
   const reload = async () => { setLoading(true); apply(await fetchAll()); };
   useEffect(() => { let on = true; void fetchAll().then((r) => { if (on) apply(r); }); return () => { on = false; }; }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const club = me?.club;
+  const name = club?.name ?? "Home";
+  const header = (
+    <AppHeader clubName={name} purse={formatPurse(wallet?.purse_available ?? 0)} coins={wallet?.coins_available ?? 0} unread={(inbox?.unread ?? 0) > 0}
+      crest={ident ? <ClubBadge name={name} crest={ident.crest} primary={ident.kit_primary} secondary={ident.kit_secondary} pattern={ident.kit_pattern} size={32} /> : <ClubBadge name={name} crest="shield" primary="cobalt" secondary="amber" pattern="none" size={32} />}
+      onWallet={() => navigate("s41")} onActivity={() => navigate("s07")} />
+  );
   return (
-    <Phone active="Home" title={club?.name ?? "Home"} sub={club?.city}>
+    <Phone active="Home" title={name} sub={club?.city} header={header}>
       <Status error={desk ? null : error} loading={loading && !desk} what="your club" onRetry={reload} />
       {error && desk && <ErrText size={12}>Couldn&apos;t refresh: {error}</ErrText>}
       {desk && (<>

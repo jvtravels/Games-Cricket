@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useLocalSearchParams } from "expo-router";
+import { useParams } from "../../nav";
 import { Phone, Cr } from "../../ui/kit";
 import { Portrait, Raise } from "../../ui/game";
 import { Ico } from "../../ui/art";
@@ -11,7 +11,7 @@ import { BackBtn, KV, State, fmt, mineOf, spoken, useNow } from "./shared";
 type Fail = BidError | null;
 
 export default function Bid() {
-  const { l: id } = useLocalSearchParams<{ l: string }>();
+  const { l: id } = useParams<{ l: string }>();
   const listing = useGame((s) => s.listings.find((x) => x.id === id));
   const available = useGame((s) => s.cr - s.listings.filter((l) => l.status === "live" && l.leader === "user").reduce((a, l) => a + l.userMax, 0));
   const squadN = useGame((s) => s.squad.length);

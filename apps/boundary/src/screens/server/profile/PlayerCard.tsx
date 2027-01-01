@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from "expo-router";
+import { useParams } from "../../../nav";
 import { Phone } from "../../../ui/kit";
 import { Portrait } from "../../../ui/game";
 import { navigate } from "../../../nav";
@@ -88,7 +88,7 @@ function Body({ p }: { p: PlayerProfile }) {
 }
 
 export function ServerPlayerCard() {
-  const { p: id } = useLocalSearchParams<{ p: string }>();
+  const { p: id } = useParams<{ p: string }>();
   const r = useFetched(() => intelApi.profile(String(id)), [id]);
   return (
     <Phone active="Market" title="Player profile" sub={r.data?.mine ? "Your player" : ""}>

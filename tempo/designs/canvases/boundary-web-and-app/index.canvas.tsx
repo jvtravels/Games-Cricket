@@ -64,7 +64,7 @@ export default function BoundaryWebAndAppCanvas() {
       <Storyboard id="S39" name="S39 Club history" component={live("s39")} layout={{ x: 1880, y: 4500 }} />
       <Storyboard id="S47" name="S47 Settings" component={live("s47")} layout={{ x: 2350, y: 4500 }} />
       <Storyboard id="S48" name="S48 Support" component={live("s48")} layout={{ x: 2820, y: 4500 }} />
-      <Storyboard id="S09" name="S09 Auction detail" component={live("s09")} layout={{ x: 0, y: 5650 }} />
+      <Storyboard id="S09" name="S09 Auction detail (design only)" component={S09AuctionDetail} layout={{ x: 0, y: 5650 }} />
       <Storyboard id="S11" name="S11 My bids" component={live("s11")} layout={{ x: 470, y: 5650 }} />
       <Storyboard id="S12" name="S12 Sell or release" component={live("s12")} layout={{ x: 940, y: 5650 }} />
       <Storyboard id="S13" name="S13 My listings" component={live("s13")} layout={{ x: 1410, y: 5650 }} />
@@ -100,26 +100,26 @@ export default function BoundaryWebAndAppCanvas() {
       <Storyboard id="S38" name="S38 Season result" component={live("s38")} layout={{ x: 2350, y: 9100 }} />
       <Storyboard id="S41" name="S41 Wallet" component={live("s41")} layout={{ x: 2820, y: 9100 }} />
       <Storyboard id="S42" name="S42 Shop" component={live("s42")} layout={{ x: 3290, y: 9100 }} />
-      <Storyboard id="E01" name="E01 Auction last minute" component={live("e01")} layout={{ x: 0, y: 11400 }} />
-      <Storyboard id="E02" name="E02 Auction outbid" component={live("e02")} layout={{ x: 470, y: 11400 }} />
-      <Storyboard id="E03" name="E03 Auction sold, read-only" component={live("e03")} layout={{ x: 940, y: 11400 }} />
-      <Storyboard id="E04" name="E04 Bid rejected, not enough CR" component={live("e04")} layout={{ x: 1410, y: 11400 }} />
-      <Storyboard id="E05" name="E05 Bid rejected, squad full" component={live("e05")} layout={{ x: 1880, y: 11400 }} />
-      <Storyboard id="E06" name="E06 Bid timed out, retry safe" component={live("e06")} layout={{ x: 2350, y: 11400 }} />
-      <Storyboard id="E07" name="E07 Lineup stale, newer saved" component={live("e07")} layout={{ x: 2820, y: 11400 }} />
-      <Storyboard id="E08" name="E08 Lineup invalid" component={live("e08")} layout={{ x: 3290, y: 11400 }} />
-      <Storyboard id="E09" name="E09 Home with no league" component={live("e09")} layout={{ x: 3760, y: 11400 }} />
-      <Storyboard id="E10" name="E10 Home with no fixture" component={live("e10")} layout={{ x: 4230, y: 11400 }} />
-      <Storyboard id="E11" name="E11 Offline read-only squad" component={live("e11")} layout={{ x: 0, y: 12550 }} />
-      <Storyboard id="E12" name="E12 Match reconnecting with a gap" component={live("e12")} layout={{ x: 470, y: 12550 }} />
-      <Storyboard id="E13" name="E13 Missed decision, saved policy" component={live("e13")} layout={{ x: 940, y: 12550 }} />
-      <Storyboard id="E14" name="E14 Toss, not your turn" component={live("e14")} layout={{ x: 1410, y: 12550 }} />
-      <Storyboard id="E15" name="E15 Fixture no-contest" component={live("e15")} layout={{ x: 1880, y: 12550 }} />
-      <Storyboard id="E16" name="E16 Fixture tie, super over" component={live("e16")} layout={{ x: 2350, y: 12550 }} />
-      <Storyboard id="E17" name="E17 Session expired" component={live("e17")} layout={{ x: 2820, y: 12550 }} />
-      <Storyboard id="E18" name="E18 Maintenance or update" component={live("e18")} layout={{ x: 3290, y: 12550 }} />
-      <Storyboard id="E19" name="E19 Home at 200% text" component={live("e19")} layout={{ x: 3760, y: 12550 }} />
-      <Storyboard id="E20" name="E20 Delete account" component={live("e20")} layout={{ x: 4230, y: 12550 }} />
+      <Storyboard id="E01" name="E01 Auction last minute (design only)" component={E01AuctionLastMinute} layout={{ x: 0, y: 11400 }} />
+      <Storyboard id="E02" name="E02 Auction outbid (design only)" component={E02AuctionOutbid} layout={{ x: 470, y: 11400 }} />
+      <Storyboard id="E03" name="E03 Auction sold, read-only (design only)" component={E03AuctionSold} layout={{ x: 940, y: 11400 }} />
+      <Storyboard id="E04" name="E04 Bid rejected, not enough CR (design only)" component={E04BidInsufficient} layout={{ x: 1410, y: 11400 }} />
+      <Storyboard id="E05" name="E05 Bid rejected, squad full (design only)" component={E05BidRosterFull} layout={{ x: 1880, y: 11400 }} />
+      <Storyboard id="E06" name="E06 Bid timed out, retry safe (design only)" component={E06BidTimeout} layout={{ x: 2350, y: 11400 }} />
+      <Storyboard id="E07" name="E07 Lineup stale, newer saved (design only)" component={E07LineupStale} layout={{ x: 2820, y: 11400 }} />
+      <Storyboard id="E08" name="E08 Lineup invalid (design only)" component={E08LineupInvalid} layout={{ x: 3290, y: 11400 }} />
+      <Storyboard id="E09" name="E09 Home with no league (design only)" component={E09HomeNoLeague} layout={{ x: 3760, y: 11400 }} />
+      <Storyboard id="E10" name="E10 Home with no fixture (design only)" component={E10HomeNoFixture} layout={{ x: 4230, y: 11400 }} />
+      <Storyboard id="E11" name="E11 Offline read-only squad (design only)" component={E11OfflineSquad} layout={{ x: 0, y: 12550 }} />
+      <Storyboard id="E12" name="E12 Match reconnecting with a gap (design only)" component={E12MatchReconnecting} layout={{ x: 470, y: 12550 }} />
+      <Storyboard id="E13" name="E13 Missed decision, saved policy (design only)" component={E13MissedDecision} layout={{ x: 940, y: 12550 }} />
+      <Storyboard id="E14" name="E14 Toss, not your turn (design only)" component={E14TossWaiting} layout={{ x: 1410, y: 12550 }} />
+      <Storyboard id="E15" name="E15 Fixture no-contest (design only)" component={E15NoContest} layout={{ x: 1880, y: 12550 }} />
+      <Storyboard id="E16" name="E16 Fixture tie, super over (design only)" component={E16TieSuperOver} layout={{ x: 2350, y: 12550 }} />
+      <Storyboard id="E17" name="E17 Session expired (design only)" component={E17SessionExpired} layout={{ x: 2820, y: 12550 }} />
+      <Storyboard id="E18" name="E18 Maintenance or update (design only)" component={E18Maintenance} layout={{ x: 3290, y: 12550 }} />
+      <Storyboard id="E19" name="E19 Home at 200% text (design only)" component={E19LargeText} layout={{ x: 3760, y: 12550 }} />
+      <Storyboard id="E20" name="E20 Delete account (design only)" component={E20DeleteAccount} layout={{ x: 4230, y: 12550 }} />
       <Storyboard
         id="LabelS01"
         component={LabelS01}

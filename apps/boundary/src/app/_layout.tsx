@@ -1,9 +1,9 @@
 import { API_ENABLED } from "../api/client";
 import { useServer } from "../api/server";
-import { Stack, router, type ErrorBoundaryProps } from "expo-router";
+import { Stack, router, useLocalSearchParams, type ErrorBoundaryProps } from "expo-router";
 import { useEffect } from "react";
 import { Platform } from "react-native";
-import { setNav } from "../nav";
+import { setNav, setParams } from "../nav";
 import { useGame } from "../store";
 import { usePrefs } from "../prefs";
 import { CrashScreen } from "../ui/CrashScreen";
@@ -14,6 +14,8 @@ setNav({
   go: (id) => (TAB_IDS.includes(id) ? router.replace(`/${id}` as never) : router.push(`/${id}` as never)),
   back: () => (router.canGoBack() ? router.back() : router.replace("/home" as never)),
 });
+
+setParams(() => useLocalSearchParams<Record<string, string>>());
 
 /** Expo Router shows this instead of a blank page when any screen throws while rendering. */
 export function ErrorBoundary({ retry }: ErrorBoundaryProps) {

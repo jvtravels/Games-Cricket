@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { useLocalSearchParams } from "expo-router";
+import { useParams } from "../../../nav";
 import { api, ApiError, type Fixture, type Season } from "../../../api/client";
 import { useServer } from "../../../api/server";
 import { back } from "../../../nav";
@@ -79,7 +79,7 @@ export const useMyClubId = () => {
   return me?.club?.id ?? fetched;
 };
 
-export const usePageParams = () => useLocalSearchParams<{ s?: string; f?: string }>();
+export const usePageParams = () => useParams<{ s?: string; f?: string }>();
 
 const rank = (s: Season) => ({ playoffs: 0, active: 1, recruiting: 2, completed: 3, cancelled: 4 } as Record<string, number>)[s.status] ?? 5;
 

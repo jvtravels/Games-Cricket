@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useLocalSearchParams } from "expo-router";
+import { useParams } from "../../nav";
 import { navigate } from "../../nav";
 import { api, ApiError } from "../../api/client";
 import { useServer } from "../../api/server";
@@ -10,7 +10,7 @@ import { Desk, Err, Loading, Meter, Panel, Seam } from "./parts";
 import { ErrText } from "../../ui/kit";
 
 export function DesktopBid() {
-  const { l: id } = useLocalSearchParams<{ l: string }>();
+  const { l: id } = useParams<{ l: string }>();
   const wallet = useServer((s) => s.wallet);
   const clock = useServerClock();
   const [text, setText] = useState<string | null>(null);
