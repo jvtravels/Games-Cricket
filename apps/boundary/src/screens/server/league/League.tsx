@@ -80,7 +80,7 @@ export function ServerLeaguesHub() {
             {s.status === "recruiting" && (
               <>
                 {s.i_am_commissioner && s.invite_token && <div className="card num" style={{ padding: "8px 12px", fontSize: 13 }}>Invite code <b style={{ userSelect: "all" }}>{s.invite_token}</b>{s.invite_expires_at ? `, valid until ${when(s.invite_expires_at)}` : ""}</div>}
-                <Btn kind="g" label={`Leave ${s.league_name}`} disabled={busy === s.id} onClick={() => leave(s)}>Leave this league</Btn>
+                <Btn kind="g" label={`Leave this league: ${s.league_name}`} disabled={busy === s.id} onClick={() => leave(s)}>Leave this league</Btn>
               </>
             )}
           </SeasonCard>

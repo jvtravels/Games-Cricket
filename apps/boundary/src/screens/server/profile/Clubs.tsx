@@ -143,7 +143,7 @@ export function ServerClubs() {
           {recruiting && !s.i_am_commissioner && s.i_am_member && <div style={{ fontSize: 13, color: "var(--muted)" }}>Only the commissioner, {s.commissioner_name}, can create invite codes.</div>}
           {!recruiting && <div style={{ fontSize: 13, color: "var(--muted)" }}>{s.status === "cancelled" ? "This season is cancelled." : "Invites are closed because the season has started."}</div>}
           {msg && <ErrorBox message={msg} />}
-          {recruiting && s.i_am_member && <Btn kind="g" label={`Leave ${s.league_name}`} disabled={busy} onClick={() => void leave()}>{busy ? "Leaving…" : "Leave this league"}</Btn>}
+          {recruiting && s.i_am_member && <Btn kind="g" label={busy ? "Leaving…" : `Leave this league: ${s.league_name}`} disabled={busy} onClick={() => void leave()}>{busy ? "Leaving…" : "Leave this league"}</Btn>}
         </>
       )}
       <div className="card" style={{ padding: 12, display: "grid", gap: 8 }}>
