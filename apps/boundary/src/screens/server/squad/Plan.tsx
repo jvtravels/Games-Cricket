@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Phone } from "../../../ui/kit";
 import { api } from "../../../api/client";
 import { useServer } from "../../../api/server";
@@ -25,7 +25,9 @@ export function ServerPlan() {
   const [imp, setImp] = useState<Imp>("manual");
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
-  useEffect(() => { if (tactics) { setBat(asPlan(tactics.bat_plan)); setBowl(asPlan(tactics.bowl_plan)); setImp(asImp(tactics.impact_plan)); } }, [tactics]);
+  // A new saved copy from the server resets the draft (during render, not in an effect).
+  const [synced, setSynced] = useState<typeof tactics>(null);
+  if (tactics && tactics !== synced) { setSynced(tactics); setBat(asPlan(tactics.bat_plan)); setBowl(asPlan(tactics.bowl_plan)); setImp(asImp(tactics.impact_plan)); }
   const changed = !!tactics && (bat !== tactics.bat_plan || bowl !== tactics.bowl_plan || imp !== tactics.impact_plan);
   const save = async () => {
     if (!tactics) return;

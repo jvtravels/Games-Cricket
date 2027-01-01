@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { AxeBuilder } from "@axe-core/playwright";
 import { readFileSync } from "node:fs";
 
 const seed = JSON.parse(readFileSync(process.env.E2E_SEED ?? "e2e-seed.json", "utf8")) as {
@@ -133,3 +134,20 @@ test("match plan: change the batting plan and save it", async ({ page }) => {
   await page.getByRole("button", { name: "Save match plan" }).click();
   await expect(page.getByText("Match plan saved.")).toBeVisible({ timeout: 10_000 });
 });
+
+// Accessibility scan (axe-core) of the five main signed-in screens. Fails on serious or critical issues only;
+// moderate and minor ones are printed so they stay visible without blocking.
+for (const [name, path] of [["Home", "/home"], ["Squad", "/squad"], ["Market", "/market"], ["League", "/leagues"], ["Wallet", "/s41"]] as const) {
+  test(`accessibility: ${name} has no serious or critical axe violations`, async ({ page }) => {
+    await page.goto(path);
+    await expect(page.getByRole("navigation", { name: "Primary" })).toBeVisible();
+    await page.waitForLoadState("networkidle");
+    await expect(page.getByText(/^Loading/).filter({ visible: true })).toHaveCount(0, { timeout: 15_000 });
+    const { violations } = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"]).analyze();
+    const fmt = (v: (typeof violations)[number]) => `${v.impact} ${v.id}: ${v.help} (${v.nodes.length}) ${v.nodes.slice(0, 5).map((n) => `${n.target.join(" ")} ${n.html.slice(0, 160)}`).join(" | ")}`;
+    const blocking = violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+    const rest = violations.filter((v) => !blocking.includes(v));
+    if (rest.length) console.log(`${name}: non-blocking axe findings\n${rest.map(fmt).join("\n")}`);
+    expect(blocking.map(fmt), `${name}: serious or critical axe violations`).toEqual([]);
+  });
+}

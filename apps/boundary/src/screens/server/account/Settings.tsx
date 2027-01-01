@@ -2,9 +2,8 @@ import { useState } from "react";
 import { Phone } from "../../../ui/kit";
 import { navigate } from "../../../nav";
 import { usePrefs } from "../../../prefs";
-import { signOut } from "../../../auth";
 import { accountApi, type DeleteOut } from "../../../api/account";
-import { useServer } from "../../../api/server";
+import { signOutAndForget } from "../../../api/server";
 import { BackBtn, State, errMsg } from "../market/shared";
 import { Btn } from "../../match/common";
 import { Row, Switch } from "../../extra/parts";
@@ -35,7 +34,7 @@ export function ServerSettings() {
     try { setDeleted(await accountApi.deleteAccount()); setStep(0); }
     catch (e) { setErr(errMsg(e)); setStep(0); } finally { setBusy(""); }
   };
-  const out = async () => { setBusy("out"); try { await signOut(); } finally { useServer.getState().clear(); setBusy(""); navigate("s01"); } };
+  const out = async () => { setBusy("out"); try { await signOutAndForget(); } finally { setBusy(""); navigate("s01"); } };
 
   return (
     <Phone active="Club" title="Settings" sub="Preferences are saved on this device">
@@ -57,7 +56,7 @@ export function ServerSettings() {
 
       {deleted ? (
         <State tone="warn" icon="lock" label="Deletion requested" title="Your account is scheduled for deletion">
-          Your account is now deactivated. To undo it, sign in again before {day(deleted.purge_at)} and tap Keep my account. Personal details are anonymised after that date. Match results, auctions and ledger entries are kept, detached from you, because other clubs' records depend on them.
+          Your account is now deactivated. To undo it, sign in again before {day(deleted.purge_at)} and tap Keep my account. Personal details are anonymised after that date. Match results, auctions and ledger entries are kept, detached from you, because other clubs&apos; records depend on them.
           <div style={{ marginTop: 8 }}><Btn kind="s" label="Sign out" onClick={() => void out()}>Sign out</Btn></div>
         </State>
       ) : step === 0 ? (

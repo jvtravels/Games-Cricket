@@ -37,7 +37,7 @@ export function SetupClub() {
         <div style={{ flex: 1 }}>
           <label className="lbl" htmlFor="club-name">Club name</label>
           <input id="club-name" autoFocus value={name} maxLength={24} placeholder="3 to 24 characters" autoComplete="off" onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && create()} aria-invalid={nameBad} style={{ ...inputStyle, border: `${nameBad ? 2 : 1}px solid ${nameBad ? "#FF8A7A" : "var(--line)"}` }} />
-          {nameBad && <div role="alert" style={{ fontSize: 12, color: "#FF8A7A", marginTop: 4 }}>Use 3 to 24 letters, numbers, spaces, . ' or -</div>}
+          {nameBad && <div role="alert" style={{ fontSize: 12, color: "#FF8A7A", marginTop: 4 }}>Use 3 to 24 letters, numbers, spaces, . &apos; or -</div>}
         </div>
       </div>
       <div>

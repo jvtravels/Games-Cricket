@@ -3,6 +3,7 @@ import { useLocalSearchParams } from "expo-router";
 import { api, ApiError, type Fixture, type Season } from "../../../api/client";
 import { useServer } from "../../../api/server";
 import { back } from "../../../nav";
+import { useDepsKey, useLatest } from "../../../hooks";
 
 export const errText = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong. Try again.");
 
@@ -48,26 +49,34 @@ export function useLoad<T>(fn: () => Promise<T>, deps: unknown[], pollMs?: numbe
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const fnRef = useRef(fn); fnRef.current = fn;
+  const fnRef = useLatest(fn);
   const alive = useRef(true);
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
-  const run = useCallback(async (quiet?: boolean) => {
-    if (!quiet) setLoading(true);
+  // New deps: drop the old data and show loading during render, then fetch in the effect below.
+  const [key, changed] = useDepsKey(deps);
+  if (changed) { setData(null); setLoading(true); }
+  // Sets state only after the await; a manual reload shows loading first (see `reload` below).
+  const run = useCallback(async () => {
     try { const d = await fnRef.current(); if (alive.current) { setData(d); setError(null); } }
     catch (e) { if (alive.current) setError(errText(e)); }
     finally { if (alive.current) setLoading(false); }
-  }, []);
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  useEffect(() => { setData(null); void run(); }, deps);
-  useEffect(() => { if (!pollMs) return; const t = setInterval(() => void run(true), pollMs); return () => clearInterval(t); }, [pollMs, run]);
-  return { data, error, loading, reload: () => run(), setData };
+  }, [fnRef]);
+  useEffect(() => { void run(); }, [run, key]);
+  useEffect(() => { if (!pollMs) return; const t = setInterval(() => void run(), pollMs); return () => clearInterval(t); }, [pollMs, run]);
+  return { data, error, loading, reload: () => { setLoading(true); return run(); }, setData };
 }
 
 export const useMyClubId = () => {
   const me = useServer((s) => s.me);
-  const [id, setId] = useState<string | null>(me?.club?.id ?? null);
-  useEffect(() => { if (me?.club?.id) setId(me.club.id); else if (!me) api.me().then((m) => setId(m.club?.id ?? null)).catch(() => {}); }, [me]);
-  return id;
+  // Signed-in state usually has /me already; only fetch it when it does not.
+  const [fetched, setFetched] = useState<string | null>(null);
+  useEffect(() => {
+    if (me) return;
+    let live = true;
+    api.me().then((m) => { if (live) setFetched(m.club?.id ?? null); }).catch(() => {});
+    return () => { live = false; };
+  }, [me]);
+  return me?.club?.id ?? fetched;
 };
 
 export const usePageParams = () => useLocalSearchParams<{ s?: string; f?: string }>();
@@ -106,11 +115,12 @@ export function useFixture() {
 /** Seconds left until `endsAt`, measured against the server's clock (offset taken when `serverTime` arrived). */
 export function useServerCountdown(serverTime: string | undefined, endsAt: string | undefined) {
   const offset = useRef(0);
-  const [, tick] = useState(0);
+  // Server-corrected "now", read from the clock only at mount and in the timer, never during a re-render.
+  const [now, setNow] = useState(() => (serverTime ? Date.parse(serverTime) : Date.now()));
   useEffect(() => { if (serverTime) offset.current = Date.parse(serverTime) - Date.now(); }, [serverTime]);
-  useEffect(() => { const t = setInterval(() => tick((x) => x + 1), 250); return () => clearInterval(t); }, []);
+  useEffect(() => { const t = setInterval(() => setNow(Date.now() + offset.current), 250); return () => clearInterval(t); }, []);
   if (!endsAt) return null;
-  return Math.max(0, Math.ceil((Date.parse(endsAt) - (Date.now() + offset.current)) / 1000));
+  return Math.max(0, Math.ceil((Date.parse(endsAt) - now) / 1000));
 }
 
 export const fxLink = (id: string, season: string) => `f=${id}&s=${season}`;

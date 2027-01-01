@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { navigate } from "../../nav";
 import { api } from "../../api/client";
 import { useServer } from "../../api/server";
@@ -18,7 +18,9 @@ export function DesktopSquad() {
   const [filter, setFilter] = useState<(typeof ROLE_FILTERS)[number]>("All");
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
-  useEffect(() => { if (lineup) { setXi(lineup.xi); setBench(lineup.bench); setSel(null); } }, [lineup]);
+  // A new saved lineup from the server resets the draft (during render, not in an effect).
+  const [synced, setSynced] = useState<typeof lineup>(null);
+  if (lineup && lineup !== synced) { setSynced(lineup); setXi(lineup.xi); setBench(lineup.bench); setSel(null); }
 
   const players = roster?.players ?? [];
   const by = new Map(players.map((p) => [p.id, p]));

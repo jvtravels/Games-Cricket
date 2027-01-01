@@ -37,9 +37,9 @@ function FirstRun() {
       {STEPS.map((s) => {
         const ok = done.includes(s.id);
         return (
-          <button key={s.id} type="button" onClick={() => { mark(s.id); navigate(s.to); }} aria-label={`${s.label}${ok ? ", done" : ""}`} style={{ all: "unset", cursor: "pointer", boxSizing: "border-box", width: "100%", display: "flex", alignItems: "center", gap: 12, minHeight: 52, padding: "6px 0", borderTop: "1px dashed var(--line)" }}>
+          <button key={s.id} type="button" onClick={() => { mark(s.id); navigate(s.to); }} style={{ all: "unset", cursor: "pointer", boxSizing: "border-box", width: "100%", display: "flex", alignItems: "center", gap: 12, minHeight: 52, padding: "6px 0", borderTop: "1px dashed var(--line)" }}>
             <span aria-hidden style={{ width: 22, height: 22, borderRadius: 22, border: `2px solid ${ok ? "var(--pitch-t)" : "var(--line)"}`, background: ok ? "var(--pitch-t)" : "transparent", color: "#0B0C12", display: "grid", placeItems: "center", fontSize: 13, fontWeight: 800 }}>{ok ? "✓" : ""}</span>
-            <div style={{ flex: 1 }}><div style={{ fontWeight: 700, fontSize: 15 }}>{s.label}</div><div style={{ fontSize: 12, color: "var(--muted)" }}>{s.sub}</div></div>
+            <div style={{ flex: 1 }}><div style={{ fontWeight: 700, fontSize: 15 }}>{s.label}{ok && <span style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" }}>, done</span>}</div><div style={{ fontSize: 12, color: "var(--muted)" }}>{s.sub}</div></div>
           </button>
         );
       })}
@@ -57,7 +57,12 @@ export function ServerHome() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const reload = async () => { setLoading(true); setError(await refresh()); setLoading(false); };
-  useEffect(() => { void reload(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // First load on mount: state is set only once the request settles (loading starts true).
+  useEffect(() => {
+    let live = true;
+    void refresh().then((e) => { if (live) { setError(e); setLoading(false); } });
+    return () => { live = false; };
+  }, [refresh]);
   const ready = !!(calendar && inbox);
   const next = calendar?.[0];
   const club = me?.club;
@@ -65,7 +70,7 @@ export function ServerHome() {
   return (
     <Phone active="Home" title={club?.name ?? "Home"} sub={club?.city}>
       <Status error={ready ? null : error} loading={loading && !ready} what="your club" onRetry={reload} />
-      {error && ready && <div role="alert" style={{ fontSize: 12, color: "var(--ball-t)" }}>Couldn't refresh: {error}</div>}
+      {error && ready && <div role="alert" style={{ fontSize: 12, color: "var(--ball-t)" }}>Couldn&apos;t refresh: {error}</div>}
       {ready && (
         <div className="card" style={{ padding: 16, background: "var(--hero, #1B2557)", border: 0 }} aria-label="Next fixture">
           {next && mine ? (
@@ -90,9 +95,10 @@ export function ServerHome() {
       )}
       {ready && <FirstRun />}
       {wallet && (
-        <button onClick={() => navigate("s41")} aria-label="Open wallet" className="raise row" style={{ all: "unset", cursor: "pointer", boxSizing: "border-box", display: "flex", gap: 20, padding: "10px 12px", flexWrap: "wrap" }}>
+        <button type="button" onClick={() => navigate("s41")} className="raise row" style={{ all: "unset", cursor: "pointer", boxSizing: "border-box", display: "flex", gap: 20, padding: "10px 12px", flexWrap: "wrap" }}>
           <div><div className="lbl">Purse</div><div className="serif num" style={{ fontSize: 22, fontWeight: 800 }}>{lakh(wallet.purse_available)}</div>{wallet.purse_reserved > 0 && <div className="num" style={{ fontSize: 11, color: "var(--muted)" }}>Reserved {lakh(wallet.purse_reserved)}</div>}</div>
           <div><div className="lbl" style={{ color: "var(--bail)" }}>Coins</div><div className="serif num" style={{ fontSize: 22, fontWeight: 800, color: "var(--bail)" }}>{wallet.coins_available}</div></div>
+          <span style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" }}>, open wallet</span>
         </button>
       )}
       {ready && inbox && (

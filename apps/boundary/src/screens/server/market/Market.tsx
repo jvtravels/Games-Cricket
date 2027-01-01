@@ -39,7 +39,7 @@ export function ServerMarket() {
     finally { setBusy(false); }
   };
   const openSaved = (s: SavedSearch) => {
-    apply(s.criteria as MarketCriteria);
+    apply(s.criteria);
     if (s.new_count > 0) api.searchSeen(s.id).then(() => void saved.reload()).catch(() => undefined);
   };
   const save = async () => {

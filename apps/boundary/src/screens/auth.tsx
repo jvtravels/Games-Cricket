@@ -4,8 +4,8 @@ import { Ball3, Bat3, Stumps3 } from "../ui/art3d";
 import { navigate } from "../nav";
 import { useGame } from "../store";
 import { API_ENABLED } from "../api/client";
-import { useServer } from "../api/server";
-import { googleEnabled, googleSignIn, sendCode, signOut, verifyCode } from "../auth";
+import { signOutAndForget, useServer } from "../api/server";
+import { googleEnabled, googleSignIn, sendCode, verifyCode } from "../auth";
 import { accountApi } from "../api/account";
 import { checkEmail } from "../validate";
 
@@ -69,7 +69,7 @@ export function Welcome() {
     catch (e) { setErr(e instanceof Error ? e.message : "Couldn't restore your account. Try again."); }
     setBusy(false);
   };
-  const leave = async () => { await signOut(); useServer.getState().clear(); setPendingDelete(null); setStep("start"); setErr(""); };
+  const leave = async () => { await signOutAndForget(); setPendingDelete(null); setStep("start"); setErr(""); };
 
   if (pendingDelete) {
     const day = new Date(pendingDelete).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
@@ -78,7 +78,7 @@ export function Welcome() {
         <div style={{ flex: 1 }} />
         <div role="alert" style={{ display: "grid", gap: 10 }}>
           <div className="serif" style={{ fontSize: 30, fontWeight: 800, lineHeight: 1.05 }}>Your account is set to be deleted</div>
-          <div style={{ fontSize: 15, color: "var(--muted)" }}>It will be anonymised on {day}. Until then you can keep it exactly as it was. After that, it can't be restored.</div>
+          <div style={{ fontSize: 15, color: "var(--muted)" }}>It will be anonymised on {day}. Until then you can keep it exactly as it was. After that, it can&apos;t be restored.</div>
         </div>
         <div style={{ display: "grid", gap: 12 }}>
           <button className="btn p" disabled={busy} onClick={keep} style={{ minHeight: 54, fontSize: 16 }}>{busy ? "Restoring…" : "Keep my account"}</button>

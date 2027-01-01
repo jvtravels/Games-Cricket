@@ -196,7 +196,7 @@ function NewOffer({ onBack, onDone }: { onBack: () => void; onDone: (n: Trade) =
             <input id="cs" className="card" value={q} onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter" && q.trim().length >= 2) void search(); }} style={{ flex: 1, height: 48, padding: "0 12px", fontSize: 16, color: "var(--ink)" }} />
             <button type="button" className="btn p" disabled={q.trim().length < 2} onClick={() => void search()}>Search</button>
           </div>
-          {hits && hits.length === 0 && <State icon="user" label="No clubs" title="No club matches that name">Try the first letters of the club's name.</State>}
+          {hits && hits.length === 0 && <State icon="user" label="No clubs" title="No club matches that name">Try the first letters of the club&apos;s name.</State>}
           {hits?.map((h) => (
             <button key={h.id} type="button" className="card row" style={{ all: "unset", cursor: "pointer", display: "flex", boxSizing: "border-box", width: "100%", minHeight: 52, padding: "0 12px", alignItems: "center", gap: 8, border: "1px solid var(--line)" }} onClick={() => setClub(h)}>
               <span style={{ flex: 1, fontWeight: 700 }}>{h.name}</span><span style={{ color: "var(--muted)" }}>{h.city}</span>
