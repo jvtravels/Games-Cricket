@@ -15,9 +15,20 @@ test("unknown route shows an explicit not-found state", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Back to Home" })).toBeVisible();
 });
 
+test("sign-in stays locked until the person confirms they are 13 or older", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Email address").fill("smoke@example.test");
+  const send = page.getByRole("button", { name: /Email me a code/i });
+  await expect(send).toBeDisabled();
+  await expect(page.getByText(/You must be 13 or older/i)).toBeVisible();
+  await page.getByRole("checkbox", { name: /I am 13 or older/i }).check();
+  await expect(send).toBeEnabled();
+});
+
 test("demo sign-in reaches club setup", async ({ page }) => {
   await page.goto("/");
-  await page.locator("input:visible").first().fill("smoke@example.test");
+  await page.getByLabel("Email address").fill("smoke@example.test");
+  await page.getByRole("checkbox", { name: /I am 13 or older/i }).check();
   await page.getByRole("button", { name: /Email me a code/i }).click();
   await page.locator("input:visible").first().fill("123456");
   await page.getByRole("button", { name: /Verify and continue/i }).click();

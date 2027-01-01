@@ -25,6 +25,8 @@ export function Welcome() {
   const emailOk = email.trim().length > 0 && !emailProblem;
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const [hasGoogle, setHasGoogle] = useState(false);
+  // Minimum age 13 (founder decision 2027-01-01). A self-declaration: every way in stays locked until it is ticked.
+  const [ageOk, setAgeOk] = useState(false);
   useEffect(() => { void googleEnabled().then(setHasGoogle); }, []);
   useEffect(() => {
     if (wait <= 0) return;
@@ -103,18 +105,23 @@ export function Welcome() {
 
       {step === "start" ? (
         <div style={{ display: "grid", gap: 12 }}>
+          <label style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 44, fontSize: 16, fontWeight: 600, cursor: "pointer" }}>
+            <input type="checkbox" aria-label="I am 13 or older" aria-describedby="age-note" checked={ageOk} onChange={(e) => setAgeOk(e.target.checked)} style={{ width: 22, height: 22, flex: "none", accentColor: "var(--pitch)" }} />
+            I am 13 or older
+          </label>
+          {!ageOk && <div id="age-note" style={{ fontSize: 13, color: "var(--muted)", marginTop: -8 }}>You must be 13 or older to play Boundary.</div>}
           {hasGoogle && (<>
-          <button className="btn" disabled={busy} onClick={google} aria-label="Continue with Google" style={{ minHeight: 54, fontSize: 16, fontWeight: 700, background: "var(--on-pitch)", color: "var(--paper)", border: "none", borderRadius: 6, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 10 }}>
+          <button className="btn" disabled={busy || !ageOk} onClick={google} aria-label="Continue with Google" style={{ minHeight: 54, fontSize: 16, fontWeight: 700, background: "var(--on-pitch)", color: "var(--paper)", border: "none", borderRadius: 6, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 10, opacity: busy || !ageOk ? 0.6 : 1 }}>
             <span style={{ width: 22, height: 22, borderRadius: 22, background: "var(--paper)", color: "var(--on-pitch)", fontWeight: 800, fontSize: 13, display: "grid", placeItems: "center" }}>G</span>Continue with Google
           </button>
           <div className="row" style={{ gap: 10, color: "var(--muted)", fontSize: 12 }}><div className="div" style={{ flex: 1 }} />or use email<div className="div" style={{ flex: 1 }} /></div>
           </>)}
 
           <input aria-label="Email address" aria-invalid={touched && !!emailProblem} aria-describedby="email-note" type="email" inputMode="email" autoComplete="email" autoCapitalize="off" autoCorrect="off" spellCheck={false} maxLength={254} placeholder="you@example.com" value={email}
-            onChange={(e) => { setEmail(e.target.value); setErr(""); }} onBlur={() => setTouched(true)} onKeyDown={(e) => e.key === "Enter" && emailOk && !busy && send()}
+            onChange={(e) => { setEmail(e.target.value); setErr(""); }} onBlur={() => setTouched(true)} onKeyDown={(e) => e.key === "Enter" && emailOk && ageOk && !busy && send()}
             style={{ ...input, borderColor: problemBorder(touched && !!emailProblem) }} />
           <FieldNote id="email-note" problem={touched ? emailProblem : null} hint="We email you a 6-digit code. No password to remember." style={{ marginTop: -6, fontWeight: touched && emailProblem ? 600 : 400 }} />
-          <button className="btn p" disabled={busy || !emailOk} onClick={send} style={{ minHeight: 54, fontSize: 16, opacity: busy || !emailOk ? 0.6 : 1 }}>{busy ? "Sending…" : "Email me a code"}</button>
+          <button className="btn p" disabled={busy || !emailOk || !ageOk} onClick={send} style={{ minHeight: 54, fontSize: 16, opacity: busy || !emailOk || !ageOk ? 0.6 : 1 }}>{busy ? "Sending…" : "Email me a code"}</button>
         </div>
       ) : (
         <div style={{ display: "grid", gap: 12 }}>

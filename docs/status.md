@@ -988,3 +988,15 @@ Risks
   - `bt_` is an allowed prefix and other local sessions use `bt_*` databases. The existing-database refusal is what protects them.
   - `--dump-file` keeps a file with player data.
 - Rollback: revert the commit. It only adds a dev tool, tests and docs.
+
+## 2027-01-01: Minimum age 13+ (founder decision)
+- Decision: the founder chose a minimum age of 13+ (replaces the 18+ candidate in `docs/RELEASE_GATES.md`).
+- Built: the web Welcome screen (`apps/boundary/src/screens/auth.tsx`) has an "I am 13 or older" checkbox. Continue with Google, Email me a code and Enter stay disabled until it is ticked, with the note "You must be 13 or older to play Boundary."
+- Docs: `docs/RELEASE_GATES.md` decision 4 marked decided, with the open legal follow-ups; `docs/legal/privacy-notice-DRAFT.md` says 13 or over, with a counsel note on under-18 parental consent in India.
+- Evidence (executed): see the PR. New e2e test `sign-in stays locked until the person confirms they are 13 or older` failed before the change and passes after; the demo sign-in and e2e:api sign-in now tick the box.
+- Not covered:
+  - The confirmation is a client-side self-declaration. It is not stored on the server yet: that needs an `accounts` column and so a migration, which waits for 0035/0036 from another session.
+  - No parental-consent flow. India's DPDP children's rules (about May 2027, secondary sources) would require one for 13 to 17 year olds; founder and counsel to decide before they apply.
+  - Rewarded ads and sponsor offers must stay off while minors cannot be told apart (both default off today).
+- Risks: an under-13 can still tick the box; self-declaration is the common standard but is not verification.
+- Rollback: revert the commit (UI, tests and docs only).
