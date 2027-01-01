@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Phone } from "../../../ui/kit";
 import { Portrait } from "../../../ui/game";
 import { api } from "../../../api/client";
@@ -12,7 +12,9 @@ export function ServerCaptain() {
   const [vice, setVice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
-  useEffect(() => { if (tactics) { setCap(tactics.captain_id ?? null); setVice(tactics.vice_id ?? null); } }, [tactics]);
+  // A new saved copy from the server resets the draft (during render, not in an effect).
+  const [synced, setSynced] = useState<typeof tactics>(null);
+  if (tactics && tactics !== synced) { setSynced(tactics); setCap(tactics.captain_id ?? null); setVice(tactics.vice_id ?? null); }
   const by = new Map((roster?.players ?? []).map((p) => [p.id, p]));
   const xi = (lineup?.xi ?? []).map((id) => by.get(id)).filter((p): p is P => !!p);
   const changed = !!tactics && (cap !== (tactics.captain_id ?? null) || vice !== (tactics.vice_id ?? null));

@@ -9,12 +9,14 @@ import { checkName, tidy as tidyText } from "../../validate";
 const input = { height: 54, borderRadius: 6, padding: "0 14px", fontSize: 17, fontWeight: 600, background: "var(--card)", color: "var(--text)", border: "1px solid var(--line)", width: "100%", boxSizing: "border-box" as const, outline: "none" };
 
 type Check = { state: "idle" | "checking" | "done" | "unsure"; result?: NameCheck };
+// An answer is for one name at one attempt; any other answer is stale.
+type Answer = { key: string; state: "done" | "unsure"; result?: NameCheck };
 
 export function CreateClub() {
   const createClub = useServer((s) => s.createClub);
   const [name, setName] = useState(""); const [city, setCity] = useState("");
   const [busy, setBusy] = useState(false); const [err, setErr] = useState("");
-  const [check, setCheck] = useState<Check>({ state: "idle" });
+  const [answer, setAnswer] = useState<Answer | null>(null);
   const [cityOpen, setCityOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const seq = useRef(0);
@@ -24,16 +26,19 @@ export function CreateClub() {
   const nameProblem = checkName(name, 2, 32);
   const localBad = tidy.length > 0 && nameProblem !== null;
   // Debounced availability check; a newer keystroke makes older answers irrelevant.
+  // "idle" and "checking" are derived from the current name, so the effect only sets state when an answer lands.
+  const checkable = tidy.length >= 2 && !localBad;
+  const key = `${nonce}:${tidy}`;
   useEffect(() => {
-    if (tidy.length < 2 || localBad) { setCheck({ state: "idle" }); return; }
+    if (!checkable) return;
     const mine = ++seq.current;
-    setCheck({ state: "checking" });
     const t = setTimeout(async () => {
-      try { const r = await api.nameCheck(tidy); if (mine === seq.current) setCheck({ state: "done", result: r }); }
-      catch (e) { if (mine === seq.current) setCheck({ state: "unsure" }); }
+      try { const r = await api.nameCheck(tidy); if (mine === seq.current) setAnswer({ key, state: "done", result: r }); }
+      catch { if (mine === seq.current) setAnswer({ key, state: "unsure" }); }
     }, 400);
     return () => clearTimeout(t);
-  }, [tidy, localBad, nonce]);
+  }, [tidy, checkable, key]);
+  const check: Check = !checkable ? { state: "idle" } : answer?.key === key ? answer : { state: "checking" };
 
   // The city must be one from the list (no free text); the list gives the canonical spelling.
   const picked = CITIES.find((c) => c.toLowerCase() === tidyText(city).toLowerCase()) ?? null;

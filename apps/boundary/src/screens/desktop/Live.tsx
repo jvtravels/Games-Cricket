@@ -72,11 +72,11 @@ export function DesktopLive() {
   const [, bump] = useState(0);
   const [seen, setSeen] = useState<Seen[]>([]);
   const lo = lv?.last_over ?? null;
-  useEffect(() => {
-    if (!lo) return;
-    const key = `${lo.innings}-${lo.over_no}`;
-    setSeen((p) => (p.some((x) => x.key === key) ? p : [...p, { key, label: `Over ${(lo.over_no % 20) + 1}`, score: lo.score, items: lo.outcomes.map(outcomeSym) }]));
-  }, [lo?.innings, lo?.over_no]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Each new completed over is appended once, during render (no effect needed; the guard stops it repeating).
+  const loKey = lo ? `${lo.innings}-${lo.over_no}` : null;
+  if (lo && loKey && !seen.some((x) => x.key === loKey)) {
+    setSeen([...seen, { key: loKey, label: `Over ${(lo.over_no % 20) + 1}`, score: lo.score, items: lo.outcomes.map(outcomeSym) }]);
+  }
 
   if (fx.loading && !f) return <Wrap><Loading what="the match" /></Wrap>;
   if (fx.error) return <Wrap><ErrorBox message={fx.error} onRetry={fx.reload} /></Wrap>;

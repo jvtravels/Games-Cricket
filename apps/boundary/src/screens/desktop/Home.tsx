@@ -19,7 +19,12 @@ export function DesktopHome() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const reload = async () => { setLoading(true); const [a, b] = await Promise.all([refreshHome(), refreshSquad()]); setError(a ?? b); setLoading(false); };
-  useEffect(() => { void reload(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // First load on mount: state is set only once both requests settle (loading starts true).
+  useEffect(() => {
+    let live = true;
+    void Promise.all([refreshHome(), refreshSquad()]).then(([a, b]) => { if (live) { setError(a ?? b); setLoading(false); } });
+    return () => { live = false; };
+  }, [refreshHome, refreshSquad]);
 
   const market = useLoad(() => api.auctions({ limit: 6 }), [], 15000);
   const leagues = useLoad(() => api.myLeagues(), []);
@@ -44,7 +49,7 @@ export function DesktopHome() {
           </div>
           {loading && !ready && <Loading what="your club" />}
           {error && !ready && <Err message={error} onRetry={reload} />}
-          {error && ready && <div role="alert" style={{ fontSize: 12, color: "var(--ball-t)" }}>Couldn't refresh: {error}</div>}
+          {error && ready && <div role="alert" style={{ fontSize: 12, color: "var(--ball-t)" }}>Couldn&apos;t refresh: {error}</div>}
           {ready && (next && club ? (
             <section className="raise glow" aria-label="Next fixture" style={{ padding: 28, background: "#1B2557" }}>
               <div className="row" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>

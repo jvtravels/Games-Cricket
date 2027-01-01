@@ -157,7 +157,7 @@ export function S28Bracket() {
   return (
     <Phone active="Leagues" title="Playoffs" sub="Harbour Premier, top four">
       <Back label="Season" right={<span className="chip warn"><Ico n="clock" size={14} />Seeds provisional</span>} />
-      <div style={{ fontSize: 13, ...muted }}>8 league rounds are left. Seeds follow today's table and can still change.</div>
+      <div style={{ fontSize: 13, ...muted }}>8 league rounds are left. Seeds follow today&apos;s table and can still change.</div>
       <Tie title="Semifinal 1" a="1 Hawks" b="4 Comets" when="Sat 15 Jan, 19:30 SGT" state="Waiting for seeds" />
       <Tie title="Semifinal 2" a="2 Marlow XI (you)" b="3 Rovers" when="Sun 16 Jan, 19:30 SGT" state="Waiting for seeds" mine />
       <Tie title="Final" a="Winner, semifinal 1" b="Winner, semifinal 2" when="Sat 22 Jan, 20:00 SGT" state="Not scheduled" />

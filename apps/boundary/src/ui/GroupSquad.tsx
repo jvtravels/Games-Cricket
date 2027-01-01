@@ -218,26 +218,27 @@ export function S19Order() {
   );
 }
 
+const PlanBlock = ({ art, title, items, on, desc }: { art: ReactNode; title: string; items: readonly string[]; on: number; desc: string }) => (
+  <div className="raise" style={{ padding: 12, display: "grid", gap: 10 }}>
+    <div className="row" style={{ gap: 10 }}>
+      {art}
+      <div style={{ flex: 1 }}>
+        <div className="serif" style={{ fontSize: 20, fontWeight: 800, lineHeight: 1.1 }}>{title}</div>
+        <div style={{ fontSize: 12, color: "var(--muted)" }}>Chosen: {items[on]}</div>
+      </div>
+    </div>
+    <SegC items={items} on={on} />
+    <div style={{ fontSize: 13, color: "var(--ink)" }}>{desc}</div>
+  </div>
+);
+
 /* ---------- S20 /squad/plan ---------- */
 export function S20Plan() {
-  const Block = ({ art, title, items, on, desc }: { art: ReactNode; title: string; items: readonly string[]; on: number; desc: string }) => (
-    <div className="raise" style={{ padding: 12, display: "grid", gap: 10 }}>
-      <div className="row" style={{ gap: 10 }}>
-        {art}
-        <div style={{ flex: 1 }}>
-          <div className="serif" style={{ fontSize: 20, fontWeight: 800, lineHeight: 1.1 }}>{title}</div>
-          <div style={{ fontSize: 12, color: "var(--muted)" }}>Chosen: {items[on]}</div>
-        </div>
-      </div>
-      <SegC items={items} on={on} />
-      <div style={{ fontSize: 13, color: "var(--ink)" }}>{desc}</div>
-    </div>
-  );
   return (
     <Phone active="" noTabs title="Match plan" sub="Saved policy for every match">
       <Back label="Back to squad" />
-      <Block art={<Bat3 size={48} />} title="Batting mode" items={["Build", "Balanced", "Attack"]} on={0} desc="Anchor to over 12, then attack." />
-      <Block art={<Ball3 size={48} />} title="Bowling mode" items={["Spin first", "Balanced", "Pace first"]} on={0} desc="Spinners take overs 7 to 15 first." />
+      <PlanBlock art={<Bat3 size={48} />} title="Batting mode" items={["Build", "Balanced", "Attack"]} on={0} desc="Anchor to over 12, then attack." />
+      <PlanBlock art={<Ball3 size={48} />} title="Bowling mode" items={["Spin first", "Balanced", "Pace first"]} on={0} desc="Spinners take overs 7 to 15 first." />
       <div className="raise" style={{ padding: 12, display: "grid", gap: 10 }}>
         <div className="row" style={{ gap: 10 }}>
           <span style={{ width: 48, height: 48, borderRadius: 8, background: "var(--pitch-d)", display: "grid", placeItems: "center", color: "var(--pitch-x)", flex: "none" }}><Ico n="swap" size={26} /></span>
@@ -259,40 +260,42 @@ export function S20Plan() {
   );
 }
 
+const CaptainRole = ({ role, p, glow }: { role: string; p: P; glow?: boolean }) => (
+  <div className={glow ? "raise glow" : "raise"} style={{ flex: 1, padding: 10, display: "flex", gap: 10, alignItems: "center", minWidth: 0 }} aria-label={`${role}: ${p.n}`}>
+    <span style={{ position: "relative", display: "block", width: 46, height: 46, flex: "none" }}>
+      <Portrait n={p.n} size={46} round />
+      <span className="serif" style={{ position: "absolute", right: -6, bottom: -4, minWidth: 26, height: 22, padding: "0 5px", borderRadius: 6, background: "var(--pitch)", color: "#fff", fontSize: 14, fontWeight: 800, display: "grid", placeItems: "center", border: "1.5px solid #0B0C12" }}>{role === "Captain" ? "C" : "VC"}</span>
+    </span>
+    <div style={{ minWidth: 0 }}>
+      <div className="lbl">{role}</div>
+      <div className="serif" style={{ fontSize: 16, fontWeight: 800, lineHeight: 1.1 }}>{p.n}</div>
+    </div>
+  </div>
+);
+
+const CaptainPick = ({ p, on, role, dis }: { p: P; on: boolean; role: string; dis: boolean }) => (
+  <span
+    role="radio"
+    aria-checked={on}
+    aria-disabled={dis}
+    aria-label={`${role}: ${p.n}${dis ? " unavailable" : ""}`}
+    style={{ width: 48, height: 30, borderRadius: 6, display: "grid", placeItems: "center", fontSize: 13, fontWeight: 800, background: on ? "var(--pitch)" : "transparent", color: on ? "var(--on-pitch)" : dis ? "var(--muted)" : "var(--pitch-t)", border: on ? "1px solid var(--pitch)" : `1px ${dis ? "dashed" : "solid"} var(--line)` }}
+  >
+    {role === "Captain" ? "C" : "VC"}
+  </span>
+);
+
 /* ---------- S54 /squad/captain ---------- */
 export function S54Captain() {
   const cap = "Kofi Mensah";
   const vice = "Lukas Brandt";
   const out = "Tomas Vela";
-  const Role = ({ role, p, glow }: { role: string; p: P; glow?: boolean }) => (
-    <div className={glow ? "raise glow" : "raise"} style={{ flex: 1, padding: 10, display: "flex", gap: 10, alignItems: "center", minWidth: 0 }} aria-label={`${role}: ${p.n}`}>
-      <span style={{ position: "relative", display: "block", width: 46, height: 46, flex: "none" }}>
-        <Portrait n={p.n} size={46} round />
-        <span className="serif" style={{ position: "absolute", right: -6, bottom: -4, minWidth: 26, height: 22, padding: "0 5px", borderRadius: 6, background: "var(--pitch)", color: "#fff", fontSize: 14, fontWeight: 800, display: "grid", placeItems: "center", border: "1.5px solid #0B0C12" }}>{role === "Captain" ? "C" : "VC"}</span>
-      </span>
-      <div style={{ minWidth: 0 }}>
-        <div className="lbl">{role}</div>
-        <div className="serif" style={{ fontSize: 16, fontWeight: 800, lineHeight: 1.1 }}>{p.n}</div>
-      </div>
-    </div>
-  );
-  const Pick = ({ p, on, role, dis }: { p: P; on: boolean; role: string; dis: boolean }) => (
-    <span
-      role="radio"
-      aria-checked={on}
-      aria-disabled={dis}
-      aria-label={`${role}: ${p.n}${dis ? " unavailable" : ""}`}
-      style={{ width: 48, height: 30, borderRadius: 6, display: "grid", placeItems: "center", fontSize: 13, fontWeight: 800, background: on ? "var(--pitch)" : "transparent", color: on ? "var(--on-pitch)" : dis ? "var(--muted)" : "var(--pitch-t)", border: on ? "1px solid var(--pitch)" : `1px ${dis ? "dashed" : "solid"} var(--line)` }}
-    >
-      {role === "Captain" ? "C" : "VC"}
-    </span>
-  );
   return (
     <Phone active="" noTabs title="Captaincy" sub="Choose from your XI">
       <Back label="Back to squad" />
       <div className="row" style={{ gap: 8 }}>
-        <Role role="Captain" p={byName(cap)} glow />
-        <Role role="Vice-captain" p={byName(vice)} />
+        <CaptainRole role="Captain" p={byName(cap)} glow />
+        <CaptainRole role="Vice-captain" p={byName(vice)} />
       </div>
       <div className="row" style={{ justifyContent: "space-between", gap: 8 }}>
         <span className="chip warn"><Ico n="lock" size={14} />Locks at first ball</span>
@@ -306,8 +309,8 @@ export function S54Captain() {
               <div style={{ fontSize: 14, fontWeight: 700, lineHeight: 1.1, whiteSpace: "nowrap" }}>{p.n}</div>
               <div style={{ fontSize: 12, lineHeight: 1.1, color: p.n === out ? "var(--bail)" : "var(--muted)" }}>{p.n === out ? "Impact out, cannot lead" : p.r}</div>
             </div>
-            <Pick p={p} on={p.n === cap} role="Captain" dis={p.n === out || p.n === vice} />
-            <Pick p={p} on={p.n === vice} role="Vice-captain" dis={p.n === out || p.n === cap} />
+            <CaptainPick p={p} on={p.n === cap} role="Captain" dis={p.n === out || p.n === vice} />
+            <CaptainPick p={p} on={p.n === vice} role="Vice-captain" dis={p.n === out || p.n === cap} />
           </div>
         ))}
       </div>

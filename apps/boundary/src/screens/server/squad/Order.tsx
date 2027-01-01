@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Phone } from "../../../ui/kit";
 import { Portrait } from "../../../ui/game";
 import { api } from "../../../api/client";
@@ -11,7 +11,9 @@ export function ServerOrder() {
   const [xi, setXi] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
-  useEffect(() => { if (lineup) setXi(lineup.xi); }, [lineup]);
+  // A new saved lineup from the server resets the draft order (during render, not in an effect).
+  const [synced, setSynced] = useState<typeof lineup>(null);
+  if (lineup && lineup !== synced) { setSynced(lineup); setXi(lineup.xi); }
   const by = new Map((roster?.players ?? []).map((p) => [p.id, p]));
   const rows = xi.map((id) => by.get(id)).filter((p): p is P => !!p);
   const changed = !!lineup && xi.join() !== lineup.xi.join();

@@ -98,7 +98,7 @@ function Select({ id, label, value, onChange, children }: { id: string; label: s
 }
 
 export function Decision({ lv, fid, secs, reload }: { lv: Live; fid: string; secs: number | null; reload: () => void }) {
-  const batting = lv.my_side === "bat"; const mc = (lv.my_command ?? {}) as { intent?: string; bowler?: string; next_batter?: string; impact?: { incoming: string; outgoing: string } };
+  const batting = lv.my_side === "bat"; const mc = lv.my_command ?? {};
   const [intent, setIntent] = useState<string>(mc.intent ?? "");
   const [bowler, setBowler] = useState<string>(mc.bowler ?? "");
   const [nextB, setNextB] = useState<string>(mc.next_batter ?? "");
