@@ -4,8 +4,8 @@ import { Ball3, Bat3, Stumps3 } from "../ui/art3d";
 import { navigate } from "../nav";
 import { useGame } from "../store";
 import { API_ENABLED } from "../api/client";
-import { useServer } from "../api/server";
-import { googleEnabled, googleSignIn, sendCode, signOut, verifyCode } from "../auth";
+import { signOutAndForget, useServer } from "../api/server";
+import { googleEnabled, googleSignIn, sendCode, verifyCode } from "../auth";
 import { accountApi } from "../api/account";
 import { checkEmail } from "../validate";
 
@@ -69,7 +69,7 @@ export function Welcome() {
     catch (e) { setErr(e instanceof Error ? e.message : "Couldn't restore your account. Try again."); }
     setBusy(false);
   };
-  const leave = async () => { await signOut(); useServer.getState().clear(); setPendingDelete(null); setStep("start"); setErr(""); };
+  const leave = async () => { await signOutAndForget(); setPendingDelete(null); setStep("start"); setErr(""); };
 
   if (pendingDelete) {
     const day = new Date(pendingDelete).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });

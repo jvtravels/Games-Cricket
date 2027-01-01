@@ -2,9 +2,8 @@ import { useState } from "react";
 import { Phone } from "../../../ui/kit";
 import { navigate } from "../../../nav";
 import { usePrefs } from "../../../prefs";
-import { signOut } from "../../../auth";
 import { accountApi, type DeleteOut } from "../../../api/account";
-import { useServer } from "../../../api/server";
+import { signOutAndForget } from "../../../api/server";
 import { BackBtn, State, errMsg } from "../market/shared";
 import { Btn } from "../../match/common";
 import { Row, Switch } from "../../extra/parts";
@@ -35,7 +34,7 @@ export function ServerSettings() {
     try { setDeleted(await accountApi.deleteAccount()); setStep(0); }
     catch (e) { setErr(errMsg(e)); setStep(0); } finally { setBusy(""); }
   };
-  const out = async () => { setBusy("out"); try { await signOut(); } finally { useServer.getState().clear(); setBusy(""); navigate("s01"); } };
+  const out = async () => { setBusy("out"); try { await signOutAndForget(); } finally { setBusy(""); navigate("s01"); } };
 
   return (
     <Phone active="Club" title="Settings" sub="Preferences are saved on this device">
