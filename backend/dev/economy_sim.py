@@ -24,16 +24,31 @@ from collections import deque
 from dataclasses import dataclass, field
 from typing import Any
 
+from app.config import settings
 from app.core.money import fee_lakh, min_increment
+from app.domains.ads.rewards import POLICY as ADS
 from app.domains.clubs.service import WELCOME_COINS, WELCOME_PURSE
 from app.domains.leagues.season_run import REWARD_CAP_30D, REWARDS
 from app.domains.market import feeder
 from app.domains.market.auctions import PAIR_WEEKLY_CAP_LAKH
 from app.domains.market.trades import DAILY_OFFER_CAP, MAX_PER_SIDE, MAX_TOPUP_LAKH
 from app.domains.players.starter import MAX_ROSTER, MIN_ROSTER, STARTER_LOCK_DAYS
+from app.domains.wallet.daily import POLICY as DAILY
+from app.domains.wallet.grants import POLICY as GRANT
 from app.engine.v3 import engine as v3
 
+
 # ---- Real policy constants (imported above), plus two copied numbers --------------------------
+# Scouting's policy is copied (not imported) so this tool does not depend on the scouting module being
+# present; tests/unit/test_economy_sim.py checks the copy against app/domains/scouting when it exists.
+@dataclass(frozen=True)
+class ScoutCopy:
+    version: str = "scout-v1"
+    price_lakh: int = 150
+    cycle_days: int = 28
+
+
+SCOUT = ScoutCopy()
 # Peer listing reserve range 10..10000 lakh: backend/app/domains/market/auctions.py:68 (inline literal).
 PEER_RESERVE_MIN, PEER_RESERVE_MAX = 10, 10000
 # Reference gate: "balances >=100 credits"; ADR 0003 multiplies old credits by 10 -> 1000 lakh.
@@ -50,6 +65,14 @@ BOWLER_ROLES = ("All-rounder", "Fast bowler", "Spinner")
 # fixed new items per 84-day quarter (docs/PRODUCTION_CONTRACT.md "Coins": 350 jersey, 650 theme).
 COIN_BASE_CATALOG = (200, 250, 400, 500, 800)
 COIN_QUARTER_ITEMS = (350, 650)
+# Real shop catalogue (flag shop): prices copied from the seed rows in alembic/versions/0022_shop.py
+# (the catalogue lives only in that migration). tests/unit/test_economy_sim.py checks this copy.
+SHOP_CATALOG = (60, 60, 80, 80, 100, 100, 120, 120)
+# Engagement mix for the implemented daily reward and rewarded video (ASSUMPTION, no measured play):
+# (share of clubs, chance of opening the app on a given day, videos watched per open day per currency).
+ENGAGEMENT = ((0.50, 0.25, 0), (0.30, 0.60, 1), (0.20, 0.95, 3))
+# Starters per club: the real V3 squad (used for host clubs' free roster slots).
+STARTERS = len(v3.ROLES)
 
 ASSUMPTIONS = [
     "SYNTHETIC: no measured play exists. Nothing here is a forecast; it checks policy arithmetic only.",
@@ -89,6 +112,20 @@ ASSUMPTIONS = [
     "'low_spend' and 'no_spend' follow the reference: they change only the coin sink; the purse "
     "economy is identical to 'normal' by construction.",
     "Weekly pair flow is counted within the simulated week only (real: rolling 7 days).",
+    "LAUNCH POLICIES (implemented, every flag still off): grant-v1 100 L per 28 days, claimed by an "
+    "active club with probability 'grant_claim'; daily-v1 Coins 10,10,15,15,20,20,40 on consecutive open "
+    "days (a missed day or a dormant week resets the streak); ads-v1 purse 25 L x max 3/day, 20 per 28 "
+    "days, Coins 10 x max 5/day, 20 per 28 days (the 28-day window is approximated by the sim cycle); "
+    "scout-v1 one 150 L offer per 28 days, taken with probability 'scout_take' by a club with a free slot "
+    "and 150 L, giving a rating 50..62 player (price burned); real 8-item shop 60..120 Coins, each item "
+    "bought once; receive cap 600 L per 28 days from config.",
+    "Engagement mix (ASSUMPTION): 50% of clubs open the app on 25% of days and watch no videos, 30% open "
+    "on 60% of days and watch 1 video per currency per open day, 20% open on 95% of days and watch 3. "
+    "'ads max' runs make every active club watch the daily maximum every day (upper bound).",
+    "Host clubs (is_platform): created by seed_leagues with the real welcome purse and Coins, never bid, "
+    "list, trade or claim; their free roster slots count in the feeder quota as in the real _quota; their "
+    "18 starters are not modelled as players. A season with a host pays no reward to anyone (real "
+    "'hosted_league'); 'hosted_share' is the assumed share of player seasons played with hosts.",
     "Collusion ring: 1 beneficiary + 4 donor clubs; after donors' starter lock ends they push "
     "min(remaining weekly cap, purse - fee) to the beneficiary as a swap-with-top-up each week and "
     "swap junk players back at zero top-up (no purse, no fee, no cap in real code).",
@@ -122,6 +159,19 @@ class Scenario:
     grant_per_cycle: int = 0           # sensitivity only: NOT implemented in backend
     grant_ceiling: int = 0             # 0 = none; contract V3 grant tops up only below 7000 L (700 credits x10)
     recv_topup_cap: int = 0            # sensitivity: max top-up purse a club may RECEIVE per 28 days (0 = off)
+    # implemented policies whose flags are still OFF (launch pass 2027-01-01); defaults = flag off
+    platform_clubs: int = 0            # host clubs: minted the welcome purse/Coins, never act
+    hosted_share: float = 0.0          # share of player seasons played in a hosted league (no rewards)
+    grant_claim: float = 1.0           # chance an active club claims the grant in a cycle
+    daily_v1: bool = False
+    shop_v1: bool = False              # real shop replaces the assumed coin earn and catalogue
+    ads_purse: bool = False
+    ads_coins: bool = False
+    ads_all_max: bool = False          # upper bound: every active club watches the daily maximum
+    ads_purse_amount: int = ADS.purse.amount
+    ads_purse_per_cycle: int = ADS.purse.per_cycle
+    scout_v1: bool = False
+    scout_take: float = 0.25
     sens: bool = False
     extra: dict[str, Any] = field(default_factory=dict)
 
@@ -158,6 +208,18 @@ class Sim:
         self.mint_welcome = self.mint_reward = self.mint_grant = 0
         self.burn_fee_peer = self.burn_fee_trade = self.burn_system = 0
         self.coin_welcome = self.coin_earn = self.coin_burn = 0
+        self.mint_ads = self.burn_scout = self.coin_daily = self.coin_ads = 0
+        # launch features use their own RNG so runs without them stay identical to earlier reports
+        self.xrng = random.Random(seed * 7919 + 1)
+        self.eng = [0] * n
+        self.streak = [0] * n
+        self.seen_week = [-9] * n
+        self.ads_cycle: list[list[int]] = [[0, 0] for _ in range(n)]
+        self.host_purse = sc.platform_clubs * WELCOME_PURSE
+        self.host_coins = sc.platform_clubs * WELCOME_COINS
+        self.host_free = sc.platform_clubs * max(0, MAX_ROSTER - STARTERS)
+        self.mint_welcome += self.host_purse
+        self.coin_welcome += self.host_coins
         self.pair_week: dict[tuple[int, int], int] = {}
         self.recv_log: dict[int, deque[tuple[int, int]]] = {}
         self.ring_of: dict[int, int] = {}   # donor -> beneficiary
@@ -170,7 +232,8 @@ class Sim:
         self.sales_week: list[tuple[str, int]] = []
         self.counts = dict(sys_sold=0, sys_unsold=0, peer_sold=0, peer_unsold=0, peer_pair_cap=0,
                            trades=0, trades_capped=0, releases=0, minted_players=0, trimmed=0,
-                           rewards_unpaid_cap=0, seasons=0)
+                           rewards_unpaid_cap=0, seasons=0, hosted_unpaid=0, scouted=0, grants=0,
+                           ad_views_purse=0, ad_views_coins=0, shop_buys=0)
         self.cycle_prices_all: list[list[int]] = []
         self.cycle_prices_sys: list[list[int]] = []
         self._cp_all: list[int] = []
@@ -219,6 +282,21 @@ class Sim:
             pid = self._new_player(role, i, self.week + STARTER_LOCK_WEEKS, len(self.p_role))
             self.roster[i].append(pid)
         self.minrole[i] = None
+        if self._engaged():
+            u, acc = self.xrng.random(), 0.0
+            for k, (share, *_rest) in enumerate(ENGAGEMENT):
+                acc += share
+                if u < acc:
+                    self.eng[i] = k
+                    break
+            else:
+                self.eng[i] = len(ENGAGEMENT) - 1
+
+    def _engaged(self) -> bool:
+        return self.sc.daily_v1 or self.sc.ads_purse or self.sc.ads_coins
+
+    def _real_coins(self) -> bool:
+        return self.sc.daily_v1 or self.sc.shop_v1 or self.sc.ads_coins
 
     # ---- helpers ---------------------------------------------------------------------------
     def _min_role(self, i: int) -> dict[str, int]:
@@ -304,6 +382,7 @@ class Sim:
         if self.week % CYCLE_WEEKS == 0 and self.week > 0:
             for i in ids:
                 self._cycle_start(i)
+        self._engaged_week(ids)
         self._season_rewards(ids)
         if self.ring_of:
             self._collude()
@@ -317,12 +396,31 @@ class Sim:
 
     def _cycle_start(self, i: int) -> None:
         rng, sc = self.rng, self.sc
-        if sc.grant_per_cycle:
+        if sc.grant_per_cycle and (sc.grant_claim >= 1 or i in self.ring_clubs or self.xrng.random() < sc.grant_claim):
+            self.counts["grants"] += 1
             g = sc.grant_per_cycle
             if sc.grant_ceiling:
                 g = min(g, max(0, sc.grant_ceiling - self.purse[i]))
             self.purse[i] += g
             self.mint_grant += g
+        if sc.scout_v1 and len(self.roster[i]) < MAX_ROSTER and self.purse[i] >= SCOUT.price_lakh \
+                and self.xrng.random() < sc.scout_take:
+            self.purse[i] -= SCOUT.price_lakh
+            self.burn_scout += SCOUT.price_lakh
+            pid = self._new_player(self.xrng.choice(ROLE_LIST), i, self.week, len(self.p_role))
+            self.p_rating[pid] = self.xrng.randint(50, 62)  # real scout-v1 youth rating range
+            self.roster[i].append(pid)
+            self.minrole[i] = None
+            self.counts["scouted"] += 1
+        if self._real_coins():
+            ok = [(f"s{k}", p) for k, p in enumerate(SHOP_CATALOG) if f"s{k}" not in self.inv[i] and self.coins[i] >= p]
+            if sc.shop_v1 and ok and self.xrng.random() < sc.coin_spend:
+                k, p = self.xrng.choice(ok)
+                self.inv[i].add(k)
+                self.coins[i] -= p
+                self.coin_burn += p
+                self.counts["shop_buys"] += 1
+            return
         # coins (ASSUMPTION, see header): earn then maybe spend
         earn = sum(rng.choice((15, 20, 30)) for _ in range(rng.randint(3, 10)))
         if rng.random() < 0.3:
@@ -339,6 +437,47 @@ class Sim:
             self.coins[i] -= p
             self.coin_burn += p
 
+    def _engaged_week(self, ids: list[int]) -> None:
+        """Daily reward streak and rewarded videos, day by day for one week (real caps, assumed behaviour)."""
+        sc, x = self.sc, self.xrng
+        if not self._engaged():
+            return
+        if self.week % CYCLE_WEEKS == 0:
+            for c in self.ads_cycle:
+                c[0] = c[1] = 0
+        for i in ids:
+            if self.seen_week[i] != self.week - 1:
+                self.streak[i] = 0  # dormant last week: the streak broke
+            self.seen_week[i] = self.week
+            _, p_open, views = ENGAGEMENT[self.eng[i]]
+            if sc.ads_all_max or i in self.ring_clubs:
+                p_open, views = 1.0, 99
+            for _day in range(7):
+                if x.random() >= p_open:
+                    self.streak[i] = 0
+                    continue
+                if sc.daily_v1:
+                    self.streak[i] += 1
+                    amt = DAILY.amounts[(self.streak[i] - 1) % len(DAILY.amounts)]
+                    self.coins[i] += amt
+                    self.coin_earn += amt
+                    self.coin_daily += amt
+                if sc.ads_purse and views:
+                    n = min(views, ADS.purse.per_day, sc.ads_purse_per_cycle - self.ads_cycle[i][0])
+                    if n > 0:
+                        self.ads_cycle[i][0] += n
+                        self.purse[i] += n * sc.ads_purse_amount
+                        self.mint_ads += n * sc.ads_purse_amount
+                        self.counts["ad_views_purse"] += n
+                if sc.ads_coins and views:
+                    n = min(views, ADS.coins.per_day, ADS.coins.per_cycle - self.ads_cycle[i][1])
+                    if n > 0:
+                        self.ads_cycle[i][1] += n
+                        self.coins[i] += n * ADS.coins.amount
+                        self.coin_earn += n * ADS.coins.amount
+                        self.coin_ads += n * ADS.coins.amount
+                        self.counts["ad_views_coins"] += n
+
     def _season_rewards(self, ids: list[int]) -> None:
         if self.week % CYCLE_WEEKS != CYCLE_WEEKS - 1:
             return
@@ -346,6 +485,9 @@ class Sim:
         today = self.week * 7
         for i in ids:
             if rng.random() >= self.sc.join_p:
+                continue
+            if self.sc.hosted_share and self.xrng.random() < self.sc.hosted_share:
+                self.counts["hosted_unpaid"] += 1  # real season_run: a hosted league pays nobody
                 continue
             size = rng.choice(tuple(REWARDS))
             champ, runner, part = REWARDS[size]
@@ -378,6 +520,7 @@ class Sim:
             return
         sc, rng = self.sc, self.rng
         free = sum(max(0, MAX_ROSTER - len(self.roster[i])) for i in range(sc.clubs) if self.exists[i])
+        free += self.host_free  # real _quota counts every club, host clubs included
         quota = free * FREE_SLOT_QUOTA_PCT // 100
         lots = min(quota, sc.max_open * 7)
         for _ in range(lots):
@@ -571,6 +714,9 @@ class Sim:
         typical = statistics.median(self.cycle_prices_all[-1]) if self.cycle_prices_all[-1] else \
             float(feeder.SYSTEM_RESERVE_LAKH)
         act_p = sorted((self.purse[i] for i in ids), reverse=True)
+        n_host = self.sc.platform_clubs
+        with_hosts = sorted(srt + [self.host_purse // n_host] * n_host, reverse=True) if n_host else srt
+        coins_act = sorted(self.coins[i] for i in ids)
         self.series.append(dict(
             week=self.week + 1, clubs=len(ex), active=n_act,
             liquid_active=sum(self.purse[i] >= LIQUID_THRESHOLD_LAKH for i in ids) / max(1, n_act),
@@ -583,16 +729,21 @@ class Sim:
             total_purse=total, median_purse=statistics.median(srt),
             price_all=statistics.median(self.cycle_prices_all[-1]) if self.cycle_prices_all[-1] else 0,
             price_sys=statistics.median(self.cycle_prices_sys[-1]) if self.cycle_prices_sys[-1] else 0,
-            pool=len(self.pool)))
+            pool=len(self.pool),
+            top10_share_hosts=sum(with_hosts[:max(1, len(with_hosts) // 10)]) / max(1, total + self.host_purse),
+            host_purse_share=self.host_purse / max(1, total + self.host_purse),
+            median_coins_active=statistics.median(coins_act) if coins_act else 0,
+            shop_complete=sum(sum(k.startswith("s") for k in self.inv[i]) == len(SHOP_CATALOG) for i in ids)
+            / max(1, n_act)))
 
     def check_invariants(self) -> None:
         ex = [i for i in range(self.sc.clubs) if self.exists[i]]
         assert min((self.purse[i] for i in ex), default=0) >= 0, "negative purse"
         assert min((self.coins[i] for i in ex), default=0) >= 0, "negative coins"
-        minted = self.mint_welcome + self.mint_reward + self.mint_grant
-        burned = self.burn_fee_peer + self.burn_fee_trade + self.burn_system
-        assert sum(self.purse[i] for i in ex) == minted - burned, "purse not conserved"
-        assert sum(self.coins[i] for i in ex) == self.coin_welcome + self.coin_earn - self.coin_burn
+        minted = self.mint_welcome + self.mint_reward + self.mint_grant + self.mint_ads
+        burned = self.burn_fee_peer + self.burn_fee_trade + self.burn_system + self.burn_scout
+        assert sum(self.purse[i] for i in ex) + self.host_purse == minted - burned, "purse not conserved"
+        assert sum(self.coins[i] for i in ex) + self.host_coins == self.coin_welcome + self.coin_earn - self.coin_burn
         owned = [p for i in ex for p in self.roster[i]]
         assert len(owned) == len(set(owned)), "player owned twice"
         assert all(self.p_owner[p] == i for i in ex for p in self.roster[i]), "owner mismatch"
@@ -621,8 +772,8 @@ class Sim:
 
         def avg(key: str) -> float:
             return statistics.fmean(x[key] for x in last) if last else 0.0
-        minted = self.mint_welcome + self.mint_reward + self.mint_grant
-        burned = self.burn_fee_peer + self.burn_fee_trade + self.burn_system
+        minted = self.mint_welcome + self.mint_reward + self.mint_grant + self.mint_ads
+        burned = self.burn_fee_peer + self.burn_fee_trade + self.burn_system + self.burn_scout
         ring_ben = statistics.fmean(self.purse[b] for b in self.beneficiaries) if self.beneficiaries else 0
         ring_don = statistics.fmean(self.purse[d] for d in self.ring_of) if self.ring_of else 0
         normal = [self.purse[i] for i in ex if i not in self.ring_clubs]
@@ -647,6 +798,10 @@ class Sim:
             minted_welcome=self.mint_welcome, minted_rewards=self.mint_reward,
             minted_grant=self.mint_grant, burn_fee_peer=self.burn_fee_peer,
             burn_fee_trade=self.burn_fee_trade, burn_system=self.burn_system,
+            minted_ads=self.mint_ads, burn_scout=self.burn_scout, host_purse=self.host_purse,
+            coin_daily=self.coin_daily, coin_ads=self.coin_ads,
+            top10_share_hosts=avg("top10_share_hosts"), host_purse_share=avg("host_purse_share"),
+            median_coins_active=avg("median_coins_active"), shop_complete=avg("shop_complete"),
             net=minted - burned, total_purse=sum(self.purse[i] for i in ex),
             purse_per_club_start=WELCOME_PURSE,
             purse_per_club_end=sum(self.purse[i] for i in ex) / max(1, len(ex)),
@@ -729,6 +884,60 @@ def mitigation_runs(quick: bool = False) -> list[Scenario]:
     ]
 
 
+def launch_runs(quick: bool = False) -> list[Scenario]:
+    """The implemented policies whose flags are still off, one at a time and together (2027-01-01)."""
+    seeds = (11, 23) if quick else (11, 23, 37, 51, 73)
+    clubs, years = (60, 1) if quick else (1000, 5)
+    b = dict(clubs=clubs, years=years, seeds=seeds)
+    hosts = dict(platform_clubs=clubs // 4, hosted_share=0.5)  # seed_leagues 50 leagues + 200 pool per 1000
+    coins = dict(daily_v1=True, shop_v1=True, ads_coins=True)
+    bundle = dict(grant_per_cycle=GRANT.amount_lakh, grant_claim=0.8, ads_purse=True, scout_v1=True,
+                  recv_topup_cap=settings.receive_cap_lakh, **hosts, **coins)
+    small = dict(clubs=40 if quick else 100, years=1 if quick else 2, seeds=seeds)
+    return [
+        Scenario("normal", "Baseline: reference-style normal play, no launch policy on.", **b),
+        Scenario("hosts", "Host clubs (1 per 4 player clubs) + half of player seasons hosted (pay nothing).",
+                 **hosts, **b),
+        Scenario("hosts_small_launch", "Early launch: 100 player clubs, 250 host clubs, 90% of seasons hosted.",
+                 platform_clubs=250, hosted_share=0.9, **small),
+        Scenario("grant_v1", f"grant-v1: {GRANT.amount_lakh} L per 28 days, claimed by 80% of active clubs.",
+                 grant_per_cycle=GRANT.amount_lakh, grant_claim=0.8, **b),
+        Scenario("ads_v1_purse", "ads-v1 purse videos (25 L, 3/day, 20 per 28 days) with the assumed engagement mix.",
+                 ads_purse=True, **b),
+        Scenario("ads_v1_purse_max", "ads-v1 purse videos, every active club watches the maximum (upper bound).",
+                 ads_purse=True, ads_all_max=True, **b),
+        Scenario("ads_purse_8_per_cycle", "PROPOSAL: purse videos capped at 8 per 28 days (200 L max), engagement mix.",
+                 ads_purse=True, ads_purse_per_cycle=8, **b),
+        Scenario("coins_real", "Coins from real daily-v1 + ads-v1 Coin videos; real 8-item shop is the only sink.",
+                 **coins, **b),
+        Scenario("scout_v1", "scout-v1: 150 L offer per 28 days taken by 25% of clubs that can.", scout_v1=True, **b),
+        Scenario("launch_bundle", "Everything implemented switched on together: hosts, grant, daily, shop, "
+                 "purse and Coin videos, scouting, receive cap 600 L.", **bundle, **b),
+        Scenario("launch_bundle_ads8", "Bundle with the PROPOSED 8 purse videos per 28 days.",
+                 **{**bundle, "ads_purse_per_cycle": 8}, **b),
+        Scenario("launch_bundle_collusion", "Bundle + 20 collusion rings whose sybil donors watch every video "
+                 "and claim every grant; receive cap 600 L.", rings=max(1, clubs // 50), **bundle, **b),
+        # candidate switch-on orders (what to propose to the founder)
+        Scenario("cand_grant_coins", "CANDIDATE: grant + daily + shop + Coin videos + receive cap (no purse videos, "
+                 "no scouting, no hosts).", grant_per_cycle=GRANT.amount_lakh, grant_claim=0.8,
+                 recv_topup_cap=settings.receive_cap_lakh, **coins, **b),
+        Scenario("cand_grant_coins_hosts", "CANDIDATE: the above + host clubs with half of seasons hosted.",
+                 grant_per_cycle=GRANT.amount_lakh, grant_claim=0.8, recv_topup_cap=settings.receive_cap_lakh,
+                 **hosts, **coins, **b),
+        Scenario("cand_grant_coins_hosts_ads8", "CANDIDATE: the above + purse videos capped at 8 per 28 days.",
+                 grant_per_cycle=GRANT.amount_lakh, grant_claim=0.8, recv_topup_cap=settings.receive_cap_lakh,
+                 ads_purse=True, ads_purse_per_cycle=8, **hosts, **coins, **b),
+        Scenario("cand_grant_coins_scout", "CANDIDATE: grant + Coins + receive cap + scouting (no hosts, no purse videos).",
+                 grant_per_cycle=GRANT.amount_lakh, grant_claim=0.8, recv_topup_cap=settings.receive_cap_lakh,
+                 scout_v1=True, **coins, **b),
+        Scenario("cand_small_launch_grant", "CANDIDATE, early launch: 100 player clubs, 250 hosts, 90% hosted, + grant.",
+                 platform_clubs=250, hosted_share=0.9, grant_per_cycle=GRANT.amount_lakh, grant_claim=0.8, **small),
+        Scenario("cand_small_launch_grant_ads8", "CANDIDATE, early launch: the above + purse videos capped at 8 per "
+                 "28 days.", platform_clubs=250, hosted_share=0.9, grant_per_cycle=GRANT.amount_lakh, grant_claim=0.8,
+                 ads_purse=True, ads_purse_per_cycle=8, **small),
+    ]
+
+
 def run_scenario(sc: Scenario) -> dict[str, Any]:
     runs = [Sim(sc, s).run() for s in sc.seeds]
     return dict(scenario=sc, runs=runs)
@@ -785,12 +994,12 @@ def fmt_scenario(res: dict[str, Any]) -> str:
         f"  Purse per club: start {WELCOME_PURSE} L -> end {m('purse_per_club_end'):.0f} L "
         f"(mean over seeds, includes dormant)",
         f"  Purse minted (mean/seed): welcome {m('minted_welcome'):,.0f} + season rewards "
-        f"{m('minted_rewards'):,.0f} + grant {m('minted_grant'):,.0f} = "
-        f"{m('minted_welcome') + m('minted_rewards') + m('minted_grant'):,.0f} L",
+        f"{m('minted_rewards'):,.0f} + grant {m('minted_grant'):,.0f} + videos {m('minted_ads'):,.0f} = "
+        f"{m('minted_welcome') + m('minted_rewards') + m('minted_grant') + m('minted_ads'):,.0f} L",
         f"  Purse burned (mean/seed): peer fee {m('burn_fee_peer'):,.0f} + trade fee {m('burn_fee_trade'):,.0f} "
-        f"+ system-lot sales {m('burn_system'):,.0f} = "
-        f"{m('burn_fee_peer') + m('burn_fee_trade') + m('burn_system'):,.0f} L; net {m('net'):,.0f} L",
-        f"  Coins (mean/seed): issued {m('coin_issue'):,.0f} (welcome {m('coin_welcome'):,.0f}, assumed earn "
+        f"+ system-lot sales {m('burn_system'):,.0f} + scouting {m('burn_scout'):,.0f} = "
+        f"{m('burn_fee_peer') + m('burn_fee_trade') + m('burn_system') + m('burn_scout'):,.0f} L; net {m('net'):,.0f} L",
+        f"  Coins (mean/seed): issued {m('coin_issue'):,.0f} (welcome {m('coin_welcome'):,.0f}, {'real daily/video' if sc.daily_v1 or sc.ads_coins or sc.shop_v1 else 'assumed'} earn "
         f"{m('coin_earn'):,.0f}) vs sunk {m('coin_burn'):,.0f}; held at end {m('coins_held'):,.0f}",
         f"  Activity (mean/seed): system lots sold {c('sys_sold'):.0f} / unsold {c('sys_unsold'):.0f}; peer "
         f"sold {c('peer_sold'):.0f} / unsold {c('peer_unsold'):.0f} / pair-cap cancelled {c('peer_pair_cap'):.0f}; "
@@ -826,6 +1035,50 @@ def fmt_sens(res: dict[str, Any]) -> str:
                 f"top-16 rating gap "
                 f"{statistics.fmean(r['strength']['ben_top16'] - r['strength']['normal_top16'] for r in runs):+.2f}")
     return row
+
+
+def fmt_launch(res: dict[str, Any]) -> str:
+    sc: Scenario = res["scenario"]
+    runs = res["runs"]
+    m = lambda k: _mean(runs, k)
+    c = lambda k: statistics.fmean(r["counts"][k] for r in runs)
+    act_cy = sum(r["club_years"] for r in runs) / len(runs)
+    out = [fmt_scenario(res),
+           f"  Launch faucets (mean/seed): ad purse {m('minted_ads'):,.0f} L ({c('ad_views_purse'):,.0f} videos), "
+           f"grant {m('minted_grant'):,.0f} L ({c('grants'):,.0f} claims), season rewards {m('minted_rewards'):,.0f} L "
+           f"(hosted, unpaid {c('hosted_unpaid'):,.0f}); scouting burned {m('burn_scout'):,.0f} L "
+           f"({c('scouted'):,.0f} prospects)",
+           f"  Per club-year: ad purse {m('minted_ads') / max(1, act_cy):,.0f} L, grant "
+           f"{m('minted_grant') / max(1, act_cy):,.0f} L, season rewards {m('minted_rewards') / max(1, act_cy):,.0f} L"]
+    if sc.platform_clubs:
+        out.append(f"  Host clubs: {sc.platform_clubs} hold {m('host_purse'):,.0f} L that can never be spent "
+                   f"({m('host_purse_share'):.3f} of all purse); top-decile share counting hosts "
+                   f"{m('top10_share_hosts'):.3f} vs player clubs only {m('top10_share'):.3f}")
+    if sc.daily_v1 or sc.ads_coins or sc.shop_v1:
+        out.append(f"  Coins: daily {m('coin_daily'):,.0f} + videos {m('coin_ads'):,.0f} issued, shop sank "
+                   f"{m('coin_burn'):,.0f} ({c('shop_buys'):,.0f} items); median active club holds "
+                   f"{m('median_coins_active'):,.0f} Coins; {m('shop_complete'):.3f} of active clubs own the "
+                   f"whole shop ({sum(SHOP_CATALOG)} Coins)")
+    return "\n".join(out)
+
+
+def build_launch_report(quick: bool = False) -> tuple[str, list[dict[str, Any]]]:
+    res = [run_scenario(s) for s in launch_runs(quick)]
+    lines = ["LAUNCH POLICIES (implemented in backend/app, every flag OFF; SYNTHETIC)",
+             f"  grant {GRANT.version}: {GRANT.amount_lakh} L / {GRANT.cycle_days} days; daily {DAILY.version}: "
+             f"{DAILY.amounts} Coins; ads {ADS.version}: purse {ADS.purse.amount} L x {ADS.purse.per_day}/day, "
+             f"{ADS.purse.per_cycle}/28 days, Coins {ADS.coins.amount} x {ADS.coins.per_day}/day, "
+             f"{ADS.coins.per_cycle}/28 days; scout {SCOUT.version}: {SCOUT.price_lakh} L / {SCOUT.cycle_days} days; "
+             f"shop {SHOP_CATALOG}; receive cap {settings.receive_cap_lakh} L / {settings.receive_cap_days} days", ""]
+    verdicts: dict[str, dict[str, bool]] = {}
+    for r in res:
+        lines += [fmt_launch(r), ""]
+        verdicts[r["scenario"].name] = gate_table(r)[1]
+    lines += ["LAUNCH GATE SUMMARY (worst seed; PASS/FAIL)",
+              f"  {'scenario':<26}" + "".join(f"{k:>16}" for k, *_ in GATES)]
+    for name, v in verdicts.items():
+        lines.append(f"  {name:<26}" + "".join(f"{'PASS' if v[k] else 'FAIL':>16}" for k, *_ in GATES))
+    return "\n".join(lines) + "\n", res
 
 
 def build_report(quick: bool = False) -> tuple[str, dict[str, Any]]:
@@ -865,8 +1118,13 @@ def main() -> None:
     ap.add_argument("--out", default="")
     ap.add_argument("--quick", action="store_true")
     ap.add_argument("--json", default="")
+    ap.add_argument("--launch", action="store_true", help="only the launch-policy scenarios")
     a = ap.parse_args()
-    text, data = build_report(a.quick)
+    if a.launch:
+        text, lres = build_launch_report(a.quick)
+        data: dict[str, Any] = {"launch": lres}
+    else:
+        text, data = build_report(a.quick)
     sys.stdout.write(text)
     if a.out:
         with open(a.out, "w", encoding="utf-8") as fh:
