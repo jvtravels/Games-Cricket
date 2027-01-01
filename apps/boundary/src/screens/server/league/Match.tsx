@@ -4,6 +4,7 @@ import { Crest } from "../../../ui/GroupSquad";
 import { navigate } from "../../../nav";
 import { api, leagueApi, type Fixture, type Live } from "../../../api/client";
 import { bestSpec } from "../Specialisations";
+import { PitchReport, pitchName } from "./PitchReport";
 import { BackLink, Btn, DONE, Empty, ErrorBox, Loading, errText, fixtureStatus, fxLink, overs, stageName, useFixture, useLoad, useMyClubId, usePageParams, useServerCountdown, when } from "./shared";
 
 const BAT_INTENTS = ["safe", "balanced", "attack", "adaptive"] as const;
@@ -44,7 +45,7 @@ export function Header({ lv, fx, myName }: { lv: Live; fx: Fixture; myName: stri
         <div className="serif num" style={{ fontSize: 52, fontWeight: 800, lineHeight: 1.05 }} aria-label={`Score ${s.runs} for ${s.wickets}, ${overs(s.balls)} overs`}>{s.runs}/{s.wickets}<span style={{ fontSize: 16, opacity: 0.8 }}> ({overs(s.balls)})</span></div>
         {need !== null && <div style={{ textAlign: "right", paddingBottom: 6 }}><div className="serif num" style={{ fontSize: 20, fontWeight: 800 }}>Need {Math.max(0, need)} off {left}</div><div className="num" style={{ fontSize: 12, opacity: 0.85 }}>Required rate {left > 0 ? ((Math.max(0, need) / left) * 6).toFixed(2) : "-"}</div></div>}
       </div>
-      <div role="heading" aria-level={1} style={{ fontSize: 12, opacity: 0.8, marginTop: 4 }}>{fx.home_name} v {fx.away_name}, pitch: {lv.toss.pitch}</div>
+      <div role="heading" aria-level={1} style={{ fontSize: 12, opacity: 0.8, marginTop: 4 }}>{fx.home_name} v {fx.away_name}, {pitchName(lv.toss.pitch).toLowerCase()}</div>
     </div>
   );
 }
@@ -74,7 +75,7 @@ export function Toss({ lv, fid, winnerName, reload }: { lv: Live; fid: string; w
   return (
     <div className={t.can_choose ? "raise glow" : "raise"} style={{ padding: 14, display: "grid", gap: 10 }}>
       <div className="serif" style={{ fontSize: 20, fontWeight: 800 }}>The toss</div>
-      <div style={{ fontSize: 13, color: "var(--muted)" }}>{winnerName} won the toss. Pitch: {t.pitch}.</div>
+      <div style={{ fontSize: 13, color: "var(--muted)" }}>{winnerName} won the toss. {pitchName(t.pitch)}.</div>
       {t.can_choose ? (
         <>
           <div style={{ fontSize: 14 }}>Choose to bat or field first.</div>
@@ -256,6 +257,7 @@ export function ServerLobby() {
             <div className="div" />
             <div className="num" style={{ fontSize: 13, color: "var(--muted)", textAlign: "center" }}>T20, 20 overs a side. {home ? "Home" : "Away"} fixture. {cur.status === "scheduled" ? `Starts ${when(cur.scheduled_at)}.` : `${fixtureStatus(cur.status)}.`} Your decisions come at over boundaries.</div>
           </div>
+          <PitchReport pitch={cur.pitch ?? null} status={cur.status} />
           {cur.status === "live" && <Btn label="Open live match" onClick={() => navigate(`live?${fxLink(cur.id, cur.season_id)}`)}>Open live match</Btn>}
           {cur.status === "scheduled" && <div className="card" style={{ padding: 12, fontSize: 13, color: "var(--muted)" }}>The server starts this match on schedule. Set your lineup and plan before then; they lock when it starts.</div>}
           {DONE.has(cur.status) && <Btn label="Open result" onClick={() => navigate(`s37?${fxLink(cur.id, cur.season_id)}`)}>Result</Btn>}

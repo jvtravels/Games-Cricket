@@ -11,6 +11,9 @@ import { SeasonAwards } from "../profile/Career";
 import { InviteFriends, InvitesCard } from "./Invites";
 import { checkInvite, checkName, cleanInvite } from "../../../validate";
 import { BackLink, Btn, DONE, Empty, ErrorBox, Loading, errText, fixtureStatus, fxLink, nrr, ord, seasonStatus, stageName, useLoad, useMyClubId, useSeason, when, usePageParams } from "./shared";
+import { pitchName } from "./PitchReport";
+
+const PITCH_SHORT = { balanced: "Balanced", pace: "Pace", spin: "Spin" } as const;
 
 const Sub = ({ s }: { s: Season | null | undefined }) => (s ? s.league_name : undefined);
 
@@ -69,7 +72,7 @@ export function ServerLeaguesHub() {
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div className="lbl">{n.status === "live" ? "Live now" : "Next fixture"}, {stageName(n.stage)} round {n.round}</div>
                   <div className="serif" style={{ fontSize: 17, fontWeight: 800 }}>{n.home_name} v {n.away_name}</div>
-                  <div className="num" style={{ fontSize: 12, color: "var(--muted)" }}>{when(n.scheduled_at)}</div>
+                  <div className="num" style={{ fontSize: 12, color: "var(--muted)" }}>{when(n.scheduled_at)}{n.pitch ? `, ${pitchName(n.pitch).toLowerCase()}` : ""}</div>
                 </div>
               </div>
             )}
@@ -223,10 +226,10 @@ export function ServerCalendar() {
               const mine = f.home_club_id === me || f.away_club_id === me;
               const open = f.status === "live" ? "live" : DONE.has(f.status) ? "s37" : mine ? "s29" : null;
               return (
-                <button key={f.id} type="button" disabled={!open} onClick={() => open && navigate(`${open}?${fxLink(f.id, f.season_id)}`)} aria-label={`${f.home_name} versus ${f.away_name}, ${f.home_score ? `${f.home_score} to ${f.away_score}` : fixtureStatus(f.status)}`}
+                <button key={f.id} type="button" disabled={!open} onClick={() => open && navigate(`${open}?${fxLink(f.id, f.season_id)}`)} aria-label={`${f.home_name} versus ${f.away_name}, ${f.home_score ? `${f.home_score} to ${f.away_score}` : fixtureStatus(f.status)}${f.status === "scheduled" && f.pitch ? `, ${pitchName(f.pitch).toLowerCase()}` : ""}`}
                   className="row" style={{ all: "unset", cursor: open ? "pointer" : "default", boxSizing: "border-box", display: "flex", alignItems: "center", gap: 8, padding: "8px 10px", minHeight: 44, borderRadius: 6, background: mine ? "var(--pitch-d)" : "transparent", border: mine ? "1px solid var(--pitch)" : "1px solid transparent", fontSize: 13, justifyContent: "space-between" }}>
                   <span style={{ fontWeight: mine ? 800 : 500 }}>{f.home_name} v {f.away_name}</span>
-                  <span className="row" style={{ gap: 6 }}>{f.status === "live" && <span className="chip live">Live</span>}<Result f={f} /></span>
+                  <span className="row" style={{ gap: 6 }}>{f.status === "scheduled" && f.pitch && <span className="chip" style={{ height: 24, fontSize: 11 }}>{PITCH_SHORT[f.pitch]}</span>}{f.status === "live" && <span className="chip live">Live</span>}<Result f={f} /></span>
                 </button>
               );
             })}

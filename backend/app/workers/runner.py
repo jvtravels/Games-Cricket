@@ -22,6 +22,7 @@ from app.domains.leagues.service import cancel_due
 from app.domains.market.discovery import notify_ending, prune_watches
 from app.domains.market.settlement import settle_due
 from app.domains.market.trades import expire_due
+from app.domains.match.conditions import assign_pending
 from app.domains.match.live import live_due
 from app.domains.players.aging import age_due
 from app.workers import sweep as isolate
@@ -56,7 +57,8 @@ SWEEPS: list[tuple[str, Callable[[Engine], Any]]] = [
     ("settle_due", lambda e: settle_due(e)), ("notify_ending", lambda e: notify_ending(e)),
     ("prune_watches", lambda e: prune_watches(e)), ("expire_due", lambda e: expire_due(e)),
     ("purge_ratelimit", lambda e: purge(e)), ("cancel_due", lambda e: cancel_due(e)),
-    ("start_due", lambda e: start_due(e)), ("play_due", lambda e: play_due(e)), ("age_due", lambda e: age_due(e)),
+    ("start_due", lambda e: start_due(e)), ("assign_pitches", lambda e: assign_pending(e)),
+    ("play_due", lambda e: play_due(e)), ("age_due", lambda e: age_due(e)),
     ("purge_due", lambda e: purge_due(e)), ("erase_auth_users", lambda e: _erase(e)),
 ]
 

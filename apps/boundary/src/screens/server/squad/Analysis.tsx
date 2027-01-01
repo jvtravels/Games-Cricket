@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useLocalSearchParams } from "expo-router";
 import { Phone } from "../../../ui/kit";
 import { api } from "../../../api/client";
 import { useServer } from "../../../api/server";
@@ -29,7 +30,9 @@ const Stat = ({ l, v }: { l: string; v: number | null }) => (
 );
 
 export function ServerAnalysis() {
-  const [variant, setVariant] = useState<Variant>("balanced");
+  // The fixture lobby's pitch report links here with ?variant=<pitch> so the recommendation matches the published pitch.
+  const { variant: asked } = useLocalSearchParams<{ variant?: string }>();
+  const [variant, setVariant] = useState<Variant>(asked === "spin" || asked === "pace" ? asked : "balanced");
   const r = useFetched(() => squadApi.analysis(variant), [variant]);
   const version = useServer((s) => s.roster?.roster_version);
   const [busy, setBusy] = useState(false);
