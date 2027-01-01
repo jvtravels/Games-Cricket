@@ -28,6 +28,7 @@ from app.domains.leagues.season_run import (
 )
 from app.engine.registry import engine_for, new_match_version
 from app.engine.v3 import engine as v3
+from app.workers import sweep
 
 OVER_WINDOW_S = 18
 TOSS_WINDOW_S = 15  # the first window doubles as the toss window
@@ -232,7 +233,8 @@ def live_due(engine: Engine, limit: int = 40) -> int:
         "select fixture_id from match_attempts where status='live' and window_ends_at <= now() "
         "order by window_ends_at limit :n"), {"n": limit})])
     for fid in ids:
-        run_in_transaction(engine, lambda c, fid=fid: advance(c, fid))  # type: ignore[misc]
+        sweep.item("match.advance", fid, lambda fid=fid: run_in_transaction(  # type: ignore[misc]
+            engine, lambda c: advance(c, fid)))
     return int(run_in_transaction(engine, lambda c: c.execute(text(
         "select count(*) from match_attempts where status='live'")).scalar_one()))
 

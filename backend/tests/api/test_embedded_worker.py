@@ -74,6 +74,7 @@ def test_a_failing_sweep_does_not_stop_the_embedded_loop(engine: Engine, monkeyp
     monkeypatch.setattr(runner, "settle_due", boom)
     monkeypatch.setattr(runner, "SWEEP_EVERY", 0.0)
     monkeypatch.setattr(runner, "RETRY_AFTER", 0.05)
+    monkeypatch.setattr(runner, "IDLE_PAUSE", 0.05)  # sweeps are isolated now, so the pass itself succeeds
     stop = threading.Event()
     t = threading.Thread(target=runner.run, args=(engine, "embedded-test", stop), kwargs={"tolerant": True},
                          daemon=True)

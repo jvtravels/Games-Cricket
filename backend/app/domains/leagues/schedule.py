@@ -13,6 +13,7 @@ from sqlalchemy import Connection, Engine, text
 
 from app.core.errors import ApiError, Reason
 from app.db import lock_resources, run_in_transaction
+from app.workers import sweep
 from app.workers.queue import outbox_add
 
 SLOT = timedelta(minutes=30)
@@ -128,7 +129,8 @@ def start_due(engine: Engine, limit: int = 20) -> int:
         {"n": limit})])
     started = 0
     for sid in ids:
-        if run_in_transaction(engine, lambda c, sid=sid: start_season(c, sid)) == "started":  # type: ignore[misc]
+        if sweep.item("season.start", sid, lambda sid=sid: run_in_transaction(  # type: ignore[misc]
+                engine, lambda c: start_season(c, sid))) == "started":
             started += 1
     return started
 
