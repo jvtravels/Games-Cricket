@@ -112,8 +112,9 @@ def _purge_one(c: Connection, a: UUID) -> int:
     if c.execute(text("select id from accounts where id=:a and status='deleting' and deletion_purge_at <= now() "
                       "for update skip locked"), {"a": a}).first() is None:
         return 0
-    club = c.execute(text("select id from clubs where account_id=:a"), {"a": a}).scalar()
-    if club is not None:
+    # the current club and any guest club released from this account (guest-release-v1) lose the chosen name
+    for club in c.execute(text("select id from clubs where account_id=:a or released_account_id=:a "
+                               "order by id"), {"a": a}).scalars().all():
         tag = str(club).replace("-", "")[:8]
         c.execute(text("update clubs set name=:n, name_normalized=:nn, name_skeleton=null, city='-', updated_at=now() "
                        "where id=:c"), {"n": f"Former club {tag}", "nn": f"formerclub{tag}", "c": club})

@@ -37,10 +37,20 @@ class Wallet(Strict):
     server_time: datetime
 
 
+class GuestNotice(Strict):
+    """Guest inactivity release (guest-release-v1): the release date, or that the club was released."""
+    state: Literal["warning", "released"]
+    message: str
+    club_name: str
+    release_at: datetime | None
+    released_at: datetime | None
+
+
 class Me(Strict):
     account_id: UUID
     status: str
     club: ClubOut | None
+    guest_notice: GuestNotice | None = None
 
 
 class PlayerOut(Strict):

@@ -27,7 +27,7 @@ def _quota(conn: Connection) -> int:
     free = conn.execute(text(
         "select coalesce(sum(greatest(0, :m - n)),0) from (select cl.id, "
         "(select count(*) from players p where p.club_id=cl.id and p.status='owned') n "
-        "from clubs cl) t"), {"m": MAX_ROSTER}).scalar_one()
+        "from clubs cl where cl.released_at is null) t"), {"m": MAX_ROSTER}).scalar_one()
     return int(min(free * QUOTA_PCT // 100, free * QUOTA_CAP_PCT // 100))
 
 

@@ -10,6 +10,7 @@ import { Status } from "./shared";
 import { deskApi, type Desk } from "../../../api/desk";
 import { Activity, Attention, NextMatchHero, Overview, QuickActions, Recommendations } from "../home/Desk";
 import { TutorialCard } from "../TutorialCard";
+import { GuestReleaseNotice } from "../GuestReleaseNotice";
 import { PlayNowButton } from "../league/PlayNow";
 
 export function ServerHome() {
@@ -40,6 +41,7 @@ export function ServerHome() {
     <Phone active="Home" title={name} sub={club?.city} header={header}>
       <Status error={desk ? null : error} loading={loading && !desk} what="your club" onRetry={reload} />
       {error && desk && <ErrText size={12}>Couldn&apos;t refresh: {error}</ErrText>}
+      <GuestReleaseNotice notice={me?.guest_notice} />
       {desk && (<>
         <NextMatchHero desk={desk} myName={club?.name ?? "Your club"} extra={<div style={{ display: "grid", gap: 8 }}><PlayNowButton /><button className="btn s" onClick={() => navigate("leagues")} style={{ width: "100%" }}>Find a league</button></div>} />
         <Attention items={desk.attention} />
