@@ -4,9 +4,11 @@ A club may claim one grant per 28-day cycle, counted from the club's creation on
 Only the current cycle can be claimed: missed cycles never stack. The grant is minted through the
 ledger (source 'purse_grant'); the client never sets an amount.
 
-The amount comes from docs/economy-sim-report.md (flat 100 L per cycle raised simulated affordability
-from 0.78-0.84 to about 0.91, which still fails the 0.85 gate in some scenarios and is a proposal). The flag must stay off until the
-founder approves the simulation report (CLAUDE.md, rule amendment c).
+Amounts are versioned policies (CLAUDE.md rule amendment c). grant-v1 (100 L) failed the affordability gate at early
+launch (0.628 with 90% of seasons hosted). grant-v2 (250 L, 2027-01-01) is the smallest amount in the no-ads sweep
+(`python -m dev.economy_sim --tune`) that passes every gate at worst seed: early launch, hosts at scale, no hosts, and
+collusion rings with the receive cap (docs/economy-sim-report.md "Grant tuning"). Founder decision 2027-01-01: on in
+staging only. Each claim stores the policy version it was paid under.
 """
 from dataclasses import dataclass
 from typing import Any
@@ -26,7 +28,11 @@ class Policy:
     cycle_days: int
 
 
-POLICY = Policy(version="grant-v1", amount_lakh=100, cycle_days=28)
+POLICIES: dict[str, Policy] = {
+    "grant-v1": Policy(version="grant-v1", amount_lakh=100, cycle_days=28),
+    "grant-v2": Policy(version="grant-v2", amount_lakh=250, cycle_days=28),
+}
+POLICY = POLICIES["grant-v2"]
 
 
 def enabled(conn: Connection) -> bool:
