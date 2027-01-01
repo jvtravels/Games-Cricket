@@ -87,7 +87,9 @@ export async function call<T>(schema: z.ZodType<T>, method: string, path: string
 const Club = z.object({ id: z.string(), name: z.string(), city: z.string(), version: z.number() });
 // Guest inactivity release (guest-release-v1): the release date for a returning guest, or that the club was released.
 export const GuestNotice = z.object({ state: z.enum(["warning", "released"]), message: z.string(), club_name: z.string(), release_at: z.string().nullable(), released_at: z.string().nullable() });
-export const Me = z.object({ account_id: z.string(), status: z.string(), club: Club.nullable(), guest_notice: GuestNotice.nullable().optional() });
+// age_confirmed is optional so an offline copy saved by an older build (or an older server) still parses.
+export const Me = z.object({ account_id: z.string(), status: z.string(), club: Club.nullable(), guest_notice: GuestNotice.nullable().optional(), age_confirmed: z.boolean().optional() });
+export const AgeConfirmation = z.object({ age_confirmed_at: z.string(), age_policy: z.string() });
 export const Wallet = z.object({ purse_available: z.number(), purse_reserved: z.number(), coins_available: z.number(), coins_reserved: z.number(), server_time: z.string() });
 const Player = z.object({
   id: z.string(), name: z.string(), role: z.string(), age: z.number(), rating: z.number(), potential: z.number(),
@@ -221,6 +223,8 @@ const q = (o: Record<string, string | number | undefined>) => { const p = Object
 
 export const api = {
   me: () => call(Me, "GET", "/me"),
+  /** Minimum age 13+: records the sign-up tick once on the server (repeats return the first record). */
+  confirmAge: () => call(AgeConfirmation, "POST", "/me/age-confirmation", { minimum_age: 13, confirmed: true }),
   nameCheck: (name: string) => call(NameCheck, "GET", `/clubs/name-check${q({ name })}`),
   createClub: (name: string, city: string) => call(Club, "POST", "/clubs", { name, city }, true),
   wallet: () => call(Wallet, "GET", "/wallet"),

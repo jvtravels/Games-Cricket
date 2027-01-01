@@ -51,6 +51,19 @@ class Me(Strict):
     status: str
     club: ClubOut | None
     guest_notice: GuestNotice | None = None
+    age_confirmed: bool
+
+
+class AgeConfirmationIn(Strict):
+    """The sign-up checkbox "I am 13 or older". Only this exact shape is accepted; no birth date or age."""
+    model_config = ConfigDict(extra="forbid", strict=True)
+    minimum_age: Literal[13]
+    confirmed: Literal[True]
+
+
+class AgeConfirmationOut(Strict):
+    age_confirmed_at: datetime
+    age_policy: str
 
 
 class PlayerOut(Strict):
