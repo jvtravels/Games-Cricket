@@ -1158,3 +1158,39 @@ Risks
   - Trade offer and counter rows now show each player's best specialisation (8f0ee7e). The live bowler picker still does not.
   - CI at 8f0ee7e: backend, web, e2e, mobile and reference pass; e2e-api fails only the two older axe checks on Home and Wallet.
   - Staging rollback: `update feature_flags set enabled = false where name = 'engine_v7'`. New matches go back to v3, and matches already started keep their version.
+
+## 2027-01-01 — Squad management (spec section 9, P0)
+- What:
+  - Squad list: 16 to 22 capacity line, filters, XI and Impact tags, a Squad tools bar, and a compare mode for 2 or 3 of your own players.
+  - Leadership: a designated wicketkeeper alongside captain and vice-captain. It is display only; matches still only require a keeper in the XI.
+  - Squad analysis screen: balance by role, strength, weaknesses, bench cover and a recommended XI (balanced, spin or pace).
+  - Saved line-ups: up to the policy maximum, with rename, delete and "Make main". Each league can use a preset; if a preset can't be used at kick-off, the main line-up plays and an inbox note explains why (no forfeits).
+  - Bowlers by phase: up to 3 preferred bowlers each for powerplay, middle and death. The plan is saved, but the match engine ignores it until the `bowling_plans` flag is on (default off). While the flag is on, the plan is captured in the immutable match origin at kick-off.
+- Already present before this work: roster, XI, 5 Impact nominees, Impact Player, batting order, captain and vice-captain, sell, release, validation and the automatic fallback line-up.
+- Migration: `0041_squad_management` follows `0039_engine_v7_flag`. It was renumbered from 0038 so that 0039 could land first; there is one alembic head.
+- Files:
+  - New:
+    - `backend/alembic/versions/0041_squad_management.py`
+    - `backend/app/api/squad.py`, `backend/app/contracts/squad.py`
+    - `backend/app/domains/squad/{__init__,rules,analysis,presets}.py`, `backend/app/domains/match/policy.py`
+    - `backend/tests/api/test_squad_management.py`, `backend/tests/golden/test_bowling_plan.py`
+    - `apps/boundary/src/api/squad.ts`
+    - `apps/boundary/src/screens/server/squad/{Analysis,Lineups,BowlPlan}.tsx`
+  - Changed:
+    - `backend/app/{main.py,api/v1.py,contracts/v1.py}`
+    - `backend/app/domains/{clubs/tactics.py,clubs/inbox.py,leagues/season_run.py,match/live.py,players/starter.py}`
+    - `packages/contracts/openapi.json`
+    - `apps/boundary/src/{registry.ts,api/client.ts}`
+    - `apps/boundary/src/screens/server/{SquadList,TutorialCard,WalletHistory}.tsx`, `home/Desk.tsx`, `squad/{Captain,Lineup,Plan,index}.*`
+    - `apps/boundary/e2e-api/signed-in.spec.ts`, `apps/boundary/unit/client.spec.ts`
+- Evidence (executed locally):
+  - Web: tsc clean; lint 0 errors; Floodlight colour check passed; unit 28 passed.
+  - Signed-in Playwright on a fresh local database: 24 passed. This includes 4 new squad flows and axe scans of Home, Squad, Market, League, Wallet, Squad analysis, Saved line-ups, Bowlers by phase and Captaincy.
+  - The axe fixes on Home (tutorial), Desk, Wallet and Captaincy clear the label-content-name-mismatch failures noted in the entry above.
+  - Backend: squad management 10 passed (5 runs in a row); bowling plan golden 13 passed. Full-suite result is in the commit or PR notes.
+- Risks:
+  - Bowling plans do nothing in matches until the flag is turned on. That needs balancing evidence and founder approval.
+  - The recommended XI uses ratings and roles only; it ignores the pitch and the opposition.
+  - Guests can't save presets.
+- Rollback: `alembic downgrade 0039` drops the preset tables and the two club_tactics columns; then revert the files above.
+- Founder gate: approval needed before turning `bowling_plans` on, staging first.
