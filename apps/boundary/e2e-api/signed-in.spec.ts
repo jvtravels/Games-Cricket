@@ -53,6 +53,30 @@ test("place a private maximum bid", async ({ page }) => {
   await expect(page.getByText("You are leading").first()).toBeVisible();
 });
 
+test("bid stepper fits a 390px phone: both buttons whole, the amount inside the screen", async ({ page }) => {
+  await page.goto(`/bid?l=${seed.bid_auction}`);
+  const minus = page.getByRole("button", { name: /^Lower maximum by/ });
+  const plus = page.getByRole("button", { name: /^Raise maximum by/ });
+  const input = page.getByLabel("Your private maximum in lakh");
+  await expect(input).toBeVisible();
+  const [m, p, i] = await Promise.all([minus.boundingBox(), plus.boundingBox(), input.boundingBox()]);
+  expect(m!.x).toBeGreaterThanOrEqual(0);
+  expect(m!.width).toBeGreaterThanOrEqual(44);
+  expect(p!.width).toBeGreaterThanOrEqual(44);
+  expect(p!.x + p!.width).toBeLessThanOrEqual(390);
+  expect(i!.x + i!.width).toBeLessThanOrEqual(p!.x);
+  expect(await noHorizontalScroll(page)).toBe(true);
+});
+
+test("a screen the design has but this build does not says Not available yet, not demo data", async ({ page }) => {
+  await page.goto("/s43");
+  await expect(page.getByRole("heading", { name: "Not available yet" })).toBeVisible();
+  await page.goto("/no-such-screen");
+  await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
+  await page.getByRole("button", { name: "Back to Home" }).click();
+  await expect(page.getByRole("navigation", { name: "Primary" })).toBeVisible();
+});
+
 test("buy now needs a confirmation and can be backed out of", async ({ page }) => {
   await page.goto(`/bid?l=${seed.buy_auction}`);
   await page.getByRole("button", { name: /Buy now for/ }).click();

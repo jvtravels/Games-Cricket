@@ -128,15 +128,15 @@ export function ServerBid() {
         <div>
           <div className="row" style={{ justifyContent: "space-between" }}><label htmlFor="max" className="lbl">Your maximum, private (₹ lakh)</label><span className="row" style={{ gap: 4, fontSize: 12, color: "var(--muted)" }}><Ico n="lock" size={14} />Rivals never see it</span></div>
           <div className="row" style={{ gap: 8, marginTop: 6 }}>
-            <button type="button" className="btn s" aria-label={`Lower maximum by ${step} lakh`} style={{ width: 52, padding: 0 }} onClick={() => set(parsed - step)}>-</button>
-            <div className="card row num" style={{ flex: 1, height: 56, padding: "0 12px", borderWidth: 2, borderColor: "var(--pitch)", gap: 6 }}>
+            <button type="button" className="btn s" aria-label={`Lower maximum by ${step} lakh`} style={{ flex: "0 0 52px", width: 52, minHeight: 56, padding: 0, fontSize: 24 }} onClick={() => set(parsed - step)}>−</button>
+            <div className="card row num" style={{ flex: "1 1 0", minWidth: 0, height: 56, padding: "0 12px", borderWidth: 2, borderColor: "var(--pitch)", gap: 6 }}>
               <span style={{ fontSize: 22, fontWeight: 800, color: "var(--muted)" }}>₹</span>
               <input id="max" inputMode="numeric" pattern="[0-9]*" value={text ?? String(parsed)} onChange={(e) => { setText(e.target.value.replace(/[^0-9]/g, "")); setMsg(null); }}
                 onKeyDown={(e) => { if (e.key === "Enter" && !busy) void submit(); }} aria-label="Your private maximum in lakh"
-                style={{ all: "unset", flex: 1, minWidth: 0, fontSize: 30, fontWeight: 800, color: "var(--ink)", fontVariantNumeric: "tabular-nums" }} />
+                style={{ all: "unset", flex: "1 1 0", width: 0, minWidth: 0, fontSize: 30, fontWeight: 800, color: "var(--ink)", fontVariantNumeric: "tabular-nums" }} />
               <span style={{ fontSize: 14, color: "var(--muted)" }}>L</span>
             </div>
-            <button type="button" className="btn s" aria-label={`Raise maximum by ${step} lakh`} style={{ width: 52, padding: 0 }} onClick={() => set(parsed + step)}>+</button>
+            <button type="button" className="btn s" aria-label={`Raise maximum by ${step} lakh`} style={{ flex: "0 0 52px", width: 52, minHeight: 56, padding: 0, fontSize: 24 }} onClick={() => set(parsed + step)}>+</button>
           </div>
           <div className="row" style={{ gap: 8, marginTop: 8 }}>{[step, step * 2, step * 5].map((x) => <button type="button" key={x} className="btn s num" style={{ flex: 1, minHeight: 44 }} onClick={() => set(parsed + x)}>+{x} L</button>)}</div>
         </div>
