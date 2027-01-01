@@ -1296,3 +1296,11 @@ Risks
   - The worker sweep assigns at most 200 fixtures per tick.
 - Checks run locally on 2027-01-01, with output: full backend suite 603 passed, 2 skipped (was 538 before the last slices); the 24 new pitch tests passed; ruff clean; mypy --strict found no issues in 101 files; web typecheck clean; lint 0 errors (warnings all pre-existing); check:colors passed (no green); test:unit 28 passed. The two new e2e-api tests run in CI.
 - Rollback: turn `pitch_reports` off (new fixtures stop getting pitches; already published ones keep theirs and are still honoured). For a full rollback, run `alembic downgrade 0043` and revert the files. Live origins that carry a pitch then replay on the engine's own draw, so roll back only when no match with a published pitch is in flight.
+
+### Pitch conditions: staging deploy and human check (2027-01-01)
+- PR #14 merged (ac774b6) after all six CI checks passed, including e2e-api with the two new pitch tests (lobby pitch report with an axe scan, and Analysis opening on the linked variant).
+- Shared staging database migrated 0043 → 0044. Before: read-only CSV snapshot of all 61 tables (17,177 rows, version 0043) in one REPEATABLE READ transaction, kept in a local cache folder (not durable storage). After: version 0044, `fixtures.pitch` and `matches.pitch` present, 0 fixtures exist so nothing needed a backfill.
+- Flag `pitch_reports` turned ON in staging only (the old API ignores it). Rollback: turn it off.
+- Web published from ac774b6 to Pages branches `design/floodlight-canvas-and-web` and `staging`.
+- Staging API not yet redeployed (Render autoDeploy is off): `/v1/rules/conditions` returns 404 and Squad analysis still shows the old note. Founder action: redeploy the API and the worker on Render.
+- Human check in the Tempo browser (https://boundary-web.pages.dev, signed in as RR, 390 px wide): Home, Leagues and Squad analysis load and read correctly. `analysis?variant=spin` opens with Spin selected and the XI adds an extra spinner; `variant=pace` opens with Pace selected. RR's league (Jamshedpur Open League) is still recruiting, so there is no fixture lobby to open: the pitch report card and league row chip were not seen on the live site yet. They are covered by the CI e2e-api test against a local API. Check them again after the API redeploy, once a season starts.
