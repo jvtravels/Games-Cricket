@@ -1,7 +1,14 @@
-"""Player aging and retirement (contract: age every 364 UTC days since creation).
+"""Player aging and retirement on one global calendar (policy `aging-calendar-v1`).
 
-One cycle per player per transaction, keyed by `last_age_cycle` (the cycle marker is the
-idempotency key: a replay finds the player no longer due). Small batches ordered by due time, no
+Every player ages at the same instant: the start of each game year. A game year is 364 UTC days, counted
+from a fixed epoch (AGING.epoch). `players.age_year` is the last game year a player was aged into; NULL
+means the year the player was created in, so a new player first ages at the next boundary. The engine's
+ageing step (attribute decline from 30, batting from 34) is unchanged; only *when* it runs changed.
+Time comes from the database clock, never the client.
+
+One cycle per player per transaction, keyed by `age_year` (the year marker is the idempotency key: a
+replay finds the player no longer due, and a player several years behind catches up one year per
+transaction). Small batches ordered by due time, no
 global scan. Retirement applies only to players at/over their private `retire_age` who are not
 listed, in an open trade, starter-locked or academy cover; retirement gives no refund. If a club's
 squad becomes illegal, nontradable academy cover of the same role is added (contract safety cover)."""
@@ -12,14 +19,16 @@ from sqlalchemy import Connection, Engine, text
 
 from app.db import lock_resources, run_in_transaction
 from app.domains.market.settlement import _recompute_lineup
+from app.domains.players.calendar import AGING, sql_params, year_sql
 from app.domains.players.development import record_ageing
 from app.domains.players.starter import ATTRS, MAX_ROSTER, roster_legal_without
 from app.engine.v3 import engine as v3
 from app.workers import sweep
 
-CYCLE_DAYS = 364
-_DUE = ("status in ('owned','system_pool') and now() >= created_at + "
-        "make_interval(days => :d * (coalesce(last_age_cycle,0)+1))")
+CYCLE_DAYS = AGING.year_days
+_AGED = f"coalesce(age_year, {year_sql('created_at')})"   # NULL: the year the player was created in
+_DUE = f"status in ('owned','system_pool') and {_AGED} < {year_sql('now()')}"
+_params = sql_params
 
 
 def _blocked(conn: Connection, pid: UUID) -> bool:
@@ -39,8 +48,8 @@ def _add_cover(conn: Connection, club: UUID, role: str) -> None:
         ":form,:rating,:potential,:age,:retire_age,true) returning id"),
         {"c": club, **{k: p[k] for k in ("name", "role", "form", "rating", "potential", "age",
                                          "retire_age", *ATTRS)}}).scalar_one()
-    conn.execute(text("insert into player_history (player_id,club_id,to_status,reason) "
-                      "values (:p,:c,'owned','academy_cover')"), {"p": pid, "c": club})
+    conn.execute(text("insert into player_history (player_id,club_id,to_status,reason,to_club_id) "
+                      "values (:p,:c,'owned','academy_cover',:c)"), {"p": pid, "c": club})
 
 
 def age_one(conn: Connection, pid: UUID) -> str:
@@ -52,8 +61,8 @@ def age_one(conn: Connection, pid: UUID) -> str:
     if row.club_id is not None:
         keys.append(("club", str(row.club_id)))
     lock_resources(conn, keys)
-    p = conn.execute(text(f"select *, ({_DUE}) as due from players where id=:p"),
-                     {"p": pid, "d": CYCLE_DAYS}).mappings().one()
+    p = conn.execute(text(f"select *, ({_DUE}) as due, {_AGED} as aged_year from players where id=:p"),
+                     {"p": pid, **_params()}).mappings().one()
     club = p["club_id"]
     if not p["due"]:
         return "not_due"
@@ -64,8 +73,9 @@ def age_one(conn: Connection, pid: UUID) -> str:
     record_ageing(conn, pid, club, dict(p), d)
     conn.execute(text(
         "update players set age=:age, power=:power, fielding=:fielding, bowling=:bowling, "
-        "batting=:batting, rating=:rating, last_age_cycle=:cy, version=version+1, updated_at=now() "
-        "where id=:p"), {"p": pid, "cy": cycle, **{k: d[k] for k in ("age", "power", "fielding",
+        "batting=:batting, rating=:rating, last_age_cycle=:cy, age_year=:yr, version=version+1, updated_at=now() "
+        "where id=:p"), {"p": pid, "cy": cycle, "yr": p["aged_year"] + 1,
+                         **{k: d[k] for k in ("age", "power", "fielding",
                                                                        "bowling", "batting", "rating")}})
     conn.execute(text("insert into player_history (player_id,club_id,from_status,to_status,reason) "
                       "values (:p,:c,:s,:s,:r)"), {"p": pid, "c": club, "s": p["status"],
@@ -81,10 +91,10 @@ def try_retire(conn: Connection, pid: UUID) -> bool:
                      {"p": pid}).one()
     if p.age < p.retire_age or p.status not in ("owned", "system_pool") or _blocked(conn, pid):
         return False
-    conn.execute(text("update players set status='retired', club_id=null, version=version+1, "
+    conn.execute(text("update players set status='retired', club_id=null, retired_at=now(), version=version+1, "
                       "updated_at=now() where id=:p"), {"p": pid})
-    conn.execute(text("insert into player_history (player_id,club_id,from_status,to_status,reason) "
-                      "values (:p,:c,:s,'retired','age_retirement')"),
+    conn.execute(text("insert into player_history (player_id,club_id,from_status,to_status,reason,from_club_id) "
+                      "values (:p,:c,:s,'retired','age_retirement',:c)"),
                  {"p": pid, "c": p.club_id, "s": p.status})
     if p.club_id is not None:
         conn.execute(text("delete from lineup_members where club_id=:c and player_id=:p"),
@@ -112,8 +122,8 @@ def _deferred(conn: Connection, pid: UUID) -> str:
 def age_due(engine: Engine, limit: int = 50) -> dict[str, int]:
     """Worker sweep: age due players, then retry retirements that were deferred while blocked."""
     ids = run_in_transaction(engine, lambda c: [r.id for r in c.execute(text(
-        f"select id from players where {_DUE} order by created_at limit :n"),
-        {"d": CYCLE_DAYS, "n": limit})])
+        f"select id from players where {_DUE} order by {_AGED}, created_at limit :n"),
+        {**_params(), "n": limit})])
     out = {"aged": 0, "retired": 0}
     for i in ids:
         res = sweep.item("player.age", i, lambda i=i: run_in_transaction(  # type: ignore[misc]

@@ -1058,6 +1058,22 @@ Risks
   - `--dump-file` keeps a file with player data.
 - Rollback: revert the commit. It only adds a dev tool, tests and docs.
 
+## Update 2027-01-01 (player career system, P0 section 8; branch feat/player-careers, PRI-169)
+- Built: per-match player stats written in the same transaction as each result (exactly once: stats insert `on conflict do nothing returning`, career totals only move for rows actually inserted); career totals, high score and best bowling; player of the match per fixture; season awards (most runs, most wickets, player of the season) under versioned `awards-v1`; titles for the champion's players who appeared (`honours-v1`); milestones (runs, wickets, matches, first fifty/hundred/potm, hauls), each reached once; transfer history with from club, to club and price for auctions, and from/to for trades, release, retirement, starter and academy; `players.retired_at` and a searchable retired archive with keyset paging.
+- Migration 0038 (additive; backfills only certain links). `down_revision` is "0034" on origin; rebase to "0037" once 0035 to 0037 land.
+- API: GET /v1/players/{id}/career (any signed-in manager; public cricket facts only), GET /v1/retired-players, GET /v1/seasons/{id}/awards (same visibility as standings). Strict contracts; OpenAPI snapshot regenerated.
+- Web: Career section on the player profile; Awards on the season result; Retired players archive with search in Club history.
+- Match engine, weights and golden tests untouched: stats are read from the finished scorecard only.
+- Commands run (executed): backend ruff clean, mypy strict clean, pytest 432 passed 3 skipped (6 new career tests); web tsc clean, lint 0 errors, check:colors pass, unit 28 passed, e2e 9 passed, e2e:api 19 passed against a local API (1 new career flow + 2 new axe scans).
+- Not done / limits: careers start from this release (older matches kept no per-player lines); older auction/trade history rows without a single certain match keep no price; the global calendar and phases were added in the follow-up below; the populated career view was only checked through tests, not visually on staging.
+- Rollback: migration 0043 (on 0042); `alembic downgrade 0042` drops the new tables and columns; revert the branch.
+- Follow-up, same branch (founder asked to complete the list): global ageing calendar and career phases.
+  - `aging-calendar-v1` (`domains/players/calendar.py`): every player ages at the same instant, the start of each 364-day game year counted from 2026-12-28 00:00 UTC. `players.age_year` (added in migration 0043, backfilled to the current game year) is the last year aged into and is the idempotency key: one year per player per transaction, a player behind catches up one year per pass, a replay ages nobody twice. Database clock only.
+  - `career-phases-v1`: development (to 25, training still earns at least 100 points), prime (26 to 29), decline (30 on, the engine's ageing step lowers attributes). Labels only; a parametrised test pins the bounds to v3, v4, v5 and v6 for ages 15 to 45.
+  - Balancing evidence: the engine's ageing step and rates are unchanged (one year per 364 days, same attribute maths). The only gameplay effect is a one-time transition: each existing player's next birthday moves by 0 to 364 days to the shared boundary (2027-12-27). No economic value changed; no flag.
+  - API: career adds `phase`, `phase_policy` and `next_ageing_at` (null once retired). Web: the player's career shows the phase track and the shared next ageing date.
+  - Also fixed a pre-existing test flake in `test_market_discovery` (random starter squads: about 1 in 150 cannot sell their two weakest players; the helper now picks the first legal player, same rule as the API). Simulated 4,000 starter squads; 0 of 60 module runs fail after the fix (2 of 40 before).
+  - Commands run (executed): backend ruff clean, mypy clean (91 files), pytest 532 passed 2 skipped; migration round trip upgrade, downgrade 0037, upgrade, single head; web tsc clean, lint 0 errors, check:colors pass; unit 26 passed 2 failed and e2e:api 17 passed 2 failed, all four failures pre-existing on the base branch (sample player missing `bat_hand`/`bowl_style`; axe label mismatch on Home and Wallet), fixes held by another session.
 ## Update 2027-01-01 (market intelligence and detailed player profiles)
 - What: read-only guidance for buying and a detailed profile for every player. No migration, no engine change, no economic value changed, no flag changed.
 - Market intelligence (auction page panel plus three screens):

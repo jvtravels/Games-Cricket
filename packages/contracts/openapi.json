@@ -344,6 +344,68 @@
         "title": "AuctionOut",
         "type": "object"
       },
+      "AwardOut": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "club": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Club"
+          },
+          "fixture_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fixture Id"
+          },
+          "kind": {
+            "enum": [
+              "potm",
+              "season_most_runs",
+              "season_most_wickets",
+              "season_player"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "season_id": {
+            "format": "uuid",
+            "title": "Season Id",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "season_id",
+          "fixture_id",
+          "value",
+          "at",
+          "club"
+        ],
+        "title": "AwardOut",
+        "type": "object"
+      },
       "BidOut": {
         "additionalProperties": false,
         "properties": {
@@ -707,6 +769,268 @@
           "can_buy"
         ],
         "title": "Capacity",
+        "type": "object"
+      },
+      "CareerOut": {
+        "additionalProperties": false,
+        "properties": {
+          "age": {
+            "title": "Age",
+            "type": "integer"
+          },
+          "awards": {
+            "items": {
+              "$ref": "#/components/schemas/AwardOut"
+            },
+            "title": "Awards",
+            "type": "array"
+          },
+          "club_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Club Id"
+          },
+          "franchises": {
+            "items": {
+              "$ref": "#/components/schemas/FranchiseSpell"
+            },
+            "title": "Franchises",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "milestones": {
+            "items": {
+              "$ref": "#/components/schemas/MilestoneOut"
+            },
+            "title": "Milestones",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "next_ageing_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Ageing At"
+          },
+          "phase": {
+            "enum": [
+              "development",
+              "prime",
+              "decline",
+              "retired"
+            ],
+            "title": "Phase",
+            "type": "string"
+          },
+          "phase_policy": {
+            "title": "Phase Policy",
+            "type": "string"
+          },
+          "recent": {
+            "items": {
+              "$ref": "#/components/schemas/MatchLine"
+            },
+            "title": "Recent",
+            "type": "array"
+          },
+          "retired_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retired At"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "titles": {
+            "items": {
+              "$ref": "#/components/schemas/TitleOut"
+            },
+            "title": "Titles",
+            "type": "array"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/CareerTotals"
+          },
+          "transfers": {
+            "items": {
+              "$ref": "#/components/schemas/TransferOut"
+            },
+            "title": "Transfers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "role",
+          "age",
+          "status",
+          "club_id",
+          "retired_at",
+          "phase",
+          "phase_policy",
+          "next_ageing_at",
+          "totals",
+          "franchises",
+          "transfers",
+          "awards",
+          "milestones",
+          "titles",
+          "recent"
+        ],
+        "title": "CareerOut",
+        "type": "object"
+      },
+      "CareerTotals": {
+        "additionalProperties": false,
+        "properties": {
+          "balls": {
+            "title": "Balls",
+            "type": "integer"
+          },
+          "best_runs": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Runs"
+          },
+          "best_wickets": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best Wickets"
+          },
+          "bowl_balls": {
+            "title": "Bowl Balls",
+            "type": "integer"
+          },
+          "bowl_runs": {
+            "title": "Bowl Runs",
+            "type": "integer"
+          },
+          "fifties": {
+            "title": "Fifties",
+            "type": "integer"
+          },
+          "fours": {
+            "title": "Fours",
+            "type": "integer"
+          },
+          "high_score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "High Score"
+          },
+          "high_score_not_out": {
+            "title": "High Score Not Out",
+            "type": "boolean"
+          },
+          "hundreds": {
+            "title": "Hundreds",
+            "type": "integer"
+          },
+          "innings": {
+            "title": "Innings",
+            "type": "integer"
+          },
+          "matches": {
+            "title": "Matches",
+            "type": "integer"
+          },
+          "not_outs": {
+            "title": "Not Outs",
+            "type": "integer"
+          },
+          "potm": {
+            "title": "Potm",
+            "type": "integer"
+          },
+          "runs": {
+            "title": "Runs",
+            "type": "integer"
+          },
+          "sixes": {
+            "title": "Sixes",
+            "type": "integer"
+          },
+          "titles": {
+            "title": "Titles",
+            "type": "integer"
+          },
+          "wickets": {
+            "title": "Wickets",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "matches",
+          "innings",
+          "not_outs",
+          "runs",
+          "balls",
+          "fours",
+          "sixes",
+          "fifties",
+          "hundreds",
+          "high_score",
+          "high_score_not_out",
+          "bowl_balls",
+          "bowl_runs",
+          "wickets",
+          "best_wickets",
+          "best_runs",
+          "potm",
+          "titles"
+        ],
+        "title": "CareerTotals",
         "type": "object"
       },
       "Changes": {
@@ -2064,6 +2388,67 @@
           "status"
         ],
         "title": "FixtureOut",
+        "type": "object"
+      },
+      "FranchiseSpell": {
+        "additionalProperties": false,
+        "properties": {
+          "club": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Club"
+          },
+          "club_id": {
+            "format": "uuid",
+            "title": "Club Id",
+            "type": "string"
+          },
+          "matches": {
+            "title": "Matches",
+            "type": "integer"
+          },
+          "runs": {
+            "title": "Runs",
+            "type": "integer"
+          },
+          "since": {
+            "format": "date-time",
+            "title": "Since",
+            "type": "string"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until"
+          },
+          "wickets": {
+            "title": "Wickets",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "club_id",
+          "club",
+          "since",
+          "until",
+          "matches",
+          "runs",
+          "wickets"
+        ],
+        "title": "FranchiseSpell",
         "type": "object"
       },
       "FriendActionOut": {
@@ -3977,6 +4362,83 @@
         "title": "MatchCommandOut",
         "type": "object"
       },
+      "MatchLine": {
+        "additionalProperties": false,
+        "properties": {
+          "balls": {
+            "title": "Balls",
+            "type": "integer"
+          },
+          "batted": {
+            "title": "Batted",
+            "type": "boolean"
+          },
+          "bowl_balls": {
+            "title": "Bowl Balls",
+            "type": "integer"
+          },
+          "bowl_runs": {
+            "title": "Bowl Runs",
+            "type": "integer"
+          },
+          "club": {
+            "title": "Club",
+            "type": "string"
+          },
+          "club_id": {
+            "format": "uuid",
+            "title": "Club Id",
+            "type": "string"
+          },
+          "fixture_id": {
+            "format": "uuid",
+            "title": "Fixture Id",
+            "type": "string"
+          },
+          "out": {
+            "title": "Out",
+            "type": "boolean"
+          },
+          "played_at": {
+            "format": "date-time",
+            "title": "Played At",
+            "type": "string"
+          },
+          "potm": {
+            "title": "Potm",
+            "type": "boolean"
+          },
+          "runs": {
+            "title": "Runs",
+            "type": "integer"
+          },
+          "wickets": {
+            "title": "Wickets",
+            "type": "integer"
+          },
+          "won": {
+            "title": "Won",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "fixture_id",
+          "played_at",
+          "club_id",
+          "club",
+          "batted",
+          "runs",
+          "balls",
+          "out",
+          "bowl_balls",
+          "bowl_runs",
+          "wickets",
+          "potm",
+          "won"
+        ],
+        "title": "MatchLine",
+        "type": "object"
+      },
       "MatchPrep": {
         "additionalProperties": false,
         "properties": {
@@ -4040,6 +4502,39 @@
           "club"
         ],
         "title": "Me",
+        "type": "object"
+      },
+      "MilestoneOut": {
+        "additionalProperties": false,
+        "properties": {
+          "fixture_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fixture Id"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "reached_at": {
+            "format": "date-time",
+            "title": "Reached At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "fixture_id",
+          "reached_at"
+        ],
+        "title": "MilestoneOut",
         "type": "object"
       },
       "NameCheck": {
@@ -5363,6 +5858,129 @@
         "title": "Reputation",
         "type": "object"
       },
+      "RetiredPage": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/RetiredPlayer"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_before": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Before"
+          }
+        },
+        "required": [
+          "items",
+          "next_before"
+        ],
+        "title": "RetiredPage",
+        "type": "object"
+      },
+      "RetiredPlayer": {
+        "additionalProperties": false,
+        "properties": {
+          "age": {
+            "title": "Age",
+            "type": "integer"
+          },
+          "high_score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "High Score"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_club": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Club"
+          },
+          "last_club_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Club Id"
+          },
+          "matches": {
+            "title": "Matches",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "retired_at": {
+            "format": "date-time",
+            "title": "Retired At",
+            "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "runs": {
+            "title": "Runs",
+            "type": "integer"
+          },
+          "titles": {
+            "title": "Titles",
+            "type": "integer"
+          },
+          "wickets": {
+            "title": "Wickets",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "role",
+          "age",
+          "retired_at",
+          "last_club_id",
+          "last_club",
+          "matches",
+          "runs",
+          "wickets",
+          "titles",
+          "high_score"
+        ],
+        "title": "RetiredPlayer",
+        "type": "object"
+      },
       "RoleCount": {
         "additionalProperties": false,
         "properties": {
@@ -5791,6 +6409,80 @@
           "offer"
         ],
         "title": "ScoutOut",
+        "type": "object"
+      },
+      "SeasonAward": {
+        "additionalProperties": false,
+        "properties": {
+          "club": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Club"
+          },
+          "club_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Club Id"
+          },
+          "fixture_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fixture Id"
+          },
+          "kind": {
+            "enum": [
+              "potm",
+              "season_most_runs",
+              "season_most_wickets",
+              "season_player"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "player": {
+            "title": "Player",
+            "type": "string"
+          },
+          "player_id": {
+            "format": "uuid",
+            "title": "Player Id",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "kind",
+          "player_id",
+          "player",
+          "club_id",
+          "club",
+          "fixture_id",
+          "value"
+        ],
+        "title": "SeasonAward",
         "type": "object"
       },
       "SeasonMember": {
@@ -6467,6 +7159,48 @@
         "title": "TacticsOut",
         "type": "object"
       },
+      "TitleOut": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "club": {
+            "title": "Club",
+            "type": "string"
+          },
+          "club_id": {
+            "format": "uuid",
+            "title": "Club Id",
+            "type": "string"
+          },
+          "league": {
+            "title": "League",
+            "type": "string"
+          },
+          "season_id": {
+            "format": "uuid",
+            "title": "Season Id",
+            "type": "string"
+          },
+          "season_number": {
+            "title": "Season Number",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "season_id",
+          "club_id",
+          "club",
+          "league",
+          "season_number",
+          "at"
+        ],
+        "title": "TitleOut",
+        "type": "object"
+      },
       "TossChoice": {
         "additionalProperties": false,
         "properties": {
@@ -6758,6 +7492,95 @@
           "reasons"
         ],
         "title": "TrainingSuggestion",
+        "type": "object"
+      },
+      "TransferOut": {
+        "additionalProperties": false,
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "from_club": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Club"
+          },
+          "from_club_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "From Club Id"
+          },
+          "kind": {
+            "enum": [
+              "joined",
+              "auction",
+              "trade",
+              "release",
+              "retirement"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "price_lakh": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Lakh"
+          },
+          "to_club": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Club"
+          },
+          "to_club_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "To Club Id"
+          }
+        },
+        "required": [
+          "kind",
+          "at",
+          "from_club_id",
+          "from_club",
+          "to_club_id",
+          "to_club",
+          "price_lakh"
+        ],
+        "title": "TransferOut",
         "type": "object"
       },
       "TransferReview": {
@@ -11383,6 +12206,46 @@
         "summary": "Players Compare"
       }
     },
+    "/v1/players/{player_id}/career": {
+      "get": {
+        "operationId": "player_career_v1_players__player_id__career_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "player_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Player Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CareerOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Player Career"
+      }
+    },
     "/v1/players/{player_id}/history": {
       "get": {
         "operationId": "player_history_v1_players__player_id__history_get",
@@ -11569,6 +12432,83 @@
           }
         },
         "summary": "Get Training"
+      }
+    },
+    "/v1/retired-players": {
+      "get": {
+        "operationId": "retired_players_v1_retired_players_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 40,
+                  "minLength": 2,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Q"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetiredPage"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retired Players"
       }
     },
     "/v1/scout": {
@@ -11867,6 +12807,50 @@
           }
         },
         "summary": "Season Patch"
+      }
+    },
+    "/v1/seasons/{season_id}/awards": {
+      "get": {
+        "operationId": "season_awards_v1_seasons__season_id__awards_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "season_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Season Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SeasonAward"
+                  },
+                  "title": "Response Season Awards V1 Seasons  Season Id  Awards Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Season Awards"
       }
     },
     "/v1/seasons/{season_id}/bracket": {

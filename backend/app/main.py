@@ -11,6 +11,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import Engine, text
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.api.careers import router as careers
 from app.api.market import router as market
 from app.api.squad import router as squad
 from app.api.staff import router as staff
@@ -106,6 +107,7 @@ def create_app(engine: Engine | None = None, verifier: Verifier | None = None) -
     app.include_router(market)
     app.include_router(squad)
     app.include_router(staff)
+    app.include_router(careers)
     return app
 
 

@@ -62,8 +62,8 @@ def create_starter_roster(conn: Connection, club_id: UUID) -> None:
                                   *ATTRS)}},
         ).scalar_one()
         engine_to_db[p["id"]] = pid
-        conn.execute(text("insert into player_history (player_id,club_id,to_status,reason) "
-                          "values (:p,:c,'owned','starter')"), {"p": pid, "c": club_id})
+        conn.execute(text("insert into player_history (player_id,club_id,to_status,reason,to_club_id) "
+                          "values (:p,:c,'owned','starter',:c)"), {"p": pid, "c": club_id})
     xi, bench = v3.default_lineup(players)  # type: ignore[no-untyped-call]
     for kind, ids in (("XI", xi), ("bench", bench)):
         for i, eid in enumerate(ids, start=1):

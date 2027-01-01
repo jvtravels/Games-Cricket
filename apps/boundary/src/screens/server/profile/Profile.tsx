@@ -5,6 +5,7 @@ import { BackLink, Btn, Empty, ErrorBox, Loading } from "../league/shared";
 import { KV, useFetched } from "../market/shared";
 import { intelApi } from "../../../api/intel";
 import { TransferHistory } from "../market/PlayerHistory";
+import { CareerPanel } from "./Career";
 import { SpecSection } from "../Specialisations";
 import { PlayerPicker, skillName, useRosterPlayer } from "./shared";
 
@@ -72,6 +73,7 @@ export function ServerProfile() {
             <Btn kind="s" grow label="Open lineup" onClick={() => navigate("s18")}>Lineup</Btn>
             <Btn kind="s" grow label="Training" onClick={() => navigate("s17")}>Training</Btn>
           </div>
+          <CareerPanel playerId={p.id} />
         </>
       )}
     </Phone>

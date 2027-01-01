@@ -4,6 +4,7 @@ import { ClubBadge } from "../../ui/ClubBadge";
 import { navigate } from "../../nav";
 import { clubsApi, type ClubPublic } from "../../api/clubs";
 import { BackLink, ErrorBox, Loading, useLoad, useMyClubId } from "./league/shared";
+import { RetiredArchive } from "./profile/Career";
 
 // Screen 39: club history and public profile. `s39` is my club; `s39?c=<id>` is any club as other managers see it.
 // Shows only public facts (record, trophies, form, best players); never balances or account data.
@@ -104,6 +105,7 @@ export function ServerClubHistory() {
     <Phone active="Club" title={own ? "Club history" : "Club profile"} sub={own ? "What other managers see" : "Public record"}>
       <BackLink />
       {r.error ? <ErrorBox message={r.error} onRetry={r.reload} /> : !r.data ? <Loading what="club" /> : <Body c={r.data} />}
+      {own && <RetiredArchive />}
     </Phone>
   );
 }

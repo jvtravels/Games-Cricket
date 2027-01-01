@@ -19,6 +19,7 @@ from app.db import lock_resources, run_in_transaction
 from app.domains.clubs.tactics import plan_for_engine
 from app.domains.leagues.schedule import _place, matchdays
 from app.domains.match import policy
+from app.domains.players import career
 from app.domains.wallet.ledger import Entry, ensure_club_accounts, post, system_account
 from app.engine.registry import engine_for, new_match_version
 from app.workers import sweep
@@ -70,6 +71,7 @@ def record_result(conn: Connection, f: Any, s: dict[str, Any], seed: str, mode: 
          "hb": 120 if ih["wickets"] == 10 else ih["balls"], "ar": ia["runs"], "aw": ia["wickets"],
          "ab": 120 if ia["wickets"] == 10 else ia["balls"]})
     conn.execute(text("update fixtures set status='completed' where id=:f"), {"f": f["id"]})
+    career.record_match(conn, f, s)  # per-player stats, careers, awards and milestones, same transaction
 
 
 def play_fixture(conn: Connection, fixture_id: UUID) -> str:
@@ -194,6 +196,7 @@ def advance_season(conn: Connection, season_id: UUID) -> None:
         conn.execute(text("update seasons set status='completed', champion_club_id=:c, updated_at=now() "
                           "where id=:s"), {"c": champ, "s": season_id})
         _reward(conn, season_id, s["capacity"], champ, runner)
+        career.complete_season(conn, season_id, champ)
         return
     table = standings(conn, season_id)
     if "semi" in stages:

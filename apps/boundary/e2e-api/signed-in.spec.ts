@@ -41,6 +41,25 @@ test("tapping a squad row opens that player's profile", async ({ page }) => {
   await expect(page.getByText(name).filter({ visible: true }).first()).toBeVisible();
 });
 
+test("player profile shows the career record, and club history has the retired archive", async ({ page }) => {
+  await page.goto("/squad");
+  await page.getByRole("button", { name: /open profile$/i }).first().click();
+  const career = page.getByRole("region", { name: "Career" });
+  await expect(career).toBeVisible({ timeout: 15_000 });
+  await expect(career.getByText(/No competitive matches yet|Matches/).first()).toBeVisible();
+  await expect(career.getByText("Franchises")).toBeVisible();  // every player has joined a club
+  // Career phase (development, prime or decline) and the shared ageing date, from the server.
+  await expect(career.getByRole("list", { name: /^Career phase: (Development|Prime|Decline), age \d+$/ })).toBeVisible();
+  await expect(career.getByText(/Every player in the game ages together; next on/)).toBeVisible();
+  expect(await noHorizontalScroll(page)).toBe(true);
+  await page.goto("/s39");
+  const archive = page.getByRole("region", { name: "Retired players" });
+  await expect(archive).toBeVisible({ timeout: 15_000 });
+  await archive.getByLabel("Search retired players by name").fill("zz");
+  await archive.getByRole("button", { name: "Search" }).click();
+  await expect(archive.getByText(/No retired player matches that name|retired/).first()).toBeVisible();
+});
+
 test("market lists live auctions with Crore prices", async ({ page }) => {
   await page.goto("/market");
   await expect(page.getByText(/^\d+\+? auctions? live$/)).toBeVisible();
@@ -199,7 +218,7 @@ test("training: a suggested skill, train it, and the session shows in skill hist
 // Accessibility scan (axe-core) of the five main signed-in screens. Fails on serious or critical issues only;
 // moderate and minor ones are printed so they stay visible without blocking.
 // Tab screens show the primary navigation; squad tool screens (no tabs) show their Back button instead.
-for (const [name, path, tabs] of [["Home", "/home", true], ["Squad", "/squad", true], ["Market", "/market", true], ["League", "/leagues", true], ["Wallet", "/s41", true], ["Squad analysis", "/analysis", false], ["Saved line-ups", "/lineups", false], ["Bowlers by phase", "/bowlplan", false], ["Captaincy", "/s54", false], ["Training", "/s17", false]] as const) {
+for (const [name, path, tabs] of [["Home", "/home", true], ["Squad", "/squad", true], ["Market", "/market", true], ["League", "/leagues", true], ["Wallet", "/s41", true], ["Squad analysis", "/analysis", false], ["Saved line-ups", "/lineups", false], ["Bowlers by phase", "/bowlplan", false], ["Captaincy", "/s54", false], ["Training", "/s17", false], ["Player profile", "/s16", true], ["Club history", "/s39", true]] as const) {
   test(`accessibility: ${name} has no serious or critical axe violations`, async ({ page }) => {
     await page.goto(path);
     await expect(tabs ? page.getByRole("navigation", { name: "Primary" }) : page.getByRole("button", { name: /^Back/ }).first()).toBeVisible({ timeout: 15_000 });

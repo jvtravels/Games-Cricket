@@ -76,7 +76,7 @@ def test_aging_and_retirement(mk, engine: Engine) -> None:  # type: ignore[no-un
             {"c": club}).one()
         other = c.execute(text("select id from players where club_id=:c and id<>:p order by id limit 1"),
                           {"c": club, "p": pid}).scalar_one()
-        c.execute(text("update players set created_at = now() - interval '400 days', "
+        c.execute(text("update players set age_year = floor(extract(epoch from now() - timestamptz '2026-12-28 00:00:00+00') / (364 * 86400.0))::int - 1, "
                        "starter_lock_until=null where id in (:p,:o)"), {"p": pid, "o": other})
         c.execute(text("update players set retire_age = 60 where id=:o"), {"o": other})
         c.execute(text("update players set retire_age = age + 1 where id=:p"), {"p": pid})
@@ -102,7 +102,7 @@ def test_retirement_deferred_while_listed(mk, engine: Engine) -> None:  # type: 
     with engine.begin() as c:
         pid = c.execute(text("select id from players where club_id=:c order by id limit 1"),
                         {"c": club}).scalar_one()
-        c.execute(text("update players set created_at = now() - interval '400 days', retire_age = age, "
+        c.execute(text("update players set age_year = floor(extract(epoch from now() - timestamptz '2026-12-28 00:00:00+00') / (364 * 86400.0))::int - 1, retire_age = age, "
                        "starter_lock_until = now() + interval '5 days' where id=:p"), {"p": pid})
     age_due(engine)
     with engine.connect() as c:

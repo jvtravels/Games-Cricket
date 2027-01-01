@@ -4,6 +4,7 @@ import { Portrait } from "../../../ui/game";
 import { navigate } from "../../../nav";
 import { intelApi, type PlayerProfile } from "../../../api/intel";
 import { TransferHistory } from "../market/PlayerHistory";
+import { CareerPanel } from "./Career";
 import { BackBtn, KV, State, useFetched } from "../market/shared";
 import { SpecSection } from "../Specialisations";
 
@@ -81,6 +82,7 @@ function Body({ p }: { p: PlayerProfile }) {
       )}
       {p.tradable === false && <div style={{ fontSize: 12, color: "var(--muted)" }}>This player can&apos;t be sold yet.</div>}
       <TransferHistory playerId={p.id} />
+      <CareerPanel playerId={p.id} />
     </>
   );
 }
