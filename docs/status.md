@@ -1521,6 +1521,15 @@ Founder answers 2027-01-01: "Tune, then decide" (money flags), "In-app report" (
 - Rollback: revert the merge commit and redeploy web and API.
 - Risk: fewer hints make onboarding harder for new managers; Squad analysis weaknesses and bench cover remain as the factual guide.
 
+## UI nits, staff viewer grant (2027-01-02)
+
+- PR #26 (merged 7906233): wallet grant Claim button is now the cobalt primary (`btn p`); the support "Sent" confirmation uses a new `check` icon instead of the person icon. Local: typecheck 0, lint 0 errors, colour check passed, 38 unit passed. CI: 12 of 12 checks passed.
+- Web 7906233 published to both Pages branches (cb2d9023, staging alias); secret scan ok.
+- Human check on https://boundary-web.pages.dev as RR: wallet Claim button renders rgb(61,99,245) with white text; support report 05B832C5 sent, Sent state shows the check icon; both test reports (0FCDE376, 05B832C5) are open for staff to resolve.
+- Staging: RR's account granted staff role `viewer` through `app.domains.staff.admin grant` with a reason (audited; staff_members = 1). Opening the console still needs MFA (aal2) on that account.
+- Still blocked: age confirmation route is not on the staging API (openapi has no `age-confirmation`) until the founder redeploys Render; pitch report re-check needs a scheduled fixture on staging; lawyer review and the paid worker decision stay with the founder.
+- Rollback: revert PR #26; revoke with `python -m app.domains.staff.admin revoke <account-uuid> --reason "..."`.
+
 ## Feature flags: friends, staff_console on; bowling_plans kept off after balance check (2027-01-01)
 
 - Founder asked for friends, staff_console and bowling_plans to be handled ("you take care of this"); bowling plans was to be balance-checked first.
