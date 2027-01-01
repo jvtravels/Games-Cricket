@@ -109,3 +109,19 @@ def test_v5_equal_teams_side_symmetry() -> None:
     adaptive = {"bat": "adaptive", "bowl": "adaptive"}
     w, d = _wins(adaptive, adaptive, e5)
     assert 0.45 <= w / d <= 0.55, f"A won {w}/{d}"
+
+
+def test_v6_keeps_the_v5_balance_gates() -> None:
+    """v6 changes only the surface draw (platform-independent). It must pass the same gates as v5."""
+    from app.engine.v6 import engine as e6
+    adaptive = {"bat": "adaptive", "bowl": "adaptive"}
+    w, d = _wins(adaptive, adaptive, e6)
+    assert 0.45 <= w / d <= 0.55, f"v6 side symmetry {w}/{d}"
+    for name, plan in {"always_attack": {"bat": "attack", "bowl": "attack"},
+                       "always_safe": {"bat": "safe", "bowl": "defend"},
+                       "balanced": {"bat": "balanced", "bowl": "balanced"},
+                       "defend_only": {"bat": "adaptive", "bowl": "defend"}}.items():
+        w, d = _wins(plan, adaptive, e6)
+        assert w / d < 0.56, f"v6 {name} wins {w}/{d} vs adaptive"
+    w, d = _phase_script_wins(e6)
+    assert w / d < 0.56, f"v6 phase script wins {w}/{d}"

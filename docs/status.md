@@ -718,3 +718,11 @@ Migration 0026 (`scout_offers`, flag `scouting` default off). `domains/scouting/
 - Balancing evidence (executed, 1000 seeds each, same squads): surface mean -0.000 (v5) vs -0.007 (v6), SD 0.361 vs 0.368 (3000 draws). Mean innings runs 186.6 (v5) vs 184.4 (v6), SD 38.5 vs 37.1; mean wickets 6.94 vs 6.92. The 2.2-run drop is about 1.8 standard errors, so it is borderline, not proven to be a real shift. Win shares and the tactic-dominance script were NOT re-run for v6; do that before the flag is turned on.
 - Tests: 50 frozen v6 hashes (`tests/golden/fixtures/v6_golden.json`, generated on macOS; the Linux CI run is the cross-platform proof and has not happened yet), the normal's shape, flag default, and version selection. Executed locally: golden, engine-version and migration tests 32 passed before the last test was added; full backend suite 339 passed, 8 failed. The 8 failures are in other sessions' unfinished tests (`test_identity.py`, `test_platform_teams.py`), not engine code.
 - Caveat: `math.exp` in the weight step could in principle also differ across libm builds; the seed 343 diagnostic showed only gauss differing. CI on Linux is the check.
+
+## Update 2027-01-01 (engine v6 balance gates, cross-platform proof)
+- Cross-platform: CI (Linux) passed the 50 v6 golden hashes generated on macOS (run on afc4b47), so the v6 stream is identical on both.
+- Balance gates, executed locally, 500 seed pairs (300 for the phase script), each seed played with sides swapped. Win rate of the first plan vs the adaptive default:
+  - side symmetry: v5 0.486, v6 0.476 (gate 0.45 to 0.55)
+  - always attack: v5 0.271, v6 0.270; always safe: 0.102, 0.102; balanced: 0.302, 0.307
+  - defend-only bowling: v5 0.497, v6 0.506; phase script: v5 0.513, v6 0.502 (gate under 0.56)
+- All within noise of v5. Added `test_v6_keeps_the_v5_balance_gates` (passed, 68 s). The flag stays off; turning it on is a founder decision.
