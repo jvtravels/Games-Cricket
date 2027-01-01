@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Phone } from "../../../ui/kit";
+import { navigate } from "../../../nav";
 import { api } from "../../../api/client";
 import { useServer } from "../../../api/server";
 import { BackBtn, Btn, SegC } from "../../squad/common";
@@ -56,6 +57,7 @@ export function ServerPlan() {
           {card("Batting plan", "Used when your side bats", <SegC label="Batting plan" items={PLANS} value={bat} onChange={(v) => { setBat(v); setMsg(null); }} />, DESC[bat])}
           {card("Bowling plan", "Used when your side bowls", <SegC label="Bowling plan" items={PLANS} value={bowl} onChange={(v) => { setBowl(v); setMsg(null); }} />, DESC[bowl])}
           {card("Impact substitute", "Who decides the swap", <SegC label="Impact substitute" items={IMPACT} value={imp} onChange={(v) => { setImp(v); setMsg(null); }} />, imp === "manual" ? "You choose the impact substitution during the match." : "The match engine decides the impact substitution.")}
+          <button type="button" className="btn s" onClick={() => navigate("bowlplan")} style={{ minHeight: 44 }}>Choose bowlers by phase</button>
           {msg && <div role={msg.ok ? "status" : "alert"} className="card" style={{ padding: "10px 12px", fontSize: 13, borderColor: msg.ok ? "var(--line)" : "var(--err)" }}>{msg.t}</div>}
           <Btn label="Save match plan" disabled={!changed || saving} onClick={save} style={{ marginTop: "auto" }}>{saving ? "Saving…" : "Save match plan"}</Btn>
         </>

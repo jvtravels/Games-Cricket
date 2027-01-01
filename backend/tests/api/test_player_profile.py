@@ -47,11 +47,15 @@ def test_identity_is_consistent_with_role(client: TestClient, token, engine: Eng
     me = _mgr(client, token)
     for pl in client.get("/v1/club/roster", headers=auth(me.tok)).json()["players"]:
         b = _get(client, me, pl["id"])
+        pace = {"Right-arm fast", "Left-arm fast", "Right-arm medium"}
+        spin = {"Off-spin", "Leg-spin", "Left-arm orthodox spin", "Left-arm wrist spin"}
         if pl["role"] == "Fast bowler":
-            assert "fast" in b["bowling_style"]
+            assert b["bowling_style"] in pace
         elif pl["role"] == "Spinner":
-            assert "spin" in b["bowling_style"]
-        elif pl["role"] != "All-rounder":
+            assert b["bowling_style"] in spin
+        elif pl["role"] == "All-rounder":
+            assert b["bowling_style"] in pace | spin
+        else:
             assert b["bowling_style"] is None
         if pl["role"] not in ("Fast bowler", "Spinner", "All-rounder") and pl["bowling"] >= 55:
             assert b["secondary_role"] == "Part-time bowler"

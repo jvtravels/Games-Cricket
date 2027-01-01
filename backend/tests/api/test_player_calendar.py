@@ -17,12 +17,13 @@ from app.engine.v3 import engine as v3
 from app.engine.v4 import engine as v4
 from app.engine.v5 import engine as v5
 from app.engine.v6 import engine as v6
+from app.engine.v7 import engine as v7
 from tests.api import test_season_play
 from tests.api.conftest import auth
 
 mk = test_season_play.mk  # the shared club-maker fixture
 
-ENGINES = (v3, v4, v5, v6)
+ENGINES = (v3, v4, v5, v6, v7)
 YEAR = f"{calendar.year_sql('now()')}"
 
 

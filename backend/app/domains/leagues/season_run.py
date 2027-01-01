@@ -18,6 +18,7 @@ from app.core.errors import ApiError, Reason
 from app.db import lock_resources, run_in_transaction
 from app.domains.clubs.tactics import plan_for_engine
 from app.domains.leagues.schedule import _place, matchdays
+from app.domains.match import policy
 from app.domains.players import career
 from app.domains.wallet.ledger import Entry, ensure_club_accounts, post, system_account
 from app.engine.registry import engine_for, new_match_version
@@ -32,17 +33,18 @@ _ATTRS = ("batting", "bowling", "fielding", "pace_handling", "spin_handling", "p
           "composure", "form", "rating", "potential", "age", "growth", "retire_age")
 
 
-def _team(conn: Connection, club: UUID) -> dict[str, Any] | None:
+def _team(conn: Connection, club: UUID, season_id: UUID | None = None) -> dict[str, Any] | None:
+    """Engine team for a fixture. The XI is the league's saved line-up if it is still legal, else the main
+    line-up; an unusable selection falls through to the engine's best legal XI (manager gets an inbox note)."""
+    from app.domains.squad.presets import lineup_for_match
+
     name = conn.execute(text("select name from clubs where id=:c"), {"c": club}).scalar_one()
     rows = conn.execute(text("select * from players where club_id=:c and status='owned'"), {"c": club}).mappings().all()
     players = [{"id": str(r["id"]), "name": r["name"], "role": r["role"], "xp": {},
                 **{k: r[k] for k in _ATTRS}} for r in rows]
     if len(players) < 11:
         return None
-    lu = conn.execute(text("select player_id, kind, ordinal from lineup_members where club_id=:c "
-                           "order by kind, ordinal"), {"c": club}).all()
-    xi = [str(r.player_id) for r in lu if r.kind == "XI"]
-    bench = [str(r.player_id) for r in lu if r.kind == "bench"]
+    xi, bench = lineup_for_match(conn, club, season_id, players)
     return {"id": str(club), "name": name, "players": players, "xi": xi, "bench": bench}
 
 
@@ -88,7 +90,7 @@ def play_fixture(conn: Connection, fixture_id: UUID) -> str:
         if out == "no_contest":
             advance_season(conn, f["season_id"])
         return out
-    home, away = _team(conn, f["home_club_id"]), _team(conn, f["away_club_id"])
+    home, away = _team(conn, f["home_club_id"], f["season_id"]), _team(conn, f["away_club_id"], f["season_id"])
     playoff = f["stage"] != "league"
     if home is None or away is None:
         out = _no_contest(conn, fixture_id, "squad_incomplete")
@@ -100,7 +102,7 @@ def play_fixture(conn: Connection, fixture_id: UUID) -> str:
             s = eng.new_match(str(fixture_id), home, away, seed, playoff)
             for side, club in enumerate((f["home_club_id"], f["away_club_id"])):
                 s["teams"][side]["plan"].update(plan_for_engine(conn, club))  # saved bat/bowl plans
-            eng.play(s)
+            policy.play(eng, s)  # eng.play, plus each side's saved bowling plan if it has one
         except ValueError:
             return _no_contest(conn, fixture_id, "no_legal_xi")
         if s["phase"] != "complete":

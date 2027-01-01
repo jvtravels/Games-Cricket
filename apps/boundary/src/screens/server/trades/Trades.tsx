@@ -7,11 +7,14 @@ import { navigate } from "../../../nav";
 import { api, tradesApi, type Trade, type ClubHit } from "../../../api/client";
 import { useServer } from "../../../api/server";
 import { BackBtn, KV, State, errMsg, lakh, useFetched } from "../market/shared";
+import { SPEC_LABEL } from "../Specialisations";
 
 type Player = Trade["give"][number];
 const OPEN = "open";
 const STATUS: Record<string, string> = { open: "Open", accepted: "Accepted", declined: "Declined", cancelled: "Cancelled", countered: "Countered", expired: "Expired" };
 const MAX_SIDE = 2;
+// "Fast bowler, strike bowler, age 27": the role plus the best specialisation, when the player has one
+const desc = (p: Player) => `${p.role}${p.specialisations[0] ? `, ${SPEC_LABEL[p.specialisations[0]].toLowerCase()}` : ""}, age ${p.age}`;
 
 const until = (iso: string) => {
   const ms = Date.parse(iso) - Date.now();
@@ -28,7 +31,7 @@ const Players = ({ title, list }: { title: string; list: Player[] }) => (
   <div style={{ display: "grid", gap: 8 }}>
     <div className="lbl">{title}</div>
     {list.length === 0 ? <div style={{ fontSize: 14, color: "var(--muted)" }}>No players</div>
-      : list.map((p) => <PlayerRow key={p.id} n={p.name} role={`${p.role}, age ${p.age}`} ovr={p.rating} />)}
+      : list.map((p) => <PlayerRow key={p.id} n={p.name} role={desc(p)} ovr={p.rating} />)}
   </div>
 );
 
@@ -126,7 +129,7 @@ function Counter({ t, onBack, onDone }: { t: Trade; onBack: () => void; onDone: 
       {list.map((p) => (
         <label key={p.id} className="row" style={{ gap: 8, alignItems: "center" }}>
           <input type="checkbox" checked={sel.includes(p.id)} onChange={() => toggle(set, p.id)} style={{ width: 22, height: 22 }} aria-label={p.name} />
-          <div style={{ flex: 1 }}><PlayerRow n={p.name} role={`${p.role}, age ${p.age}`} ovr={p.rating} /></div>
+          <div style={{ flex: 1 }}><PlayerRow n={p.name} role={desc(p)} ovr={p.rating} /></div>
         </label>
       ))}
     </div>

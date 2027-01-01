@@ -91,6 +91,42 @@
         "title": "AdOfferIn",
         "type": "object"
       },
+      "ApplyPreset": {
+        "additionalProperties": false,
+        "properties": {
+          "expected_roster_version": {
+            "title": "Expected Roster Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "expected_roster_version"
+        ],
+        "title": "ApplyPreset",
+        "type": "object"
+      },
+      "AssignLeague": {
+        "additionalProperties": false,
+        "properties": {
+          "preset_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preset Id"
+          }
+        },
+        "required": [
+          "preset_id"
+        ],
+        "title": "AssignLeague",
+        "type": "object"
+      },
       "AuctionInsight": {
         "additionalProperties": false,
         "properties": {
@@ -431,6 +467,41 @@
         "title": "BidOut",
         "type": "object"
       },
+      "BowlPhases": {
+        "additionalProperties": false,
+        "description": "Preferred bowlers per phase, first choice first: powerplay overs 1-6, middle 7-15, death 16-20.",
+        "properties": {
+          "death": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 3,
+            "title": "Death",
+            "type": "array"
+          },
+          "middle": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 3,
+            "title": "Middle",
+            "type": "array"
+          },
+          "powerplay": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 3,
+            "title": "Powerplay",
+            "type": "array"
+          }
+        },
+        "title": "BowlPhases",
+        "type": "object"
+      },
       "BracketItem": {
         "additionalProperties": false,
         "properties": {
@@ -512,6 +583,36 @@
           "outcome"
         ],
         "title": "BracketItem",
+        "type": "object"
+      },
+      "Brief": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "rating": {
+            "title": "Rating",
+            "type": "integer"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "role",
+          "rating"
+        ],
+        "title": "Brief",
         "type": "object"
       },
       "CalendarItem": {
@@ -634,6 +735,40 @@
           "away_badge"
         ],
         "title": "CalendarItem",
+        "type": "object"
+      },
+      "Capacity": {
+        "additionalProperties": false,
+        "properties": {
+          "can_buy": {
+            "title": "Can Buy",
+            "type": "boolean"
+          },
+          "can_sell": {
+            "title": "Can Sell",
+            "type": "boolean"
+          },
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "max": {
+            "title": "Max",
+            "type": "integer"
+          },
+          "min": {
+            "title": "Min",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "count",
+          "min",
+          "max",
+          "can_sell",
+          "can_buy"
+        ],
+        "title": "Capacity",
         "type": "object"
       },
       "CareerOut": {
@@ -896,6 +1031,33 @@
           "titles"
         ],
         "title": "CareerTotals",
+        "type": "object"
+      },
+      "Changes": {
+        "additionalProperties": false,
+        "properties": {
+          "added": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Added",
+            "type": "array"
+          },
+          "removed": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Removed",
+            "type": "array"
+          }
+        },
+        "required": [
+          "added",
+          "removed"
+        ],
+        "title": "Changes",
         "type": "object"
       },
       "ClubBadge": {
@@ -1348,6 +1510,52 @@
           "get_player_ids"
         ],
         "title": "CounterTrade",
+        "type": "object"
+      },
+      "Cover": {
+        "additionalProperties": false,
+        "properties": {
+          "cover": {
+            "enum": [
+              "same_role",
+              "same_kind",
+              "none"
+            ],
+            "title": "Cover",
+            "type": "string"
+          },
+          "drop": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Drop"
+          },
+          "replacement": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Brief"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "starter": {
+            "$ref": "#/components/schemas/Brief"
+          }
+        },
+        "required": [
+          "starter",
+          "replacement",
+          "cover",
+          "drop"
+        ],
+        "title": "Cover",
         "type": "object"
       },
       "CreateClub": {
@@ -1940,6 +2148,58 @@
         "title": "EarnedAchievement",
         "type": "object"
       },
+      "EditPreset": {
+        "additionalProperties": false,
+        "properties": {
+          "bench": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "maxItems": 5,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bench"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "maxLength": 30,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "xi": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "maxItems": 11,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Xi"
+          }
+        },
+        "title": "EditPreset",
+        "type": "object"
+      },
       "EditSeason": {
         "additionalProperties": false,
         "properties": {
@@ -2336,6 +2596,35 @@
           "next_cycle_in_seconds"
         ],
         "title": "GrantStatus",
+        "type": "object"
+      },
+      "Groups": {
+        "additionalProperties": false,
+        "properties": {
+          "all_rounder": {
+            "title": "All Rounder",
+            "type": "integer"
+          },
+          "batting": {
+            "title": "Batting",
+            "type": "integer"
+          },
+          "bowling": {
+            "title": "Bowling",
+            "type": "integer"
+          },
+          "keeping": {
+            "title": "Keeping",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "batting",
+          "keeping",
+          "all_rounder",
+          "bowling"
+        ],
+        "title": "Groups",
         "type": "object"
       },
       "H2HMatch": {
@@ -3046,6 +3335,39 @@
         "title": "LeagueInvitesOut",
         "type": "object"
       },
+      "LeagueLineup": {
+        "additionalProperties": false,
+        "properties": {
+          "league_id": {
+            "format": "uuid",
+            "title": "League Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "preset_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Preset Id"
+          }
+        },
+        "required": [
+          "league_id",
+          "name",
+          "preset_id"
+        ],
+        "title": "LeagueLineup",
+        "type": "object"
+      },
       "LeaveOut": {
         "additionalProperties": false,
         "properties": {
@@ -3182,6 +3504,35 @@
             "title": "Role",
             "type": "string"
           },
+          "specialisations": {
+            "items": {
+              "enum": [
+                "opener",
+                "powerplay_aggressor",
+                "anchor",
+                "middle_order",
+                "spin_specialist",
+                "pace_specialist",
+                "finisher",
+                "keeper_batter",
+                "new_ball",
+                "swing",
+                "strike",
+                "fast",
+                "controller",
+                "attacking_spinner",
+                "economical",
+                "death",
+                "batting_all_rounder",
+                "bowling_all_rounder",
+                "pace_bowling_all_rounder",
+                "spin_bowling_all_rounder"
+              ],
+              "type": "string"
+            },
+            "title": "Specialisations",
+            "type": "array"
+          },
           "spin_handling": {
             "title": "Spin Handling",
             "type": "integer"
@@ -3203,7 +3554,8 @@
           "accuracy",
           "composure",
           "bat_hand",
-          "bowl_style"
+          "bowl_style",
+          "specialisations"
         ],
         "title": "ListedPlayer",
         "type": "object"
@@ -4267,6 +4619,55 @@
         "title": "NewListing",
         "type": "object"
       },
+      "NewPreset": {
+        "additionalProperties": false,
+        "description": "Without xi and bench, saves the current main line-up.",
+        "properties": {
+          "bench": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "maxItems": 5,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bench"
+          },
+          "name": {
+            "maxLength": 30,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "xi": {
+            "anyOf": [
+              {
+                "items": {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                "maxItems": 11,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Xi"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "NewPreset",
+        "type": "object"
+      },
       "NewSavedSearch": {
         "additionalProperties": false,
         "properties": {
@@ -4323,6 +4724,41 @@
           "get_player_ids"
         ],
         "title": "NewTradeOffer",
+        "type": "object"
+      },
+      "Pick": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "rating": {
+            "title": "Rating",
+            "type": "integer"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "why": {
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "role",
+          "rating",
+          "why"
+        ],
+        "title": "Pick",
         "type": "object"
       },
       "PlaceBid": {
@@ -4633,6 +5069,24 @@
             ],
             "title": "Secondary Role"
           },
+          "specialisation_note": {
+            "title": "Specialisation Note",
+            "type": "string"
+          },
+          "specialisations": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ProfileSpecialisation"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Specialisations"
+          },
           "stage": {
             "anyOf": [
               {
@@ -4685,9 +5139,126 @@
           "full",
           "tradable",
           "groups",
-          "training"
+          "training",
+          "specialisations",
+          "specialisation_note"
         ],
         "title": "PlayerProfileOut",
+        "type": "object"
+      },
+      "PresetLeague": {
+        "additionalProperties": false,
+        "properties": {
+          "league_id": {
+            "format": "uuid",
+            "title": "League Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "league_id",
+          "name"
+        ],
+        "title": "PresetLeague",
+        "type": "object"
+      },
+      "PresetList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/PresetOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "leagues": {
+            "items": {
+              "$ref": "#/components/schemas/LeagueLineup"
+            },
+            "title": "Leagues",
+            "type": "array"
+          },
+          "max": {
+            "title": "Max",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "max",
+          "leagues"
+        ],
+        "title": "PresetList",
+        "type": "object"
+      },
+      "PresetOut": {
+        "additionalProperties": false,
+        "properties": {
+          "bench": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Bench",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "leagues": {
+            "items": {
+              "$ref": "#/components/schemas/PresetLeague"
+            },
+            "title": "Leagues",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Problems",
+            "type": "array"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "valid": {
+            "title": "Valid",
+            "type": "boolean"
+          },
+          "xi": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Xi",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "xi",
+          "bench",
+          "valid",
+          "problems",
+          "leagues",
+          "updated_at"
+        ],
+        "title": "PresetOut",
         "type": "object"
       },
       "ProfileAttr": {
@@ -4813,6 +5384,62 @@
           "achievements"
         ],
         "title": "ProfileOut",
+        "type": "object"
+      },
+      "ProfileSpecialisation": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "enum": [
+              "opener",
+              "powerplay_aggressor",
+              "anchor",
+              "middle_order",
+              "spin_specialist",
+              "pace_specialist",
+              "finisher",
+              "keeper_batter",
+              "new_ball",
+              "swing",
+              "strike",
+              "fast",
+              "controller",
+              "attacking_spinner",
+              "economical",
+              "death",
+              "batting_all_rounder",
+              "bowling_all_rounder",
+              "pace_bowling_all_rounder",
+              "spin_bowling_all_rounder"
+            ],
+            "title": "Code",
+            "type": "string"
+          },
+          "effect": {
+            "title": "Effect",
+            "type": "string"
+          },
+          "group": {
+            "enum": [
+              "batting",
+              "bowling",
+              "all_rounder"
+            ],
+            "title": "Group",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "group",
+          "label",
+          "effect"
+        ],
+        "title": "ProfileSpecialisation",
         "type": "object"
       },
       "ProfileTraining": {
@@ -5023,11 +5650,22 @@
       },
       "PutTactics": {
         "additionalProperties": false,
+        "description": "keeper_id and bowl_phases are optional: leave them out to keep what is saved (send null to clear the\nkeeper).",
         "properties": {
           "bat_plan": {
             "default": "adaptive",
             "title": "Bat Plan",
             "type": "string"
+          },
+          "bowl_phases": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BowlPhases"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "bowl_plan": {
             "default": "adaptive",
@@ -5055,6 +5693,18 @@
             "title": "Impact Plan",
             "type": "string"
           },
+          "keeper_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Keeper Id"
+          },
           "vice_id": {
             "anyOf": [
               {
@@ -5072,6 +5722,45 @@
           "expected_version"
         ],
         "title": "PutTactics",
+        "type": "object"
+      },
+      "Recommended": {
+        "additionalProperties": false,
+        "properties": {
+          "bench": {
+            "items": {
+              "$ref": "#/components/schemas/Brief"
+            },
+            "title": "Bench",
+            "type": "array"
+          },
+          "changes": {
+            "$ref": "#/components/schemas/Changes"
+          },
+          "variant": {
+            "enum": [
+              "balanced",
+              "spin",
+              "pace"
+            ],
+            "title": "Variant",
+            "type": "string"
+          },
+          "xi": {
+            "items": {
+              "$ref": "#/components/schemas/Pick"
+            },
+            "title": "Xi",
+            "type": "array"
+          }
+        },
+        "required": [
+          "variant",
+          "xi",
+          "bench",
+          "changes"
+        ],
+        "title": "Recommended",
         "type": "object"
       },
       "ReleaseOut": {
@@ -5260,6 +5949,40 @@
           "high_score"
         ],
         "title": "RetiredPlayer",
+        "type": "object"
+      },
+      "RoleCount": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "group": {
+            "title": "Group",
+            "type": "string"
+          },
+          "in_xi": {
+            "title": "In Xi",
+            "type": "integer"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "typical_in_xi": {
+            "title": "Typical In Xi",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "role",
+          "group",
+          "count",
+          "in_xi",
+          "typical_in_xi"
+        ],
+        "title": "RoleCount",
         "type": "object"
       },
       "Roster": {
@@ -6050,6 +6773,80 @@
         "title": "SkillState",
         "type": "object"
       },
+      "SquadAnalysis": {
+        "additionalProperties": false,
+        "properties": {
+          "bench": {
+            "items": {
+              "$ref": "#/components/schemas/Cover"
+            },
+            "title": "Bench",
+            "type": "array"
+          },
+          "capacity": {
+            "$ref": "#/components/schemas/Capacity"
+          },
+          "groups": {
+            "$ref": "#/components/schemas/Groups"
+          },
+          "lineup_valid": {
+            "title": "Lineup Valid",
+            "type": "boolean"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Problems",
+            "type": "array"
+          },
+          "recommended": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Recommended"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "roles": {
+            "items": {
+              "$ref": "#/components/schemas/RoleCount"
+            },
+            "title": "Roles",
+            "type": "array"
+          },
+          "strength": {
+            "$ref": "#/components/schemas/Strength"
+          },
+          "weaknesses": {
+            "items": {
+              "$ref": "#/components/schemas/Weakness"
+            },
+            "title": "Weaknesses",
+            "type": "array"
+          }
+        },
+        "required": [
+          "capacity",
+          "roles",
+          "groups",
+          "strength",
+          "lineup_valid",
+          "problems",
+          "weaknesses",
+          "bench",
+          "recommended",
+          "note"
+        ],
+        "title": "SquadAnalysis",
+        "type": "object"
+      },
       "StandingRow": {
         "additionalProperties": false,
         "properties": {
@@ -6130,6 +6927,75 @@
         "title": "StandingRow",
         "type": "object"
       },
+      "Strength": {
+        "additionalProperties": false,
+        "properties": {
+          "batting": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Batting"
+          },
+          "bowling": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bowling"
+          },
+          "fielding": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fielding"
+          },
+          "squad_rating": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Squad Rating"
+          },
+          "xi_rating": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Xi Rating"
+          }
+        },
+        "required": [
+          "squad_rating",
+          "xi_rating",
+          "batting",
+          "bowling",
+          "fielding"
+        ],
+        "title": "Strength",
+        "type": "object"
+      },
       "TacticsOut": {
         "additionalProperties": false,
         "properties": {
@@ -6137,9 +7003,17 @@
             "title": "Bat Plan",
             "type": "string"
           },
+          "bowl_phases": {
+            "$ref": "#/components/schemas/BowlPhases"
+          },
           "bowl_plan": {
             "title": "Bowl Plan",
             "type": "string"
+          },
+          "bowling_plan_active": {
+            "default": false,
+            "title": "Bowling Plan Active",
+            "type": "boolean"
           },
           "captain_effect": {
             "title": "Captain Effect",
@@ -6160,6 +7034,18 @@
           "impact_plan": {
             "title": "Impact Plan",
             "type": "string"
+          },
+          "keeper_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Keeper Id"
           },
           "version": {
             "title": "Version",
@@ -7284,6 +8170,35 @@
         ],
         "title": "WatchedAuctionOut",
         "type": "object"
+      },
+      "Weakness": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "severity": {
+            "enum": [
+              "high",
+              "medium",
+              "low"
+            ],
+            "title": "Severity",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "severity",
+          "message"
+        ],
+        "title": "Weakness",
+        "type": "object"
       }
     }
   },
@@ -7579,6 +8494,74 @@
         "summary": "Identity Put"
       }
     },
+    "/v1/club/leagues/{league_id}/lineup": {
+      "put": {
+        "operationId": "league_lineup_v1_club_leagues__league_id__lineup_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "league_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "League Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssignLeague"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PresetList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "League Lineup"
+      }
+    },
     "/v1/club/lineup": {
       "get": {
         "operationId": "lineup_v1_club_lineup_get",
@@ -7651,6 +8634,272 @@
           }
         },
         "summary": "Put Lineup"
+      }
+    },
+    "/v1/club/lineups": {
+      "get": {
+        "operationId": "lineups_v1_club_lineups_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PresetList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Lineups"
+      },
+      "post": {
+        "operationId": "lineup_save_v1_club_lineups_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewPreset"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PresetOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Lineup Save"
+      }
+    },
+    "/v1/club/lineups/{preset_id}": {
+      "delete": {
+        "operationId": "lineup_delete_v1_club_lineups__preset_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "preset_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Preset Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PresetList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Lineup Delete"
+      },
+      "patch": {
+        "operationId": "lineup_edit_v1_club_lineups__preset_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "preset_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Preset Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EditPreset"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PresetOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Lineup Edit"
+      }
+    },
+    "/v1/club/lineups/{preset_id}/apply": {
+      "post": {
+        "operationId": "lineup_apply_v1_club_lineups__preset_id__apply_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "preset_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Preset Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplyPreset"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LineupOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Lineup Apply"
       }
     },
     "/v1/club/players/{player_id}/release": {
@@ -7755,6 +9004,51 @@
           }
         },
         "summary": "Roster"
+      }
+    },
+    "/v1/club/squad/analysis": {
+      "get": {
+        "operationId": "squad_analysis_v1_club_squad_analysis_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "variant",
+            "required": false,
+            "schema": {
+              "default": "balanced",
+              "enum": [
+                "balanced",
+                "spin",
+                "pace"
+              ],
+              "title": "Variant",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SquadAnalysis"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Squad Analysis"
       }
     },
     "/v1/club/tactics": {

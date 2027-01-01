@@ -9,6 +9,8 @@ type Filter = "all" | "purse" | "coins";
 
 /** The club's own ledger, newest first. Each row is one journal transaction: the change to what is
  *  available, and separately what moved into or out of reserve for a live bid or trade. */
+const SR = { position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" } as const;
+
 export function WalletHistory() {
   const [filter, setFilter] = useState<Filter>("all");
   const [items, setItems] = useState<WalletTx[]>([]);
@@ -60,7 +62,7 @@ export function WalletHistory() {
           const style = { display: "flex", gap: 10, alignItems: "center", padding: "10px 0", borderTop: i ? "1px dashed var(--line)" : "none" } as const;
           return (
             <li key={t.id}>
-              {open ? <button type="button" onClick={open} aria-label={`${t.label}, ${amt(t, t.available_delta)}, open auction`} style={{ all: "unset", cursor: "pointer", boxSizing: "border-box", width: "100%", minHeight: 44, ...style }}>{body}</button>
+              {open ? <button type="button" onClick={open} style={{ all: "unset", cursor: "pointer", boxSizing: "border-box", width: "100%", minHeight: 44, position: "relative", ...style }}>{body}<span style={SR}>, open auction</span></button>
                 : <div style={style}>{body}</div>}
             </li>
           );

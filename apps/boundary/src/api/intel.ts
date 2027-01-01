@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { call, TypicalPrice } from "./client";
+import { call, SPEC_CODES, TypicalPrice } from "./client";
 
 // Market intelligence and detailed player profiles (backend/app/domains/market/insight.py, players/profile.py).
 // Read-only guidance: aggregate prices only, never other clubs' bids, maxima or a player's retirement age.
@@ -42,6 +42,8 @@ export const PlayerProfile = z.object({
   mine: z.boolean(), auction_id: z.string().nullable(), full: z.boolean(), tradable: z.boolean().nullable(),
   groups: z.array(z.object({ name: z.string(), attributes: z.array(z.object({ key: z.string(), label: z.string(), value: z.number().nullable(), effect: z.string() })) })),
   training: z.object({ sessions: z.number(), points_gained: z.number(), last_at: z.string().nullable(), xp_per_session: z.number() }).nullable(),
+  specialisations: z.array(z.object({ code: z.enum(SPEC_CODES), group: z.enum(["batting", "bowling", "all_rounder"]), label: z.string(), effect: z.string() })).nullable(),
+  specialisation_note: z.string(),
 });
 export type PlayerProfile = z.infer<typeof PlayerProfile>;
 

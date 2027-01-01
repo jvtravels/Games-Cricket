@@ -113,6 +113,12 @@ class TrainingState(Strict):
     skills: list[SkillState]
 
 
+SpecialisationCode = Literal[
+    "opener", "powerplay_aggressor", "anchor", "middle_order", "spin_specialist", "pace_specialist", "finisher",
+    "keeper_batter", "new_ball", "swing", "strike", "fast", "controller", "attacking_spinner", "economical", "death",
+    "batting_all_rounder", "bowling_all_rounder", "pace_bowling_all_rounder", "spin_bowling_all_rounder"]
+
+
 class ListedPlayer(Strict):
     id: UUID
     name: str
@@ -132,6 +138,8 @@ class ListedPlayer(Strict):
     # None for specialist batters and keepers, who do not bowl regularly. Display only: no engine reads it.
     bowl_style: Literal["right_arm_fast", "left_arm_fast", "right_arm_medium", "off_spin", "leg_spin",
                         "left_arm_orthodox", "left_arm_wrist"] | None
+    # spec section 7, derived from the attributes above; strongest first. Match effect only on engine v7.
+    specialisations: list[SpecialisationCode]
 
 
 class AuctionOut(Strict):
@@ -422,23 +430,37 @@ class MarkRead(Strict):
     up_to_seq: int
 
 
+class BowlPhases(Strict):
+    """Preferred bowlers per phase, first choice first: powerplay overs 1-6, middle 7-15, death 16-20."""
+    powerplay: list[UUID] = Field(default_factory=list, max_length=3)
+    middle: list[UUID] = Field(default_factory=list, max_length=3)
+    death: list[UUID] = Field(default_factory=list, max_length=3)
+
+
 class TacticsOut(Strict):
     captain_id: UUID | None = None
     vice_id: UUID | None = None
+    keeper_id: UUID | None = None  # designated wicketkeeper; display only
     bat_plan: str
     bowl_plan: str
     impact_plan: str
+    bowl_phases: BowlPhases = Field(default_factory=BowlPhases)
+    bowling_plan_active: bool = False  # false while the bowling_plans flag is off: saved but not yet used
     version: int
     captain_effect: bool  # false until a new engine version gives the captain a gameplay effect
 
 
 class PutTactics(Strict):
+    """keeper_id and bowl_phases are optional: leave them out to keep what is saved (send null to clear the
+    keeper)."""
     expected_version: int
     captain_id: UUID | None = None
     vice_id: UUID | None = None
+    keeper_id: UUID | None = None
     bat_plan: str = "adaptive"
     bowl_plan: str = "adaptive"
     impact_plan: str = "manual"
+    bowl_phases: BowlPhases | None = None
 
 
 class DeleteAccount(Strict):
@@ -1119,6 +1141,13 @@ class ProfileTraining(Strict):
     xp_per_session: int
 
 
+class ProfileSpecialisation(Strict):
+    code: SpecialisationCode
+    group: Literal["batting", "bowling", "all_rounder"]
+    label: str
+    effect: str
+
+
 class PlayerProfileOut(Strict):
     id: UUID
     name: str
@@ -1139,3 +1168,5 @@ class PlayerProfileOut(Strict):
     tradable: bool | None
     groups: list[ProfileGroup]
     training: ProfileTraining | None
+    specialisations: list[ProfileSpecialisation] | None  # None where the attribute sheet is hidden
+    specialisation_note: str

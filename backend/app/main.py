@@ -13,6 +13,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from app.api.careers import router as careers
 from app.api.market import router as market
+from app.api.squad import router as squad
 from app.api.staff import router as staff
 from app.api.v1 import router as v1
 from app.config import settings
@@ -104,6 +105,7 @@ def create_app(engine: Engine | None = None, verifier: Verifier | None = None) -
 
     app.include_router(v1)
     app.include_router(market)
+    app.include_router(squad)
     app.include_router(staff)
     app.include_router(careers)
     return app

@@ -12,6 +12,7 @@ from sqlalchemy import Connection, text
 from app.core.errors import ApiError, Reason
 from app.core.money import min_increment
 from app.db import lock_resources
+from app.domains.players.specialisations import with_specialisations
 from app.domains.players.starter import MAX_ROSTER, roster_legal_without
 from app.domains.wallet.ledger import Entry, balance, ensure_club_accounts, post
 from app.workers.queue import enqueue, outbox_add
@@ -319,11 +320,12 @@ def _project(r: Any, me: UUID) -> dict[str, Any]:
         "is_system": r.seller_club_id is None, "watched": bool(r.watched), "my_state": my_state(r, me),
         "listed_at": r.listed_at,
         "buy_now_lakh": r.buy_now_lakh if r.status == "open" and r.bid_count == 0 else None,
-        "player": {"id": r.pid, "name": r.name, "role": r.role, "age": r.age, "rating": r.rating,
-                   "potential": r.potential, "batting": r.batting, "bowling": r.bowling,
-                   "fielding": r.fielding, "pace_handling": r.pace_handling,
-                   "spin_handling": r.spin_handling, "power": r.power, "accuracy": r.accuracy,
-                   "composure": r.composure, "bat_hand": r.bat_hand, "bowl_style": r.bowl_style},
+        "player": with_specialisations({
+            "id": r.pid, "name": r.name, "role": r.role, "age": r.age, "rating": r.rating,
+            "potential": r.potential, "batting": r.batting, "bowling": r.bowling,
+            "fielding": r.fielding, "pace_handling": r.pace_handling,
+            "spin_handling": r.spin_handling, "power": r.power, "accuracy": r.accuracy,
+            "composure": r.composure, "bat_hand": r.bat_hand, "bowl_style": r.bowl_style}),
     }
 
 

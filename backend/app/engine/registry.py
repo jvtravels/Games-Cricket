@@ -8,8 +8,9 @@ from app.engine.v3 import engine as _v3
 from app.engine.v4 import engine as _v4
 from app.engine.v5 import engine as _v5
 from app.engine.v6 import engine as _v6
+from app.engine.v7 import engine as _v7
 
-ENGINES: dict[str, ModuleType] = {"v3": _v3, "v4": _v4, "v5": _v5, "v6": _v6}
+ENGINES: dict[str, ModuleType] = {"v3": _v3, "v4": _v4, "v5": _v5, "v6": _v6, "v7": _v7}
 
 
 def engine_for(version: str) -> ModuleType:
@@ -23,6 +24,8 @@ def _flag(conn: Connection, name: str) -> bool:
 
 def new_match_version(conn: Connection) -> str:
     """Newest enabled engine for matches that START now (all flags default off). In-flight matches keep theirs."""
+    if _flag(conn, "engine_v7"):
+        return "v7"
     if _flag(conn, "engine_v6"):
         return "v6"
     if _flag(conn, "engine_v5"):

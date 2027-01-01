@@ -1066,9 +1066,9 @@ Risks
 - Match engine, weights and golden tests untouched: stats are read from the finished scorecard only.
 - Commands run (executed): backend ruff clean, mypy strict clean, pytest 432 passed 3 skipped (6 new career tests); web tsc clean, lint 0 errors, check:colors pass, unit 28 passed, e2e 9 passed, e2e:api 19 passed against a local API (1 new career flow + 2 new axe scans).
 - Not done / limits: careers start from this release (older matches kept no per-player lines); older auction/trade history rows without a single certain match keep no price; the global calendar and phases were added in the follow-up below; the populated career view was only checked through tests, not visually on staging.
-- Rollback: alembic downgrade to the previous revision drops the new tables and columns; revert the branch.
+- Rollback: migration 0042 (on 0041); `alembic downgrade 0041` drops the new tables and columns; revert the branch.
 - Follow-up, same branch (founder asked to complete the list): global ageing calendar and career phases.
-  - `aging-calendar-v1` (`domains/players/calendar.py`): every player ages at the same instant, the start of each 364-day game year counted from 2026-12-28 00:00 UTC. `players.age_year` (added in 0040, backfilled to the current game year) is the last year aged into and is the idempotency key: one year per player per transaction, a player behind catches up one year per pass, a replay ages nobody twice. Database clock only.
+  - `aging-calendar-v1` (`domains/players/calendar.py`): every player ages at the same instant, the start of each 364-day game year counted from 2026-12-28 00:00 UTC. `players.age_year` (added in migration 0042, backfilled to the current game year) is the last year aged into and is the idempotency key: one year per player per transaction, a player behind catches up one year per pass, a replay ages nobody twice. Database clock only.
   - `career-phases-v1`: development (to 25, training still earns at least 100 points), prime (26 to 29), decline (30 on, the engine's ageing step lowers attributes). Labels only; a parametrised test pins the bounds to v3, v4, v5 and v6 for ages 15 to 45.
   - Balancing evidence: the engine's ageing step and rates are unchanged (one year per 364 days, same attribute maths). The only gameplay effect is a one-time transition: each existing player's next birthday moves by 0 to 364 days to the shared boundary (2027-12-27). No economic value changed; no flag.
   - API: career adds `phase`, `phase_policy` and `next_ageing_at` (null once retired). Web: the player's career shows the phase track and the shared next ageing date.
@@ -1126,3 +1126,87 @@ Risks
   - Comparables and trends are thin until real sales exist.
   - Not a certification.
 - Rollback: revert the files above. No migration and no data change.
+
+## 2027-01-01 — Player specialisations (spec section 7), engine v7 behind a default-off flag
+- What: 20 specialisations (8 batting, 8 bowling, 4 all-rounder), derived from each player's skills and permanent bowling type. Nothing is stored, bought or rerolled; a label changes only when skills change through training or ageing. The derivation is the same function engine v7 uses in matches, so what the screen says is what the match does.
+- Engine: new version v7 = v6 plus small situation-only shifts (for example, a death-overs specialist concedes fewer boundaries in overs 16 to 20 and gets no help in the powerplay), plus a fitted per-phase counterweight so league-wide totals stay at v6 levels. v3 to v6 are untouched. Matches keep their engine version, so in-flight matches and replays are unaffected. Flag `engine_v7` (migration 0039) defaults off.
+- Screens: player profile "Best used as" card (only where the skill sheet is visible) with an honest note saying whether matches use it yet; market rows show the top specialisation; the bid page shows chips. Trade offers carry them in the data, but the trade screen and the live bowler picker do not show them yet.
+- Balancing evidence: Tempo doc "Engine v7: player specialisations, balancing report" (aggregate simulation only).
+- Files:
+  - New:
+    - `backend/app/engine/v7/{__init__.py,engine.py,cricket-baseline.json}`
+    - `backend/app/domains/players/specialisations.py`
+    - `backend/alembic/versions/0039_engine_v7_flag.py`
+    - `backend/scripts/specialisation_balance.py`
+    - `backend/tests/golden/test_v7_engine.py`, `backend/tests/golden/fixtures/v7_golden.json`
+    - `backend/tests/api/test_specialisations.py`
+    - `apps/boundary/src/screens/server/Specialisations.tsx`
+  - Changed:
+    - `backend/app/engine/registry.py`
+    - `backend/app/domains/players/profile.py`
+    - `backend/app/domains/market/{auctions,trades}.py`
+    - `backend/app/contracts/v1.py` (specialisation hunks only)
+    - `backend/pyproject.toml`
+    - `backend/tests/api/{test_engine_version,test_player_profile}.py`
+    - `backend/tests/golden/test_live_snapshots.py`
+    - `packages/contracts/openapi.json`
+    - `apps/boundary/src/api/{client,intel}.ts`
+    - `apps/boundary/src/screens/server/market/{AuctionRow,Bid}.tsx`
+    - `apps/boundary/src/screens/server/profile/{PlayerCard,Profile}.tsx`
+    - `docs/status.md`
+- Evidence (executed, clean copy of HEAD cb87a69 plus only these changes):
+  - Backend: full suite 509 passed, 2 skipped, 0 failed on a fresh database; ruff clean; mypy "no issues found in 88 source files"; OpenAPI export OK.
+  - One earlier full run had 1 intermittent failure in `test_market_discovery.py::test_my_bids_states`, a file this change does not touch. It then passed 15 of 15 times alone and in the next full run.
+  - Web: tsc clean; Floodlight colour check passed; `build:web` OK; static Playwright 9 passed.
+  - Signed-in Playwright against a private local API: 13 passed, 1 skipped, 2 failed. Both failures are axe label-content-name-mismatch on Home and Wallet, which already fail at HEAD in screens this change does not touch.
+  - Local browser at 390 px: the profile "Best used as" card and the bid-page chips (Fast bowler, Strike bowler) rendered in Floodlight colours.
+- Risks:
+  - Balancing is simulation evidence, not certification.
+  - Specialisations are shown only where the skill sheet is visible; other clubs' players show them only once listed.
+  - Migration 0039 follows 0037 because the squad-management migration (0038, another session) is not committed yet; when it is, it must point at 0039 so there is one head. Bowling plans use only engine functions that v7 keeps identical.
+- Rollback: turn `engine_v7` off (new matches go back to v6), or `alembic downgrade 0037` to remove the flag, then revert the files above.
+- Founder gate: approval needed before turning `engine_v7` on, staging first.
+- Update 2027-01-01, staging only (founder approved "yes", production untouched):
+  - Staging database migrated 0034 to 0039 (0035 club identity, 0036 league invites, 0037 player styles, 0039 engine_v7 flag; all additive). All 4,636 staging players have a batting hand and bowling type.
+  - Staging API redeployed by the founder; staging web published from 8f0ee7e.
+  - `engine_v7` switched on in staging only. Checked against the staging database: a new match would start on v7 and profiles show the "results" note. No match was started (the match test is the founder's).
+  - Staging played v3 before this, so v7 there also brings the v4 to v6 balance changes.
+  - Trade offer and counter rows now show each player's best specialisation (8f0ee7e). The live bowler picker still does not.
+  - CI at 8f0ee7e: backend, web, e2e, mobile and reference pass; e2e-api fails only the two older axe checks on Home and Wallet.
+  - Staging rollback: `update feature_flags set enabled = false where name = 'engine_v7'`. New matches go back to v3, and matches already started keep their version.
+
+## 2027-01-01 — Squad management (spec section 9, P0)
+- What:
+  - Squad list: 16 to 22 capacity line, filters, XI and Impact tags, a Squad tools bar, and a compare mode for 2 or 3 of your own players.
+  - Leadership: a designated wicketkeeper alongside captain and vice-captain. It is display only; matches still only require a keeper in the XI.
+  - Squad analysis screen: balance by role, strength, weaknesses, bench cover and a recommended XI (balanced, spin or pace).
+  - Saved line-ups: up to the policy maximum, with rename, delete and "Make main". Each league can use a preset; if a preset can't be used at kick-off, the main line-up plays and an inbox note explains why (no forfeits).
+  - Bowlers by phase: up to 3 preferred bowlers each for powerplay, middle and death. The plan is saved, but the match engine ignores it until the `bowling_plans` flag is on (default off). While the flag is on, the plan is captured in the immutable match origin at kick-off.
+- Already present before this work: roster, XI, 5 Impact nominees, Impact Player, batting order, captain and vice-captain, sell, release, validation and the automatic fallback line-up.
+- Migration: `0041_squad_management` follows `0039_engine_v7_flag`. It was renumbered from 0038 so that 0039 could land first; there is one alembic head.
+- Files:
+  - New:
+    - `backend/alembic/versions/0041_squad_management.py`
+    - `backend/app/api/squad.py`, `backend/app/contracts/squad.py`
+    - `backend/app/domains/squad/{__init__,rules,analysis,presets}.py`, `backend/app/domains/match/policy.py`
+    - `backend/tests/api/test_squad_management.py`, `backend/tests/golden/test_bowling_plan.py`
+    - `apps/boundary/src/api/squad.ts`
+    - `apps/boundary/src/screens/server/squad/{Analysis,Lineups,BowlPlan}.tsx`
+  - Changed:
+    - `backend/app/{main.py,api/v1.py,contracts/v1.py}`
+    - `backend/app/domains/{clubs/tactics.py,clubs/inbox.py,leagues/season_run.py,match/live.py,players/starter.py}`
+    - `packages/contracts/openapi.json`
+    - `apps/boundary/src/{registry.ts,api/client.ts}`
+    - `apps/boundary/src/screens/server/{SquadList,TutorialCard,WalletHistory}.tsx`, `home/Desk.tsx`, `squad/{Captain,Lineup,Plan,index}.*`
+    - `apps/boundary/e2e-api/signed-in.spec.ts`, `apps/boundary/unit/client.spec.ts`
+- Evidence (executed locally):
+  - Web: tsc clean; lint 0 errors; Floodlight colour check passed; unit 28 passed.
+  - Signed-in Playwright on a fresh local database: 24 passed. This includes 4 new squad flows and axe scans of Home, Squad, Market, League, Wallet, Squad analysis, Saved line-ups, Bowlers by phase and Captaincy.
+  - The axe fixes on Home (tutorial), Desk, Wallet and Captaincy clear the label-content-name-mismatch failures noted in the entry above.
+  - Backend: squad management 10 passed (5 runs in a row); bowling plan golden 13 passed. Full-suite result is in the commit or PR notes.
+- Risks:
+  - Bowling plans do nothing in matches until the flag is turned on. That needs balancing evidence and founder approval.
+  - The recommended XI uses ratings and roles only; it ignores the pitch and the opposition.
+  - Guests can't save presets.
+- Rollback: `alembic downgrade 0039` drops the preset tables and the two club_tactics columns; then revert the files above.
+- Founder gate: approval needed before turning `bowling_plans` on, staging first.
