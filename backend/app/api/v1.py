@@ -36,6 +36,7 @@ from app.contracts.v1 import (
     FriendsOut,
     GrantClaimOut,
     GrantStatus,
+    GuestNotice,
     IdentityIn,
     IdentityOut,
     InboxOut,
@@ -95,6 +96,7 @@ from app.core.errors import ApiError, Reason
 from app.core.idempotency import raise_if_rejection, run_idempotent
 from app.core.ratelimit import hit, hit_read
 from app.db import lock_resources, run_in_transaction
+from app.domains.accounts.guest_release import guest_notice
 from app.domains.accounts.privacy import (
     cancel_deletion,
     deletion_state,
@@ -145,7 +147,9 @@ def _club(conn: Any, account_id: Any) -> ClubOut | None:
 @router.get("/me", response_model=Me)
 def me(request: Request, p: CurrentPrincipal) -> Me:
     def work(c: Any) -> Me:
-        return Me(account_id=p.account_id, status=p.status, club=_club(c, p.account_id))
+        n = guest_notice(c, p.account_id)
+        return Me(account_id=p.account_id, status=p.status, club=_club(c, p.account_id),
+                  guest_notice=GuestNotice(**n) if n else None)
     return run_in_transaction(request.app.state.engine, work)
 
 
@@ -517,7 +521,8 @@ def club_analysis(club_id: UUID, request: Request, p: CurrentPrincipal) -> Any:
 def club_tradable_players(club_id: UUID, request: Request, p: CurrentPrincipal) -> Any:
     """Another club's players that can be asked for in a trade (owned, not starter-locked or non-tradable)."""
     def fn(c: Any, me: UUID) -> Any:
-        if club_id == me or c.execute(text("select 1 from clubs where id=:c"), {"c": club_id}).first() is None:
+        if club_id == me or c.execute(text("select 1 from clubs where id=:c and released_at is null"),
+                                      {"c": club_id}).first() is None:
             raise ApiError(404, Reason.NOT_FOUND, "Club not found.")
         rows = c.execute(text(
             "select id,name,role,age,rating,potential,batting,bowling,fielding,pace_handling,"

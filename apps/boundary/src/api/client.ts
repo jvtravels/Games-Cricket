@@ -85,7 +85,9 @@ export async function call<T>(schema: z.ZodType<T>, method: string, path: string
 }
 
 const Club = z.object({ id: z.string(), name: z.string(), city: z.string(), version: z.number() });
-export const Me = z.object({ account_id: z.string(), status: z.string(), club: Club.nullable() });
+// Guest inactivity release (guest-release-v1): the release date for a returning guest, or that the club was released.
+export const GuestNotice = z.object({ state: z.enum(["warning", "released"]), message: z.string(), club_name: z.string(), release_at: z.string().nullable(), released_at: z.string().nullable() });
+export const Me = z.object({ account_id: z.string(), status: z.string(), club: Club.nullable(), guest_notice: GuestNotice.nullable().optional() });
 export const Wallet = z.object({ purse_available: z.number(), purse_reserved: z.number(), coins_available: z.number(), coins_reserved: z.number(), server_time: z.string() });
 const Player = z.object({
   id: z.string(), name: z.string(), role: z.string(), age: z.number(), rating: z.number(), potential: z.number(),
@@ -194,6 +196,7 @@ export const Inbox = z.object({ unread: z.number(), last_read_seq: z.number(), i
 export const NameCheck = z.object({ available: z.boolean(), reason: z.enum(["ok", "taken", "invalid"]), message: z.string(), suggestions: z.array(z.string()) });
 export type NameCheck = z.infer<typeof NameCheck>;
 export type Me = z.infer<typeof Me>;
+export type GuestNotice = z.infer<typeof GuestNotice>;
 export type Wallet = z.infer<typeof Wallet>;
 export type Roster = z.infer<typeof Roster>;
 export type Lineup = z.infer<typeof Lineup>;

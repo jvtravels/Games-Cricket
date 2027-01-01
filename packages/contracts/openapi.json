@@ -3030,6 +3030,61 @@
         "title": "Groups",
         "type": "object"
       },
+      "GuestNotice": {
+        "additionalProperties": false,
+        "description": "Guest inactivity release (guest-release-v1): the release date, or that the club was released.",
+        "properties": {
+          "club_name": {
+            "title": "Club Name",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "release_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Release At"
+          },
+          "released_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Released At"
+          },
+          "state": {
+            "enum": [
+              "warning",
+              "released"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "state",
+          "message",
+          "club_name",
+          "release_at",
+          "released_at"
+        ],
+        "title": "GuestNotice",
+        "type": "object"
+      },
       "H2HMatch": {
         "additionalProperties": false,
         "properties": {
@@ -4888,6 +4943,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/ClubOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "guest_notice": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/GuestNotice"
               },
               {
                 "type": "null"
