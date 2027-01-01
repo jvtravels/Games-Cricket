@@ -1405,3 +1405,35 @@ Founder decision 2027-01-01: screen 48 is an in-app report stored on the server 
 - Risks: an absent guest gets no warning before release. Friendships of a released club are kept (it may still show in a friend's list). Data export lists only the current club, not a released one. A released guest's old club keeps its name in histories next to any new club with the same name. Lock order (account, club, then trade/season) can deadlock with a concurrent trade cancel; `run_in_transaction` retries.
 - Rollback: turn `guest_release` off (stops warnings and releases at once). Code: revert the commit. Schema: `alembic downgrade 0045` (released clubs are re-attached to placeholder accounts with status `deleted`; players already returned to the pool stay there).
 - Phase gate: turning the flag on in staging or production needs founder approval and the human check.
+
+## Pending items closed: grant-v2, support reports, guest release, age record (2027-01-01)
+
+Founder answers 2027-01-01: "Tune, then decide" (money flags), "In-app report" (screen 48), "Warn, then release" (guests), plus the 13+ record from RELEASE_GATES decision 4.
+
+- Merged:
+  - PR #18: grant-v2 = 250 L per 28 days. It passes all launch gates in the tune sweep; collusion top-10 share is 0.240 against the 0.25 limit.
+  - PR #19: support reports, migration 0047.
+  - PR #21: guest release, migration 0048.
+  - PR #22: age record, migration 0050.
+  - Migration chain: 0045 → 0046 (b7, opposition analysis) → 0047 → 0048 → 0050. 0049 (scouting trips, PR #20) re-points when it merges.
+- PR #21 was merged while its backend and e2e-api checks were still running (the watch returned early and there is no branch protection). All six checks then finished green on the same commit. Locally the full suite had passed (651 passed, 2 skipped).
+- Staging DB: migrated 0046 → 0047 → 0048 → 0050. Before each step a read-only CSV snapshot was taken under `~/.cache/boundary-wt/backups/pre00NN-*`: 17,181, 17,181 and 17,183 rows. 0050 was applied before PR #22 merged, so new code never meets an old schema.
+- Staging flags turned on: `purse_grant` (the API already runs grant-v2; no claims existed under v1) and `guest_release`. Every account got `last_seen_at = now` at migration, so no club can be released before about 31 Jan 2027. Already on: engine_v7, form_effects, pitch_reports, live_matches, receive_cap, friends, staff_console. Still off: daily reward, shop, scouting, ads, sponsors, purchases, vouchers.
+- Staging API: it served the PR #21 code (guest_notice in `/v1/me`, support routes) but had not picked up PR #22 about 15 minutes after the merge, so `/v1/me/age-confirmation` is not live yet. Until the next manual Render redeploy, the web never shows the age gate (the field is missing, so it does not block).
+- Web published from d8c23c7 to both Pages branches (production alias and `staging`). The secret scan passed.
+- Human check in the Tempo browser, signed in as RR, 390 px:
+  - Club → Settings → "Support and reports" opens screen 48 with the FAQ, categories, counter and limits text.
+  - A 9-character message shows "1 more character needed" with Send disabled.
+  - One labelled test report was sent: "Report sent", reference 0FCDE376, listed as "Open, waiting for staff". The row exists on staging.
+  - Home loads; no guest notice (expected for an active account). Wallet shows "Cycle grant: Claim ₹2.50 Cr" (not claimed, to leave the club's purse alone).
+  - `/staff/operations` shows "Page not found" for this non-staff account, as designed.
+  - Not checked: the age gate (needs the API redeploy), the guest warning (needs 23 days away), the pitch report (RR has no fixtures yet).
+- Open points:
+  - `staff_members` is empty on staging, so nobody can read or resolve reports until the founder grants a staff member (CLI, audited, MFA).
+  - Small visual nits: the Claim button is white rather than cobalt, and the "Sent" badge uses a person icon.
+- Risks: the thin collusion margin for grant-v2; report spam is capped per account only; the staff viewer role can resolve; the restore drill is logical, not a Supabase physical restore.
+- Rollback:
+  - Flags: turn `purse_grant` or `guest_release` off in `feature_flags`.
+  - Code: revert the merge commits.
+  - Schema: `alembic downgrade 0048 / 0047 / 0046` in order.
+  - Data: restore from the pre-migration snapshots if needed.
