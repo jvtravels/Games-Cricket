@@ -201,10 +201,24 @@ test("squad: compare two of my players side by side", async ({ page }) => {
   await expect(page).toHaveURL(/compare\?ids=/);
 });
 
+test("training: a suggested skill, train it, and the session shows in skill history", async ({ page }) => {
+  await page.goto("/s17");
+  const card = page.getByLabel(/^Suggested training: /);
+  await expect(card).toBeVisible({ timeout: 15_000 });
+  const skill = (await card.getAttribute("aria-label"))!.replace(/^Suggested training: /, "").split(".")[0];
+  await expect(page.getByRole("heading", { name: "Skill history" })).toBeVisible();
+  await expect(page.getByText(/^No skill changes yet/)).toBeVisible();
+  await page.getByRole("button", { name: `Train ${skill}`, exact: true }).click();
+  await expect(page.getByText("Trained", { exact: true })).toBeVisible();
+  await expect(page.getByRole("listitem", { name: new RegExp(`${skill} .*Training`) })).toBeVisible();
+  await expect(page.getByLabel(/^Suggested training: /)).toHaveCount(0);
+  expect(await noHorizontalScroll(page)).toBe(true);
+});
+
 // Accessibility scan (axe-core) of the five main signed-in screens. Fails on serious or critical issues only;
 // moderate and minor ones are printed so they stay visible without blocking.
 // Tab screens show the primary navigation; squad tool screens (no tabs) show their Back button instead.
-for (const [name, path, tabs] of [["Home", "/home", true], ["Squad", "/squad", true], ["Market", "/market", true], ["League", "/leagues", true], ["Wallet", "/s41", true], ["Squad analysis", "/analysis", false], ["Saved line-ups", "/lineups", false], ["Bowlers by phase", "/bowlplan", false], ["Captaincy", "/s54", false], ["Player profile", "/s16", true], ["Club history", "/s39", true]] as const) {
+for (const [name, path, tabs] of [["Home", "/home", true], ["Squad", "/squad", true], ["Market", "/market", true], ["League", "/leagues", true], ["Wallet", "/s41", true], ["Squad analysis", "/analysis", false], ["Saved line-ups", "/lineups", false], ["Bowlers by phase", "/bowlplan", false], ["Captaincy", "/s54", false], ["Training", "/s17", false], ["Player profile", "/s16", true], ["Club history", "/s39", true]] as const) {
   test(`accessibility: ${name} has no serious or critical axe violations`, async ({ page }) => {
     await page.goto(path);
     await expect(tabs ? page.getByRole("navigation", { name: "Primary" }) : page.getByRole("button", { name: /^Back/ }).first()).toBeVisible({ timeout: 15_000 });

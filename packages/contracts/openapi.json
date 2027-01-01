@@ -6769,11 +6769,65 @@
         "title": "ShopOut",
         "type": "object"
       },
+      "SkillChange": {
+        "additionalProperties": false,
+        "properties": {
+          "after": {
+            "title": "After",
+            "type": "integer"
+          },
+          "at": {
+            "title": "At",
+            "type": "integer"
+          },
+          "before": {
+            "title": "Before",
+            "type": "integer"
+          },
+          "skill": {
+            "title": "Skill",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "training",
+              "ageing"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "xp_gained": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Xp Gained"
+          }
+        },
+        "required": [
+          "source",
+          "skill",
+          "before",
+          "after",
+          "xp_gained",
+          "at"
+        ],
+        "title": "SkillChange",
+        "type": "object"
+      },
       "SkillState": {
         "additionalProperties": false,
         "properties": {
           "at_potential": {
             "title": "At Potential",
+            "type": "boolean"
+          },
+          "next_session_upgrade": {
+            "title": "Next Session Upgrade",
             "type": "boolean"
           },
           "skill": {
@@ -6798,7 +6852,8 @@
           "value",
           "xp",
           "xp_threshold",
-          "at_potential"
+          "at_potential",
+          "next_session_upgrade"
         ],
         "title": "SkillState",
         "type": "object"
@@ -7355,9 +7410,37 @@
             "title": "Growth This Cycle",
             "type": "integer"
           },
+          "history": {
+            "items": {
+              "$ref": "#/components/schemas/SkillChange"
+            },
+            "title": "History",
+            "type": "array"
+          },
           "next_eligible_epoch": {
             "title": "Next Eligible Epoch",
             "type": "integer"
+          },
+          "recommendation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TrainingSuggestion"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recommendation_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommendation Note"
           },
           "skills": {
             "items": {
@@ -7381,9 +7464,34 @@
           "growth_this_cycle",
           "growth_cap",
           "xp_per_session",
-          "skills"
+          "skills",
+          "recommendation",
+          "recommendation_note",
+          "history"
         ],
         "title": "TrainingState",
+        "type": "object"
+      },
+      "TrainingSuggestion": {
+        "additionalProperties": false,
+        "properties": {
+          "reasons": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Reasons",
+            "type": "array"
+          },
+          "skill": {
+            "title": "Skill",
+            "type": "string"
+          }
+        },
+        "required": [
+          "skill",
+          "reasons"
+        ],
+        "title": "TrainingSuggestion",
         "type": "object"
       },
       "TransferOut": {

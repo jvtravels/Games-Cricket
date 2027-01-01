@@ -20,6 +20,7 @@ from sqlalchemy import Connection, Engine, text
 from app.db import lock_resources, run_in_transaction
 from app.domains.market.settlement import _recompute_lineup
 from app.domains.players.calendar import AGING, sql_params, year_sql
+from app.domains.players.development import record_ageing
 from app.domains.players.starter import ATTRS, MAX_ROSTER, roster_legal_without
 from app.engine.v3 import engine as v3
 from app.workers import sweep
@@ -69,6 +70,7 @@ def age_one(conn: Connection, pid: UUID) -> str:
     d = dict(p)
     d["last_age_cycle"] = cycle - 1
     v3.age_player(d, cycle)  # type: ignore[no-untyped-call]
+    record_ageing(conn, pid, club, dict(p), d)
     conn.execute(text(
         "update players set age=:age, power=:power, fielding=:fielding, bowling=:bowling, "
         "batting=:batting, rating=:rating, last_age_cycle=:cy, age_year=:yr, version=version+1, updated_at=now() "

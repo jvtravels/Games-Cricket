@@ -1066,9 +1066,9 @@ Risks
 - Match engine, weights and golden tests untouched: stats are read from the finished scorecard only.
 - Commands run (executed): backend ruff clean, mypy strict clean, pytest 432 passed 3 skipped (6 new career tests); web tsc clean, lint 0 errors, check:colors pass, unit 28 passed, e2e 9 passed, e2e:api 19 passed against a local API (1 new career flow + 2 new axe scans).
 - Not done / limits: careers start from this release (older matches kept no per-player lines); older auction/trade history rows without a single certain match keep no price; the global calendar and phases were added in the follow-up below; the populated career view was only checked through tests, not visually on staging.
-- Rollback: migration 0042 (on 0041); `alembic downgrade 0041` drops the new tables and columns; revert the branch.
+- Rollback: migration 0043 (on 0042); `alembic downgrade 0042` drops the new tables and columns; revert the branch.
 - Follow-up, same branch (founder asked to complete the list): global ageing calendar and career phases.
-  - `aging-calendar-v1` (`domains/players/calendar.py`): every player ages at the same instant, the start of each 364-day game year counted from 2026-12-28 00:00 UTC. `players.age_year` (added in migration 0042, backfilled to the current game year) is the last year aged into and is the idempotency key: one year per player per transaction, a player behind catches up one year per pass, a replay ages nobody twice. Database clock only.
+  - `aging-calendar-v1` (`domains/players/calendar.py`): every player ages at the same instant, the start of each 364-day game year counted from 2026-12-28 00:00 UTC. `players.age_year` (added in migration 0043, backfilled to the current game year) is the last year aged into and is the idempotency key: one year per player per transaction, a player behind catches up one year per pass, a replay ages nobody twice. Database clock only.
   - `career-phases-v1`: development (to 25, training still earns at least 100 points), prime (26 to 29), decline (30 on, the engine's ageing step lowers attributes). Labels only; a parametrised test pins the bounds to v3, v4, v5 and v6 for ages 15 to 45.
   - Balancing evidence: the engine's ageing step and rates are unchanged (one year per 364 days, same attribute maths). The only gameplay effect is a one-time transition: each existing player's next birthday moves by 0 to 364 days to the shared boundary (2027-12-27). No economic value changed; no flag.
   - API: career adds `phase`, `phase_policy` and `next_ageing_at` (null once retired). Web: the player's career shows the phase track and the shared next ageing date.
@@ -1234,3 +1234,20 @@ Risks
   - Rewarded ads and sponsor offers must stay off while minors cannot be told apart (both default off today).
 - Risks: an under-13 can still tick the box; self-declaration is the common standard but is not verification.
 - Rollback: revert the commit (UI, tests and docs only).
+
+- Update: founder set CORS_ORIGINS in Render and redeployed; preflight from https://boundary-web.pages.dev returns 200.
+
+## Training suggestions and skill history (P0 section 10 gaps, 2027-01-01)
+- Section 10 audit: 13 of 16 items were already built. The gaps were: training recommendations (missing), "upcoming improvement opportunities" (partial) and a per-player training history (partial; ageing changed skills without recording values).
+- Built:
+  - Suggested training: the training page marks one skill per player "Suggested" with one or two plain reasons. Advice only, uses only the manager's own squad, never changes a player. Score = role weight + squad group's weakest skill + ready-to-upgrade + room to grow (see `development.py`). No suggestion, with a reason, when already trained this week, at the 4-point cycle cap, or every skill is at potential.
+  - Upcoming improvements: each skill says "next session: +1" when the next session raises it (not promised if the cycle cap blocks it).
+  - Skill history: training sessions and age changes for this player while at your club, newest first. Another club's sessions stay private.
+  - Migration 0042 (down_revision 0041): `player_attribute_changes` table, written by the ageing worker in the same transaction. Older age changes are not reconstructed.
+- No gameplay change: the frozen V3 `train` and `age_player` are untouched; the engine version is unchanged.
+- Files:
+  - New: `backend/alembic/versions/0042_attribute_changes.py`, `backend/app/domains/players/development.py`, `backend/tests/api/test_training_development.py`
+  - Changed: `backend/app/domains/players/{training,aging}.py`, `backend/app/contracts/v1.py`, `packages/contracts/openapi.json`, `apps/boundary/src/api/squadExtra.ts`, `apps/boundary/src/screens/server/profile/Training.tsx`
+- Evidence (executed locally, fresh database): new tests 5 passed; full backend suite 538 passed, 2 skipped; ruff clean; mypy no issues (96 files). Web: tsc clean, lint 0 errors, colour check passed, unit 28 passed. New signed-in browser test (suggest, train, history) and an axe scan of Training passed against a local API (4 passed).
+- Risks: the suggestion is a simple rule, not a forecast; it ignores upcoming fixtures and pitch. One extra squad query per training page load.
+- Rollback: `alembic downgrade 0041` drops the table; revert the files above. The web falls back safely (new fields are optional in the client).

@@ -102,6 +102,21 @@ class SkillState(Strict):
     xp: int
     xp_threshold: int
     at_potential: bool
+    next_session_upgrade: bool  # the next session raises this skill by at least a point
+
+
+class TrainingSuggestion(Strict):
+    skill: str
+    reasons: list[str]  # one or two plain sentences
+
+
+class SkillChange(Strict):
+    source: Literal["training", "ageing"]
+    skill: str
+    before: int
+    after: int
+    xp_gained: int | None  # training only
+    at: int  # epoch seconds
 
 
 class TrainingState(Strict):
@@ -111,6 +126,9 @@ class TrainingState(Strict):
     growth_cap: int
     xp_per_session: int
     skills: list[SkillState]
+    recommendation: TrainingSuggestion | None
+    recommendation_note: str | None  # why there is no suggestion
+    history: list[SkillChange]  # skill changes while at the caller's club, newest first
 
 
 SpecialisationCode = Literal[

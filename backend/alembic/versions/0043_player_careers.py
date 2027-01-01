@@ -12,8 +12,8 @@ count from this release onwards.
 Rollback: downgrade drops the new tables and columns; no existing data is modified by the downgrade."""
 from alembic import op
 
-revision = "0042"
-down_revision = "0041"
+revision = "0043"
+down_revision = "0042"
 
 SQL_UP = """
 create table player_match_stats (
