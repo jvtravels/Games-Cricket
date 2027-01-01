@@ -19,7 +19,12 @@ export function DesktopHome() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const reload = async () => { setLoading(true); const [a, b] = await Promise.all([refreshHome(), refreshSquad()]); setError(a ?? b); setLoading(false); };
-  useEffect(() => { void reload(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // First load on mount: state is set only once both requests settle (loading starts true).
+  useEffect(() => {
+    let live = true;
+    void Promise.all([refreshHome(), refreshSquad()]).then(([a, b]) => { if (live) { setError(a ?? b); setLoading(false); } });
+    return () => { live = false; };
+  }, [refreshHome, refreshSquad]);
 
   const market = useLoad(() => api.auctions({ limit: 6 }), [], 15000);
   const leagues = useLoad(() => api.myLeagues(), []);

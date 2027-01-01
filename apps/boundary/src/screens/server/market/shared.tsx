@@ -3,6 +3,7 @@ import { api, ApiError, type Auction } from "../../../api/client";
 import { Ico } from "../../../ui/art";
 import { back } from "../../../nav";
 import { plainDuration } from "../../../validate";
+import { useDepsKey, useLatest } from "../../../hooks";
 
 export const lakh = (n: number) => (n >= 100 ? `₹${(n / 100).toFixed(n % 100 ? 2 : 0)} Cr` : `₹${n} L`);
 export const errMsg = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong. Try again.");
@@ -73,15 +74,17 @@ export function useFetched<T>(fn: () => Promise<T>, deps: unknown[], pollMs = 0,
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const fnRef = useRef(fn); fnRef.current = fn;
-  const cb = useRef(onData); cb.current = onData;
+  const fnRef = useLatest(fn);
+  const cb = useLatest(onData);
+  // New deps: show loading now (during render, not in an effect), then fetch in the effect below.
+  const [key, changed] = useDepsKey(deps);
+  if (changed) setLoading(true);
   const reload = useCallback(async () => {
     try { const d = await fnRef.current(); setData(d); setError(null); cb.current?.(d); }
     catch (e) { setError(errMsg(e)); }
     finally { setLoading(false); }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
-  useEffect(() => { setLoading(true); void reload(); }, [reload]);
+  }, [fnRef, cb]);
+  useEffect(() => { void reload(); }, [reload, key]);
   useEffect(() => {
     if (!pollMs || !active) return;
     const t = setInterval(() => { if (typeof document === "undefined" || !document.hidden) void reload(); }, pollMs);

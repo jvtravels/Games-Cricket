@@ -6,6 +6,8 @@ import { useServer } from "../../../api/server";
 
 const lakh = (n: number) => (n >= 100 ? `₹${(n / 100).toFixed(n % 100 ? 2 : 0)} Cr` : `₹${n} L`);
 const label = (c: RewardCurrency, n: number) => (c === "purse" ? lakh(n) : `${n} Coins`);
+// The wait countdown runs from when the status arrived, so the time is taken with the response, outside render.
+const fetchStatus = async () => { const s = await adsApi.status(); return { s, at: Date.now() }; };
 
 /** Optional bonus. Hidden unless the server flag is on AND an ad provider is configured, and never
  *  rendered on a live screen. `currencies` is limited by the placement the server allows. */
@@ -14,14 +16,19 @@ export function RewardCard({ placement, currencies, onGranted }: { placement: st
   const [busy, setBusy] = useState<RewardCurrency | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [dismissed, setDismissed] = useState(false);
-  const [now, setNow] = useState(Date.now());
-  const [loadedAt, setLoadedAt] = useState(Date.now());
+  const [now, setNow] = useState(() => Date.now());
+  const [loadedAt, setLoadedAt] = useState(() => Date.now());
   const provider = getAdProvider();
 
   const load = useCallback(async () => {
-    try { setSt(await adsApi.status()); setLoadedAt(Date.now()); } catch { setSt(null); }  // off, not configured or offline: stay hidden
+    try { const r = await fetchStatus(); setSt(r.s); setLoadedAt(r.at); } catch { setSt(null); }  // off, not configured or offline: stay hidden
   }, []);
-  useEffect(() => { if (provider) void load(); }, [provider, load]);
+  useEffect(() => {
+    if (!provider) return;
+    let live = true;
+    fetchStatus().then((r) => { if (live) { setSt(r.s); setLoadedAt(r.at); } }, () => { if (live) setSt(null); });
+    return () => { live = false; };
+  }, [provider]);
 
   const waitLeft = st ? Math.max(0, st.wait_seconds - Math.floor((now - loadedAt) / 1000)) : 0;
   useEffect(() => {
@@ -46,7 +53,7 @@ export function RewardCard({ placement, currencies, onGranted }: { placement: st
         let granted = false;
         for (let i = 0; i < 15 && !granted; i++) {
           await new Promise((res) => setTimeout(res, 2000));
-          try { const n = await adsApi.status(); setSt(n); setLoadedAt(Date.now()); granted = n[c].used_cycle > before; } catch { /* keep trying */ }
+          try { const r = await fetchStatus(); setSt(r.s); setLoadedAt(r.at); granted = r.s[c].used_cycle > before; } catch { /* keep trying */ }
         }
         await useServer.getState().refreshHome();
         if (granted) onGranted?.();

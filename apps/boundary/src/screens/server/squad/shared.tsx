@@ -33,7 +33,12 @@ export function useSquadData() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const reload = async () => { setLoading(true); setError(await refresh()); setLoading(false); };
-  useEffect(() => { void reload(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // First load on mount: state is set only once the request settles (loading starts true).
+  useEffect(() => {
+    let live = true;
+    void refresh().then((e) => { if (live) { setError(e); setLoading(false); } });
+    return () => { live = false; };
+  }, [refresh]);
   const ready = !!(roster && lineup && tactics);
   return { roster, lineup, tactics, ready, loading, error: ready ? null : error, reload };
 }
