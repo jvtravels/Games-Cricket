@@ -12,8 +12,8 @@ store their teams at kick-off, so switching it affects only matches that start a
 Additive only. Rollback: downgrade drops the columns and the flag; no existing data is changed."""
 from alembic import op
 
-revision = "0044"
-down_revision = "0043"
+revision = "0045"
+down_revision = "0044"
 
 SQL_UP = """
 alter table player_match_stats

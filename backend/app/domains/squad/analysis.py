@@ -4,8 +4,10 @@ a recommended XI. Read-only. Every claim is about something the match engine act
 - the XI needs a wicketkeeper and 5 bowling options (fast bowler, spinner or all-rounder);
 - spinners are more dangerous on spin pitches and fast bowlers on pace pitches, and batters face them with
   spin or pace handling;
-- the pitch is drawn from the private match seed at kick-off, so no one (including this screen) knows it
-  in advance. The manager can ask for a spin- or pace-leaning XI as their own guess; nothing is promised.
+- with pitch reports on, each fixture's pitch is published before kick-off to both managers (see
+  app.domains.match.conditions) and the fixture lobby links here with that pitch's variant; otherwise the engine
+  draws the pitch at kick-off and the variant is the manager's own guess. The surface's small day-to-day batting
+  variation stays hidden from everyone until play starts.
 - other clubs' skill sheets are private, so the recommendation does not read the opposition's skills.
 """
 from typing import Any, Literal
@@ -23,8 +25,8 @@ TEMPLATE = {"Opener": 2, "Anchor": 1, "Middle order": 1, "Finisher": 0, "Wicketk
             "Fast bowler": 2, "Spinner": 2}  # the engine's default_lineup shape
 _ORDER = {"Opener": 0, "Anchor": 1, "Middle order": 2, "Wicketkeeper": 3, "Finisher": 4, "All-rounder": 5,
           "Fast bowler": 6, "Spinner": 6}
-NOTE = ("Based on your players' ratings and roles. The pitch is only drawn at kick-off and other clubs' skills "
-        "are private, so neither is used; choose a spin or pace XI if you want to lean one way.")
+NOTE = ("Based on your players' ratings and roles. Other clubs' skills are private, so they are not used. Pick the "
+        "variant that matches your next pitch (shown in the fixture lobby once it is published).")
 
 
 def squad(conn: Connection, club: UUID) -> list[dict[str, Any]]:

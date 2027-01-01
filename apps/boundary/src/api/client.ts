@@ -157,7 +157,7 @@ export const Season = z.object({
 });
 export const Fixture = z.object({
   id: z.string(), season_id: z.string(), stage: z.string(), round: z.number(), home_club_id: z.string(), away_club_id: z.string(), home_name: z.string(), away_name: z.string(),
-  scheduled_at: z.string(), status: z.string(), home_score: z.string().nullable().optional(), away_score: z.string().nullable().optional(), winner_club_id: z.string().nullable().optional(), result_text: z.string().nullable().optional(),
+  scheduled_at: z.string(), status: z.string(), pitch: z.enum(["balanced", "pace", "spin"]).nullable().optional(), home_score: z.string().nullable().optional(), away_score: z.string().nullable().optional(), winner_club_id: z.string().nullable().optional(), result_text: z.string().nullable().optional(),
 });
 // Badges are optional so calendar data saved offline before they existed still parses.
 const FixtureBadge = z.object({ name: z.string(), crest: z.string(), kit_primary: z.string(), kit_secondary: z.string(), kit_pattern: z.string() });
@@ -202,6 +202,13 @@ export type Bid = z.infer<typeof Bid>;
 export type Tactics = z.infer<typeof Tactics>;
 export type Season = z.infer<typeof Season>;
 export type Fixture = z.infer<typeof Fixture>;
+export const Pitch = z.enum(["balanced", "pace", "spin"]);
+export type Pitch = z.infer<typeof Pitch>;
+export const ConditionsRules = z.object({
+  pitches: z.array(z.object({ key: Pitch, name: z.string(), summary: z.string(), effects: z.array(z.string()), recommended_variant: Pitch })),
+  toss: z.array(z.string()), surface_note: z.string(), assignment_note: z.string(), assigned_before_kickoff: z.boolean(),
+});
+export type ConditionsRules = z.infer<typeof ConditionsRules>;
 export type CalendarItem = z.infer<typeof CalendarItem>;
 export type Standing = z.infer<typeof Standing>;
 export type Live = z.infer<typeof Live>;
@@ -245,6 +252,7 @@ export const api = {
   joinSeason: (id: string) => call(Season, "POST", `/seasons/${id}/join`, {}, true),
   leaveSeason: (id: string) => call(z.object({ season_id: z.string(), status: z.string() }), "POST", `/seasons/${id}/leave`, {}, true),
   fixtures: (id: string) => call(z.array(Fixture), "GET", `/seasons/${id}/fixtures`),
+  conditions: () => call(ConditionsRules, "GET", "/rules/conditions"),
   calendar: () => call(z.array(CalendarItem), "GET", "/me/calendar"),
   standings: (id: string) => call(z.array(Standing), "GET", `/seasons/${id}/standings`),
   live: (fixtureId: string) => call(Live, "GET", `/fixtures/${fixtureId}/live`),

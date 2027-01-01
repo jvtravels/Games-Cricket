@@ -13,6 +13,7 @@ from sqlalchemy import Connection, Engine, text
 
 from app.core.errors import ApiError, Reason
 from app.db import lock_resources, run_in_transaction
+from app.domains.match import conditions
 from app.workers import sweep
 from app.workers.queue import outbox_add
 
@@ -91,6 +92,7 @@ def build_schedule(conn: Connection, season_id: UUID) -> int:
             for c in (home, away):
                 conn.execute(text("insert into fixture_clubs (fixture_id, club_id, slot_start) values (:f,:c,:t)"),
                              {"f": fid, "c": c, "t": t})
+            conditions.assign_pitch(conn, fid, home, away)  # published now, same for both clubs (flag off: no-op)
             latest = max(latest, t)
             made += 1
         floor_t = latest + SLOT  # the next round never starts before this one's last slot
@@ -143,7 +145,7 @@ _RES = ("case when m.outcome in ('home','away','tie') then m.home_runs || '/' ||
 def fixtures_for(conn: Connection, season_id: UUID) -> list[dict[str, object]]:
     return [dict(r) for r in conn.execute(text(
         "select f.id, f.season_id, f.stage, f.round, f.home_club_id, f.away_club_id, h.name as home_name, "
-        "a.name as away_name, f.scheduled_at, f.status, " + _RES + " from fixtures f "
+        "a.name as away_name, f.scheduled_at, f.status, f.pitch, " + _RES + " from fixtures f "
         "join clubs h on h.id=f.home_club_id join clubs a on a.id=f.away_club_id "
         "left join matches m on m.fixture_id=f.id where f.season_id=:s order by f.scheduled_at, f.id"),
         {"s": season_id}).mappings()]
@@ -163,7 +165,7 @@ def calendar(conn: Connection, club: UUID) -> list[dict[str, object]]:
     kit = ", ".join(f"{t}.{k} as {side}_{k}" for t, side in (("h", "home"), ("a", "away")) for k in _KIT)
     return [_with_badges(dict(r)) for r in conn.execute(text(
         "select f.id, f.season_id, l.name as league_name, f.stage, f.round, f.home_club_id, f.away_club_id, "
-        "h.name as home_name, a.name as away_name, " + kit + ", f.scheduled_at, f.status, " + _RES + " from fixtures f "
+        "h.name as home_name, a.name as away_name, " + kit + ", f.scheduled_at, f.status, f.pitch, " + _RES + " from fixtures f "
         "join seasons s on s.id=f.season_id join leagues l on l.id=s.league_id "
         "join clubs h on h.id=f.home_club_id join clubs a on a.id=f.away_club_id "
         "left join matches m on m.fixture_id=f.id "

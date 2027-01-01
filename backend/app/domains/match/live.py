@@ -27,7 +27,7 @@ from app.domains.leagues.season_run import (
     advance_season,
     record_result,
 )
-from app.domains.match import policy
+from app.domains.match import conditions, policy
 from app.domains.match.snapshots import CACHE, SnapshotCache, chain_keys
 from app.domains.players.specialisations import match_codes
 from app.engine.registry import engine_for, new_match_version
@@ -54,15 +54,15 @@ def start_live(conn: Connection, f: Any) -> str:
     plans = [plan_for_engine(conn, f["home_club_id"]), plan_for_engine(conn, f["away_club_id"])]
     seed = secrets.token_hex(16)
     version = new_match_version(conn)
+    origin = {"home": home, "away": away, "plans": plans, "pitch": f.get("pitch")}
     try:
-        _build({"home": home, "away": away, "plans": plans}, str(f["id"]), seed, f["stage"] != "league",
-               version=version)
+        _build(origin, str(f["id"]), seed, f["stage"] != "league", version=version)
     except ValueError:
         return _no_contest(conn, f["id"], "no_legal_xi")
     conn.execute(text(
         "insert into match_attempts (fixture_id, engine_version, seed, origin, playoff, window_ends_at) "
         "values (:f,:v,:seed,cast(:o as jsonb),:p, now() + make_interval(secs => :w))"),
-        {"f": f["id"], "v": version, "seed": seed, "o": json.dumps({"home": home, "away": away, "plans": plans}),
+        {"f": f["id"], "v": version, "seed": seed, "o": json.dumps(origin),
          "p": f["stage"] != "league", "w": TOSS_WINDOW_S})
     conn.execute(text("update fixtures set status='live' where id=:f"), {"f": f["id"]})
     conn.execute(text("update fixture_clubs set live=true where fixture_id=:f"), {"f": f["id"]})
@@ -75,6 +75,8 @@ def _build(origin: dict[str, Any], mid: str, seed: str, playoff: bool, toss_choi
     s: dict[str, Any] = eng.new_match(
         mid, copy.deepcopy(origin["home"]), copy.deepcopy(origin["away"]),
                                      seed, playoff)
+    # The pitch published before kick-off (origins from before pitch reports have none: the engine's own draw).
+    conditions.apply_pitch(eng, s, origin.get("pitch"))
     if toss_choice is not None:
         # The toss winner overrides V3's automatic preference. Starting an innings draws no random number, so
         # every later ball is the same stream the engine would have used.

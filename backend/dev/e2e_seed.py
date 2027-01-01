@@ -19,12 +19,12 @@ from dev.devkeys import make_token
 
 def _live_fixture(eng: Engine, call: Callable[..., httpx.Response], alice: str, run: str) -> str:
     """Start a 4-club season with alice in it and put one of her fixtures live. Local/test only: it turns the
-    live_matches flag on in THIS database; the code default stays off."""
+    live_matches and pitch_reports flags on in THIS database; the code defaults stay off."""
     from app.domains.leagues.schedule import start_due
     from app.domains.leagues.season_run import play_due
 
     with eng.begin() as c:
-        c.execute(text("update feature_flags set enabled=true where name='live_matches'"))
+        c.execute(text("update feature_flags set enabled=true where name in ('live_matches','pitch_reports')"))
     r = call(alice, "POST", "/leagues", json={"name": f"E2E League {run}", "visibility": "public", "capacity": 4,
                                               "timezone": "Asia/Kolkata", "start_minute": 1200})
     assert r.status_code in (200, 201), r.text

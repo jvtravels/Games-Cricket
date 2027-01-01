@@ -19,6 +19,7 @@ from app.contracts.v1 import (
     ClubOut,
     ClubPublicOut,
     CompareOut,
+    ConditionsRules,
     CounterTrade,
     CreateClub,
     DailyClaimOut,
@@ -116,6 +117,7 @@ from app.domains.market import auctions as mk
 from app.domains.market import history as mk_history
 from app.domains.market import insight as mk_insight
 from app.domains.market import trades as tr
+from app.domains.match import conditions as match_conditions
 from app.domains.match import live as lm
 from app.domains.players.profile import player_profile
 from app.domains.players.release import release_player, search_clubs
@@ -613,6 +615,12 @@ def season_fixtures(season_id: UUID, request: Request, p: CurrentPrincipal) -> A
         lg.get_season(c, me, season_id)  # visibility check (404 for private non-members)
         return sch.fixtures_for(c, season_id)
     return _with_club(request, p, go)
+
+
+@router.get("/rules/conditions", response_model=ConditionsRules)
+def conditions_rules(request: Request, p: CurrentPrincipal) -> Any:
+    """Published pitch and toss rules: the same text for every manager."""
+    return run_in_transaction(request.app.state.engine, match_conditions.rules)
 
 
 @router.get("/me/calendar", response_model=list[CalendarItem])

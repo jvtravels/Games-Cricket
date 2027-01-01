@@ -368,6 +368,7 @@ class FixtureOut(Strict):
     away_name: str
     scheduled_at: datetime
     status: str
+    pitch: Literal["balanced", "pace", "spin"] | None = None  # published before kick-off; None = not yet
     home_score: str | None = None
     away_score: str | None = None
     winner_club_id: UUID | None = None
@@ -545,6 +546,22 @@ class TossChoice(Strict):
 
 class TossOut(Strict):
     choice: str
+
+
+class PitchRule(Strict):
+    key: Literal["balanced", "pace", "spin"]
+    name: str
+    summary: str
+    effects: list[str]
+    recommended_variant: Literal["balanced", "pace", "spin"]
+
+
+class ConditionsRules(Strict):
+    pitches: list[PitchRule]
+    toss: list[str]
+    surface_note: str
+    assignment_note: str
+    assigned_before_kickoff: bool
 
 
 class LiveToss(Strict):

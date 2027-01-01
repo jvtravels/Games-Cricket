@@ -104,6 +104,29 @@ test("a live match opens from the match screens with its score and decision stat
   }
 });
 
+test("fixture lobby: pitch report names the published pitch, its effects and the toss rules", async ({ page }) => {
+  test.skip(!seed.live_fixture, "seed was made without --live");
+  await page.goto("/s29");
+  const report = page.getByRole("region", { name: "Pitch report" });
+  await expect(report).toBeVisible({ timeout: 15_000 });
+  await expect(report.getByRole("heading", { name: /^(Balanced|Pace-friendly|Spin-friendly) pitch$/ })).toBeVisible();
+  await expect(report.getByRole("img", { name: /Illustration of a (balanced|pace-friendly|spin-friendly) pitch/ })).toBeVisible();
+  await expect(report.getByText(/take wickets more often|No type of bowler gets an edge/).first()).toBeVisible();
+  await report.getByRole("button", { name: "How the toss works" }).click();
+  await expect(report.getByText(/It is never re-tossed/)).toBeVisible();
+  await expect(report.getByText(/bats first on a spin pitch and fields first on a pace or balanced pitch/)).toBeVisible();
+  expect(await noHorizontalScroll(page)).toBe(true);
+  const a11y = await new AxeBuilder({ page }).include("[aria-label='Pitch report']").analyze();
+  expect(a11y.violations.filter((v) => v.impact === "critical" || v.impact === "serious")).toEqual([]);
+});
+
+test("squad analysis opens on the pitch variant the lobby links to", async ({ page }) => {
+  await page.goto("/analysis?variant=spin");
+  await expect(page.getByRole("radio", { name: "Spin" })).toHaveAttribute("aria-checked", "true", { timeout: 15_000 });
+  await page.goto("/analysis?variant=pace");
+  await expect(page.getByRole("radio", { name: "Pace" })).toHaveAttribute("aria-checked", "true", { timeout: 15_000 });
+});
+
 test("keyboard: Tab reaches a squad row with a visible focus ring and Enter opens it", async ({ page }) => {
   await page.goto("/squad");
   await expect(page.getByRole("button", { name: /open profile$/i }).first()).toBeVisible();
