@@ -79,7 +79,7 @@ export function Settings() {
   );
 }
 
-const FAQ: [string, string][] = [
+export const FAQ: [string, string][] = [
   ["Who decides a match?", "You choose lineup, captain and an approach for each phase. You never control single deliveries. The result comes from the match engine."],
   ["How do auctions end?", "The highest maximum bid wins at the close. Your maximum stays private and is held from your balance while you lead."],
   ["Are CR and Coins linked?", "No. They are separate and cannot be converted or bought."],

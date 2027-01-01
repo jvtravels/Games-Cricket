@@ -5121,6 +5121,58 @@
         "title": "NewSavedSearch",
         "type": "object"
       },
+      "NewSupportReport": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "enum": [
+              "bug",
+              "player_conduct",
+              "account",
+              "payment_question",
+              "other"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "fixture_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fixture Id"
+          },
+          "message": {
+            "maxLength": 2000,
+            "minLength": 10,
+            "title": "Message",
+            "type": "string"
+          },
+          "subject_club_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject Club Id"
+          }
+        },
+        "required": [
+          "category",
+          "message"
+        ],
+        "title": "NewSupportReport",
+        "type": "object"
+      },
       "NewTradeOffer": {
         "additionalProperties": false,
         "properties": {
@@ -8074,6 +8126,146 @@
         "title": "SquadAnalysis",
         "type": "object"
       },
+      "StaffSupportReport": {
+        "additionalProperties": false,
+        "properties": {
+          "account_id": {
+            "format": "uuid",
+            "title": "Account Id",
+            "type": "string"
+          },
+          "category": {
+            "enum": [
+              "bug",
+              "player_conduct",
+              "account",
+              "payment_question",
+              "other"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "club_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Club Id"
+          },
+          "club_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Club Name"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "fixture_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fixture Id"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "resolved"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "subject_club_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject Club Id"
+          }
+        },
+        "required": [
+          "id",
+          "category",
+          "message",
+          "fixture_id",
+          "subject_club_id",
+          "status",
+          "created_at",
+          "resolved_at",
+          "account_id",
+          "club_id",
+          "club_name"
+        ],
+        "title": "StaffSupportReport",
+        "type": "object"
+      },
+      "StaffSupportReportList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/StaffSupportReport"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "open_total": {
+            "minimum": 0.0,
+            "title": "Open Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "open_total"
+        ],
+        "title": "StaffSupportReportList",
+        "type": "object"
+      },
       "StandingRow": {
         "additionalProperties": false,
         "properties": {
@@ -8221,6 +8413,109 @@
           "fielding"
         ],
         "title": "Strength",
+        "type": "object"
+      },
+      "SupportReportList": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SupportReportOut"
+            },
+            "title": "Items",
+            "type": "array"
+          }
+        },
+        "required": [
+          "items"
+        ],
+        "title": "SupportReportList",
+        "type": "object"
+      },
+      "SupportReportOut": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "enum": [
+              "bug",
+              "player_conduct",
+              "account",
+              "payment_question",
+              "other"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "fixture_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fixture Id"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "resolved_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved At"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "resolved"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "subject_club_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject Club Id"
+          }
+        },
+        "required": [
+          "id",
+          "category",
+          "message",
+          "fixture_id",
+          "subject_club_id",
+          "status",
+          "created_at",
+          "resolved_at"
+        ],
+        "title": "SupportReportOut",
         "type": "object"
       },
       "TacticsOut": {
@@ -9583,6 +9878,66 @@
           }
         },
         "summary": "Overview"
+      }
+    },
+    "/staff/v1/support/reports": {
+      "get": {
+        "description": "Open support reports, oldest first. Every read is audited.",
+        "operationId": "support_reports_staff_v1_support_reports_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffSupportReportList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Support Reports"
+      }
+    },
+    "/staff/v1/support/reports/{report_id}/resolve": {
+      "post": {
+        "description": "Mark a report resolved (idempotent: resolving again returns it unchanged). Audited.",
+        "operationId": "support_resolve_staff_v1_support_reports__report_id__resolve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "report_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Report Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaffSupportReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Support Resolve"
       }
     },
     "/v1/ads/callback": {
@@ -14662,6 +15017,82 @@
           }
         },
         "summary": "Shop Equip"
+      }
+    },
+    "/v1/support/reports": {
+      "post": {
+        "operationId": "create_report_v1_support_reports_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewSupportReport"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportReportOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Report"
+      }
+    },
+    "/v1/support/reports/mine": {
+      "get": {
+        "operationId": "my_reports_v1_support_reports_mine_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SupportReportList"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "My Reports"
       }
     },
     "/v1/trades": {

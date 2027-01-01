@@ -15,6 +15,7 @@ from app.api.careers import router as careers
 from app.api.market import router as market
 from app.api.squad import router as squad
 from app.api.staff import router as staff
+from app.api.support import router as support
 from app.api.v1 import router as v1
 from app.config import settings
 from app.core.errors import ApiError, Reason
@@ -108,6 +109,7 @@ def create_app(engine: Engine | None = None, verifier: Verifier | None = None) -
     app.include_router(squad)
     app.include_router(staff)
     app.include_router(careers)
+    app.include_router(support)
     return app
 
 
