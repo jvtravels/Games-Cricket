@@ -72,13 +72,13 @@ export async function call<T>(schema: z.ZodType<T>, method: string, path: string
     const hit = cachedRead();
     if (hit) { markStale(hit.t); return hit.data; }
   }
+  if (idempotent) settleIntent(method, path, body, res.status);
   const cid = res.headers.get("x-correlation-id") ?? undefined;
   const json: unknown = await res.json().catch(() => null);
   if (!res.ok) {
     const e = (json ?? {}) as { reason?: string; code?: string; message?: string };
     throw new ApiError(res.status, e.reason ?? e.code ?? "error", friendlyMessage(res.status, e.message), cid);
   }
-  if (idempotent) settleIntent(method, path, body);
   const out = schema.parse(json);
   if (cacheable(method, path)) saveRead(path, json);
   return out;

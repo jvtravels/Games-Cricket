@@ -107,6 +107,34 @@ test.describe("idempotency key per user intent", () => {
     expect(key(seen[1])).toBe(key(seen[0]));
   });
 
+  test("a 5xx or 429 gave no definite answer: the retry reuses the key", async () => {
+    for (const status of [500, 502, 503, 504, 429]) {
+      forgetLocalData();
+      const seen = scriptFetch([[status, { code: "X" }], [200, bid]]);
+      await expect(api.bid("a1", 50)).rejects.toBeInstanceOf(ApiError);
+      await api.bid("a1", 50);
+      expect(key(seen[1]), String(status)).toBe(key(seen[0]));
+    }
+  });
+
+  test("a definite 4xx rejection is stored by the server, so the next attempt gets a new key", async () => {
+    for (const status of [400, 403, 404, 409, 422]) {
+      forgetLocalData();
+      const seen = scriptFetch([[status, { code: "REJECTED" }], [200, bid]]);
+      await expect(api.bid("a1", 50)).rejects.toMatchObject({ status });
+      await api.bid("a1", 50);
+      expect(key(seen[1]), String(status)).not.toBe(key(seen[0]));
+    }
+  });
+
+  test("changing the body and changing it back is a new intent, not the old key", async () => {
+    const seen = scriptFetch(["network", "network", [200, bid]]);
+    await expect(api.bid("a1", 50)).rejects.toBeInstanceOf(ApiError);
+    await expect(api.bid("a1", 60)).rejects.toBeInstanceOf(ApiError);
+    await api.bid("a1", 50);
+    expect(new Set(seen.map(key)).size).toBe(3);
+  });
+
   test("sign-out forgets pending intents", async () => {
     const seen = scriptFetch(["network", [200, bid]]);
     await expect(api.bid("a1", 50)).rejects.toBeInstanceOf(ApiError);
