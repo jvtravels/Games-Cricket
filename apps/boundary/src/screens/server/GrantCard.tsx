@@ -29,7 +29,7 @@ export function GrantCard() {
     <section className="card" aria-label="Cycle grant" style={{ padding: 12, display: "grid", gap: 8 }}>
       <div className="lbl">Cycle grant</div>
       <div style={{ fontSize: 14 }}>{st.available ? `Claim ${lakh(st.amount_lakh)} of purse. One claim per 28-day cycle; a missed cycle does not carry over.` : `Claimed for this cycle. The next one opens in ${days(st.next_cycle_in_seconds)}.`}</div>
-      {st.available ? <button className="btn" disabled={busy} onClick={() => void claim()}>{busy ? "Claiming…" : `Claim ${lakh(st.amount_lakh)}`}</button> : null}
+      {st.available ? <button className="btn p" disabled={busy} onClick={() => void claim()}>{busy ? "Claiming…" : `Claim ${lakh(st.amount_lakh)}`}</button> : null}
       {note ? <div role="status" style={{ fontSize: 13, color: "var(--muted)" }}>{note}</div> : null}
     </section>
   );
