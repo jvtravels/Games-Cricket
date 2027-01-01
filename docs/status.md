@@ -824,3 +824,28 @@ Founder decision 2027-01-01: stay on free Render. Free Render has no background 
   - Not a forecast and not a certification.
 - Rollback: revert this commit. It only touches the dev tool, its tests and docs.
 - Gate: founder to choose the decisions listed in the report. Each chosen number becomes a new versioned policy and is re-simulated before its flag is turned on.
+
+## Update 2027-01-01 (web correctness and lint in CI, quality plan phase 3, PRI-164)
+
+Web client only (`apps/boundary`) plus CI. No backend, schema or economy change.
+
+- Lint in CI: the web job now runs `npm run lint` and `npm run test:unit` after typecheck. ESLint errors went from 62 to 0 (warnings 43 to 44: two new `no-redeclare` warnings from the Zod schema plus type pattern used across `client.ts`, one unused import warning removed). No `eslint-disable` was added; three old `exhaustive-deps` disables were removed.
+  - 29 components defined during render (which remount and drop keyboard focus) are now module-level components.
+  - 14 setState-in-effect: editable drafts (lineup, order, captaincy, match plan, desktop squad) copy a new saved server copy during render; first loads set state only after the request settles; the fetch hooks reset on new deps during render (`src/hooks.ts`: `useDepsKey`, `useLatest`); the name check derives "checking" instead of setting it; the live over list appends during render.
+  - 6 refs and 4 purity: no ref reads or `Date.now()` during render (lazy state initialisers, timers, a ref written after render).
+  - 8 unescaped apostrophes and 2 `no-undef` in the build script.
+- Root `ErrorBoundary` (`src/app/_layout.tsx`, `src/ui/CrashScreen.tsx`): a plain "Something went wrong" card with Try again (re-renders the route) and Reload. Neutral and cobalt, role=alert, focus moves to the heading, no error text shown.
+- Offline cache (`src/api/offline.ts`): the allow-list now matches the real read paths (it missed `/me/calendar`, standings and scorecards); a cached read is also served on 502/503/504, not only on a network error; saved copies are keyed by account (learned from `GET /me`), a different account drops the previous copy, and sign-out clears all of it.
+- Idempotency keys (`src/api/intent.ts`): one key per user intent instead of per request. A retry reuses the key only when the previous attempt had no definite answer (network error, 5xx, 429). After a success, any other 4xx (the server stores that rejection as the receipt, PR #3), a changed body, or sign-out, the next attempt gets a new key.
+- Sign-out (`signOutAndForget` in `src/api/server.ts`): clears the server store, the offline copy, pending intents and the persisted `user`/`onboarded`, so the next boot does not call the API signed out.
+- Zod: saved-search `criteria` and live `my_command` are parsed (unknown keys dropped, malformed fields ignored) instead of cast.
+- Axe: `@axe-core/playwright` 4.14.1 (exact) scans Home, Squad, Market, League and Wallet in the signed-in e2e job and fails on serious or critical WCAG 2.1 A/AA findings. It found three `label-content-name-mismatch` issues, now fixed (getting-started rows, wallet button, "Leave this league").
+- Evidence (executed in a separate worktree):
+  - Unit (new, Playwright runner, no browser): written first, 18 failed before the change; now `npm run test:unit` 28 passed (offline 5, client 16, DTO 7).
+  - `npm run typecheck` clean; `npm run lint` 0 errors, 44 warnings.
+  - `npm run build:web` then `npm run e2e` (mocked): 9 passed.
+  - `npm run e2e:api` against a local API (`dev.server`, ENVIRONMENT=local, own throwaway database, fresh `dev.e2e_seed --live`): 16 passed, including the 5 axe scans with no moderate or minor findings printed. A first run failed 4 flows only because it reused a seed the earlier run had already used up (bid placed, player bought, league joined); a fresh seed passed all 16.
+  - ErrorBoundary: checked once with a temporary throwing build (not committed): heading, alert role, both buttons and focus on the heading confirmed in Playwright, screenshot reviewed.
+- Not covered: no automated test for the ErrorBoundary (it needs a screen that throws); native Android not run; axe covers five screens only, in one viewport (390x844), with seeded data; CI itself not yet seen green on this branch.
+- Risks: the render-time state resets change when drafts reset (same trigger, one render earlier); an unsaved draft is still replaced when a new server copy arrives, as before. Offline copies saved before this change under the old keys are ignored and cleared on the next sign-out or account change. Other sessions have uncommitted edits to some of the same files (`auth.tsx`, `squad/Club.tsx`, `squad/Home.tsx`, `league/League.tsx`, `profile/Profile.tsx` area) in the main tree, so merges may conflict.
+- Rollback: revert the branch's commits; no data or migration to undo. The offline cache keys are versioned (`boundary.offline.v1:`), so reverting leaves only unused local keys.
