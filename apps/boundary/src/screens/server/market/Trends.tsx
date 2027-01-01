@@ -24,7 +24,7 @@ function Row({ c, min }: { c: Cell; min: number }) {
           </span>
         ))}
       </div>
-      {move != null && <div style={{ fontSize: 12, color: move > 0 ? "#FFB020" : "#8FB0FF" }}>{move === 0 ? "Steady" : move > 0 ? `Up ${move}% over the period` : `Down ${-move}% over the period`}</div>}
+      {move != null && <div style={{ fontSize: 12, color: move > 0 ? "var(--seam)" : "#8FB0FF" }}>{move === 0 ? "Steady" : move > 0 ? `Up ${move}% over the period` : `Down ${-move}% over the period`}</div>}
       {c.median_lakh == null && <div style={{ fontSize: 12, color: "var(--muted)" }}>A median shows once there are {min} sales.</div>}
     </li>
   );

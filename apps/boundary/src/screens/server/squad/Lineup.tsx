@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Phone } from "../../../ui/kit";
 import { Portrait } from "../../../ui/game";
 import { api } from "../../../api/client";
@@ -8,7 +8,7 @@ import { errMsg, lineupProblems, surname, useSquadData, Status, type P } from ".
 
 const Chip = ({ p, sel, onClick, tag }: { p: P; sel: boolean; onClick: () => void; tag?: string }) => (
   <button onClick={onClick} aria-pressed={sel} aria-label={`${tag ?? "Player"}: ${p.name}, ${p.role}, rating ${p.rating}${sel ? ", selected" : ""}`}
-    style={{ all: "unset", cursor: "pointer", boxSizing: "border-box", width: 70, padding: "6px 2px 5px", display: "grid", justifyItems: "center", gap: 3, borderRadius: 6, background: "var(--card)", border: sel ? "1.5px solid var(--bail)" : "1px solid var(--line)" }}>
+    style={{ all: "unset", cursor: "pointer", boxSizing: "border-box", width: 70, padding: "6px 2px 5px", display: "grid", justifyItems: "center", gap: 3, borderRadius: 6, background: "var(--card)", border: sel ? "2px solid var(--pitch-x)" : "1px solid var(--line)" }}>
     <Portrait n={p.name} size={40} round />
     <span style={{ fontSize: 12, fontWeight: 700, maxWidth: 66, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{surname(p.name)}</span>
     <span className="num" style={{ fontSize: 12, color: "var(--muted)" }}>{p.rating}</span>
@@ -23,7 +23,9 @@ export function ServerLineup() {
   const [sel, setSel] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [msg, setMsg] = useState<{ ok: boolean; t: string } | null>(null);
-  useEffect(() => { if (lineup) { setXi(lineup.xi); setBench(lineup.bench); setSel(null); } }, [lineup]);
+  // A new saved lineup from the server resets the draft (during render, not in an effect).
+  const [synced, setSynced] = useState<typeof lineup>(null);
+  if (lineup && lineup !== synced) { setSynced(lineup); setXi(lineup.xi); setBench(lineup.bench); setSel(null); }
 
   const by = new Map((roster?.players ?? []).map((p) => [p.id, p]));
   const get = (ids: string[]) => ids.map((id) => by.get(id)).filter((p): p is P => !!p);
@@ -82,7 +84,7 @@ export function ServerLineup() {
             <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>{rest.map((p) => <Chip key={p.id} p={p} sel={sel === p.id} onClick={() => tap(p.id)} tag="Squad" />)}</div>
           </>)}
           <div style={{ fontSize: 12, color: "var(--muted)" }}>The server checks every save.</div>
-          {msg && <div role={msg.ok ? "status" : "alert"} className="card" style={{ padding: "10px 12px", fontSize: 13, borderColor: msg.ok ? "var(--line)" : "var(--ball)" }}>{msg.t}</div>}
+          {msg && <div role={msg.ok ? "status" : "alert"} className="card" style={{ padding: "10px 12px", fontSize: 13, borderColor: msg.ok ? "var(--line)" : "var(--err)" }}>{msg.t}</div>}
           <div style={{ flex: 1 }} />
           <div className="row" style={{ gap: 8 }}>
             <Btn kind="s" flex={1} label="Reload latest" disabled={saving} onClick={() => { setMsg(null); void reload(); }}>Reload latest</Btn>

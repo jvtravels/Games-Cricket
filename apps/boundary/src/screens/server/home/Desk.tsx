@@ -37,7 +37,7 @@ function Stadium() {
       {Array.from({ length: 36 }, (_, i) => <circle key={i} cx={6 + i * 10} cy={150 - 26 * Math.sin((Math.PI * (6 + i * 10)) / 360) + 4} r="1.3" fill="#8FB0FF" opacity=".35" />)}
       <ellipse cx="180" cy="186" rx="150" ry="22" fill="#1B2557" />
       <rect x="168" y="172" width="24" height="28" fill="#2A3366" />
-      <line x1="180" y1="172" x2="180" y2="200" stroke="#FFB020" strokeDasharray="3 3" strokeWidth="1" />
+      <line x1="180" y1="172" x2="180" y2="200" stroke="var(--seam)" strokeDasharray="3 3" strokeWidth="1" />
     </svg>
   );
 }
@@ -53,7 +53,7 @@ export function NextMatchHero({ desk, myName, extra }: { desk: Desk; myName: str
       <div style={{ position: "relative", padding: 16, display: "grid", gap: 10 }}>
         {n ? (<>
           <div className="row" style={{ justifyContent: "space-between" }}>
-            <span className="chip" style={live ? { background: "#D93A26", color: "#fff" } : undefined}>{live ? "Live now" : `${n.league_name}, ${n.stage === "league" ? `round ${n.round}` : n.stage}`}</span>
+            <span className={live ? "chip live" : "chip"}>{live ? "Live now" : `${n.league_name}, ${n.stage === "league" ? `round ${n.round}` : n.stage}`}</span>
             {!live && <span style={{ fontSize: 12, opacity: 0.85 }}>{n.side === "home" ? "Home" : "Away"}</span>}
           </div>
           <div className="row" style={{ justifyContent: "space-around", alignItems: "center" }}>
@@ -65,7 +65,7 @@ export function NextMatchHero({ desk, myName, extra }: { desk: Desk; myName: str
           {!live && (
             <div role="list" aria-label={n.prep.ready ? "Ready to play" : "Match preparation"} style={{ display: "flex", flexWrap: "wrap", gap: 6, justifyContent: "center" }}>
               {PREP.map(([k, label]) => (
-                <span role="listitem" key={k} style={{ fontSize: 11, padding: "3px 8px", borderRadius: 6, border: `1px solid ${n.prep[k] ? "#3D63F5" : "#FFB020"}`, background: "rgba(11,12,18,.55)" }}>{n.prep[k] ? "✓" : "!"} {label}</span>
+                <span role="listitem" key={k} style={{ fontSize: 11, padding: "3px 8px", borderRadius: 6, border: `1px solid ${n.prep[k] ? "#3D63F5" : "var(--seam)"}`, background: "rgba(11,12,18,.55)" }}>{n.prep[k] ? "✓" : "!"} {label}</span>
               ))}
             </div>
           )}
@@ -79,7 +79,7 @@ export function NextMatchHero({ desk, myName, extra }: { desk: Desk; myName: str
           {extra}
         </>)}
         {r && (
-          <button onClick={() => navigate(`s37?${fxLink(r.fixture_id, r.season_id)}`)} aria-label={`Last result: ${r.outcome} against ${r.opponent_name}. Open the result`} className="row" style={{ all: "unset", cursor: "pointer", display: "flex", gap: 8, alignItems: "center", padding: "8px 10px", borderRadius: 6, background: "rgba(11,12,18,.6)", borderTop: "1px dashed rgba(255,176,32,.5)" }}>
+          <button onClick={() => navigate(`s37?${fxLink(r.fixture_id, r.season_id)}`)} aria-label={`Last result: ${r.outcome} against ${r.opponent_name}. Open the result`} className="row" style={{ all: "unset", cursor: "pointer", display: "flex", gap: 8, alignItems: "center", padding: "8px 10px", borderRadius: 6, background: "rgba(11,12,18,.6)", borderTop: "1px dashed var(--seam-soft)" }}>
             <span className="serif" style={{ fontWeight: 800, textTransform: "uppercase", fontSize: 13 }}>{r.outcome === "won" ? "Won" : r.outcome === "lost" ? "Lost" : r.outcome === "tie" ? "Tied" : "No result"}</span>
             <span style={{ flex: 1, fontSize: 13 }}>v {r.opponent_name} <span className="num">{r.my_score} to {r.their_score}</span></span>
             <span style={{ fontSize: 12, opacity: 0.8 }}>Result ›</span>
@@ -90,7 +90,7 @@ export function NextMatchHero({ desk, myName, extra }: { desk: Desk; myName: str
   );
 }
 
-const PRI_COLOR = { 1: "#D93A26", 2: "#FFB020", 3: "#3D63F5" } as Record<number, string>;
+const PRI_COLOR = { 1: "var(--seam)", 2: "#3D63F5", 3: "var(--line)" } as Record<number, string>;
 
 export function Attention({ items }: { items: Desk["attention"] }) {
   return (
@@ -150,7 +150,7 @@ export function Activity({ items }: { items: Desk["activity"] }) {
       <ol style={{ listStyle: "none", margin: 0, padding: 0 }}>
         {items.slice(0, 8).map((e, i) => {
           const body = (<>
-            <span aria-hidden style={{ color: e.kind === "trophy" ? "#FFB020" : "#8FB0FF" }}><Ico n={ICON[e.kind] ?? "bell"} size={18} /></span>
+            <span aria-hidden style={{ color: e.kind === "trophy" ? "var(--seam)" : "#8FB0FF" }}><Ico n={ICON[e.kind] ?? "bell"} size={18} /></span>
             <span style={{ flex: 1, minWidth: 0 }}><span style={{ display: "block", fontWeight: 700, fontSize: 13 }}>{e.title}</span><span style={{ display: "block", fontSize: 12, color: "var(--muted)", overflowWrap: "anywhere" }}>{e.detail}</span></span>
             <span className="num" style={{ fontSize: 11, color: "var(--muted)", whiteSpace: "nowrap" }}>{ago(e.at)}</span>
             {e.route && <span aria-hidden style={{ color: "var(--muted)" }}>›</span>}

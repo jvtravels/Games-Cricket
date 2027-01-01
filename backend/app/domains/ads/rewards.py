@@ -127,12 +127,18 @@ def sign(secret: str, offer_id: str, provider_txn: str) -> str:
     return hmac.new(secret.encode(), f"{offer_id}.{provider_txn}".encode(), hashlib.sha256).hexdigest()
 
 
-def grant_from_callback(conn: Connection, *, secret: str, offer_id: UUID, provider_txn: str,
-                        signature: str) -> dict[str, Any]:
+def verify_callback(*, secret: str, offer_id: UUID, provider_txn: str, signature: str) -> None:
+    """Pure check, no database: the endpoint runs it before the shared rate limit so forged callbacks
+    cannot use up the limit that real ones need."""
     if not secret:
         raise ApiError(404, Reason.NOT_FOUND, "Not available.")
     if not hmac.compare_digest(sign(secret, str(offer_id), provider_txn), signature):
         raise ApiError(401, Reason.UNAUTHENTICATED, "Bad signature.")
+
+
+def grant_from_callback(conn: Connection, *, secret: str, offer_id: UUID, provider_txn: str,
+                        signature: str) -> dict[str, Any]:
+    verify_callback(secret=secret, offer_id=offer_id, provider_txn=provider_txn, signature=signature)
     require_enabled(conn)
     offer = conn.execute(text("select club_id, currency, amount, status, provider_txn, expires_at "
                               "from ad_offers where id=:i"), {"i": offer_id}).one_or_none()

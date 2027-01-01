@@ -20,8 +20,8 @@ function Back({ to, right }: { to: string; right?: ReactNode }) {
 
 function Notice({ icon, children, tone = "gate" }: { icon: string; children: ReactNode; tone?: "gate" | "warn" }) {
   return (
-    <div className="row" style={{ gap: 10, padding: "10px 12px", borderRadius: 6, border: `1.5px dashed ${tone === "warn" ? "var(--bail)" : "var(--line)"}`, alignItems: "flex-start", fontSize: 13, color: "var(--ink)" }}>
-      <span style={{ color: tone === "warn" ? "var(--bail)" : "var(--muted)", flex: "none", marginTop: 1 }}><Ico n={icon} size={20} /></span>
+    <div className="row" style={{ gap: 10, padding: "10px 12px", borderRadius: 6, border: `1.5px dashed ${tone === "warn" ? "var(--pitch-t)" : "var(--line)"}`, alignItems: "flex-start", fontSize: 13, color: "var(--ink)" }}>
+      <span style={{ color: tone === "warn" ? "var(--pitch-t)" : "var(--muted)", flex: "none", marginTop: 1 }}><Ico n={icon} size={20} /></span>
       <div>{children}</div>
     </div>
   );
@@ -31,7 +31,7 @@ function Tabs({ items, active }: { items: readonly (readonly [string, string])[]
   return (
     <div className="row" role="tablist" style={{ gap: 6 }}>
       {items.map(([l, c], i) => (
-        <span key={l} role="tab" aria-selected={i === active} className="row" style={{ flex: 1, justifyContent: "center", gap: 6, minHeight: 40, borderRadius: 8, fontSize: 13, fontWeight: 700, background: i === active ? "var(--pitch)" : "var(--card)", color: i === active ? "var(--on-pitch)" : "var(--ink)", border: `1px solid ${i === active ? "var(--pitch)" : "var(--line)"}` }}>
+        <span key={l} role="tab" aria-selected={i === active} className="row" style={{ flex: 1, justifyContent: "center", gap: 6, minHeight: 40, borderRadius: 6, fontSize: 13, fontWeight: 700, background: i === active ? "var(--pitch)" : "var(--card)", color: i === active ? "var(--on-pitch)" : "var(--ink)", border: `1px solid ${i === active ? "var(--pitch)" : "var(--line)"}` }}>
           {l}<span className="num" style={{ fontWeight: 600, opacity: 0.85 }}>{c}</span>
         </span>
       ))}
@@ -152,9 +152,9 @@ export function S12SellRelease() {
         <KV k="You receive at least" v={<span className="serif" style={{ fontSize: 22, fontWeight: 800 }}>CR 43</span>} />
         <div style={{ fontSize: 12, color: "var(--muted)" }}>Unsold players stay with you at no cost.</div>
       </Raise>
-      <div className="card" style={{ padding: 12, borderStyle: "dashed", borderColor: "var(--ball-t)" }}>
+      <div className="card" style={{ padding: 12, borderStyle: "dashed", borderColor: "var(--pitch-t)" }}>
         <div className="row" style={{ gap: 10 }}>
-          <span style={{ color: "var(--ball-t)" }}><Ico n="swap" size={20} /></span>
+          <span style={{ color: "var(--pitch-t)" }}><Ico n="swap" size={20} /></span>
           <div style={{ flex: 1 }}>
             <div style={{ fontWeight: 700 }}>Option 2, release him</div>
             <div style={{ fontSize: 12, color: "var(--muted)" }}>Pays nothing. He leaves your club permanently, no undo.</div>
@@ -166,7 +166,7 @@ export function S12SellRelease() {
         I understand a listing locks him once the first bid lands.
       </label>
       <button className="btn p" style={{ width: "100%" }}>List for auction at CR 45</button>
-      <button className="btn s" style={{ width: "100%", color: "var(--ball-t)" }}>Release for no payment</button>
+      <button className="btn s" style={{ width: "100%" }}>Release for no payment</button>
     </Phone>
   );
 }

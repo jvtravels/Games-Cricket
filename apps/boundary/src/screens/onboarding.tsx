@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Phone, Cr, Coins } from "../ui/kit";
+import { Phone, Cr, Coins, ErrText } from "../ui/kit";
 import { Portrait, tierOf } from "../ui/game";
 import { Crest } from "../ui/GroupSquad";
 import { navigate } from "../nav";
@@ -36,8 +36,8 @@ export function SetupClub() {
         <div className="raise" style={{ width: 84, height: 96, display: "grid", placeItems: "center", flex: "none" }}><Crest n={n || "Your Club"} size={64} tone={crest} /></div>
         <div style={{ flex: 1 }}>
           <label className="lbl" htmlFor="club-name">Club name</label>
-          <input id="club-name" autoFocus value={name} maxLength={24} placeholder="3 to 24 characters" autoComplete="off" onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && create()} aria-invalid={nameBad} style={{ ...inputStyle, border: `${nameBad ? 2 : 1}px solid ${nameBad ? "#FF8A7A" : "var(--line)"}` }} />
-          {nameBad && <div role="alert" style={{ fontSize: 12, color: "#FF8A7A", marginTop: 4 }}>Use 3 to 24 letters, numbers, spaces, . ' or -</div>}
+          <input id="club-name" autoFocus value={name} maxLength={24} placeholder="3 to 24 characters" autoComplete="off" onChange={(e) => setName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && create()} aria-invalid={nameBad} style={{ ...inputStyle, border: `${nameBad ? 2 : 1}px solid ${nameBad ? "var(--err)" : "var(--line)"}` }} />
+          {nameBad && <ErrText size={12} style={{ marginTop: 4 }}>Use 3 to 24 letters, numbers, spaces, . &apos; or -</ErrText>}
         </div>
       </div>
       <div>
@@ -56,7 +56,7 @@ export function SetupClub() {
         </div>
       </div>
       <div style={{ flex: 1 }} />
-      {err && <div role="alert" style={{ color: "#FF8A7A", fontSize: 14, fontWeight: 600 }}>{err}</div>}
+      {err && <ErrText size={14}>{err}</ErrText>}
       <Btn onClick={create} disabled={!ready || busy} style={{ minHeight: 56, fontSize: 17 }}>{busy ? "Creating…" : "Create club"}</Btn>
     </Phone>
   );
@@ -91,7 +91,7 @@ export function SetupSquad() {
         })}
       </div>
       <div style={{ flex: 1 }} />
-      <div style={{ paddingTop: 14, borderTop: "2px dashed #FFB020", fontSize: 14 }}><b>This squad is final.</b> Every new club starts with the same one.</div>
+      <div style={{ paddingTop: 14, borderTop: "2px dashed var(--seam)", fontSize: 14 }}><b>This squad is final.</b> Every new club starts with the same one.</div>
       <Btn onClick={enter} style={{ minHeight: 56, fontSize: 17 }}>Enter club</Btn>
     </Phone>
   );

@@ -27,7 +27,7 @@ function Risks({ i }: { i: AuctionInsight }) {
       <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 6 }}>
         {i.risks.map((r) => (
           <li key={r.code} className="row" style={{ gap: 8, alignItems: "flex-start", fontSize: 14 }}>
-            <span aria-hidden style={{ marginTop: 6, width: 8, height: 8, borderRadius: 8, flex: "none", background: r.severity === "warn" ? "#FFB020" : "var(--line)" }} />
+            <span aria-hidden style={{ marginTop: 6, width: 8, height: 8, borderRadius: 8, flex: "none", background: r.severity === "warn" ? "var(--seam)" : "var(--line)" }} />
             <span><span style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>{r.severity === "warn" ? "Warning: " : "Note: "}</span>{r.text}</span>
           </li>
         ))}
@@ -46,7 +46,7 @@ function Budget({ i, max }: { i: AuctionInsight; max: number }) {
       {b.held_here > 0 && <KV k="Held on this auction" v={lakh(b.held_here)} />}
       <KV k="Held in your other bids" v={lakh(elsewhere)} />
       <div style={seam} />
-      <KV k={`Left if ${lakh(max)} is held`} v={<span style={{ color: after < 0 ? "#FF8A78" : undefined }}>{after < 0 ? `Short by ${lakh(-after)}` : lakh(after)}</span>} />
+      <KV k={`Left if ${lakh(max)} is held`} v={<span style={{ color: after < 0 ? "var(--err)" : undefined }}>{after < 0 ? `Short by ${lakh(-after)}` : lakh(after)}</span>} />
       <KV k="Squad places" v={`${b.squad_size} of ${b.squad_max}`} />
     </Section>
   );

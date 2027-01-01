@@ -32,8 +32,8 @@ export function Lobby() {
       {match ? (
         <Btn label="Resume match" onClick={() => navigate("live")}>Resume match</Btn>
       ) : issues.length ? (
-        <div className="card" style={{ padding: 14, display: "grid", gap: 8, borderColor: "var(--bail)" }} role="alert">
-          <div className="serif" style={{ fontSize: 18, fontWeight: 800, color: "var(--bail)" }}>Lineup blocks this match</div>
+        <div className="card" style={{ padding: 14, display: "grid", gap: 8, borderColor: "var(--err)", background: "var(--err-bg)" }} role="alert">
+          <div className="serif" style={{ fontSize: 18, fontWeight: 800, color: "var(--ink)" }}>Lineup blocks this match</div>
           {issues.map((i) => <div key={i} style={{ fontSize: 13 }}>{LINEUP_TEXT[i]}</div>)}
           <Btn label="Fix lineup" onClick={() => navigate("s18")}>Fix lineup</Btn>
         </div>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Phone } from "../../../ui/kit";
+import { Phone, ErrText } from "../../../ui/kit";
 import { navigate } from "../../../nav";
 import { api, type Auction, type MarketCriteria, type SavedSearch } from "../../../api/client";
 import { useServer } from "../../../api/server";
@@ -39,7 +39,7 @@ export function ServerMarket() {
     finally { setBusy(false); }
   };
   const openSaved = (s: SavedSearch) => {
-    apply(s.criteria as MarketCriteria);
+    apply(s.criteria);
     if (s.new_count > 0) api.searchSeen(s.id).then(() => void saved.reload()).catch(() => undefined);
   };
   const save = async () => {
@@ -79,7 +79,7 @@ export function ServerMarket() {
               <span key={s.id} className="row" style={{ gap: 0 }}>
                 <button type="button" className="btn s" style={{ minHeight: 44, padding: "0 12px", fontSize: 13, borderTopRightRadius: 0, borderBottomRightRadius: 0 }}
                   aria-label={`${s.name}, ${s.match_count} live${s.new_count ? `, ${s.new_count} new since you last looked` : ""}`} onClick={() => openSaved(s)}>
-                  {s.name}{s.new_count > 0 && <span className="chip num" style={{ height: 20, fontSize: 11, marginLeft: 6, background: "var(--pitch)", borderColor: "var(--pitch)", color: "#fff" }}>{s.new_count} new</span>}
+                  {s.name}{s.new_count > 0 && <span className="chip num" style={{ height: 20, fontSize: 11, marginLeft: 6, background: "var(--pitch)", borderColor: "var(--pitch)", color: "var(--on-pitch)" }}>{s.new_count} new</span>}
                 </button>
                 <button type="button" className="btn s" aria-label={`Delete saved search ${s.name}`} style={{ minHeight: 44, width: 40, padding: 0, borderTopLeftRadius: 0, borderBottomLeftRadius: 0, borderLeft: "1px dashed var(--line)", color: "var(--muted)" }} onClick={() => void remove(s)}>×</button>
               </span>
@@ -124,7 +124,7 @@ export function ServerMarket() {
           )}
         </div>
       )}
-      {saveMsg && <div role={saveMsg.tone === "err" ? "alert" : "status"} style={{ fontSize: 13, color: saveMsg.tone === "err" ? "var(--ball-t)" : "var(--pitch-t)" }}>{saveMsg.text}</div>}
+      {saveMsg && (saveMsg.tone === "err" ? <ErrText>{saveMsg.text}</ErrText> : <div role="status" style={{ fontSize: 13, color: "var(--pitch-t)" }}>{saveMsg.text}</div>)}
 
       {page.loading && !page.data && <div style={{ color: "var(--muted)" }}>Loading the market…</div>}
       {page.error && !page.data && <State tone="err" icon="clock" label="Couldn't load" title="The market didn't load">{page.error}<div style={{ marginTop: 8 }}><button type="button" className="btn s" onClick={() => void page.reload()}>Try again</button></div></State>}
@@ -143,9 +143,9 @@ export function ServerMarket() {
           )}
         </div>
       )}
-      {page.error && page.data && <div role="alert" style={{ fontSize: 13, color: "var(--ball-t)" }}>{page.error} Showing the last loaded list.</div>}
+      {page.error && page.data && <ErrText size={13}>{page.error} Showing the last loaded list.</ErrText>}
       {cursor && <button type="button" className="btn s" style={{ width: "100%" }} disabled={busy} onClick={() => void loadMore()}>{busy ? "Loading…" : "Show more"}</button>}
-      {moreErr && <div role="alert" style={{ fontSize: 13, color: "var(--ball-t)" }}>{moreErr}</div>}
+      {moreErr && <ErrText size={13}>{moreErr}</ErrText>}
     </Phone>
   );
 }

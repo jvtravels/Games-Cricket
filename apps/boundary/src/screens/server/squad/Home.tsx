@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Phone } from "../../../ui/kit";
+import { Phone, ErrText } from "../../../ui/kit";
 import { Raise } from "../../../ui/game";
 import { navigate } from "../../../nav";
 import { useServer } from "../../../api/server";
@@ -27,7 +27,7 @@ export function ServerHome() {
   return (
     <Phone active="Home" title={club?.name ?? "Home"} sub={club?.city}>
       <Status error={desk ? null : error} loading={loading && !desk} what="your club" onRetry={reload} />
-      {error && desk && <div role="alert" style={{ fontSize: 12, color: "var(--ball-t)" }}>{`Couldn't refresh: ${error}`}</div>}
+      {error && desk && <ErrText size={12}>Couldn&apos;t refresh: {error}</ErrText>}
       {desk && (<>
         <NextMatchHero desk={desk} myName={club?.name ?? "Your club"} extra={<div style={{ display: "grid", gap: 8 }}><PlayNowButton /><button className="btn s" onClick={() => navigate("leagues")} style={{ width: "100%" }}>Find a league</button></div>} />
         <Attention items={desk.attention} />

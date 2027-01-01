@@ -7,6 +7,7 @@ import { Portrait, PlayerRow } from "../../ui/game";
 import { lakh } from "../server/squad/shared";
 import { fxLink, nrr, ord, stageName, useLoad, when } from "../server/league/shared";
 import { Desk, Empty, Err, Loading, Muted, Panel, Seam, Stat } from "./parts";
+import { ErrText } from "../../ui/kit";
 
 export function DesktopHome() {
   const me = useServer((s) => s.me);
@@ -19,7 +20,12 @@ export function DesktopHome() {
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const reload = async () => { setLoading(true); const [a, b] = await Promise.all([refreshHome(), refreshSquad()]); setError(a ?? b); setLoading(false); };
-  useEffect(() => { void reload(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // First load on mount: state is set only once both requests settle (loading starts true).
+  useEffect(() => {
+    let live = true;
+    void Promise.all([refreshHome(), refreshSquad()]).then(([a, b]) => { if (live) { setError(a ?? b); setLoading(false); } });
+    return () => { live = false; };
+  }, [refreshHome, refreshSquad]);
 
   const market = useLoad(() => api.auctions({ limit: 6 }), [], 15000);
   const leagues = useLoad(() => api.myLeagues(), []);
@@ -44,9 +50,9 @@ export function DesktopHome() {
           </div>
           {loading && !ready && <Loading what="your club" />}
           {error && !ready && <Err message={error} onRetry={reload} />}
-          {error && ready && <div role="alert" style={{ fontSize: 12, color: "var(--ball-t)" }}>Couldn't refresh: {error}</div>}
+          {error && ready && <ErrText size={12}>Couldn&apos;t refresh: {error}</ErrText>}
           {ready && (next && club ? (
-            <section className="raise glow" aria-label="Next fixture" style={{ padding: 28, background: "#1B2557" }}>
+            <section className="raise glow" aria-label="Next fixture" style={{ padding: 28, background: "var(--hero)" }}>
               <div className="row" style={{ justifyContent: "space-between", flexWrap: "wrap", gap: 8 }}>
                 <span className={live ? "chip live" : "chip"}>{live ? "Live now" : `${next.league_name}, ${stageName(next.stage)} round ${next.round}`}</span>
                 <span className="num" style={{ fontSize: 14, opacity: 0.85 }}>{when(next.scheduled_at)}</span>

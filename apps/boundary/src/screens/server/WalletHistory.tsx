@@ -43,7 +43,7 @@ export function WalletHistory() {
           ))}
         </div>
       </div>
-      {err && <div role="alert" style={{ color: "#FF8A7A", fontSize: 13 }}>{err} <button type="button" className="btn s" style={{ minHeight: 44 }} onClick={() => restart(filter)}>Try again</button></div>}
+      {err && <div role="alert" style={{ color: "var(--err)", fontSize: 13 }}>{err} <button type="button" className="btn s" style={{ minHeight: 44 }} onClick={() => restart(filter)}>Try again</button></div>}
       {!err && !busy && items.length === 0 && <div style={{ color: "var(--muted)", fontSize: 13 }}>No transactions yet.</div>}
       <ol style={{ listStyle: "none", margin: 0, padding: 0 }}>
         {items.map((t, i) => {

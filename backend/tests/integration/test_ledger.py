@@ -123,3 +123,71 @@ def test_idempotency_replay_mismatch_and_atomic_effect(engine: Engine) -> None:
         _, _, replayed = run_idempotent(c, principal=uuid.uuid4(), operation="grant", key="k1",
                                         request={"amt": 11}, handler=lambda: (200, {"x": 1}))
         assert replayed is False
+
+
+def test_reused_business_key_with_different_entries_fails(engine: Engine) -> None:
+    from app.domains.wallet.ledger import LedgerKeyConflict
+
+    with engine.begin() as c:
+        club = _club(c)
+        accts, mint = _welcome(c, club)
+    av = accts[("purse", "available")]
+    key = f"reuse:{club}"
+    with engine.begin() as c:
+        post(c, business_key=key, currency="purse", source="t", reason="t", actor="t",
+             entries=[Entry(mint, -10), Entry(av, 10)])
+    with engine.begin() as c:  # exact same entries: a safe replay
+        _, created = post(c, business_key=key, currency="purse", source="t", reason="t", actor="t",
+                          entries=[Entry(av, 10), Entry(mint, -10)])
+        assert created is False
+    with pytest.raises(LedgerKeyConflict), engine.begin() as c:
+        post(c, business_key=key, currency="purse", source="t", reason="t", actor="t",
+             entries=[Entry(mint, -20), Entry(av, 20)])
+    with engine.begin() as c:
+        assert balance(c, av) == 4010
+
+
+def test_insufficient_funds_constraint_name_is_pinned(engine: Engine) -> None:
+    """post() maps this exact constraint (not message text) to INSUFFICIENT_FUNDS."""
+    from app.domains.wallet.ledger import NON_NEGATIVE_CHECK
+
+    with engine.begin() as c:
+        d = c.execute(text("select pg_get_constraintdef(oid) from pg_constraint where conname=:n "
+                           "and conrelid='ledger_accounts'::regclass"), {"n": NON_NEGATIVE_CHECK}).scalar_one()
+    assert "balance >= 0" in d
+
+
+def test_rejected_handler_is_rolled_back_and_rejection_replayed(engine: Engine) -> None:
+    with engine.begin() as c:
+        club = _club(c)
+        accts, mint = _welcome(c, club)
+    principal, av = uuid.uuid4(), accts[("purse", "available")]
+    calls: list[int] = []
+
+    def handler(c):  # type: ignore[no-untyped-def]
+        calls.append(1)
+        post(c, business_key=f"rej:{principal}", currency="purse", source="t", reason="t", actor="t",
+             entries=[Entry(mint, -5), Entry(av, 5)])
+        raise ApiError(409, Reason.TRADE_CLOSED, "closed")
+
+    for _ in range(2):
+        with engine.begin() as c:
+            status, body, _ = run_idempotent(c, principal=principal, operation="op", key="k-rej",
+                                             request={"x": 1}, handler=lambda c=c: handler(c))
+        assert status == 409 and body["rejection"]["code"] == "TRADE_CLOSED"
+    assert calls == [1]
+    with engine.begin() as c:
+        assert balance(c, av) == 4000
+
+
+def test_retryable_rejection_is_not_stored(engine: Engine) -> None:
+    principal = uuid.uuid4()
+
+    def busy() -> tuple[int, dict[str, object]]:
+        raise ApiError(503, Reason.RETRYABLE, "busy", retryable=True)
+
+    with pytest.raises(ApiError), engine.begin() as c:
+        run_idempotent(c, principal=principal, operation="op", key="k-busy", request={}, handler=busy)
+    with engine.begin() as c:
+        assert c.execute(text("select count(*) from request_receipts where principal=:p"),
+                         {"p": principal}).scalar_one() == 0

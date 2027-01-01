@@ -1,3 +1,4 @@
+/* global __dirname -- a CommonJS build script run by Node, where __dirname exists */
 // Expo's single-page web export ignores +html.tsx, so add the install manifest links here.
 const fs = require('fs');
 const path = require('path');

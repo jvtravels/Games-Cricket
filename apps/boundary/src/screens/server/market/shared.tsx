@@ -3,6 +3,7 @@ import { api, ApiError, type Auction } from "../../../api/client";
 import { Ico } from "../../../ui/art";
 import { back } from "../../../nav";
 import { plainDuration } from "../../../validate";
+import { useDepsKey, useLatest } from "../../../hooks";
 
 export const lakh = (n: number) => (n >= 100 ? `₹${(n / 100).toFixed(n % 100 ? 2 : 0)} Cr` : `₹${n} L`);
 export const errMsg = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong. Try again.");
@@ -11,11 +12,11 @@ export const stepFor = (price: number) => (price < 100 ? 5 : price < 500 ? 10 : 
 
 export type Tone = "err" | "warn" | "info" | "ok";
 const toneStyle = (t: Tone): CSSProperties =>
-  t === "err" ? { border: "1.5px solid var(--ball)", background: "rgba(217,58,38,.08)" }
-  : t === "warn" ? { border: "1.5px dashed var(--bail)", background: "transparent" }
+  t === "err" ? { border: "1.5px solid var(--err)", background: "var(--err-bg)" }
+  : t === "warn" ? { border: "1.5px dashed var(--pitch-t)", background: "transparent" }
   : t === "ok" ? { border: "1px solid var(--pitch)", background: "var(--pitch-d)" }
   : { border: "1px solid var(--line)", background: "var(--card)" };
-const toneText = (t: Tone) => (t === "err" ? "var(--ball-t)" : t === "warn" ? "var(--bail)" : "var(--pitch-t)");
+const toneText = (t: Tone) => (t === "err" ? "var(--err)" : "var(--pitch-t)");
 
 export function State({ tone = "info", icon, label, title, children }: { tone?: Tone; icon: string; label: string; title: string; children?: ReactNode }) {
   return (
@@ -73,15 +74,17 @@ export function useFetched<T>(fn: () => Promise<T>, deps: unknown[], pollMs = 0,
   const [data, setData] = useState<T | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const fnRef = useRef(fn); fnRef.current = fn;
-  const cb = useRef(onData); cb.current = onData;
+  const fnRef = useLatest(fn);
+  const cb = useLatest(onData);
+  // New deps: show loading now (during render, not in an effect), then fetch in the effect below.
+  const [key, changed] = useDepsKey(deps);
+  if (changed) setLoading(true);
   const reload = useCallback(async () => {
     try { const d = await fnRef.current(); setData(d); setError(null); cb.current?.(d); }
     catch (e) { setError(errMsg(e)); }
     finally { setLoading(false); }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
-  useEffect(() => { setLoading(true); void reload(); }, [reload]);
+  }, [fnRef, cb]);
+  useEffect(() => { void reload(); }, [reload, key]);
   useEffect(() => {
     if (!pollMs || !active) return;
     const t = setInterval(() => { if (typeof document === "undefined" || !document.hidden) void reload(); }, pollMs);
@@ -103,6 +106,6 @@ export const mineChip = (a: Auction): { text: string; kind: "lead" | "out" | "se
   return a.i_am_leading ? { text: "Won", kind: "won" } : { text: "Lost", kind: "lost" };
 };
 export function Chip({ c }: { c: NonNullable<ReturnType<typeof mineChip>> }) {
-  const st: CSSProperties = c.kind === "out" ? { background: "#3B1D18", color: "var(--ball-t)", borderColor: "transparent" } : c.kind === "lead" || c.kind === "won" ? { borderColor: "var(--pitch)", color: "var(--pitch-t)" } : {};
+  const st: CSSProperties = c.kind === "out" ? { background: "var(--ink)", color: "var(--paper)", borderColor: "var(--ink)", fontWeight: 700 } : c.kind === "lead" || c.kind === "won" ? { borderColor: "var(--pitch)", color: "var(--pitch-t)" } : {};
   return <span className="chip" style={{ height: 22, fontSize: 12, ...st }}>{c.text}</span>;
 }

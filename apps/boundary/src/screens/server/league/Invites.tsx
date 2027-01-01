@@ -26,7 +26,7 @@ export function InvitesCard({ onJoined }: { onJoined?: () => void }) {
     <section className="raise" aria-label="League invitations" style={{ padding: 12, display: "grid", gap: 10 }}>
       <div className="lbl">League invitations</div>
       {items.map((i) => (
-        <div key={i.id} style={{ display: "grid", gap: 8, borderTop: "1.5px dashed rgba(255,176,32,.35)", paddingTop: 10 }}>
+        <div key={i.id} style={{ display: "grid", gap: 8, borderTop: "1.5px dashed var(--seam-soft)", paddingTop: 10 }}>
           <div>
             <div className="serif" style={{ fontSize: 18, fontWeight: 800 }}>{i.league_name}</div>
             <div className="num" style={{ fontSize: 13, color: "var(--muted)" }}>From {i.from_name}. {i.members} of {i.capacity} clubs, {i.seats_left} seat{i.seats_left === 1 ? "" : "s"} left{i.private ? ", invite only" : ""}.</div>
@@ -37,7 +37,7 @@ export function InvitesCard({ onJoined }: { onJoined?: () => void }) {
           </div>
         </div>
       ))}
-      {msg && <div role="alert" style={{ color: "#FF8A7A", fontSize: 13, fontWeight: 600 }}>{msg}</div>}
+      {msg && <div role="alert" style={{ color: "var(--err)", fontSize: 13, fontWeight: 600 }}>{msg}</div>}
     </section>
   );
 }
@@ -64,7 +64,7 @@ export function InviteFriends({ seasonId, joined }: { seasonId: string; joined: 
         <div key={f.club_id} className="row" style={{ gap: 8, minHeight: 44 }}>
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ fontWeight: 700, fontSize: 14 }}>{f.name}</div>
-            {sent[f.club_id] && <div role="status" style={{ fontSize: 12, color: sent[f.club_id] === "Invited" ? "#8FB0FF" : "#FF8A7A" }}>{sent[f.club_id]}</div>}
+            {sent[f.club_id] && <div role="status" style={{ fontSize: 12, color: sent[f.club_id] === "Invited" ? "#8FB0FF" : "var(--err)" }}>{sent[f.club_id]}</div>}
           </div>
           <Btn kind="s" label={`Invite ${f.name}`} disabled={busy === f.club_id || sent[f.club_id] === "Invited"} onClick={() => send(f)}>{sent[f.club_id] === "Invited" ? "Sent" : "Invite"}</Btn>
         </div>

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Phone } from "../../ui/kit";
+import { Phone, ErrText } from "../../ui/kit";
+import { FieldNote, problemBorder } from "../../ui/field";
 import { navigate } from "../../nav";
 import { api, type NameCheck } from "../../api/client";
 import { useServer } from "../../api/server";
@@ -9,12 +10,14 @@ import { checkName, tidy as tidyText } from "../../validate";
 const input = { height: 54, borderRadius: 6, padding: "0 14px", fontSize: 17, fontWeight: 600, background: "var(--card)", color: "var(--text)", border: "1px solid var(--line)", width: "100%", boxSizing: "border-box" as const, outline: "none" };
 
 type Check = { state: "idle" | "checking" | "done" | "unsure"; result?: NameCheck };
+// An answer is for one name at one attempt; any other answer is stale.
+type Answer = { key: string; state: "done" | "unsure"; result?: NameCheck };
 
 export function CreateClub() {
   const createClub = useServer((s) => s.createClub);
   const [name, setName] = useState(""); const [city, setCity] = useState("");
   const [busy, setBusy] = useState(false); const [err, setErr] = useState("");
-  const [check, setCheck] = useState<Check>({ state: "idle" });
+  const [answer, setAnswer] = useState<Answer | null>(null);
   const [cityOpen, setCityOpen] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const seq = useRef(0);
@@ -24,16 +27,19 @@ export function CreateClub() {
   const nameProblem = checkName(name, 2, 32);
   const localBad = tidy.length > 0 && nameProblem !== null;
   // Debounced availability check; a newer keystroke makes older answers irrelevant.
+  // "idle" and "checking" are derived from the current name, so the effect only sets state when an answer lands.
+  const checkable = tidy.length >= 2 && !localBad;
+  const key = `${nonce}:${tidy}`;
   useEffect(() => {
-    if (tidy.length < 2 || localBad) { setCheck({ state: "idle" }); return; }
+    if (!checkable) return;
     const mine = ++seq.current;
-    setCheck({ state: "checking" });
     const t = setTimeout(async () => {
-      try { const r = await api.nameCheck(tidy); if (mine === seq.current) setCheck({ state: "done", result: r }); }
-      catch (e) { if (mine === seq.current) setCheck({ state: "unsure" }); }
+      try { const r = await api.nameCheck(tidy); if (mine === seq.current) setAnswer({ key, state: "done", result: r }); }
+      catch { if (mine === seq.current) setAnswer({ key, state: "unsure" }); }
     }, 400);
     return () => clearTimeout(t);
-  }, [tidy, localBad, nonce]);
+  }, [tidy, checkable, key]);
+  const check: Check = !checkable ? { state: "idle" } : answer?.key === key ? answer : { state: "checking" };
 
   // The city must be one from the list (no free text); the list gives the canonical spelling.
   const picked = CITIES.find((c) => c.toLowerCase() === tidyText(city).toLowerCase()) ?? null;
@@ -55,7 +61,8 @@ export function CreateClub() {
     : check.state === "checking" ? { tone: "muted", text: "Checking the name…" }
     : check.state === "unsure" ? { tone: "muted", text: "Couldn't check right now. You can still try; the server decides." }
     : r ? { tone: r.available ? "ok" : "bad", text: r.available ? `“${tidy}” is available.` : r.message } : null;
-  const color = status?.tone === "ok" ? "#8FB0FF" : status?.tone === "bad" ? "#FF8A7A" : "var(--muted)";
+  const color = status?.tone === "ok" ? "var(--pitch-t)" : status?.tone === "bad" ? "var(--ink)" : "var(--muted)";
+  const cityBad = !cityOk && cityTidy.length >= 2 && !cityOpen;
 
   return (
     <Phone active="" noTabs>
@@ -63,8 +70,8 @@ export function CreateClub() {
       <div style={{ fontSize: 14, color: "var(--muted)" }}>Your club is permanent and carries its history.</div>
       <label style={{ display: "grid", gap: 6 }}><span className="lbl">Club name</span>
         <input aria-label="Club name" aria-describedby="name-status" aria-invalid={status?.tone === "bad"} maxLength={32} autoComplete="off" autoCapitalize="words" spellCheck={false}
-          value={name} onChange={(e) => { setErr(""); setName(e.target.value); }} style={{ ...input, borderColor: status?.tone === "bad" ? "#D93A26" : "var(--line)" }} /></label>
-      <div id="name-status" role="status" aria-live="polite" style={{ minHeight: 18, fontSize: 13, fontWeight: 600, color }}>{status?.text ?? ""}</div>
+          value={name} onChange={(e) => { setErr(""); setName(e.target.value); }} style={{ ...input, borderColor: problemBorder(status?.tone === "bad") }} /></label>
+      <FieldNote id="name-status" role="status" problem={status?.tone === "bad" ? status.text : null} hint={status?.text ?? ""} style={{ fontWeight: 600, color }} />
       {r && !r.available && r.suggestions.length > 0 && (
         <div className="row" style={{ gap: 8, flexWrap: "wrap" }} aria-label="Name suggestions">
           {r.suggestions.map((s) => <button key={s} type="button" className="btn s" style={{ minHeight: 44 }} onClick={() => setName(s)}>{s}</button>)}
@@ -83,17 +90,17 @@ export function CreateClub() {
           </div>
         )}
       </div>
-      <div role="status" style={{ fontSize: 12, color: !cityOk && cityTidy.length >= 2 && !cityOpen ? "#FF8A7A" : "var(--muted)" }}>{!cityOk && cityTidy.length >= 2 && !cityOpen ? "Pick a city from the list." : "Club name: 2 to 32 characters. Home city: pick from the list."}</div>
-      {err && !confirming && <div role="alert" style={{ color: "#FF8A7A", fontSize: 14, fontWeight: 600 }}>{err}</div>}
+      <FieldNote id="city-note" role="status" problem={cityBad ? "Pick a city from the list." : null} hint="Club name: 2 to 32 characters. Home city: pick from the list." style={{ fontSize: 12 }} />
+      {err && !confirming && <ErrText size={14}>{err}</ErrText>}
       <div style={{ flex: 1 }} />
       <button className="btn p" disabled={busy || !ok} onClick={() => setConfirming(true)} style={{ minHeight: 56, fontSize: 17, opacity: busy || !ok ? 0.6 : 1 }}>Continue</button>
       {confirming && (
-        <div role="dialog" aria-modal="true" aria-label="Confirm your club" style={{ position: "absolute", inset: 0, background: "rgba(11,12,18,.86)", display: "grid", alignItems: "end", zIndex: 20 }}>
-          <div className="raise" style={{ padding: 18, display: "grid", gap: 12, borderRadius: "12px 12px 0 0" }}>
+        <div role="dialog" aria-modal="true" aria-label="Confirm your club" style={{ position: "absolute", inset: 0, background: "var(--scrim)", display: "grid", alignItems: "end", zIndex: 20 }}>
+          <div className="raise" style={{ padding: 18, display: "grid", gap: 12, borderRadius: "6px 6px 0 0" }}>
             <div className="serif" style={{ fontSize: 24, fontWeight: 800 }}>Create {tidy}?</div>
             <div style={{ fontSize: 15 }}>Home city: <b>{cityTidy}</b></div>
             <div style={{ fontSize: 14, color: "var(--muted)" }}>The name and city are permanent. Other players will see them, and every result stays attached to this club.</div>
-            {err && <div role="alert" style={{ color: "#FF8A7A", fontSize: 14, fontWeight: 600 }}>{err}</div>}
+            {err && <ErrText size={14}>{err}</ErrText>}
             <button className="btn p" disabled={busy} onClick={submit} style={{ minHeight: 54, fontSize: 16 }}>{busy ? "Creating…" : "Yes, create my club"}</button>
             <button className="btn g" disabled={busy} onClick={() => setConfirming(false)} style={{ minHeight: 44 }}>Go back and edit</button>
           </div>

@@ -10,7 +10,7 @@ type Seen = { key: string; label: string; score: string; items: string[] };
 
 const Wrap = ({ children }: { children: React.ReactNode }) => <Phone active="" wideMax={1360}>{children}</Phone>;
 
-const ballColor = (x: string) => (x === "W" ? "var(--ball)" : x === "4" || x === "6" ? "var(--pitch)" : "var(--field)");
+const ballColor = (x: string) => (x === "W" ? "var(--ink)" : x === "4" || x === "6" ? "var(--pitch)" : "var(--field)");
 
 function Scoreboard({ lv, fx, myName }: { lv: Live; fx: Fixture; myName: string }) {
   const s = lv.score;
@@ -20,7 +20,7 @@ function Scoreboard({ lv, fx, myName }: { lv: Live; fx: Fixture; myName: string 
   const rate = s.balls > 0 ? ((s.runs / s.balls) * 6).toFixed(2) : "-";
   const req = need !== null && left > 0 ? ((need / left) * 6).toFixed(2) : "-";
   return (
-    <section className="card" aria-label="Scoreboard" style={{ padding: "20px 28px", background: "#1B2557", color: "#fff", border: 0 }}>
+    <section className="card" aria-label="Scoreboard" style={{ padding: "20px 28px", background: "var(--hero)", color: "var(--on-pitch)", border: 0 }}>
       <div className="row" style={{ justifyContent: "space-between", gap: 12 }}>
         <span className={lv.status === "live" ? "chip live" : "chip"}>{lv.status === "live" ? `Live, innings ${lv.innings}, over ${overs(s.balls)}` : "Match complete"}</span>
         <span style={{ fontSize: 14, opacity: 0.85 }}>{s.target !== null ? `${bat} chasing ${s.target}` : `${bat} batting first`}</span>
@@ -49,7 +49,7 @@ function Timeline({ rows }: { rows: Seen[] }) {
         <div key={r.key} className="row" style={{ gap: 12, flexWrap: "wrap", padding: "8px 0", borderTop: "1px dashed var(--line)" }} aria-label={`${r.label}, ${r.score}: ${r.items.join(", ")}`}>
           <span className="lbl" style={{ minWidth: 70 }}>{r.label}</span>
           <div className="row" style={{ gap: 6, flex: 1, flexWrap: "wrap" }}>
-            {r.items.map((x, i) => <span key={i} className="num serif" style={{ minWidth: 34, height: 34, display: "grid", placeItems: "center", borderRadius: 17, fontWeight: 800, fontSize: 15, background: ballColor(x), color: "#fff" }}>{x}</span>)}
+            {r.items.map((x, i) => <span key={i} className="num serif" style={{ minWidth: 34, height: 34, display: "grid", placeItems: "center", borderRadius: 17, fontWeight: 800, fontSize: 15, background: ballColor(x), color: x === "W" ? "var(--paper)" : "var(--on-pitch)" }}>{x}</span>)}
           </div>
           <span className="serif num" style={{ fontWeight: 800, fontSize: 18 }}>{r.score}</span>
         </div>
@@ -72,11 +72,11 @@ export function DesktopLive() {
   const [, bump] = useState(0);
   const [seen, setSeen] = useState<Seen[]>([]);
   const lo = lv?.last_over ?? null;
-  useEffect(() => {
-    if (!lo) return;
-    const key = `${lo.innings}-${lo.over_no}`;
-    setSeen((p) => (p.some((x) => x.key === key) ? p : [...p, { key, label: `Over ${(lo.over_no % 20) + 1}`, score: lo.score, items: lo.outcomes.map(outcomeSym) }]));
-  }, [lo?.innings, lo?.over_no]); // eslint-disable-line react-hooks/exhaustive-deps
+  // Each new completed over is appended once, during render (no effect needed; the guard stops it repeating).
+  const loKey = lo ? `${lo.innings}-${lo.over_no}` : null;
+  if (lo && loKey && !seen.some((x) => x.key === loKey)) {
+    setSeen([...seen, { key: loKey, label: `Over ${(lo.over_no % 20) + 1}`, score: lo.score, items: lo.outcomes.map(outcomeSym) }]);
+  }
 
   if (fx.loading && !f) return <Wrap><Loading what="the match" /></Wrap>;
   if (fx.error) return <Wrap><ErrorBox message={fx.error} onRetry={fx.reload} /></Wrap>;

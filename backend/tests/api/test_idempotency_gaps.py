@@ -84,3 +84,18 @@ def test_concurrent_listing_of_same_player_creates_one_auction(client: TestClien
     with engine.begin() as c:
         n = c.execute(text("select count(*) from auctions where player_id=:p and status='open'"), {"p": pid}).scalar_one()
     assert n == 1
+
+
+def test_deterministic_rejection_is_stored_and_replayed(client: TestClient, mk_trade, engine: Engine) -> None:  # type: ignore[no-untyped-def]
+    a, b, sa, sb = _pair(client, mk_trade, engine)
+    oid = _offer(a, b, [sa[-1]["id"]], [sb[-1]["id"]]).json()["id"]
+    first = _post(a, f"/v1/trades/{oid}/accept", key="reject-key-0001")  # proposer cannot accept
+    assert first.status_code == 403 and first.json()["code"] == "FORBIDDEN"
+    again = _post(a, f"/v1/trades/{oid}/accept", key="reject-key-0001")
+    assert again.status_code == 403 and again.json()["code"] == "FORBIDDEN"
+    assert again.json()["message"] == first.json()["message"]
+    with engine.begin() as c:
+        row = c.execute(text("select http_status from request_receipts where idempotency_key='reject-key-0001' "
+                             "and operation=:o"), {"o": f"POST /v1/trades/{oid}/accept"}).one()
+    assert row.http_status == 403
+    assert client.get(f"/v1/trades/{oid}", headers=auth(a.tok)).json()["status"] == "open"

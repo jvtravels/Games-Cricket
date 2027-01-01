@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Phone } from "../../../ui/kit";
 import { navigate } from "../../../nav";
 import { accountApi } from "../../../api/account";
@@ -22,8 +22,8 @@ export function ServerActivity() {
   const lastRead = data?.last_read_seq ?? 0;
   const top = data?.items[0]?.seq ?? 0;
   // Mark read once the list is on screen; the unread markers stay for this visit.
-  const seen = useRef<number | null>(null);
-  if (data && seen.current === null) seen.current = lastRead;
+  const [seen, setSeen] = useState<number | null>(null);
+  if (data && seen === null) setSeen(lastRead);
   useEffect(() => {
     if (!data || top <= 0 || top <= lastRead || marked.current >= top) return;
     marked.current = top;
@@ -38,7 +38,7 @@ export function ServerActivity() {
       {data && data.items.length === 0 && <State icon="bell" label="Nothing yet" title="No activity yet">Auction results, trade offers and league updates appear here.</State>}
       {data?.items.map((i) => {
         const group = LABEL[i.kind];
-        const fresh = i.seq > (seen.current ?? lastRead);
+        const fresh = i.seq > (seen ?? lastRead);
         const price = typeof i.data.price_lakh === "number" ? ` Price ${lakh(i.data.price_lakh)}.` : "";
         const fee = typeof i.data.fee_lakh === "number" && i.data.fee_lakh > 0 ? ` Fee ${lakh(i.data.fee_lakh)}.` : "";
         const aid = typeof i.data.auction_id === "string" ? i.data.auction_id : null;

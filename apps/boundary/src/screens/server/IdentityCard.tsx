@@ -42,7 +42,7 @@ export function IdentityCard({ name = "Your club", onChange }: { name?: string; 
       {group("Kit second colour", "kit_secondary", id.options.colors, true)}
       {group("Kit pattern", "kit_pattern", id.options.patterns)}
       {group("Manager avatar", "avatar", id.options.avatars)}
-      {err && <div role="alert" style={{ color: "#FF8A7A", fontSize: 13, fontWeight: 600 }}>{err}</div>}
+      {err && <div role="alert" style={{ color: "var(--err)", fontSize: 13, fontWeight: 600 }}>{err}</div>}
     </section>
   );
 }

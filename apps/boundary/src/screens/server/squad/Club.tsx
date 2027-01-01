@@ -4,8 +4,7 @@ import { Ico } from "../../../ui/art";
 import { Credit3, Coin3 } from "../../../ui/art3d";
 import { Crest } from "../../../ui/GroupSquad";
 import { navigate } from "../../../nav";
-import { signOut } from "../../../auth";
-import { useServer } from "../../../api/server";
+import { signOutAndForget, useServer } from "../../../api/server";
 import { Btn } from "../../squad/common";
 import { lakh } from "./shared";
 import { FriendsCard } from "../FriendsCard";
@@ -21,7 +20,7 @@ export function ServerClub() {
   const w = useServer((s) => s.wallet);
   const [busy, setBusy] = useState(false);
   const [ident, setIdent] = useState<Identity | null>(null);
-  const out = async () => { setBusy(true); try { await signOut(); } finally { useServer.getState().clear(); setBusy(false); navigate("s01"); } };
+  const out = async () => { setBusy(true); try { await signOutAndForget(); } finally { setBusy(false); navigate("s01"); } };
   const links: [string, string, string][] = [["coin", "Wallet and ledger", "s41"], ["trophy", "Club history and trophies", "s39"], ["swap", "Match plan", "s20"], ["user", "Captaincy", "s54"], ["lock", "Settings, data and delete account", "s47"]];
   return (
     <Phone active="Club">

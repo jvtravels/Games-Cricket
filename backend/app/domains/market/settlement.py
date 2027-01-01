@@ -14,6 +14,7 @@ from app.domains.market.auctions import followers, notify, over_pair_cap
 from app.domains.players.starter import MAX_ROSTER, roster_for_engine, roster_legal_without
 from app.domains.wallet.ledger import Entry, ensure_club_accounts, post, system_account
 from app.engine.v3 import engine as v3
+from app.workers import sweep
 from app.workers.queue import Job, enqueue, outbox_add
 
 
@@ -156,5 +157,8 @@ def settle_due(engine: Engine, limit: int = 50) -> dict[str, str]:
         {"n": limit})])
     out: dict[str, str] = {}
     for i in ids:
-        out[str(i)] = run_in_transaction(engine, lambda c, i=i: settle_auction(c, i))  # type: ignore[misc]
+        r = sweep.item("auction.settle", i, lambda i=i: run_in_transaction(  # type: ignore[misc]
+            engine, lambda c: settle_auction(c, i)))
+        if r is not None:
+            out[str(i)] = r
     return out

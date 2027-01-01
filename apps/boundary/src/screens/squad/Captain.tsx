@@ -20,7 +20,7 @@ export function CaptainScreen() {
       <BackBtn />
       {issues.map((n) => <Notice key={n.i} icon="lock" tone="warn" title={n.title} body={n.body} />)}
       <div className="raise glow row" style={{ padding: 10, gap: 10 }} aria-label={`Captain: ${cap ? cap.name : "none"}`}>
-        {cap ? <Portrait n={cap.name} size={46} round /> : <span style={{ width: 46, height: 46, borderRadius: 46, border: "2px dashed var(--bail)" }} />}
+        {cap ? <Portrait n={cap.name} size={46} round /> : <span style={{ width: 46, height: 46, borderRadius: 46, border: "2px dashed var(--pitch-t)" }} />}
         <div><div className="lbl">Captain</div><div className="serif" style={{ fontSize: 18, fontWeight: 800 }}>{cap ? cap.name : "Not chosen"}</div></div>
       </div>
       <div className="raise" style={{ padding: "0 8px" }} role="radiogroup" aria-label="Captain">

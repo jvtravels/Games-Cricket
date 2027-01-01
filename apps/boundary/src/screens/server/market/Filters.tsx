@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from "react";
 import type { MarketCriteria } from "../../../api/client";
+import { ErrText } from "../../../ui/kit";
 
 type Sort = NonNullable<MarketCriteria["sort"]>;
 type Status = NonNullable<MarketCriteria["status"]>;
@@ -109,7 +110,7 @@ export function Filters({ id, value, onApply, onClose }: { id: string; value: Ma
           </div>
         )}
       </div>
-      {bad.length > 0 && <div role="alert" style={{ fontSize: 13, color: "var(--ball-t)" }}>{bad.join(" and ")}: &ldquo;From&rdquo; is higher than &ldquo;To&rdquo;.</div>}
+      {bad.length > 0 && <ErrText size={13}>{bad.join(" and ")}: &ldquo;From&rdquo; is higher than &ldquo;To&rdquo;.</ErrText>}
       <div className="div" />
       <div className="row" style={{ gap: 8 }}>
         <button type="button" className="btn p" style={{ flex: 1, minHeight: 48 }} disabled={bad.length > 0} onClick={() => onApply(clean(d))}>Show results</button>

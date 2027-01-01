@@ -24,7 +24,7 @@ export function PlayerPicker({ players, current, onPick }: { players: Player[]; 
     <div style={{ display: "flex", gap: 8, overflowX: "auto", paddingBottom: 4 }} role="listbox" aria-label="Choose player">
       {players.map((x) => (
         <button key={x.id} type="button" role="option" aria-selected={x.id === current} aria-label={`${x.name}, rating ${x.rating}`} onClick={() => onPick(x.id)}
-          style={{ all: "unset", cursor: "pointer", flex: "none", borderRadius: 8, padding: 3, minWidth: 48, minHeight: 48, boxSizing: "border-box", outline: x.id === current ? "2px solid var(--pitch-t)" : "2px solid transparent" }}>
+          style={{ all: "unset", cursor: "pointer", flex: "none", borderRadius: 6, padding: 3, minWidth: 48, minHeight: 48, boxSizing: "border-box", outline: x.id === current ? "2px solid var(--pitch-t)" : "2px solid transparent" }}>
           <Portrait n={x.name} size={48} />
         </button>
       ))}

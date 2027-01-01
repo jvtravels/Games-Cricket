@@ -10,12 +10,12 @@ import { Ico } from "./art";
 type Tone = "err" | "warn" | "info" | "ok";
 
 const toneStyle = (t: Tone): CSSProperties =>
-  t === "err" ? { border: "1.5px solid var(--ball)", background: "rgba(217,58,38,.08)" }
-  : t === "warn" ? { border: "1.5px dashed var(--bail)", background: "transparent" }
+  t === "err" ? { border: "1.5px solid var(--err)", background: "var(--err-bg)" }
+  : t === "warn" ? { border: "1.5px dashed var(--pitch-t)", background: "transparent" }
   : t === "ok" ? { border: "1px solid var(--pitch)", background: "var(--pitch-d)" }
   : { border: "1px solid var(--line)", background: "var(--card)" };
 
-const toneText = (t: Tone) => (t === "err" ? "var(--ball-t)" : t === "warn" ? "var(--bail)" : "var(--pitch-t)");
+const toneText = (t: Tone) => (t === "err" ? "var(--err)" : "var(--pitch-t)");
 
 /* Statement card: icon, headline with a text state label, then plain explanation. */
 function State({ tone = "info", icon, label, title, children, style }: { tone?: Tone; icon: string; label: string; title: string; children?: ReactNode; style?: CSSProperties }) {
@@ -161,11 +161,11 @@ export function E04BidInsufficient() {
       <div className="card" style={{ padding: "8px 14px" }}>
         <KV k="Your maximum" v="CR 120" />
         <KV k="Spendable credits" v="CR 85" />
-        <KV k="Short by" v={<span style={{ color: "var(--ball-t)" }}>CR 35</span>} />
+        <KV k="Short by" v={<span style={{ fontWeight: 800 }}>CR 35</span>} />
         <KV k="Held for this bid" v="CR 0" />
       </div>
       <div className="card row" style={{ padding: 12, gap: 12, alignItems: "flex-start", borderStyle: "dashed" }}>
-        <span style={{ color: "var(--bail)", flex: "none" }}><Ico n="clock" size={22} /></span>
+        <span style={{ color: "var(--pitch-t)", flex: "none" }}><Ico n="clock" size={22} /></span>
         <div>
           <div style={{ fontWeight: 700, fontSize: 15 }}>Your next grant is 75 CR</div>
           <div style={{ fontSize: 13, color: "var(--muted)" }}>Grants arrive every 28 days. The next one lands in 12 days. Credits are earned in play, never sold.</div>
@@ -190,7 +190,7 @@ export function E05BidRosterFull() {
           <span style={{ fontSize: 14, color: "var(--muted)" }}>Squad slots used</span>
           <span className="num" style={{ fontWeight: 800 }}>22 of 22</span>
         </div>
-        <Meter v={22} max={22} color="var(--ball)" />
+        <Meter v={22} max={22} color="var(--pitch)" />
         <KV k="Held for this bid" v="CR 0" />
       </div>
       <div style={{ fontSize: 14, color: "var(--muted)", padding: "0 2px" }}>Free a slot, then come back. The auction ends in 00:41:20.</div>
@@ -225,17 +225,18 @@ export function E06BidTimeout() {
   );
 }
 
+const StaleRow = ({ slot, mine, newer }: { slot: string; mine: string; newer: string }) => (
+  <div style={{ display: "grid", gap: 2, padding: "8px 0", borderTop: "1px solid var(--line)" }}>
+    <div className="lbl">{slot}</div>
+    <div className="row" style={{ justifyContent: "space-between", fontSize: 14, gap: 8 }}>
+      <span style={{ color: "var(--muted)", textDecoration: "line-through" }}>{mine}</span>
+      <span style={{ fontWeight: 700 }}>{newer}</span>
+    </div>
+  </div>
+);
+
 /* ---------- E07 Lineup stale, 409 ---------- */
 export function E07LineupStale() {
-  const Row = ({ slot, mine, newer }: { slot: string; mine: string; newer: string }) => (
-    <div style={{ display: "grid", gap: 2, padding: "8px 0", borderTop: "1px solid var(--line)" }}>
-      <div className="lbl">{slot}</div>
-      <div className="row" style={{ justifyContent: "space-between", fontSize: 14, gap: 8 }}>
-        <span style={{ color: "var(--muted)", textDecoration: "line-through" }}>{mine}</span>
-        <span style={{ fontWeight: 700 }}>{newer}</span>
-      </div>
-    </div>
-  );
   return (
     <Phone active="Squad" title="Lineup" sub="Next fixture: Harbour Hawks, Sat 7:30 pm">
       <State tone="warn" icon="swap" label="Newer lineup found" title="Another device saved a newer lineup">
@@ -246,10 +247,10 @@ export function E07LineupStale() {
           <span className="lbl">What changed</span>
           <span className="lbl">Your edit, then newer</span>
         </div>
-        <Row slot="Opener 2" mine="Ilya Brandt" newer="Mateo Salgado" />
-        <Row slot="Wicketkeeper" mine="Noor Hadley" newer="Wren Castell" />
-        <Row slot="Bowler 5" mine="Dara Okonjo" newer="Sami Karlsen" />
-        <Row slot="Captain" mine="Mateo Salgado" newer="Mateo Salgado" />
+        <StaleRow slot="Opener 2" mine="Ilya Brandt" newer="Mateo Salgado" />
+        <StaleRow slot="Wicketkeeper" mine="Noor Hadley" newer="Wren Castell" />
+        <StaleRow slot="Bowler 5" mine="Dara Okonjo" newer="Sami Karlsen" />
+        <StaleRow slot="Captain" mine="Mateo Salgado" newer="Mateo Salgado" />
       </div>
       <div style={{ fontSize: 13, color: "var(--muted)", padding: "0 2px" }}>Nothing was lost. Your unsaved edits stay on screen until you reload.</div>
       <Btn>Reload the newer lineup</Btn>
@@ -258,28 +259,29 @@ export function E07LineupStale() {
   );
 }
 
+const CheckRow = ({ ok, t, d }: { ok: boolean; t: string; d: string }) => (
+  <div className="row" style={{ gap: 10, alignItems: "flex-start", padding: "9px 0", borderTop: "1px solid var(--line)" }}>
+    <span style={{ color: ok ? "var(--pitch-t)" : "var(--err)", flex: "none", marginTop: 1 }}><Ico n={ok ? "shield" : "bell"} size={20} /></span>
+    <div style={{ flex: 1 }}>
+      <div style={{ fontWeight: 700, fontSize: 15 }}>{t}</div>
+      <div style={{ fontSize: 13, color: ok ? "var(--muted)" : "var(--ink)" }}>{d}</div>
+    </div>
+    <span className="chip" style={{ borderColor: ok ? "var(--line)" : "var(--err)", color: "var(--ink)", fontWeight: ok ? 600 : 700 }}>{ok ? "Ready" : "Needs a fix"}</span>
+  </div>
+);
+
 /* ---------- E08 Lineup invalid ---------- */
 export function E08LineupInvalid() {
-  const Check = ({ ok, t, d }: { ok: boolean; t: string; d: string }) => (
-    <div className="row" style={{ gap: 10, alignItems: "flex-start", padding: "9px 0", borderTop: "1px solid var(--line)" }}>
-      <span style={{ color: ok ? "var(--pitch-t)" : "var(--ball-t)", flex: "none", marginTop: 1 }}><Ico n={ok ? "shield" : "bell"} size={20} /></span>
-      <div style={{ flex: 1 }}>
-        <div style={{ fontWeight: 700, fontSize: 15 }}>{t}</div>
-        <div style={{ fontSize: 13, color: ok ? "var(--muted)" : "var(--ball-t)" }}>{d}</div>
-      </div>
-      <span className="chip" style={{ borderColor: ok ? "var(--line)" : "var(--ball)", color: ok ? "var(--ink)" : "var(--ball-t)" }}>{ok ? "Ready" : "Needs a fix"}</span>
-    </div>
-  );
   return (
     <Phone active="Squad" title="Lineup" sub="Next fixture: Harbour Hawks, Sat 7:30 pm">
       <State tone="err" icon="bell" label="Lineup not saved" title="Two things need fixing before you can save">
         A valid lineup has 11 players, 1 wicketkeeper and at least 5 bowling options.
       </State>
       <div className="card" style={{ padding: "4px 14px 6px" }}>
-        <Check ok t="Eleven players picked" d="11 of 11" />
-        <Check ok={false} t="Wicketkeeper" d="0 of 1. Pick a keeper from your squad." />
-        <Check ok={false} t="Bowling options" d="3 of 5 listed. Add 2 more who can bowl." />
-        <Check ok t="Captain chosen" d="Mateo Salgado" />
+        <CheckRow ok t="Eleven players picked" d="11 of 11" />
+        <CheckRow ok={false} t="Wicketkeeper" d="0 of 1. Pick a keeper from your squad." />
+        <CheckRow ok={false} t="Bowling options" d="3 of 5 listed. Add 2 more who can bowl." />
+        <CheckRow ok t="Captain chosen" d="Mateo Salgado" />
       </div>
       <Btn>Pick a wicketkeeper</Btn>
       <Btn k="s">Add 2 bowlers</Btn>
@@ -310,44 +312,46 @@ export function E09HomeNoLeague() {
   );
 }
 
+const HintRow = ({ icon, t, d }: { icon: string; t: string; d: string }) => (
+  <div className="card row" style={{ gap: 12, padding: 12, minHeight: 64 }}>
+    <span style={{ color: "var(--pitch-t)", flex: "none" }}><Ico n={icon} size={24} /></span>
+    <div style={{ flex: 1 }}>
+      <div style={{ fontWeight: 700, fontSize: 15 }}>{t}</div>
+      <div style={{ fontSize: 12, color: "var(--muted)" }}>{d}</div>
+    </div>
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M9 5l7 7-7 7" /></svg>
+  </div>
+);
+
 /* ---------- E10 Home with no fixture ---------- */
 export function E10HomeNoFixture() {
-  const S = ({ icon, t, d }: { icon: string; t: string; d: string }) => (
-    <div className="card row" style={{ gap: 12, padding: 12, minHeight: 64 }}>
-      <span style={{ color: "var(--pitch-t)", flex: "none" }}><Ico n={icon} size={24} /></span>
-      <div style={{ flex: 1 }}>
-        <div style={{ fontWeight: 700, fontSize: 15 }}>{t}</div>
-        <div style={{ fontSize: 12, color: "var(--muted)" }}>{d}</div>
-      </div>
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" strokeWidth="2" strokeLinecap="round" aria-hidden><path d="M9 5l7 7-7 7" /></svg>
-    </div>
-  );
   return (
     <Phone active="Home" title="Home" sub="Marlow XI, Harbour Premier">
       <State icon="clock" label="Quiet week" title="No fixture until Mon 6 Jan">
         Round 7 has finished and round 8 opens Monday. Your lineup is saved and will carry over.
       </State>
       <div className="lbl" style={{ padding: "2px 2px 0" }}>Good ways to use the break</div>
-      <S icon="train" t="Train a player" d="2 of 3 weekly sessions used, next in 3h 20m" />
-      <S icon="scout" t="Browse the market" d="6 auctions end today" />
-      <S icon="bat" t="Replay the tutorial" d="5 minutes, no cost, no rewards at stake" />
+      <HintRow icon="train" t="Train a player" d="2 of 3 weekly sessions used, next in 3h 20m" />
+      <HintRow icon="scout" t="Browse the market" d="6 auctions end today" />
+      <HintRow icon="bat" t="Replay the tutorial" d="5 minutes, no cost, no rewards at stake" />
       <Btn k="s">View league table</Btn>
     </Phone>
   );
 }
 
+const OfflineAction = ({ label, reason }: { label: string; reason: string }) => (
+  <div style={{ display: "grid", gap: 4 }}>
+    <Btn k="s" disabled>{label}</Btn>
+    <div className="row" style={{ gap: 6, fontSize: 12, color: "var(--muted)", justifyContent: "center" }}><Ico n="lock" size={14} />{reason}</div>
+  </div>
+);
+
 /* ---------- E11 Offline read only ---------- */
 export function E11OfflineSquad() {
-  const W = ({ label, reason }: { label: string; reason: string }) => (
-    <div style={{ display: "grid", gap: 4 }}>
-      <Btn k="s" disabled>{label}</Btn>
-      <div className="row" style={{ gap: 6, fontSize: 12, color: "var(--muted)", justifyContent: "center" }}><Ico n="lock" size={14} />{reason}</div>
-    </div>
-  );
   return (
     <Phone active="Squad" title="Squad" sub="22 players, saved copy">
-      <div role="status" className="row" style={{ gap: 10, padding: "10px 12px", borderRadius: 6, border: "1.5px dashed var(--bail)", alignItems: "flex-start" }}>
-        <span style={{ color: "var(--bail)", flex: "none" }}><Ico n="bell" size={20} /></span>
+      <div role="status" className="row" style={{ gap: 10, padding: "10px 12px", borderRadius: 6, border: "1.5px dashed var(--pitch-t)", alignItems: "flex-start" }}>
+        <span style={{ color: "var(--pitch-t)", flex: "none" }}><Ico n="bell" size={20} /></span>
         <div>
           <div style={{ fontWeight: 700, fontSize: 15 }}>Offline. Showing saved data from 9:41</div>
           <div style={{ fontSize: 12, color: "var(--muted)" }}>You can read your squad. Changes need a connection.</div>
@@ -357,8 +361,8 @@ export function E11OfflineSquad() {
       <PlayerRow n="Sami Karlsen" role="Fast bowler" ovr={77} form="flat" h={56} />
       <PlayerRow n="Wren Castell" role="Wicketkeeper" ovr={71} form="down" h={56} />
       <PlayerRow n="Dara Okonjo" role="Spinner" ovr={75} form="up" h={56} />
-      <W label="Save lineup" reason="Needs a connection to save" />
-      <W label="Release player" reason="Needs a connection to confirm" />
+      <OfflineAction label="Save lineup" reason="Needs a connection to save" />
+      <OfflineAction label="Release player" reason="Needs a connection to confirm" />
     </Phone>
   );
 }
@@ -571,17 +575,18 @@ export function E18Maintenance() {
   );
 }
 
+const TabsBig = () => (
+  <nav className="row" style={{ height: 84, background: "var(--card)", borderTop: "1px solid var(--line)", justifyContent: "space-around", paddingBottom: 10 }} aria-label="Primary, labels shown for the active tab only at this text size">
+    {(["Home", "Market", "Squad", "Leagues", "Club"] as const).map((t, i) => (
+      <div key={t} style={{ display: "grid", justifyItems: "center", gap: 2, minWidth: 52, minHeight: 52, color: i === 0 ? "var(--pitch-t)" : "var(--muted)", fontSize: 14, fontWeight: 700, alignContent: "center" }} aria-label={t}>
+        <Icon n={t} />{i === 0 ? t : ""}
+      </div>
+    ))}
+  </nav>
+);
+
 /* ---------- E19 Large system text (200%) ---------- */
 export function E19LargeText() {
-  const TabsBig = () => (
-    <nav className="row" style={{ height: 84, background: "var(--card)", borderTop: "1px solid var(--line)", justifyContent: "space-around", paddingBottom: 10 }} aria-label="Primary, labels shown for the active tab only at this text size">
-      {(["Home", "Market", "Squad", "Leagues", "Club"] as const).map((t, i) => (
-        <div key={t} style={{ display: "grid", justifyItems: "center", gap: 2, minWidth: 52, minHeight: 52, color: i === 0 ? "var(--pitch-t)" : "var(--muted)", fontSize: 14, fontWeight: 700, alignContent: "center" }} aria-label={t}>
-          <Icon n={t} />{i === 0 ? t : ""}
-        </div>
-      ))}
-    </nav>
-  );
   return (
     <Bp style={{ width: 390, height: 844, display: "flex", flexDirection: "column", overflow: "hidden", borderRadius: 36, border: "8px solid #000" }}>
       <div className="row num" style={{ justifyContent: "space-between", padding: "10px 24px 0", fontSize: 13, fontWeight: 700 }}><span>9:41</span><span>5G ▮▮▮</span></div>
@@ -607,16 +612,17 @@ export function E19LargeText() {
   );
 }
 
+const DeleteList = ({ title, items, tone }: { title: string; items: string[]; tone: "err" | "line" }) => (
+  <div className="card" style={{ padding: 12, flex: 1, borderColor: tone === "err" ? "var(--err)" : "var(--line)", minWidth: 0 }}>
+    <div style={{ fontWeight: 800, fontSize: 14, marginBottom: 6, color: "var(--ink)" }}>{title}</div>
+    <div style={{ display: "grid", gap: 4 }}>
+      {items.map((x) => <div key={x} style={{ fontSize: 13, lineHeight: 1.3 }}>{x}</div>)}
+    </div>
+  </div>
+);
+
 /* ---------- E20 Delete account confirm ---------- */
 export function E20DeleteAccount() {
-  const List = ({ title, items, tone }: { title: string; items: string[]; tone: "ball" | "line" }) => (
-    <div className="card" style={{ padding: 12, flex: 1, borderColor: tone === "ball" ? "var(--ball)" : "var(--line)", minWidth: 0 }}>
-      <div style={{ fontWeight: 800, fontSize: 14, marginBottom: 6, color: tone === "ball" ? "var(--ball-t)" : "var(--ink)" }}>{title}</div>
-      <div style={{ display: "grid", gap: 4 }}>
-        {items.map((x) => <div key={x} style={{ fontSize: 13, lineHeight: 1.3 }}>{x}</div>)}
-      </div>
-    </div>
-  );
   return (
     <Phone active="" noTabs title="Delete account" sub="Club, then profile">
       <State tone="err" icon="bell" label="Cannot be undone" title="Deleting is permanent">
@@ -635,10 +641,10 @@ export function E20DeleteAccount() {
         <div className="row" style={{ minHeight: 44, borderRadius: 6, border: "1px solid var(--line)", background: "var(--field)", padding: "0 12px", fontSize: 14, color: "var(--muted)" }}>Password</div>
       </div>
       <div className="row" style={{ gap: 8, alignItems: "stretch" }}>
-        <List title="Removed" tone="ball" items={["Email and sign-in", "Credits and Coins", "Private bids, tactics and policies"]} />
-        <List title="Kept" tone="line" items={["Public match history, shown as Former manager", "League tables stay accurate"]} />
+        <DeleteList title="Removed" tone="err" items={["Email and sign-in", "Credits and Coins", "Private bids, tactics and policies"]} />
+        <DeleteList title="Kept" tone="line" items={["Public match history, shown as Former manager", "League tables stay accurate"]} />
       </div>
-      <button className="btn s" disabled aria-disabled style={{ width: "100%", borderColor: "var(--ball)", color: "var(--ball-t)", opacity: 0.55, cursor: "not-allowed" }}>Delete my account</button>
+      <button className="btn s" disabled aria-disabled style={{ width: "100%", opacity: 0.55, cursor: "not-allowed" }}>Delete my account</button>
       <div style={{ fontSize: 12, color: "var(--muted)", textAlign: "center" }}>Unlocks after you re-enter your password.</div>
       <Btn k="g">Keep my account</Btn>
     </Phone>

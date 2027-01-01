@@ -1,7 +1,8 @@
-import { clearOffline } from "./offline";
+import { forgetLocalData } from "./local";
 import { create } from "zustand";
 import { api, ApiError, onWaking, setTokenProvider, type Me, type Roster, type Wallet, type Lineup, type Tactics, type Inbox, type CalendarItem } from "./client";
-import { accessToken } from "../auth";
+import { accessToken, signOut } from "../auth";
+import { useGame } from "../store";
 
 setTokenProvider(accessToken);
 
@@ -33,7 +34,7 @@ export const useServer = create<ServerState>((set, get) => ({
     try { const [wallet, calendar, inbox] = await Promise.all([api.wallet(), api.calendar(), api.inbox()]); set({ wallet, calendar, inbox }); return null; }
     catch (e) { return msg(e); }
   },
-  clear: () => { clearOffline(); set({ status: "idle", error: null, me: null, wallet: null, roster: null, lineup: null, tactics: null, inbox: null, calendar: null }); },
+  clear: () => { forgetLocalData(); set({ status: "idle", error: null, me: null, wallet: null, roster: null, lineup: null, tactics: null, inbox: null, calendar: null }); },
   load: async () => {
     set({ status: "loading", error: null });
     try {
@@ -50,3 +51,10 @@ export const useServer = create<ServerState>((set, get) => ({
 }));
 
 onWaking((waking) => useServer.setState({ waking }));
+
+/** Sign out and forget this account on the device: server state, the offline copy, pending write intents and
+ *  the signed-in flags. The next boot then starts at sign-in instead of calling the API without a session. */
+export async function signOutAndForget() {
+  try { await signOut(); }
+  finally { useServer.getState().clear(); useGame.setState({ user: null, onboarded: false }); }
+}

@@ -20,6 +20,7 @@ from app.domains.clubs.tactics import plan_for_engine
 from app.domains.leagues.schedule import _place, matchdays
 from app.domains.wallet.ledger import Entry, ensure_club_accounts, post, system_account
 from app.engine.registry import engine_for, new_match_version
+from app.workers import sweep
 from app.workers.queue import outbox_add
 
 ENGINE_VERSION = "v3"
@@ -249,7 +250,9 @@ def play_due(engine: Engine, limit: int = 40) -> int:
         "limit :n"), {"n": limit})])
     n = 0
     for fid in ids:
-        if run_in_transaction(engine, lambda c, fid=fid: play_fixture(c, fid)) in ("played", "no_contest"):  # type: ignore[misc]
+        played = sweep.item("fixture.play", fid, lambda fid=fid: run_in_transaction(  # type: ignore[misc]
+            engine, lambda c: play_fixture(c, fid)))
+        if played is not None and played in ("played", "no_contest"):
             n += 1
     return n
 

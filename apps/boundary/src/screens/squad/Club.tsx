@@ -50,7 +50,7 @@ export function ClubScreen() {
             <div style={{ fontSize: 13 }}>This erases your club, squad, bids and results on this device and restarts onboarding.</div>
             <div className="row" style={{ gap: 8 }}>
               <Btn kind="s" flex={1} label="Cancel reset" onClick={() => setConfirm(false)}>Cancel</Btn>
-              <Btn flex={1} label="Confirm reset" onClick={() => { reset(); setConfirm(false); navigate("s01"); }} style={{ background: "var(--ball)", color: "#fff" }}>Confirm reset</Btn>
+              <Btn flex={1} label="Confirm reset" onClick={() => { reset(); setConfirm(false); navigate("s01"); }}>Confirm reset</Btn>
             </div>
           </>
         ) : (

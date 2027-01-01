@@ -3,6 +3,7 @@ plus an optional purse top-up paid by the proposer, or a pure purse-for-player p
 
 Money: the proposer escrows top-up + 5% fee (rounded half-to-even, min 1) when the offer is made.
 Accept pays the top-up to the recipient and burns the fee; decline/cancel/expire/counter release it.
+Authorization: a caller who is not one of the two clubs gets 404 before any lock is taken.
 Locks: an existing offer's lock first and alone, then players, both clubs and every touched ledger
 account in one sorted call (same convention as auctions). A player sits in at most one open offer
 (partial unique index) and cannot be in a live auction; the listing path checks the converse."""
@@ -19,6 +20,7 @@ from app.domains.market.auctions import PAIR_WEEKLY_CAP_LAKH, pair_flow, require
 from app.domains.market.settlement import _recompute_lineup
 from app.domains.players.starter import MAX_ROSTER, roster_legal_without
 from app.domains.wallet.ledger import Entry, ensure_club_accounts, post, system_account
+from app.workers import sweep
 from app.workers.queue import outbox_add
 
 MAX_PER_SIDE = 2
@@ -145,6 +147,14 @@ def _close(conn: Connection, o: Any, status: str, accts: dict[UUID, dict[Any, UU
                  {"s": status, "o": o["id"]})
 
 
+def _require_party(conn: Connection, club: UUID, offer_id: UUID) -> None:
+    """Authorize before any lock: the two clubs on an offer never change, so an unlocked read is safe.
+    A non-party gets the same 404 as a missing offer and never queues on the offer's locks."""
+    if conn.execute(text("select 1 from trade_offers where id=:i and :c in (proposer_club_id, recipient_club_id)"),
+                    {"i": offer_id, "c": club}).first() is None:
+        raise ApiError(404, Reason.NOT_FOUND, "Offer not found.")
+
+
 def _prep(conn: Connection, offer_id: UUID) -> tuple[Any, dict[UUID, dict[Any, UUID]]]:
     o = _load(conn, offer_id)
     give, get = _item_ids(conn, offer_id)
@@ -155,6 +165,7 @@ def _prep(conn: Connection, offer_id: UUID) -> tuple[Any, dict[UUID, dict[Any, U
 
 
 def decline(conn: Connection, club: UUID, offer_id: UUID) -> dict[str, Any]:
+    _require_party(conn, club, offer_id)
     o, accts = _prep(conn, offer_id)
     if club != o["recipient_club_id"]:
         raise ApiError(403, Reason.FORBIDDEN, "Only the recipient can decline.")
@@ -166,6 +177,7 @@ def decline(conn: Connection, club: UUID, offer_id: UUID) -> dict[str, Any]:
 
 
 def cancel(conn: Connection, club: UUID, offer_id: UUID) -> dict[str, Any]:
+    _require_party(conn, club, offer_id)
     o, accts = _prep(conn, offer_id)
     if club != o["proposer_club_id"]:
         raise ApiError(403, Reason.FORBIDDEN, "Only the proposer can cancel.")
@@ -182,6 +194,7 @@ def _require_open(o: Any) -> None:
 def counter(conn: Connection, club: UUID, offer_id: UUID, give: list[UUID], get: list[UUID],
             topup: int) -> dict[str, Any]:
     """The recipient answers with a new offer; the original is closed as 'countered'."""
+    _require_party(conn, club, offer_id)
     o, accts = _prep(conn, offer_id)
     if club != o["recipient_club_id"]:
         raise ApiError(403, Reason.FORBIDDEN, "Only the recipient can counter.")
@@ -192,6 +205,7 @@ def counter(conn: Connection, club: UUID, offer_id: UUID, give: list[UUID], get:
 
 
 def accept(conn: Connection, club: UUID, offer_id: UUID) -> dict[str, Any]:
+    _require_party(conn, club, offer_id)
     o, accts = _prep(conn, offer_id)
     if club != o["recipient_club_id"]:
         raise ApiError(403, Reason.FORBIDDEN, "Only the recipient can accept.")
@@ -272,7 +286,8 @@ def expire_due(engine: Engine, limit: int = 50) -> int:
         "order by expires_at limit :n"), {"n": limit})])
     n = 0
     for oid in ids:
-        if run_in_transaction(engine, lambda c, oid=oid: expire_offer(c, oid)) == "expired":  # type: ignore[misc]
+        if sweep.item("trade.expire", oid, lambda oid=oid: run_in_transaction(  # type: ignore[misc]
+                engine, lambda c: expire_offer(c, oid))) == "expired":
             n += 1
     return n
 

@@ -12,16 +12,16 @@ function Stadium() {
   return (
     <svg aria-hidden viewBox="0 0 360 200" width="100%" style={{ display: "block", borderRadius: 6 }}>
       <defs>
-        <radialGradient id="stg" cx="50%" cy="78%" r="70%"><stop offset="0" stopColor="#2A3F9E" /><stop offset="1" stopColor="#0B0C12" /></radialGradient>
-        <linearGradient id="stc" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="#8FB0FF" stopOpacity=".32" /><stop offset="1" stopColor="#8FB0FF" stopOpacity="0" /></linearGradient>
+        <radialGradient id="stg" cx="50%" cy="78%" r="70%"><stop offset="0" stopColor="var(--pitch-m)" /><stop offset="1" stopColor="var(--paper)" /></radialGradient>
+        <linearGradient id="stc" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="var(--pitch-t)" stopOpacity=".32" /><stop offset="1" stopColor="var(--pitch-t)" stopOpacity="0" /></linearGradient>
       </defs>
       <rect width="360" height="200" fill="url(#stg)" />
       <polygon points="40,10 70,10 150,190 20,190" fill="url(#stc)" /><polygon points="290,10 320,10 340,190 210,190" fill="url(#stc)" />
-      {[40, 70, 290, 320].map((x) => <rect key={x} x={x - 2} y="4" width="4" height="10" fill="#F2F4FA" />)}
-      <ellipse cx="180" cy="150" rx="150" ry="34" fill="#1B2557" stroke="#8FB0FF" strokeOpacity=".5" strokeDasharray="4 4" />
-      <ellipse cx="180" cy="150" rx="96" ry="20" fill="none" stroke="#8FB0FF" strokeOpacity=".35" />
-      <rect x="172" y="138" width="16" height="24" rx="2" fill="#243170" />
-      {[174, 180, 186].map((x) => <rect key={x} x={x} y="132" width="2" height="12" fill="#FFB020" />)}
+      {[40, 70, 290, 320].map((x) => <rect key={x} x={x - 2} y="4" width="4" height="10" fill="var(--ink)" />)}
+      <ellipse cx="180" cy="150" rx="150" ry="34" fill="var(--hero)" stroke="var(--pitch-t)" strokeOpacity=".5" strokeDasharray="4 4" />
+      <ellipse cx="180" cy="150" rx="96" ry="20" fill="none" stroke="var(--pitch-t)" strokeOpacity=".35" />
+      <rect x="172" y="138" width="16" height="24" rx="2" fill="var(--hero-hi)" />
+      {[174, 180, 186].map((x) => <rect key={x} x={x} y="132" width="2" height="12" fill="var(--pitch-x)" />)}
     </svg>
   );
 }
@@ -78,7 +78,7 @@ export function Live() {
   const chasing = userIsBatting(m) ? "Marlow XI" : m.oppName;
   return (
     <Phone active="" noTabs>
-      <div className="card" style={{ padding: "12px 16px", background: "linear-gradient(160deg,#243170,#1B2557 60%,#141B45)", color: "#fff", border: 0, marginTop: 4 }}>
+      <div className="card" style={{ padding: "12px 16px", background: "linear-gradient(160deg,var(--hero-hi),var(--hero) 60%,var(--hero-lo))", color: "var(--on-pitch)", border: 0, marginTop: 4 }}>
         <div className="row" style={{ justifyContent: "space-between", gap: 8 }}>
           <span className="chip live">Live, over {oversText(inn.balls)}</span>
           <span style={{ fontSize: 12, opacity: 0.85, textAlign: "right" }}>{tgt ? `${chasing} chasing ${tgt}` : `${sideName(m, inn.batting)} batting first`}</span>

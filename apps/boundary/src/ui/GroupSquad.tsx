@@ -64,11 +64,11 @@ const Notice = ({ icon, tone, title, body }: { icon: string; tone: "warn" | "err
       padding: "10px 12px",
       gap: 10,
       alignItems: "flex-start",
-      borderColor: tone === "warn" ? "var(--bail)" : tone === "err" ? "var(--ball)" : "var(--line)",
+      borderColor: tone === "warn" ? "var(--pitch)" : tone === "err" ? "var(--err)" : "var(--line)",
       borderStyle: tone === "info" ? "dashed" : "solid",
     }}
   >
-    <span style={{ color: tone === "warn" ? "var(--bail)" : tone === "err" ? "var(--ball-t)" : "var(--pitch-t)", marginTop: 1, flex: "none" }}><Ico n={icon} size={20} /></span>
+    <span style={{ color: tone === "err" ? "var(--err)" : "var(--pitch-t)", marginTop: 1, flex: "none" }}><Ico n={icon} size={20} /></span>
     <div style={{ flex: 1 }}>
       <div style={{ fontWeight: 700, fontSize: 14 }}>{title}</div>
       <div style={{ fontSize: 12, color: "var(--muted)" }}>{body}</div>
@@ -78,7 +78,7 @@ const Notice = ({ icon, tone, title, body }: { icon: string; tone: "warn" | "err
 
 /* Segmented control. Selected segment is cobalt with white text; every option has a text label. */
 const SegC = ({ items, on, h = 44 }: { items: readonly string[]; on: number; h?: number }) => (
-  <div className="row" role="radiogroup" style={{ gap: 4, padding: 4, background: "var(--field)", borderRadius: 8 }}>
+  <div className="row" role="radiogroup" style={{ gap: 4, padding: 4, background: "var(--field)", borderRadius: 6 }}>
     {items.map((x, i) => (
       <span
         key={x}
@@ -114,21 +114,21 @@ const Input = ({ children, style }: { children: ReactNode; style?: CSSProperties
 
 const OvrBadge = ({ ovr, s = 30 }: { ovr: number; s?: number }) => {
   const t = tierOf(ovr);
-  return <span className="serif num" aria-label={`Rating ${ovr}, ${t.name}`} style={{ width: s, height: s, borderRadius: 7, background: t.c, color: t.ink, display: "grid", placeItems: "center", fontSize: s * 0.58, fontWeight: 800, flex: "none" }}>{ovr}</span>;
+  return <span className="serif num" aria-label={`Rating ${ovr}, ${t.name}`} style={{ width: s, height: s, borderRadius: 6, background: t.c, color: t.ink, display: "grid", placeItems: "center", fontSize: s * 0.58, fontWeight: 800, flex: "none" }}>{ovr}</span>;
 };
 
 /* ---------- S18 /squad/lineup ---------- */
 const Slot = ({ p, empty, label }: { p?: P; empty?: boolean; label?: string }) => (
   <div style={{ width: 78, display: "grid", justifyItems: "center", gap: 3 }} aria-label={empty ? `Empty slot: ${label}` : `${p!.n}, ${p!.r}`}>
     {empty ? (
-      <span style={{ width: 52, height: 52, borderRadius: 52, border: "2px dashed var(--bail)", display: "grid", placeItems: "center", color: "var(--bail)", background: "rgba(11,12,18,.5)" }}><Ico n="user" size={24} /></span>
+      <span style={{ width: 52, height: 52, borderRadius: 52, border: "2px dashed var(--pitch-t)", display: "grid", placeItems: "center", color: "var(--pitch-t)", background: "rgba(11,12,18,.5)" }}><Ico n="user" size={24} /></span>
     ) : (
       <span style={{ position: "relative", display: "block", width: 52, height: 52 }}>
         <span style={{ display: "block", borderRadius: 52, overflow: "hidden", border: "2px solid var(--pitch-t)", width: 52, height: 52 }}><Portrait n={p!.n} size={48} /></span>
         <span className="serif num" style={{ position: "absolute", right: -6, bottom: -2, minWidth: 22, height: 20, padding: "0 4px", borderRadius: 6, background: tierOf(p!.ovr).c, color: tierOf(p!.ovr).ink, fontSize: 13, fontWeight: 800, display: "grid", placeItems: "center", border: "1.5px solid #0B0C12" }}>{p!.ovr}</span>
       </span>
     )}
-    <span style={{ fontSize: 12, fontWeight: 700, lineHeight: 1.1, color: empty ? "var(--bail)" : "var(--ink)", whiteSpace: "nowrap" }}>{empty ? label : surname(p!.n)}</span>
+    <span style={{ fontSize: 12, fontWeight: 700, lineHeight: 1.1, color: empty ? "var(--pitch-t)" : "var(--ink)", whiteSpace: "nowrap" }}>{empty ? label : surname(p!.n)}</span>
   </div>
 );
 
@@ -138,14 +138,14 @@ export function S18Lineup() {
   return (
     <Phone active="" noTabs title="Lineup" sub="Marlow XI, version 14">
       <Back label="Back to squad" />
-      <div className="card row" style={{ padding: "10px 12px", gap: 10, alignItems: "flex-start", borderColor: "var(--bail)" }} role="alert">
-        <span style={{ color: "var(--bail)", flex: "none" }}><Ico n="lock" size={20} /></span>
+      <div className="card row" style={{ padding: "10px 12px", gap: 10, alignItems: "flex-start", borderColor: "var(--err)", background: "var(--err-bg)" }} role="alert">
+        <span style={{ color: "var(--err)", flex: "none" }}><Ico n="lock" size={20} /></span>
         <div style={{ flex: 1 }}>
           <div style={{ fontWeight: 700, fontSize: 14 }}>Needs a wicketkeeper</div>
           <div style={{ fontSize: 12, color: "var(--muted)" }}>The XI needs one keeper and at least 5 bowlers. Bowlers: 6 ready, enough. Keeper: none yet.</div>
         </div>
       </div>
-      <div style={{ borderRadius: 10, padding: "12px 6px 10px", display: "grid", gap: 14, background: "radial-gradient(ellipse at 50% 45%, #27377F 0%, #141B45 75%)", border: "1px dashed rgba(255,176,32,.45)" }} aria-label="Starting XI, 11 slots, 10 filled">
+      <div style={{ borderRadius: 6, padding: "12px 6px 10px", display: "grid", gap: 14, background: "radial-gradient(ellipse at 50% 45%, #27377F 0%, #141B45 75%)", border: "1px dashed var(--seam-soft)" }} aria-label="Starting XI, 11 slots, 10 filled">
         <div style={{ ...rowStyle }}>{["Aarav Nandal", "Kofi Mensah", "Rohan Tiwari", "Mateo Salgado"].map((n) => <Slot key={n} p={byName(n)} />)}</div>
         <div style={{ ...rowStyle }}>
           <Slot empty label="Keeper" />
@@ -167,7 +167,7 @@ export function S18Lineup() {
         ))}
       </div>
       <div style={{ flex: 1 }} />
-      <div className="row" style={{ gap: 8, fontSize: 12, color: "var(--bail)", justifyContent: "center" }}>
+      <div className="row" style={{ gap: 8, fontSize: 12, fontWeight: 700, color: "var(--ink)", justifyContent: "center" }}>
         <Ico n="lock" size={16} />Save is off: add a wicketkeeper to the XI
       </div>
       <div className="row" style={{ gap: 8 }}>
@@ -184,8 +184,8 @@ export function S19Order() {
   return (
     <Phone active="" noTabs title="Batting order" sub="Edits kept on this device until saved">
       <Back label="Back to squad" />
-      <div className="card row" style={{ padding: "8px 12px", gap: 10, borderColor: "var(--ball)", alignItems: "flex-start" }} role="alert">
-        <span style={{ color: "var(--ball-t)", flex: "none" }}><Ico n="lock" size={20} /></span>
+      <div className="card row" style={{ padding: "8px 12px", gap: 10, borderColor: "var(--err)", alignItems: "flex-start" }} role="alert">
+        <span style={{ color: "var(--err)", flex: "none" }}><Ico n="lock" size={20} /></span>
         <div style={{ fontSize: 12, color: "var(--muted)" }}><b style={{ fontSize: 14, color: "var(--ink)" }}>Server refused the order</b><br />Each of the 11 must appear once. Your edits are still here.</div>
       </div>
       <div className="raise" style={{ padding: "0 8px" }}>
@@ -193,11 +193,11 @@ export function S19Order() {
           const moved = p.n === "Lukas Brandt";
           return (
             <div key={p.n} className="row" style={{ height: 43, gap: 8, borderTop: i ? "1px solid var(--line)" : "none" }}>
-              <span className="serif num" style={{ width: 22, fontSize: 18, fontWeight: 800, color: moved ? "var(--bail)" : "var(--pitch-t)", textAlign: "center" }}>{i + 1}</span>
+              <span className="serif num" style={{ width: 22, fontSize: 18, fontWeight: 800, color: moved ? "var(--pitch-x)" : "var(--pitch-t)", textAlign: "center" }}>{i + 1}</span>
               <Portrait n={p.n} size={32} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div className="serif" style={{ fontWeight: 800, fontSize: 16, lineHeight: 1.1, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{p.n}</div>
-                <div style={{ fontSize: 12, color: moved ? "var(--bail)" : "var(--muted)", lineHeight: 1.1 }}>{moved ? "Moved up 1" : p.r}</div>
+                <div style={{ fontSize: 12, fontWeight: moved ? 700 : 400, color: moved ? "var(--ink)" : "var(--muted)", lineHeight: 1.1 }}>{moved ? "Moved up 1" : p.r}</div>
               </div>
               <OvrBadge ovr={p.ovr} s={28} />
               <Arrow up label={`Move ${p.n} up`} off={i === 0} />
@@ -218,29 +218,30 @@ export function S19Order() {
   );
 }
 
+const PlanBlock = ({ art, title, items, on, desc }: { art: ReactNode; title: string; items: readonly string[]; on: number; desc: string }) => (
+  <div className="raise" style={{ padding: 12, display: "grid", gap: 10 }}>
+    <div className="row" style={{ gap: 10 }}>
+      {art}
+      <div style={{ flex: 1 }}>
+        <div className="serif" style={{ fontSize: 20, fontWeight: 800, lineHeight: 1.1 }}>{title}</div>
+        <div style={{ fontSize: 12, color: "var(--muted)" }}>Chosen: {items[on]}</div>
+      </div>
+    </div>
+    <SegC items={items} on={on} />
+    <div style={{ fontSize: 13, color: "var(--ink)" }}>{desc}</div>
+  </div>
+);
+
 /* ---------- S20 /squad/plan ---------- */
 export function S20Plan() {
-  const Block = ({ art, title, items, on, desc }: { art: ReactNode; title: string; items: readonly string[]; on: number; desc: string }) => (
-    <div className="raise" style={{ padding: 12, display: "grid", gap: 10 }}>
-      <div className="row" style={{ gap: 10 }}>
-        {art}
-        <div style={{ flex: 1 }}>
-          <div className="serif" style={{ fontSize: 20, fontWeight: 800, lineHeight: 1.1 }}>{title}</div>
-          <div style={{ fontSize: 12, color: "var(--muted)" }}>Chosen: {items[on]}</div>
-        </div>
-      </div>
-      <SegC items={items} on={on} />
-      <div style={{ fontSize: 13, color: "var(--ink)" }}>{desc}</div>
-    </div>
-  );
   return (
     <Phone active="" noTabs title="Match plan" sub="Saved policy for every match">
       <Back label="Back to squad" />
-      <Block art={<Bat3 size={48} />} title="Batting mode" items={["Build", "Balanced", "Attack"]} on={0} desc="Anchor to over 12, then attack." />
-      <Block art={<Ball3 size={48} />} title="Bowling mode" items={["Spin first", "Balanced", "Pace first"]} on={0} desc="Spinners take overs 7 to 15 first." />
+      <PlanBlock art={<Bat3 size={48} />} title="Batting mode" items={["Build", "Balanced", "Attack"]} on={0} desc="Anchor to over 12, then attack." />
+      <PlanBlock art={<Ball3 size={48} />} title="Bowling mode" items={["Spin first", "Balanced", "Pace first"]} on={0} desc="Spinners take overs 7 to 15 first." />
       <div className="raise" style={{ padding: 12, display: "grid", gap: 10 }}>
         <div className="row" style={{ gap: 10 }}>
-          <span style={{ width: 48, height: 48, borderRadius: 8, background: "var(--pitch-d)", display: "grid", placeItems: "center", color: "var(--pitch-x)", flex: "none" }}><Ico n="swap" size={26} /></span>
+          <span style={{ width: 48, height: 48, borderRadius: 6, background: "var(--pitch-d)", display: "grid", placeItems: "center", color: "var(--pitch-x)", flex: "none" }}><Ico n="swap" size={26} /></span>
           <div style={{ flex: 1 }}>
             <div className="serif" style={{ fontSize: 20, fontWeight: 800, lineHeight: 1.1 }}>Impact substitute</div>
             <div style={{ fontSize: 12, color: "var(--muted)" }}>One swap from your five nominees</div>
@@ -259,40 +260,42 @@ export function S20Plan() {
   );
 }
 
+const CaptainRole = ({ role, p, glow }: { role: string; p: P; glow?: boolean }) => (
+  <div className={glow ? "raise glow" : "raise"} style={{ flex: 1, padding: 10, display: "flex", gap: 10, alignItems: "center", minWidth: 0 }} aria-label={`${role}: ${p.n}`}>
+    <span style={{ position: "relative", display: "block", width: 46, height: 46, flex: "none" }}>
+      <Portrait n={p.n} size={46} round />
+      <span className="serif" style={{ position: "absolute", right: -6, bottom: -4, minWidth: 26, height: 22, padding: "0 5px", borderRadius: 6, background: "var(--pitch)", color: "#fff", fontSize: 14, fontWeight: 800, display: "grid", placeItems: "center", border: "1.5px solid #0B0C12" }}>{role === "Captain" ? "C" : "VC"}</span>
+    </span>
+    <div style={{ minWidth: 0 }}>
+      <div className="lbl">{role}</div>
+      <div className="serif" style={{ fontSize: 16, fontWeight: 800, lineHeight: 1.1 }}>{p.n}</div>
+    </div>
+  </div>
+);
+
+const CaptainPick = ({ p, on, role, dis }: { p: P; on: boolean; role: string; dis: boolean }) => (
+  <span
+    role="radio"
+    aria-checked={on}
+    aria-disabled={dis}
+    aria-label={`${role}: ${p.n}${dis ? " unavailable" : ""}`}
+    style={{ width: 48, height: 30, borderRadius: 6, display: "grid", placeItems: "center", fontSize: 13, fontWeight: 800, background: on ? "var(--pitch)" : "transparent", color: on ? "var(--on-pitch)" : dis ? "var(--muted)" : "var(--pitch-t)", border: on ? "1px solid var(--pitch)" : `1px ${dis ? "dashed" : "solid"} var(--line)` }}
+  >
+    {role === "Captain" ? "C" : "VC"}
+  </span>
+);
+
 /* ---------- S54 /squad/captain ---------- */
 export function S54Captain() {
   const cap = "Kofi Mensah";
   const vice = "Lukas Brandt";
   const out = "Tomas Vela";
-  const Role = ({ role, p, glow }: { role: string; p: P; glow?: boolean }) => (
-    <div className={glow ? "raise glow" : "raise"} style={{ flex: 1, padding: 10, display: "flex", gap: 10, alignItems: "center", minWidth: 0 }} aria-label={`${role}: ${p.n}`}>
-      <span style={{ position: "relative", display: "block", width: 46, height: 46, flex: "none" }}>
-        <Portrait n={p.n} size={46} round />
-        <span className="serif" style={{ position: "absolute", right: -6, bottom: -4, minWidth: 26, height: 22, padding: "0 5px", borderRadius: 6, background: "var(--pitch)", color: "#fff", fontSize: 14, fontWeight: 800, display: "grid", placeItems: "center", border: "1.5px solid #0B0C12" }}>{role === "Captain" ? "C" : "VC"}</span>
-      </span>
-      <div style={{ minWidth: 0 }}>
-        <div className="lbl">{role}</div>
-        <div className="serif" style={{ fontSize: 16, fontWeight: 800, lineHeight: 1.1 }}>{p.n}</div>
-      </div>
-    </div>
-  );
-  const Pick = ({ p, on, role, dis }: { p: P; on: boolean; role: string; dis: boolean }) => (
-    <span
-      role="radio"
-      aria-checked={on}
-      aria-disabled={dis}
-      aria-label={`${role}: ${p.n}${dis ? " unavailable" : ""}`}
-      style={{ width: 48, height: 30, borderRadius: 6, display: "grid", placeItems: "center", fontSize: 13, fontWeight: 800, background: on ? "var(--pitch)" : "transparent", color: on ? "var(--on-pitch)" : dis ? "var(--muted)" : "var(--pitch-t)", border: on ? "1px solid var(--pitch)" : `1px ${dis ? "dashed" : "solid"} var(--line)` }}
-    >
-      {role === "Captain" ? "C" : "VC"}
-    </span>
-  );
   return (
     <Phone active="" noTabs title="Captaincy" sub="Choose from your XI">
       <Back label="Back to squad" />
       <div className="row" style={{ gap: 8 }}>
-        <Role role="Captain" p={byName(cap)} glow />
-        <Role role="Vice-captain" p={byName(vice)} />
+        <CaptainRole role="Captain" p={byName(cap)} glow />
+        <CaptainRole role="Vice-captain" p={byName(vice)} />
       </div>
       <div className="row" style={{ justifyContent: "space-between", gap: 8 }}>
         <span className="chip warn"><Ico n="lock" size={14} />Locks at first ball</span>
@@ -304,10 +307,10 @@ export function S54Captain() {
             <Portrait n={p.n} size={28} round />
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontSize: 14, fontWeight: 700, lineHeight: 1.1, whiteSpace: "nowrap" }}>{p.n}</div>
-              <div style={{ fontSize: 12, lineHeight: 1.1, color: p.n === out ? "var(--bail)" : "var(--muted)" }}>{p.n === out ? "Impact out, cannot lead" : p.r}</div>
+              <div style={{ fontSize: 12, lineHeight: 1.1, fontWeight: p.n === out ? 700 : 400, color: p.n === out ? "var(--ink)" : "var(--muted)" }}>{p.n === out ? "Impact out, cannot lead" : p.r}</div>
             </div>
-            <Pick p={p} on={p.n === cap} role="Captain" dis={p.n === out || p.n === vice} />
-            <Pick p={p} on={p.n === vice} role="Vice-captain" dis={p.n === out || p.n === cap} />
+            <CaptainPick p={p} on={p.n === cap} role="Captain" dis={p.n === out || p.n === vice} />
+            <CaptainPick p={p} on={p.n === vice} role="Vice-captain" dis={p.n === out || p.n === cap} />
           </div>
         ))}
       </div>
@@ -350,7 +353,7 @@ export function S22Discover() {
           </div>
           <div className="row" style={{ gap: 8 }}>
             <CrestStack clubs={r.clubs} />
-            <div style={{ flex: 1, fontSize: 12, color: r.state === "gate" ? "var(--bail)" : "var(--muted)" }}>
+            <div style={{ flex: 1, fontSize: 12, color: r.state === "gate" ? "var(--pitch-t)" : "var(--muted)" }}>
               {r.state === "gate" ? "Needs 16 players, you have 14" : r.state === "full" ? "Free entry, room filled while you looked" : `Free entry, ${r.cap - r.of} places left`}
             </div>
             <span className={r.state === "open" ? "btn p" : "btn s"} style={{ minHeight: 44, padding: "0 16px", flex: "none", opacity: r.state === "open" ? 1 : 0.6 }} aria-disabled={r.state !== "open"}>
@@ -451,7 +454,7 @@ export function S24Invite() {
       <Notice icon="clock" tone="info" title="Room not full yet" body="If fewer than 4 clubs join within 72 hours the league is cancelled. Free entry, nobody is charged." />
       <div className="row" style={{ gap: 8, marginTop: "auto" }}>
         <span className="btn s" style={{ flex: 1 }}>Rotate code</span>
-        <span className="btn s" style={{ flex: 1, color: "var(--ball-t)" }}>Leave league</span>
+        <span className="btn s" style={{ flex: 1 }}>Leave league</span>
       </div>
     </Phone>
   );

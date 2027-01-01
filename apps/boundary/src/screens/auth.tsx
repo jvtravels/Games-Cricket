@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import { Phone } from "../ui/kit";
+import { Phone, ErrText } from "../ui/kit";
+import { FieldNote, problemBorder } from "../ui/field";
 import { Ball3, Bat3, Stumps3 } from "../ui/art3d";
 import { navigate } from "../nav";
 import { useGame } from "../store";
 import { API_ENABLED } from "../api/client";
-import { useServer } from "../api/server";
-import { googleEnabled, googleSignIn, guestEnabled, guestSignIn, sendCode, signOut, verifyCode } from "../auth";
+import { signOutAndForget, useServer } from "../api/server";
+import { googleEnabled, googleSignIn, guestEnabled, guestSignIn, sendCode, verifyCode } from "../auth";
 import { accountApi } from "../api/account";
 import { checkEmail } from "../validate";
 
@@ -76,7 +77,7 @@ export function Welcome() {
     catch (e) { setErr(e instanceof Error ? e.message : "Couldn't restore your account. Try again."); }
     setBusy(false);
   };
-  const leave = async () => { await signOut(); useServer.getState().clear(); setPendingDelete(null); setStep("start"); setErr(""); };
+  const leave = async () => { await signOutAndForget(); setPendingDelete(null); setStep("start"); setErr(""); };
 
   if (pendingDelete) {
     const day = new Date(pendingDelete).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
@@ -85,20 +86,20 @@ export function Welcome() {
         <div style={{ flex: 1 }} />
         <div role="alert" style={{ display: "grid", gap: 10 }}>
           <div className="serif" style={{ fontSize: 30, fontWeight: 800, lineHeight: 1.05 }}>Your account is set to be deleted</div>
-          <div style={{ fontSize: 15, color: "var(--muted)" }}>It will be anonymised on {day}. Until then you can keep it exactly as it was. After that, it can't be restored.</div>
+          <div style={{ fontSize: 15, color: "var(--muted)" }}>It will be anonymised on {day}. Until then you can keep it exactly as it was. After that, it can&apos;t be restored.</div>
         </div>
         <div style={{ display: "grid", gap: 12 }}>
           <button className="btn p" disabled={busy} onClick={keep} style={{ minHeight: 54, fontSize: 16 }}>{busy ? "Restoring…" : "Keep my account"}</button>
           <button className="btn g" disabled={busy} onClick={leave} style={{ minHeight: 44 }}>Sign out</button>
         </div>
-        {err && <div role="alert" style={{ color: "#FF8A7A", fontSize: 14, fontWeight: 600 }}>{err}</div>}
+        {err && <ErrText size={14}>{err}</ErrText>}
       </Phone>
     );
   }
 
   return (
     <Phone active="" noTabs>
-      <div style={{ borderRadius: 12, padding: "18px 0 14px", background: "radial-gradient(ellipse at 50% 55%, #27377F 0%, #1B2557 55%, #141B45 100%)", border: "1px dashed rgba(255,176,32,.4)", display: "flex", justifyContent: "center", alignItems: "flex-end" }}>
+      <div style={{ borderRadius: 6, padding: "18px 0 14px", background: "radial-gradient(ellipse at 50% 55%, var(--hero-mid) 0%, var(--hero) 55%, var(--hero-lo) 100%)", border: "1px dashed var(--seam-soft)", display: "flex", justifyContent: "center", alignItems: "flex-end" }}>
         <span style={{ marginRight: -10, marginBottom: 4 }}><Bat3 size={72} /></span><Ball3 size={116} /><span style={{ marginLeft: -10, marginBottom: 4 }}><Stumps3 size={72} /></span>
       </div>
       <div>
@@ -110,16 +111,16 @@ export function Welcome() {
       {step === "start" ? (
         <div style={{ display: "grid", gap: 12 }}>
           {hasGoogle && (<>
-          <button className="btn" disabled={busy} onClick={google} aria-label="Continue with Google" style={{ minHeight: 54, fontSize: 16, fontWeight: 700, background: "#fff", color: "#0B0C12", border: "none", borderRadius: 6, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 10 }}>
-            <span style={{ width: 22, height: 22, borderRadius: 22, background: "#0B0C12", color: "#fff", fontWeight: 800, fontSize: 13, display: "grid", placeItems: "center" }}>G</span>Continue with Google
+          <button className="btn" disabled={busy} onClick={google} aria-label="Continue with Google" style={{ minHeight: 54, fontSize: 16, fontWeight: 700, background: "var(--on-pitch)", color: "var(--paper)", border: "none", borderRadius: 6, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 10 }}>
+            <span style={{ width: 22, height: 22, borderRadius: 22, background: "var(--paper)", color: "var(--on-pitch)", fontWeight: 800, fontSize: 13, display: "grid", placeItems: "center" }}>G</span>Continue with Google
           </button>
           <div className="row" style={{ gap: 10, color: "var(--muted)", fontSize: 12 }}><div className="div" style={{ flex: 1 }} />or use email<div className="div" style={{ flex: 1 }} /></div>
           </>)}
 
           <input aria-label="Email address" aria-invalid={touched && !!emailProblem} aria-describedby="email-note" type="email" inputMode="email" autoComplete="email" autoCapitalize="off" autoCorrect="off" spellCheck={false} maxLength={254} placeholder="you@example.com" value={email}
             onChange={(e) => { setEmail(e.target.value); setErr(""); }} onBlur={() => setTouched(true)} onKeyDown={(e) => e.key === "Enter" && emailOk && !busy && send()}
-            style={{ ...input, borderColor: touched && emailProblem ? "#D93A26" : "var(--line)" }} />
-          <div id="email-note" role={touched && emailProblem ? "alert" : undefined} style={{ minHeight: 18, fontSize: 13, color: touched && emailProblem ? "#FF8A7A" : "var(--muted)", marginTop: -6 }}>{touched && emailProblem ? emailProblem : "We email you a 6-digit code. No password to remember."}</div>
+            style={{ ...input, borderColor: problemBorder(touched && !!emailProblem) }} />
+          <FieldNote id="email-note" problem={touched ? emailProblem : null} hint="We email you a 6-digit code. No password to remember." style={{ marginTop: -6, fontWeight: touched && emailProblem ? 600 : 400 }} />
           <button className="btn p" disabled={busy || !emailOk} onClick={send} style={{ minHeight: 54, fontSize: 16, opacity: busy || !emailOk ? 0.6 : 1 }}>{busy ? "Sending…" : "Email me a code"}</button>
           {hasGuest && <button className="btn g" disabled={busy} onClick={guest} style={{ minHeight: 44 }}>Try it as a guest first</button>}
           {hasGuest && <div style={{ fontSize: 12, color: "var(--muted)", marginTop: -6 }}>Guests can build a club and look around. Add an email later to keep it and unlock auctions, trades and leagues.</div>}
@@ -135,7 +136,7 @@ export function Welcome() {
           </div>
         </div>
       )}
-      {err && <div role="alert" style={{ color: "#FF8A7A", fontSize: 14, fontWeight: 600 }}>{err}</div>}
+      {err && <ErrText size={14}>{err}</ErrText>}
     </Phone>
   );
 }

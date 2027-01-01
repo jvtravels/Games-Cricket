@@ -20,7 +20,7 @@ function Signing({ i }: { i: Item }) {
       <KV k={`Bought ${day(i.bought_at)}`} v={lakh(i.bought_lakh)} />
       <KV k="Skill points gained with you" v={i.skill_points_gained > 0 ? `+${i.skill_points_gained}` : "0"} />
       {i.status === "sold" && i.sold_lakh != null && <KV k={`Sold ${i.sold_at ? day(i.sold_at) : ""}`} v={lakh(i.sold_lakh)} />}
-      {net != null && <KV k="Net after fee" v={<span style={{ color: net < 0 ? "#FFB020" : "#8FB0FF" }}>{net >= 0 ? `+${lakh(net)}` : `−${lakh(-net)}`}</span>} />}
+      {net != null && <KV k="Net after fee" v={<span style={{ color: net < 0 ? "var(--seam)" : "#8FB0FF" }}>{net >= 0 ? `+${lakh(net)}` : `−${lakh(-net)}`}</span>} />}
       {i.status === "in_squad" && <KV k="Typical price today" v={i.value_now_lakh == null ? "Too few sales" : lakh(i.value_now_lakh)} />}
     </li>
   );

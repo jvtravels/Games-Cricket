@@ -157,7 +157,7 @@ export function S28Bracket() {
   return (
     <Phone active="Leagues" title="Playoffs" sub="Harbour Premier, top four">
       <Back label="Season" right={<span className="chip warn"><Ico n="clock" size={14} />Seeds provisional</span>} />
-      <div style={{ fontSize: 13, ...muted }}>8 league rounds are left. Seeds follow today's table and can still change.</div>
+      <div style={{ fontSize: 13, ...muted }}>8 league rounds are left. Seeds follow today&apos;s table and can still change.</div>
       <Tie title="Semifinal 1" a="1 Hawks" b="4 Comets" when="Sat 15 Jan, 19:30 SGT" state="Waiting for seeds" />
       <Tie title="Semifinal 2" a="2 Marlow XI (you)" b="3 Rovers" when="Sun 16 Jan, 19:30 SGT" state="Waiting for seeds" mine />
       <Tie title="Final" a="Winner, semifinal 1" b="Winner, semifinal 2" when="Sat 22 Jan, 20:00 SGT" state="Not scheduled" />
@@ -186,7 +186,7 @@ export function S29Lobby() {
         <div className="num" style={{ fontSize: 13, ...muted }}>Marlow XI v Eastside Comets, Sat 1 Jan, 20:30 SGT</div>
       </div>
       <div className="card row" style={{ padding: 12, gap: 12 }}>
-        <Ico n="stumps" size={24} color="var(--bail)" />
+        <Ico n="stumps" size={24} color="var(--pitch-t)" />
         <div style={{ fontSize: 13 }}><b>Pitch report</b><div style={muted}>Dry and slow. Spinners get grip after over 10. Par score about 158.</div></div>
       </div>
       <div className="row" style={between}><b style={{ fontSize: 14 }}>Eligible XI</b><span className="chip">11 of 11, 5 Impact nominees</span></div>
@@ -265,7 +265,7 @@ export function S32Bat() {
       <div className="lbl">If a wicket falls, send in</div>
       <div style={{ display: "grid", gap: 6 }}>
         {next.map(([n, r, o], i) => (
-          <div key={n} style={{ borderRadius: 8, outline: i === 1 ? "2px solid var(--pitch)" : "none" }}>
+          <div key={n} style={{ borderRadius: 6, outline: i === 1 ? "2px solid var(--pitch)" : "none" }}>
             <PlayerRow h={56} n={n} role={r} ovr={o} right={<Radio on={i === 1} />} />
           </div>
         ))}
@@ -302,7 +302,7 @@ export function S33Bowl() {
       </div>
       <div style={{ display: "grid", gap: 6 }}>
         {rows.map((x, i) => (
-          <div key={x.n} style={{ borderRadius: 8, outline: i === 0 ? "2px solid var(--pitch)" : "none", opacity: x.off ? 0.6 : 1 }} aria-disabled={!!x.off}>
+          <div key={x.n} style={{ borderRadius: 6, outline: i === 0 ? "2px solid var(--pitch)" : "none", opacity: x.off ? 0.6 : 1 }} aria-disabled={!!x.off}>
             <PlayerRow h={60} n={x.n} role={x.r} ovr={x.ovr}
               sub={x.off ? <span className="row" style={{ gap: 4, fontSize: 12, ...muted }}><Ico n="lock" size={12} />{x.off}</span> : <div style={{ marginTop: 4 }}><Meter v={24 - x.left} max={24} /></div>}
               right={<span className="num" style={{ fontSize: 12, textAlign: "right", minWidth: 40 }}><b style={{ fontSize: 15 }}>{x.left}</b><div style={muted}>balls left</div></span>} />

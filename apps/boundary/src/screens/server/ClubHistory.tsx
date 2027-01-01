@@ -66,7 +66,7 @@ function Body({ c }: { c: ClubPublic }) {
         {c.trophies.length === 0 ? <div style={{ fontSize: 13, color: "var(--muted)" }}>No trophies yet. Win or finish second in a league season to fill the cabinet.</div>
           : c.trophies.map((t, i) => (
             <div key={`${t.league_name}-${t.season_number}-${t.kind}`} style={{ ...(i ? seam : {}), paddingTop: i ? 8 : 0, display: "flex", gap: 10, alignItems: "center" }}>
-              <span aria-hidden style={{ width: 10, height: 10, borderRadius: 10, background: t.kind === "champion" ? "#FFB020" : "var(--line)" }} />
+              <span aria-hidden style={{ width: 10, height: 10, borderRadius: 10, background: t.kind === "champion" ? "var(--seam)" : "var(--line)" }} />
               <span style={{ flex: 1 }}><b>{t.kind === "champion" ? "Champions" : "Runner-up"}</b>, {t.league_name} season {t.season_number}<br /><span style={{ fontSize: 12, color: "var(--muted)" }}>{day(t.at)}</span></span>
             </div>
           ))}
@@ -86,7 +86,7 @@ function Body({ c }: { c: ClubPublic }) {
         <section className="raise" aria-label="Achievements" style={{ padding: 12, display: "grid", gap: 6 }}>
           <div className="lbl">Achievements <span className="num">{c.achievements.length}</span></div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
-            {c.achievements.map((a) => <span key={a.key} style={{ padding: "4px 8px", borderRadius: 6, border: "1px solid #FFB020", color: "#FFB020", fontSize: 12, fontWeight: 700 }}>{a.title}</span>)}
+            {c.achievements.map((a) => <span key={a.key} style={{ padding: "4px 8px", borderRadius: 6, border: "1px solid var(--seam)", color: "var(--seam)", fontSize: 12, fontWeight: 700 }}>{a.title}</span>)}
           </div>
         </section>
       )}

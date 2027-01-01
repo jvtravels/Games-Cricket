@@ -36,7 +36,7 @@ export function GuestCard() {
           <button type="button" className="btn p" style={{ minHeight: 44 }} disabled={busy || code.length !== 6} onClick={() => void confirm()}>{busy ? "Checking…" : "Keep my club"}</button>
         </>
       )}
-      {err ? <div role="alert" style={{ fontSize: 13, color: "#FF8A7A" }}>{err}</div> : null}
+      {err ? <div role="alert" style={{ fontSize: 13, color: "var(--err)" }}>{err}</div> : null}
     </section>
   );
 }

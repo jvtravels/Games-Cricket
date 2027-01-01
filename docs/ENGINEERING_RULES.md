@@ -18,6 +18,7 @@ Every rule here exists because we hit the problem. Add a rule when a mistake hap
 5. Tests must never point at the dev database: `BOUNDARY_TEST_DATABASE_URL` only (the suite drops the schema). In CI a missing URL fails, it does not skip.
 6. Error bodies use `{"code": "UPPER_SNAKE"}`; assert on `code`, not on message text.
 7. Run `ruff check`, `mypy app` and the full suite after the last edit, not before it. A fix made after the run needs a re-run.
+8. Worker sweeps: select ids first, then run each row in its own transaction through `sweep.item(kind, id, fn)`; register the sweep in `runner.SWEEPS` (wrapped by `sweep.run`). One bad row or sweep must never stop the others. Add a test where one row raises and the next still completes.
 
 ## Match engine
 1. Engines are immutable once shipped. A gameplay change is a new version with golden and regression tests plus balancing evidence.

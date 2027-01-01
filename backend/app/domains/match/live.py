@@ -2,9 +2,10 @@
 
 The match is never stored as mutable state. `match_attempts` holds an immutable origin (both team
 snapshots, saved plans applied) plus a private seed. State at over N is rebuilt by replaying the
-origin through the frozen V3 engine with the latest accepted command per club per over, so a
-tick that repeats, a worker that restarts, or a reviewer replaying the match all get the same
-result. Windows are DB time: 18 s per over, 20 s at the innings break. A late worker never
+origin through the match's own frozen engine with the latest accepted command per club per over, so
+a tick that repeats, a worker that restarts, or a reviewer replaying the match all get the same
+result. A poll resumes from a per-process over-boundary snapshot when one matches every input exactly
+(see snapshots.py); a miss is a full replay, and both give the identical state. Windows are DB time: 18 s per over, 20 s at the innings break. A late worker never
 catches up faster than one over per tick, and each new window is measured from now.
 
 Commands are validated against the replayed state only. Nothing here simulates future balls for a
@@ -26,8 +27,10 @@ from app.domains.leagues.season_run import (
     advance_season,
     record_result,
 )
+from app.domains.match.snapshots import CACHE, SnapshotCache, chain_keys
 from app.engine.registry import engine_for, new_match_version
 from app.engine.v3 import engine as v3
+from app.workers import sweep
 
 OVER_WINDOW_S = 18
 TOSS_WINDOW_S = 15  # the first window doubles as the toss window
@@ -99,15 +102,38 @@ def _sides(conn: Connection, fid: UUID) -> tuple[UUID, UUID]:
     return r.h, r.a
 
 
+def _steps(cmds: dict[tuple[int, UUID], dict[str, Any]], home: UUID, away: UUID, n: int) -> list[dict[str, Any]]:
+    """The engine input for overs 0..n-1: each side's latest accepted command, keyed by side index."""
+    return [{str(i): cmds[(k, c)] for i, c in enumerate((home, away)) if (k, c) in cmds} for k in range(n)]
+
+
+def rebuild(origin: dict[str, Any], mid: str, seed: str, playoff: bool, toss: str | None, version: str,
+            steps: list[dict[str, Any]], cache: SnapshotCache | None = CACHE) -> dict[str, Any]:
+    """State after len(steps) overs. Resumes from the newest cached over-boundary snapshot whose inputs match
+    exactly, else replays from ball one; both give the identical state (tests pin this for every engine)."""
+    keys = chain_keys(mid, version, seed, playoff, toss, steps) if cache is not None else []
+    s: dict[str, Any] | None = None
+    start = 0
+    for k in range(len(keys) - 1, 0, -1):
+        s = cache.get(keys[k]) if cache is not None else None
+        if s is not None:
+            start = k
+            break
+    if s is None:
+        s = _build(origin, mid, seed, playoff, toss, version)
+    for step in steps[start:]:
+        _apply(s, step, version)
+    if cache is not None and start < len(steps):
+        cache.put(keys[-1], s)
+    return s
+
+
 def replay(conn: Connection, fid: UUID, upto: int | None = None) -> tuple[dict[str, Any], dict[str, Any]]:
     a = conn.execute(text("select * from match_attempts where fixture_id=:f"), {"f": fid}).mappings().one()
     n = a["overs_done"] if upto is None else upto
     home, away = _sides(conn, fid)
-    cmds = _commands(conn, fid)
-    s = _build(a["origin"], str(fid), a["seed"], a["playoff"], toss_choice(conn, fid), a["engine_version"])
-    for k in range(n):
-        step = {str(i): cmds[(k, c)] for i, c in enumerate((home, away)) if (k, c) in cmds}
-        _apply(s, step, a["engine_version"])
+    steps = _steps(_commands(conn, fid), home, away, n)
+    s = rebuild(a["origin"], str(fid), a["seed"], a["playoff"], toss_choice(conn, fid), a["engine_version"], steps)
     return s, dict(a)
 
 
@@ -195,10 +221,13 @@ def advance(conn: Connection, fid: UUID) -> str:
     s, att = replay(conn, fid)
     k = a.overs_done
     home, away = _sides(conn, fid)
-    cmds = _commands(conn, fid)
-    step = {str(i): cmds[(k, c)] for i, c in enumerate((home, away)) if (k, c) in cmds}
+    steps = _steps(_commands(conn, fid), home, away, k + 1)
     idx = len(s["innings"]) - 1
-    _apply(s, step, att["engine_version"])
+    _apply(s, steps[k], att["engine_version"])
+    # Snapshot the new over boundary so the next poll resumes here. Keyed by every input, so if this
+    # transaction rolls back the entry is still exactly the state those inputs produce (derived, never truth).
+    CACHE.put(chain_keys(str(fid), att["engine_version"], att["seed"], att["playoff"], toss_choice(conn, fid),
+                         steps)[-1], s)
     last = s["innings"][idx]["overs"][-1]
     conn.execute(text("insert into match_overs (fixture_id, over_no, innings, bowler_id, outcomes, score) "
                       "values (:f,:o,:i,:b,cast(:out as jsonb),:sc)"),
@@ -232,7 +261,8 @@ def live_due(engine: Engine, limit: int = 40) -> int:
         "select fixture_id from match_attempts where status='live' and window_ends_at <= now() "
         "order by window_ends_at limit :n"), {"n": limit})])
     for fid in ids:
-        run_in_transaction(engine, lambda c, fid=fid: advance(c, fid))  # type: ignore[misc]
+        sweep.item("match.advance", fid, lambda fid=fid: run_in_transaction(  # type: ignore[misc]
+            engine, lambda c: advance(c, fid)))
     return int(run_in_transaction(engine, lambda c: c.execute(text(
         "select count(*) from match_attempts where status='live'")).scalar_one()))
 

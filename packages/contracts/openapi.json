@@ -6539,7 +6539,7 @@
     },
     "/v1/ads/callback": {
       "post": {
-        "description": "Server-to-server from the ad network. Authenticated by signature, not by a user token.",
+        "description": "Server-to-server from the ad network. Authenticated by signature, not by a user token. The signature\nis verified first (no database work), so unsigned spam is refused without touching the shared limit.",
         "operationId": "ads_callback_v1_ads_callback_post",
         "requestBody": {
           "content": {

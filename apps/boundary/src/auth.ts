@@ -75,8 +75,10 @@ export async function confirmGuestEmail(email: string, code: string): Promise<{ 
 export async function signOut() { await sb?.auth.signOut(); }
 
 // Bearer token for the API. Real sessions come from Supabase. EXPO_PUBLIC_DEV_TOKEN is for a local API only
-// (the API rejects it anywhere that validates real JWKS).
+// (the API rejects it anywhere that validates real JWKS), and is read only in a dev build or the CI e2e build
+// (EXPO_PUBLIC_E2E=1), so a release bundle never ships it. scripts/check-dist-secrets.mjs scans dist/ for tokens.
 export async function accessToken(): Promise<string | null> {
   if (sb) { const { data } = await sb.auth.getSession(); return data.session?.access_token ?? null; }
-  return process.env.EXPO_PUBLIC_DEV_TOKEN ?? null;
+  if (__DEV__ || process.env.EXPO_PUBLIC_E2E === "1") return process.env.EXPO_PUBLIC_DEV_TOKEN ?? null;
+  return null;
 }

@@ -13,7 +13,8 @@ from fastapi.encoders import jsonable_encoder
 from sqlalchemy import Connection, Engine, text
 
 from app.core.errors import ApiError, Reason
-from app.db import lock_resources
+from app.db import lock_resources, run_in_transaction
+from app.workers import sweep
 
 GRACE = timedelta(days=14)
 
@@ -90,27 +91,37 @@ def request_deletion(c: Connection, account_id: UUID, club_id: UUID | None) -> d
 
 
 def purge_due(engine: Engine, limit: int = 20) -> int:
-    """Anonymise accounts whose grace period has ended. Idempotent: only 'deleting' rows qualify."""
-    n = 0
+    """Anonymise accounts whose grace period has ended. Idempotent: only 'deleting' rows qualify. One
+    transaction per account, so an account that fails cannot hold up everyone else's deletion."""
     with engine.begin() as c:
         ids = [r.id for r in c.execute(text(
             "select id from accounts where status='deleting' and deletion_purge_at <= now() "
-            "order by deletion_purge_at limit :n for update skip locked"), {"n": limit})]
-        for a in ids:
-            club = c.execute(text("select id from clubs where account_id=:a"), {"a": a}).scalar()
-            if club is not None:
-                tag = str(club).replace("-", "")[:8]
-                c.execute(text("update clubs set name=:n, name_normalized=:nn, name_skeleton=null, city='-', updated_at=now() "
-                               "where id=:c"), {"n": f"Former club {tag}", "nn": f"formerclub{tag}", "c": club})
-            c.execute(text("delete from request_receipts where principal=:a"), {"a": a})
-            # queue the login record for erasure at the identity provider, then drop it from the account
-            c.execute(text("insert into auth_erasures (account_id, auth_subject) "
-                           "select id, auth_subject from accounts where id=:a and auth_subject is not null "
-                           "on conflict (account_id) do nothing"), {"a": a})
-            c.execute(text("update accounts set status='deleted', auth_subject=null, updated_at=now() "
-                           "where id=:a"), {"a": a})
-            n += 1
+            "order by deletion_purge_at limit :n"), {"n": limit})]
+    n = 0
+    for a in ids:
+        n += sweep.item("account.purge", a, lambda a=a: run_in_transaction(  # type: ignore[misc]
+            engine, lambda c: _purge_one(c, a))) or 0
     return n
+
+
+def _purge_one(c: Connection, a: UUID) -> int:
+    # Re-check under a row lock: another worker may have purged it, or the user cancelled in time.
+    if c.execute(text("select id from accounts where id=:a and status='deleting' and deletion_purge_at <= now() "
+                      "for update skip locked"), {"a": a}).first() is None:
+        return 0
+    club = c.execute(text("select id from clubs where account_id=:a"), {"a": a}).scalar()
+    if club is not None:
+        tag = str(club).replace("-", "")[:8]
+        c.execute(text("update clubs set name=:n, name_normalized=:nn, name_skeleton=null, city='-', updated_at=now() "
+                       "where id=:c"), {"n": f"Former club {tag}", "nn": f"formerclub{tag}", "c": club})
+    c.execute(text("delete from request_receipts where principal=:a"), {"a": a})
+    # queue the login record for erasure at the identity provider, then drop it from the account
+    c.execute(text("insert into auth_erasures (account_id, auth_subject) "
+                   "select id, auth_subject from accounts where id=:a and auth_subject is not null "
+                   "on conflict (account_id) do nothing"), {"a": a})
+    c.execute(text("update accounts set status='deleted', auth_subject=null, updated_at=now() "
+                   "where id=:a"), {"a": a})
+    return 1
 
 
 def deletion_state(c: Connection, account_id: UUID) -> dict[str, Any]:

@@ -24,8 +24,8 @@ export function ProfileCard() {
       <div className="lbl">Achievements <span className="num">{earned} / {p.achievements.length}</span></div>
       <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(140px, 1fr))", gap: 6 }}>
         {p.achievements.map((a) => (
-          <li key={a.key} aria-label={`${a.title}, ${a.earned ? "earned" : "not yet"}: ${a.how}`} style={{ padding: 8, borderRadius: 6, border: `1px solid ${a.earned ? "#FFB020" : "var(--line)"}`, opacity: a.earned ? 1 : 0.6 }}>
-            <div style={{ fontWeight: 700, fontSize: 13, color: a.earned ? "#FFB020" : "var(--text)" }}>{a.title}</div>
+          <li key={a.key} aria-label={`${a.title}, ${a.earned ? "earned" : "not yet"}: ${a.how}`} style={{ padding: 8, borderRadius: 6, border: `1px solid ${a.earned ? "var(--seam)" : "var(--line)"}`, opacity: a.earned ? 1 : 0.6 }}>
+            <div style={{ fontWeight: 700, fontSize: 13, color: a.earned ? "var(--seam)" : "var(--text)" }}>{a.title}</div>
             <div style={{ fontSize: 11, color: "var(--muted)" }}>{a.earned && a.earned_at ? new Date(a.earned_at).toLocaleDateString() : a.how}</div>
           </li>
         ))}
