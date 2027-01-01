@@ -1325,3 +1325,9 @@ Risks
 - Rollback: `alembic downgrade 0044` drops the columns and the flag; revert the files above. With the flag off, no match is affected.
 - Deployed (2027-01-01): shared DB migrated to 0045 from a clean worktree (columns present, flag off); web from ecb2487 published to boundary-web.pages.dev and the staging alias (served index.html matches the build; check-dist-secrets ok; a missing chunk still returns 404).
 - Founder decision (2027-01-01, "please turn it on"): `form_effects` switched ON in the shared database after reviewing the balance evidence (even 49%, top form 56%, +8 ability 68%). It applies only to matches that start afterwards, and only once the API runs the 0045 code (Render Manual Deploy). It changes only the copy of the team built at kick-off (at most ±2 batting and bowling points); stored ratings are unchanged, and matches already started keep their origin. Rollback: `update feature_flags set enabled = false where name = 'form_effects'`.
+- API live (2027-01-01): `GET /v1/club/form` now answers 401 without sign-in, where it used to answer 404, so the Render deploy is running the 0045 code. Human check on boundary-web.pages.dev, club RR, 390 px wide, looking only (nothing pressed that changes state):
+  - Player profile (Yash Mehta): the Form panel shows "Neutral", "No competitive matches yet…", "Last five matches" with its empty-state text, and the footnote.
+  - Squad analysis: the Form section shows "0 of your XI are in good form" and "No form changes to suggest…".
+  - Squad list and Line-up: no form tags and no hint card, as expected with no league matches played.
+  - No horizontal scroll and no page errors on any of these screens.
+  - Form with real numbers is not yet seen live; it appears after 3 league matches (the founder's match test).
