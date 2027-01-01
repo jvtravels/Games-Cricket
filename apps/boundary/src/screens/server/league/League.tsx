@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { deviceTimeZone } from "../../../api/timezone";
 import { Phone } from "../../../ui/kit";
 import { Trophy3 } from "../../../ui/art3d";
 import { Crest } from "../../../ui/GroupSquad";
@@ -165,7 +166,7 @@ export function ServerCreateLeague() {
   const [capacity, setCap] = useState(8);
   const [frequency, setFreq] = useState(3);
   const [start, setStart] = useState(1200);
-  const tz = (() => { try { return Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC"; } catch { return "UTC"; } })();
+  const tz = deviceTimeZone();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const submit = async () => {
