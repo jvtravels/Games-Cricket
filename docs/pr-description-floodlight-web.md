@@ -11,16 +11,18 @@
 - This branch also carries other sessions' work (host clubs, Play now, scouting, identity, guest mode, market discovery, home desk); see `docs/status.md`.
 
 ## Evidence (executed)
-- CI green on every job for 3821340 (web, backend, mobile, e2e, e2e-api, reference). The Linux run matched the 50 v6 golden hashes made on macOS.
+- CI green on every job for 9743795 (web, backend, mobile, e2e, e2e-api, reference). The Linux run matched the 50 v6 golden hashes made on macOS.
+- Flaky CI fixed at the cause: test club names were hex, and moderation read names like `Club 1cc98f964c` as "icc" (about 1 in 5,000). Fixtures now use digits; a test and rule 4 pin it.
 - v6 balance gates, 500 seed pairs: side symmetry 0.476 (v5 0.486); always attack 0.270, always safe 0.102, balanced 0.307, defend-only 0.506, phase script 0.502, all within noise of v5.
 - Lighthouse 12 (mobile preset, local static build of the welcome screen): performance 98, accessibility 100, best practices 100, SEO 100; LCP 1.2 s, TBT 160 ms, CLS 0.01.
+- Lighthouse signed in (local API): Squad and Market 100 / 100 / 100 (accessibility, best practices, SEO). Home 100 / 100 / 100 except label-in-name on 6 home-desk buttons (other session's work) and CLS 0.063.
 - Staff console: 4 API tests pass; `/staff/operations` checked in a browser at 390 px against a local API (granted view, Refresh, denied view identical to the app's not-found page).
 
 ## Risks
 - Receive cap values (600 L per 28 days) come from the simulation; flag stays off until the founder approves.
 - Purse grant faucet: flag stays off until the founder approves the amount.
 - Staff role model is `viewer` only; remedies and the economy lab (screen 49) are not built. MFA sign-in is untested against real Supabase.
-- Lighthouse covered the signed-out screen only; signed-in screens need staging.
+- Signed-in Lighthouse ran against a local API, not staging; signed-in performance was not traced.
 - Names are Latin-only for now; accents and non-Latin scripts are refused.
 - Docker, Render and Supabase staging are untested; no native Android test; legal docs are drafts, and the 13+ gate conflicts with the DPDP child rule (recommend 18+ for India).
 - Flags default false; no production deploy.
