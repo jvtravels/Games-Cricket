@@ -33,7 +33,7 @@ const Pair = ({ l, v, strong }: { l: string; v: ReactNode; strong?: boolean }) =
 );
 
 const Sel = ({ on, off, children }: { on?: boolean; off?: boolean; children: ReactNode }) => (
-  <div style={{ borderRadius: 8, outline: on ? "2px solid var(--pitch)" : "none", opacity: off ? 0.55 : 1 }} aria-disabled={off}>{children}</div>
+  <div style={{ borderRadius: 6, outline: on ? "2px solid var(--pitch)" : "none", opacity: off ? 0.55 : 1 }} aria-disabled={off}>{children}</div>
 );
 
 const Reason = ({ t }: { t: string }) => (
@@ -80,7 +80,7 @@ export function S35Break() {
     <Phone active="" noTabs>
       <Back />
       <Head title="Innings break" sub="Marlow XI v Harbour Hawks, round 7" right={<span className="chip warn num" aria-label="14 seconds left on the server timer"><Ico n="clock" size={14} />0:14</span>} />
-      <div className="card" style={{ padding: "4px 12px 12px" }}><Meter v={14} max={20} color="var(--bail)" /><div style={{ fontSize: 11, color: "var(--muted)", marginTop: 4 }}>20 second server timer</div></div>
+      <div className="card" style={{ padding: "4px 12px 12px" }}><Meter v={14} max={20} color="var(--pitch)" /><div style={{ fontSize: 11, color: "var(--muted)", marginTop: 4 }}>20 second server timer</div></div>
       <div className="card" style={{ padding: 16, background: "linear-gradient(170deg,#243170,#1B2557 60%,#141B45)", border: 0 }}>
         <div className="num" style={{ fontSize: 13, color: "var(--pitch-x)" }}>Hawks finished 167/7 (20). Marlow XI need</div>
         <div className="serif num" style={{ fontSize: 56, fontWeight: 800, lineHeight: 1.05 }}>168</div>
@@ -336,8 +336,8 @@ const items: Item[] = [
   { n: "Kit trim, seam stripe", p: 250, k: "equipped", c1: "var(--pitch)", c2: "var(--bail)" },
   { n: "Scoreboard banner", p: 200, k: "owned", c1: "var(--pitch-d)", c2: "var(--pitch-t)" },
   { n: "Bat grip, cobalt wrap", p: 150, k: "buy", c1: "var(--field)", c2: "var(--pitch-t)" },
-  { n: "Crest frame, bails", p: 400, k: "short", c1: "var(--field)", c2: "var(--bail)" },
-  { n: "Night scoreboard skin", p: 500, k: "short", c1: "var(--chip2)", c2: "var(--ball-t)" },
+  { n: "Crest frame, bails", p: 400, k: "short", c1: "var(--field)", c2: "var(--pitch-t)" },
+  { n: "Night scoreboard skin", p: 500, k: "short", c1: "var(--chip2)", c2: "var(--pitch-t)" },
 ];
 
 const Swatch = ({ c1, c2, s = 40 }: { c1: string; c2: string; s?: number }) => (
@@ -368,7 +368,7 @@ export function S42Shop() {
               <Swatch c1={it.c1} c2={it.c2} s={36} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ fontSize: 13, fontWeight: 700 }}>{it.n}</div>
-                <div className="num" style={{ fontSize: 12, color: it.k === "owned" || it.k === "equipped" ? "var(--muted)" : "var(--bail)" }}>{it.k === "owned" || it.k === "equipped" ? "Owned" : `Coins ${it.p}`}</div>
+                <div className="num" style={{ fontSize: 12, color: it.k === "owned" || it.k === "equipped" ? "var(--muted)" : "var(--pitch-t)" }}>{it.k === "owned" || it.k === "equipped" ? "Owned" : `Coins ${it.p}`}</div>
               </div>
               {it.k === "equipped" && <span className="chip">Equipped</span>}
               {it.k === "owned" && <span className="btn s" style={{ minHeight: 40, padding: "0 12px", fontSize: 13 }}>Equip</span>}

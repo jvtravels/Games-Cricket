@@ -62,7 +62,7 @@ export function ServerSettings() {
       ) : step === 0 ? (
         <Btn kind="s" label="Delete account" disabled={busy !== ""} onClick={() => setStep(1)}>Delete account</Btn>
       ) : (
-        <div className="card" style={{ padding: 12, display: "grid", gap: 8, borderColor: "var(--ball)" }} role="alertdialog" aria-label="Delete account">
+        <div className="card" style={{ padding: 12, display: "grid", gap: 8, borderColor: "var(--err)" }} role="alertdialog" aria-label="Delete account">
           <div style={{ fontWeight: 700 }}>{step === 1 ? "Delete your account?" : "Last check"}</div>
           <div style={{ fontSize: 13, color: "var(--muted)" }}>
             {step === 1

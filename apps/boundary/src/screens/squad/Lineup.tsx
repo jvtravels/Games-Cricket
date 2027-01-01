@@ -11,15 +11,15 @@ function Slot({ p, empty, label, selected, onClick, cap }: { p?: Player; empty?:
   return (
     <button onClick={onClick} disabled={empty} aria-pressed={selected} aria-label={empty ? `Empty slot: ${label}` : `${p!.name}, ${p!.role}, rating ${p!.ovr}${cap ? ", captain" : ""}${selected ? ", selected" : ""}`} style={{ all: "unset", cursor: empty ? "default" : "pointer", width: 78, display: "grid", justifyItems: "center", gap: 3 }}>
       {empty ? (
-        <span style={{ width: 52, height: 52, borderRadius: 52, border: "2px dashed var(--bail)", display: "grid", placeItems: "center", color: "var(--bail)", background: "rgba(11,12,18,.5)" }}><Ico n="user" size={24} /></span>
+        <span style={{ width: 52, height: 52, borderRadius: 52, border: "2px dashed var(--pitch-t)", display: "grid", placeItems: "center", color: "var(--pitch-t)", background: "var(--scrim-soft)" }}><Ico n="user" size={24} /></span>
       ) : (
         <span style={{ position: "relative", display: "block", width: 52, height: 52 }}>
-          <span style={{ display: "block", borderRadius: 52, overflow: "hidden", width: 52, height: 52, border: selected ? "2px solid var(--bail)" : "2px solid var(--pitch-t)", boxShadow: selected ? "0 0 0 2px rgba(255,176,32,.35)" : undefined }}><Portrait n={p!.name} size={48} /></span>
-          <span className="serif num" style={{ position: "absolute", right: -6, bottom: -2, minWidth: 22, height: 20, padding: "0 4px", borderRadius: 6, background: t!.c, color: t!.ink, fontSize: 13, fontWeight: 800, display: "grid", placeItems: "center", border: "1.5px solid #0B0C12" }}>{p!.ovr}</span>
-          {cap && <span className="serif" style={{ position: "absolute", left: -6, top: -4, minWidth: 18, height: 18, borderRadius: 6, background: "var(--pitch)", color: "#fff", fontSize: 12, fontWeight: 800, display: "grid", placeItems: "center", border: "1.5px solid #0B0C12" }}>C</span>}
+          <span style={{ display: "block", borderRadius: 52, overflow: "hidden", width: 52, height: 52, border: selected ? "3px solid var(--pitch-x)" : "2px solid var(--pitch-t)" }}><Portrait n={p!.name} size={48} /></span>
+          <span className="serif num" style={{ position: "absolute", right: -6, bottom: -2, minWidth: 22, height: 20, padding: "0 4px", borderRadius: 6, background: t!.c, color: t!.ink, fontSize: 13, fontWeight: 800, display: "grid", placeItems: "center", border: "1.5px solid var(--paper)" }}>{p!.ovr}</span>
+          {cap && <span className="serif" style={{ position: "absolute", left: -6, top: -4, minWidth: 18, height: 18, borderRadius: 6, background: "var(--pitch)", color: "var(--on-pitch)", fontSize: 12, fontWeight: 800, display: "grid", placeItems: "center", border: "1.5px solid var(--paper)" }}>C</span>}
         </span>
       )}
-      <span style={{ fontSize: 12, fontWeight: 700, lineHeight: 1.1, color: empty ? "var(--bail)" : "var(--ink)", whiteSpace: "nowrap" }}>{empty ? label : surname(p!.name)}</span>
+      <span style={{ fontSize: 12, fontWeight: 700, lineHeight: 1.1, color: empty ? "var(--pitch-t)" : "var(--ink)", whiteSpace: "nowrap" }}>{empty ? label : surname(p!.name)}</span>
     </button>
   );
 }
@@ -70,7 +70,7 @@ export function LineupScreen() {
       <BackBtn />
       {notices.map((n) => <Notice key={n.i} icon="lock" tone="warn" title={n.title} body={n.body} />)}
       <div style={{ fontSize: 12, color: "var(--muted)" }}>{sel ? "Now tap a player on the other side to swap." : "Tap an XI player, then tap a squad player to swap them in."}</div>
-      <div style={{ borderRadius: 10, padding: "12px 6px 10px", display: "grid", gap: 14, background: "radial-gradient(ellipse at 50% 45%, #27377F 0%, #141B45 75%)", border: "1px dashed rgba(255,176,32,.45)" }} aria-label={`Starting XI, 11 slots, ${xi.length} filled`}>
+      <div style={{ borderRadius: 6, padding: "12px 6px 10px", display: "grid", gap: 14, background: "radial-gradient(ellipse at 50% 45%, var(--hero-mid) 0%, var(--hero-lo) 75%)", border: "1px dashed var(--seam-soft)" }} aria-label={`Starting XI, 11 slots, ${xi.length} filled`}>
         <div style={rowStyle}>{others.slice(0, 4).map(sl)}</div>
         <div style={rowStyle}>
           {others.slice(4, 5).map(sl)}
@@ -85,7 +85,7 @@ export function LineupScreen() {
       </div>
       <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
         {nominees.map((p) => (
-          <button key={p.id} onClick={() => tap(p.id, false)} aria-pressed={sel === p.id} aria-label={`Bench: ${p.name}, ${p.role}, rating ${p.ovr}`} className="raise" style={{ all: "unset", cursor: "pointer", width: 62, padding: "6px 0 5px", display: "grid", justifyItems: "center", gap: 3, borderRadius: 8, background: "var(--card)", border: sel === p.id ? "1.5px solid var(--bail)" : "1px solid var(--line)" }}>
+          <button key={p.id} onClick={() => tap(p.id, false)} aria-pressed={sel === p.id} aria-label={`Bench: ${p.name}, ${p.role}, rating ${p.ovr}`} className="raise" style={{ all: "unset", cursor: "pointer", width: 62, padding: "6px 0 5px", display: "grid", justifyItems: "center", gap: 3, borderRadius: 6, background: "var(--card)", border: sel === p.id ? "2px solid var(--pitch-x)" : "1px solid var(--line)" }}>
             <Portrait n={p.name} size={40} round />
             <span style={{ fontSize: 12, fontWeight: 700 }}>{surname(p.name)}</span>
           </button>
@@ -97,7 +97,7 @@ export function LineupScreen() {
           <div className="lbl">Rest of squad</div>
           <div className="row" style={{ gap: 6, flexWrap: "wrap" }}>
             {rest.map((p) => (
-              <button key={p.id} onClick={() => tap(p.id, false)} aria-pressed={sel === p.id} aria-label={`Squad: ${p.name}, ${p.role}, rating ${p.ovr}`} style={{ all: "unset", cursor: "pointer", width: 62, padding: "6px 0 5px", display: "grid", justifyItems: "center", gap: 3, borderRadius: 8, background: "var(--card)", border: sel === p.id ? "1.5px solid var(--bail)" : "1px solid var(--line)" }}>
+              <button key={p.id} onClick={() => tap(p.id, false)} aria-pressed={sel === p.id} aria-label={`Squad: ${p.name}, ${p.role}, rating ${p.ovr}`} style={{ all: "unset", cursor: "pointer", width: 62, padding: "6px 0 5px", display: "grid", justifyItems: "center", gap: 3, borderRadius: 6, background: "var(--card)", border: sel === p.id ? "2px solid var(--pitch-x)" : "1px solid var(--line)" }}>
                 <Portrait n={p.name} size={40} round />
                 <span style={{ fontSize: 12, fontWeight: 700 }}>{surname(p.name)}</span>
               </button>
@@ -106,7 +106,7 @@ export function LineupScreen() {
         </>
       )}
       <div style={{ flex: 1 }} />
-      {!valid && <div className="row" style={{ gap: 8, fontSize: 12, color: "var(--bail)", justifyContent: "center" }}><Ico n="lock" size={16} />Save is off: fix the issues above</div>}
+      {!valid && <div className="row" style={{ gap: 8, fontSize: 12, fontWeight: 700, color: "var(--ink)", justifyContent: "center" }}><Ico n="lock" size={16} />Save is off: fix the issues above</div>}
       <div className="row" style={{ gap: 8 }}>
         <Btn kind="s" flex={1} label="Reload latest" onClick={() => { setLineup(saved); setSel(null); }}>Reload latest</Btn>
         <Btn flex={1.3} label="Save lineup" disabled={!valid || !changed} onClick={() => { if (saveLineup()) say(`Lineup saved, version ${useGame.getState().version}`); }}>Save lineup</Btn>

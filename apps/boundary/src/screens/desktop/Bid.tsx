@@ -7,6 +7,7 @@ import { Portrait, PlayerRow } from "../../ui/game";
 import { Ico } from "../../ui/art";
 import { BackBtn, KV, State, errMsg, fetchAuction, fmt, lakh, spoken, stepFor, useFetched, useServerClock } from "../server/market/shared";
 import { Desk, Err, Loading, Meter, Panel, Seam } from "./parts";
+import { ErrText } from "../../ui/kit";
 
 export function DesktopBid() {
   const { l: id } = useLocalSearchParams<{ l: string }>();
@@ -118,7 +119,7 @@ export function DesktopBid() {
               {!a.i_am_seller && a.i_am_leading && <State tone="warn" icon="shield" label="You are leading" title="You are in front">Your maximum of {lakh(mine)} is private. If a rival goes past it, your held purse is released.</State>}
               {!a.i_am_seller && hasBid && !a.i_am_leading && <State tone="warn" icon="bell" label="Outbid" title={`A rival is ahead at ${lakh(a.current_price_lakh)}`}>Your maximum of {lakh(mine)} was passed. Bid {lakh(min)} or more to retake the lead.</State>}
               {msg && <State tone={msg.tone} icon={msg.tone === "ok" ? "shield" : "credit"} label={msg.tone === "ok" ? "Done" : "Bid not placed"} title={msg.text} />}
-              {r.error && <div role="alert" style={{ fontSize: 13, color: "var(--ball-t)" }}>{r.error} Retrying.</div>}
+              {r.error && <ErrText size={13}>{r.error} Retrying.</ErrText>}
               {!a.i_am_seller && (
                 <>
                   <Seam />

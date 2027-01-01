@@ -2,6 +2,7 @@ import { useState } from "react";
 import { navigate } from "../../../nav";
 import { leagueApi } from "../../../api/client";
 import { errText } from "./shared";
+import { ErrText } from "../../../ui/kit";
 
 /** One tap: a private 6-club league where computer-run host clubs take the other five seats, so it starts in
  *  10 minutes. No season money is paid in a league with host clubs, and the manager is told so. */
@@ -20,7 +21,7 @@ export function PlayNowButton({ kind = "p" }: { kind?: "p" | "s" }) {
       <div style={{ fontSize: 12, color: "var(--muted)" }}>
         Starts in 10 minutes. Five host clubs run by the game fill the other seats. Host leagues pay no season prize money.
       </div>
-      {err && <div role="alert" style={{ fontSize: 13, color: "var(--danger, #D93A26)" }}>{err}</div>}
+      {err && <ErrText size={13}>{err}</ErrText>}
     </div>
   );
 }

@@ -50,10 +50,10 @@ export function Portrait({ n, size = 64, round = false, kit: kitColor }: { n: st
 }
 
 /* ---------- Rating tier: shown with a word as well as a colour ---------- */
-export const tierOf = (ovr: number) => (ovr >= 78 ? { name: "Elite", c: "var(--pitch)", ink: "var(--on-pitch)" } : ovr >= 72 ? { name: "Rising", c: "#1B2557", ink: "#8FB0FF" } : { name: "Core", c: "var(--chip2)", ink: "var(--ink)" });
+export const tierOf = (ovr: number) => (ovr >= 78 ? { name: "Elite", c: "var(--pitch)", ink: "var(--on-pitch)" } : ovr >= 72 ? { name: "Rising", c: "var(--hero)", ink: "var(--pitch-t)" } : { name: "Core", c: "var(--chip2)", ink: "var(--ink)" });
 
 export const Form = ({ f }: { f: "up" | "flat" | "down" }) => (
-  <span className="row" style={{ gap: 4, fontSize: 12, fontWeight: 700, color: f === "down" ? "var(--ball-t)" : f === "up" ? "var(--pitch-x)" : "var(--muted)" }}>
+  <span className="row" style={{ gap: 4, fontSize: 12, fontWeight: 700, color: f === "down" ? "var(--ink)" : f === "up" ? "var(--pitch-x)" : "var(--muted)" }}>
     <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden><path d={f === "up" ? "M2 8l4-5 4 5z" : f === "down" ? "M2 4l4 5 4-5z" : "M2 6h8"} fill={f === "flat" ? "none" : "currentColor"} stroke="currentColor" strokeWidth="1.500" strokeLinejoin="round" strokeLinecap="round" /></svg>
     {f === "up" ? "In form" : f === "down" ? "Out of form" : "Steady"}
   </span>
@@ -64,8 +64,8 @@ export function PlayerCard({ n, role, ovr, age, form, icon = "bat", w = 148, sel
   const t = tierOf(ovr);
   const h = Math.round(w * (w < 130 ? 1.7 : 1.4));
   return (
-    <div style={{ width: w, height: h, borderRadius: 10, padding: 1.500, background: selected ? "var(--pitch-t)" : t.name === "Elite" ? "linear-gradient(160deg,#E6EDFF,#8FB0FF 45%,#3D63F5)" : t.name === "Rising" ? "linear-gradient(160deg,#7C97FF,#3D63F5 50%,#1B2557)" : "linear-gradient(160deg,#3A4264,#262B40)", flex: "none" }} aria-label={`${n}, ${role}, rating ${ovr}, ${t.name}`}>
-      <div style={{ width: "100%", height: "100%", borderRadius: 9, background: "linear-gradient(180deg,#1C2038,#0F1220)", overflow: "hidden", position: "relative", display: "flex", flexDirection: "column" }}>
+    <div style={{ width: w, height: h, borderRadius: 6, padding: 1.500, background: selected ? "var(--pitch-t)" : t.name === "Elite" ? "linear-gradient(160deg,#E6EDFF,#8FB0FF 45%,#3D63F5)" : t.name === "Rising" ? "linear-gradient(160deg,#7C97FF,#3D63F5 50%,#1B2557)" : "linear-gradient(160deg,#3A4264,#262B40)", flex: "none" }} aria-label={`${n}, ${role}, rating ${ovr}, ${t.name}`}>
+      <div style={{ width: "100%", height: "100%", borderRadius: 5, background: "linear-gradient(180deg,#1C2038,#0F1220)", overflow: "hidden", position: "relative", display: "flex", flexDirection: "column" }}>
         <div style={{ position: "relative", height: h * 0.58, overflow: "hidden", flex: "none" }}>
           <div style={{ position: "absolute", inset: 0 }}><Portrait n={n} size={w - 3} kit={kit} /></div>
           <div className="serif num" style={{ position: "absolute", left: 6, top: 4, fontSize: w * 0.26, fontWeight: 800, lineHeight: 1, color: "#fff", textShadow: "0 1px 0 rgba(0,0,0,.6)" }}>{ovr}</div>
@@ -97,7 +97,7 @@ export function PlayerRow({ n, role, ovr, right, form, sub, h = 64 }: { n: strin
         {form ? <Form f={form} /> : sub}
       </div>
       {right}
-      <div className="serif num" style={{ width: 44, height: 44, borderRadius: 8, background: t.c, color: t.ink, display: "grid", placeItems: "center", fontSize: 24, fontWeight: 800, flex: "none" }} aria-label={`Rating ${ovr}, ${t.name}`}>{ovr}</div>
+      <div className="serif num" style={{ width: 44, height: 44, borderRadius: 6, background: t.c, color: t.ink, display: "grid", placeItems: "center", fontSize: 24, fontWeight: 800, flex: "none" }} aria-label={`Rating ${ovr}, ${t.name}`}>{ovr}</div>
     </div>
   );
 }
@@ -108,7 +108,7 @@ export function Field({ w = 350, h = 170, shot = "cover", fielders }: { w?: numb
   const f: [number, number][] = fielders ?? [[0.5, 0.18], [0.74, 0.28], [0.84, 0.5], [0.72, 0.76], [0.5, 0.86], [0.28, 0.76], [0.16, 0.5], [0.26, 0.28], [0.62, 0.62]];
   const end: [number, number] = shot === "cover" ? [w * 0.86, h * 0.34] : shot === "square" ? [w * 0.95, h * 0.56] : [w * 0.5, h * 0.04];
   return (
-    <svg width="100%" viewBox={`0 0 ${w} ${h}`} role="img" aria-label="Field view: nine fielders, last ball struck towards the boundary" style={{ display: "block", borderRadius: 8 }}>
+    <svg width="100%" viewBox={`0 0 ${w} ${h}`} role="img" aria-label="Field view: nine fielders, last ball struck towards the boundary" style={{ display: "block", borderRadius: 6 }}>
       <defs>
         <radialGradient id="fl-g" cx="50%" cy="50%" r="65%"><stop offset="0" stopColor="#27377F" /><stop offset="1" stopColor="#141B45" /></radialGradient>
       </defs>
@@ -128,11 +128,11 @@ export function Field({ w = 350, h = 170, shot = "cover", fielders }: { w?: numb
 
 /* ---------- Commentary line ---------- */
 export function Comm({ ov, r, text }: { ov: string; r: "4" | "6" | "W" | "1" | "0" | "2"; text: string }) {
-  const bg = r === "W" ? "var(--ball)" : r === "4" || r === "6" ? "var(--pitch)" : "var(--chip2)";
+  const bg = r === "W" ? "var(--ink)" : r === "4" || r === "6" ? "var(--pitch)" : "var(--chip2)";
   return (
     <div className="row" style={{ gap: 10, alignItems: "flex-start" }}>
       <span className="num" style={{ fontSize: 12, color: "var(--muted)", width: 30, paddingTop: 5 }}>{ov}</span>
-      <span className="serif num" style={{ width: 28, height: 28, borderRadius: 28, background: bg, color: "#fff", display: "grid", placeItems: "center", fontSize: 15, fontWeight: 800, flex: "none" }}>{r === "0" ? "•" : r}</span>
+      <span className="serif num" style={{ width: 28, height: 28, borderRadius: 28, background: bg, color: r === "W" ? "var(--paper)" : "var(--on-pitch)", display: "grid", placeItems: "center", fontSize: 15, fontWeight: 800, flex: "none" }}>{r === "0" ? "•" : r}</span>
       <span style={{ fontSize: 13, lineHeight: 1.3 }}>{text}</span>
     </div>
   );
@@ -147,8 +147,8 @@ export function OverStrip({ balls, label = "This over" }: { balls: string[]; lab
         <div style={{ position: "absolute", left: 10, right: 10, top: "50%", borderTop: "1.500px dashed var(--bail)", opacity: 0.35 }} />
         {Array.from({ length: 6 }, (_, i) => {
           const b = balls[i];
-          const bg = b === "W" ? "var(--ball)" : b === "4" || b === "6" ? "var(--pitch)" : b ? "var(--chip2)" : "var(--paper)";
-          return <span key={i} className="serif num" style={{ position: "relative", width: 34, height: 34, borderRadius: 34, background: bg, border: b ? "none" : "1.500px dashed var(--line)", color: "#fff", display: "grid", placeItems: "center", fontSize: 16, fontWeight: 800 }}>{b === "0" ? "•" : b ?? ""}</span>;
+          const bg = b === "W" ? "var(--ink)" : b === "4" || b === "6" ? "var(--pitch)" : b ? "var(--chip2)" : "var(--paper)";
+          return <span key={i} className="serif num" style={{ position: "relative", width: 34, height: 34, borderRadius: 34, background: bg, border: b ? "none" : "1.500px dashed var(--line)", color: b === "W" ? "var(--paper)" : "var(--on-pitch)", display: "grid", placeItems: "center", fontSize: 16, fontWeight: 800 }}>{b === "0" ? "•" : b ?? ""}</span>;
         })}
       </div>
     </div>
@@ -168,10 +168,10 @@ export function Burst({ size = 300, children }: { size?: number; children?: Reac
   return (
     <div style={{ position: "relative", width: size, height: size, display: "grid", placeItems: "center" }}>
       <svg width={size} height={size} viewBox="-100 -100 200 200" aria-hidden style={{ position: "absolute", inset: 0 }}>
-        <defs><radialGradient id="bu-g"><stop offset="0" stopColor="#FFB020" stopOpacity=".55" /><stop offset="1" stopColor="#FFB020" stopOpacity="0" /></radialGradient></defs>
+        <defs><radialGradient id="bu-g"><stop offset="0" stopColor="var(--bail)" stopOpacity=".55" /><stop offset="1" stopColor="var(--bail)" stopOpacity="0" /></radialGradient></defs>
         <circle r="98" fill="url(#bu-g)" />
-        {rays.map((i) => <path key={i} d="M-3 -34L0 -96L3 -34z" fill="#FFB020" opacity={i % 2 ? 0.18 : 0.32} transform={`rotate(${(i * 360) / 16})`} />)}
-        <circle r="64" fill="none" stroke="#FFB020" strokeOpacity=".5" strokeDasharray="4 7" strokeWidth="1.500" />
+        {rays.map((i) => <path key={i} d="M-3 -34L0 -96L3 -34z" fill="var(--bail)" opacity={i % 2 ? 0.18 : 0.32} transform={`rotate(${(i * 360) / 16})`} />)}
+        <circle r="64" fill="none" stroke="var(--bail)" strokeOpacity=".5" strokeDasharray="4 7" strokeWidth="1.500" />
       </svg>
       <div style={{ position: "relative" }}>{children}</div>
     </div>

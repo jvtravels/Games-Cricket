@@ -57,7 +57,7 @@ export function DesktopSquad() {
     <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 10 }}>
       {list.filter((p) => matches(filter, p)).map((p) => (
         <button type="button" key={p.id} onClick={() => tap(p.id)} aria-pressed={sel === p.id} aria-label={`${tag}: ${p.name}, ${p.role}, rating ${p.rating}${sel === p.id ? ", selected" : ""}`}
-          style={{ all: "unset", cursor: "pointer", display: "block", borderRadius: 8, outline: sel === p.id ? "2px solid var(--bail)" : "none" }}>
+          style={{ all: "unset", cursor: "pointer", display: "block", borderRadius: 6, outline: sel === p.id ? "2px solid var(--pitch-x)" : "none" }}>
           <PlayerRow n={p.name} role={`${p.role}, ${p.age}${tactics?.captain_id === p.id ? ", captain" : tactics?.vice_id === p.id ? ", vice-captain" : ""}`} ovr={p.rating} h={68} sub={<span style={{ fontSize: 12, color: "var(--muted)" }}>Potential {p.potential}</span>} />
         </button>
       ))}
@@ -97,11 +97,11 @@ export function DesktopSquad() {
             {!ready && <Muted>Loading…</Muted>}
             {checks.map(([t, ok]) => (
               <div key={t} className="row" style={{ gap: 10, alignItems: "flex-start", fontSize: 14 }}>
-                <span aria-hidden style={{ width: 22, height: 22, borderRadius: 22, display: "grid", placeItems: "center", flex: "none", fontWeight: 800, background: ok ? "var(--pitch)" : "transparent", border: ok ? 0 : "1.5px dashed var(--bail)", color: ok ? "#fff" : "var(--bail)" }}>{ok ? "✓" : "!"}</span>
+                <span aria-hidden style={{ width: 22, height: 22, borderRadius: 22, display: "grid", placeItems: "center", flex: "none", fontWeight: 800, background: ok ? "var(--pitch)" : "transparent", border: ok ? 0 : "1.5px dashed var(--pitch-t)", color: ok ? "var(--on-pitch)" : "var(--pitch-t)" }}>{ok ? "✓" : "!"}</span>
                 <span>{t}<span style={{ position: "absolute", width: 1, height: 1, overflow: "hidden" }}>{ok ? ", met" : ", not met"}</span></span>
               </div>
             ))}
-            {msg && <div role={msg.ok ? "status" : "alert"} className="card" style={{ padding: "10px 12px", fontSize: 13, borderColor: msg.ok ? "var(--line)" : "var(--ball)" }}>{msg.t}</div>}
+            {msg && <div role={msg.ok ? "status" : "alert"} className="card" style={{ padding: "10px 12px", fontSize: 13, borderColor: msg.ok ? "var(--line)" : "var(--err)" }}>{msg.t}</div>}
             <div className="row" style={{ gap: 8 }}>
               <button type="button" className="btn s" style={{ flex: 1 }} disabled={saving} onClick={() => { setMsg(null); void reload(); }}>Reload latest</button>
               <button type="button" className="btn p" style={{ flex: 1.3, opacity: saving || problems.length > 0 || !changed ? 0.5 : 1 }} disabled={saving || problems.length > 0 || !changed} onClick={() => void save()}>{saving ? "Saving…" : "Save lineup"}</button>
