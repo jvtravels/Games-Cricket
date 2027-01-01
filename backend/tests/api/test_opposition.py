@@ -8,8 +8,9 @@ from typing import Any
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
 
+from app.domains.match import live
 from app.domains.opposition import splits
-from tests.api import test_season_play
+from tests.api import test_live_match, test_season_play
 from tests.api.conftest import auth
 from tests.api.test_season_play import _get, _started
 
@@ -325,3 +326,36 @@ def test_lobby_and_desk_never_carry_the_opponents_selection(
     their_ids = set(lu["xi"]) | set(lu["bench"])
     raw = json.dumps([fixtures, nxt])
     assert not any(pid in raw for pid in their_ids)
+
+
+live_flag = test_live_match.flag  # the live_matches flag fixture
+
+
+def test_a_live_match_records_splits_once_and_they_match_the_scorecard(
+    client: TestClient, mk, engine: Engine, live_flag
+) -> None:  # type: ignore[no-untyped-def]
+    fid, h, a, _, _ = test_live_match._go_live(client, mk, engine)
+    with engine.connect() as c:  # nothing is written while the match is still live
+        assert c.execute(text("select count(*) from match_phase_splits where fixture_id=:f"), {"f": fid}).scalar_one() == 0
+    for _ in range(80):
+        test_live_match._due(engine, fid)
+        live.live_due(engine)
+        with engine.connect() as c:
+            st = c.execute(text("select status from match_attempts where fixture_id=:f"), {"f": fid}).scalar_one()
+        if st == "complete":
+            break
+    assert st == "complete"
+    with engine.connect() as c:
+        m = c.execute(text("select * from matches where fixture_id=:f"), {"f": fid}).mappings().one()
+        assert m["mode"] == "live"
+        for club, runs, wk in ((h.cid, m["home_runs"], m["home_wickets"]), (a.cid, m["away_runs"], m["away_wickets"])):
+            t = c.execute(
+                text("select sum(runs), sum(wickets) from match_phase_splits where fixture_id=:f and club_id=:c"),
+                {"f": fid, "c": club},
+            ).one()
+            assert (t[0], t[1]) == (runs, wk)
+        n = c.execute(text("select count(*) from match_phase_splits where fixture_id=:f"), {"f": fid}).scalar_one()
+    with engine.begin() as c:  # a second advance after completion writes nothing more
+        assert live.advance(c, uuid.UUID(fid)) == "skipped"
+    with engine.connect() as c:
+        assert c.execute(text("select count(*) from match_phase_splits where fixture_id=:f"), {"f": fid}).scalar_one() == n
