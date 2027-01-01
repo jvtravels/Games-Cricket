@@ -5,6 +5,7 @@ import { useGame } from "../store";
 import { API_ENABLED } from "../api/client";
 import { useServer } from "../api/server";
 import { useStaleAt } from "../api/offline";
+import { Ico } from "./art";
 
 
 /* Boundary "Floodlight", third pass: ink black, electric cobalt, amber, coral red, one seam motif.
@@ -12,12 +13,15 @@ import { useStaleAt } from "../api/offline";
    Class .serif is kept as a name only; it now means the condensed display face. */
 const CSS = `
 .bp{--paper:#0B0C12;--card:#14161F;--ink:#F2F4FA;--muted:#9AA1B8;--line:#262B40;--pitch:#3D63F5;--on-pitch:#FFFFFF;--pitch-t:#8FB0FF;--pitch-x:#B7CBFF;--pitch-d:#1B2557;--field:#1A1F33;--chip2:#232842;--ball:#D93A26;--ball-t:#FF8A78;--bail:#FFB020;--sky:#8FB0FF;
+ --err:#8FB0FF;--err-bg:rgba(143,176,255,.08);--seam:#FFB020;--seam-soft:rgba(255,176,32,.35);--on-bail:#0B0C12;
+ --hero:#1B2557;--hero-hi:#243170;--hero-mid:#27377F;--hero-lo:#141B45;--hero-t:#D5DCF7;--panel2:#1E2130;--pitch-m:#2A3F9E;
+ --hi:rgba(255,255,255,.15);--hi-soft:rgba(255,255,255,.12);--scrim:rgba(11,12,18,.86);--scrim-soft:rgba(11,12,18,.5);
  font-family:"Inter","Inter Ext",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--paper);box-sizing:border-box;line-height:1.35}
 .bp *{box-sizing:border-box}
 .bp .serif{font-family:"Barlow Condensed","Inter Ext","Avenir Next Condensed","Roboto Condensed","Arial Narrow",sans-serif;letter-spacing:.01em;font-weight:700}
 .bp .num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
 .bp .card{background:var(--card);border:1px solid var(--line);border-radius:6px}
-.bp .raise{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E"),linear-gradient(180deg,#1A1D2B,#14161F);border:1px solid var(--line);border-radius:8px;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.bp .raise{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E"),linear-gradient(180deg,#1A1D2B,#14161F);border:1px solid var(--line);border-radius:6px;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
 .bp .glow{border-color:var(--pitch);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 0 1px var(--pitch),0 0 24px rgba(61,99,245,.35)}
 .bp.appphone{background:radial-gradient(90% 38% at 50% -6%,rgba(61,99,245,.20),transparent 70%),radial-gradient(40% 24% at 6% 0%,rgba(143,176,255,.07),transparent 70%),radial-gradient(40% 24% at 94% 0%,rgba(143,176,255,.07),transparent 70%),var(--paper)}
 @keyframes bpRise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
@@ -26,13 +30,13 @@ const CSS = `
 .appphone .btn,.appphone button{transition:transform .12s cubic-bezier(.16,1,.3,1),filter .12s}
 .appphone .btn:active{transform:scale(.97)}
 .bp .lbl{font-size:12px;color:var(--muted);font-weight:600}
-.bp .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:8px;font-weight:700;font-size:15px;border:1.5px solid transparent;cursor:pointer}
+.bp .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius:6px;font-weight:700;font-size:15px;border:1.5px solid transparent;cursor:pointer}
 .bp .btn.p{background:var(--pitch);color:var(--on-pitch)}
 .bp .btn.s{background:transparent;border-color:var(--line);color:var(--ink)}
 .bp .btn.g{background:transparent;color:var(--pitch-t);padding:0 10px}
 .bp .chip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:600;background:transparent;border:1px solid var(--line);color:var(--ink)}
 .bp .chip.live{background:var(--ball);border-color:var(--ball);color:#fff}
-.bp .chip.warn{border-color:var(--bail);color:var(--bail)}
+.bp .chip.warn{border-color:var(--pitch-t);color:var(--pitch-t);font-weight:700}
 .bp .chip.gate{border-style:dashed;color:var(--muted)}
 .bp .row{display:flex;align-items:center}
 .bp .div{height:0;border-top:1.5px dashed var(--bail);opacity:.5}
@@ -145,8 +149,8 @@ export function Phone({ active, title, children, noTabs, sub, wideMax = 960 }: {
           </div>
         </div>
       )}
-      {API_ENABLED && waking && <div role="status" aria-live="polite" style={{ padding: "8px 20px", fontSize: 13, background: "var(--panel2, #1E2130)", borderBottom: "1px dashed var(--seam, #FFB020)" }}>Waking the server. This can take up to a minute the first time. Nothing is lost, we will keep trying.</div>}
-      {API_ENABLED && staleAt !== null && <div role="status" style={{ padding: "8px 20px", fontSize: 13, background: "var(--panel2, #1E2130)", borderBottom: "1px dashed var(--seam, #FFB020)" }}>Offline. Showing data saved {new Date(staleAt).toLocaleString([], { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" })}. Actions need a connection.</div>}
+      {API_ENABLED && waking && <div role="status" aria-live="polite" style={{ padding: "8px 20px", fontSize: 13, background: "var(--panel2)", borderBottom: "1px dashed var(--seam)" }}>Waking the server. This can take up to a minute the first time. Nothing is lost, we will keep trying.</div>}
+      {API_ENABLED && staleAt !== null && <div role="status" style={{ padding: "8px 20px", fontSize: 13, background: "var(--panel2)", borderBottom: "1px dashed var(--seam)" }}>Offline. Showing data saved {new Date(staleAt).toLocaleString([], { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" })}. Actions need a connection.</div>}
       <div className="appscroll" style={{ flex: 1, overflowY: "auto", overflowX: "hidden" }}>
         <div style={{ width: "100%", maxWidth: wide ? wideMax : undefined, margin: "0 auto", boxSizing: "border-box", padding: title ? (wide ? "4px 24px 24px" : "4px 20px 16px") : wide ? "24px 32px 32px" : "calc(env(safe-area-inset-top) + 8px) 20px 16px", display: "flex", flexDirection: "column", gap: 12 }}>{children}</div>
       </div>
@@ -163,6 +167,12 @@ export function Phone({ active, title, children, noTabs, sub, wideMax = 960 }: {
   );
 }
 
+/* Error line: an icon and words in body text, never coral (coral is for live state only). */
+export const ErrText = ({ children, size = 13, id, style }: { children: ReactNode; size?: number; id?: string; style?: CSSProperties }) => (
+  <div role="alert" id={id} className="row" style={{ gap: 6, alignItems: "flex-start", fontSize: size, color: "var(--ink)", fontWeight: 600, ...style }}>
+    <span aria-hidden style={{ color: "var(--err)", flex: "none", lineHeight: 0, marginTop: 1 }}><Ico n="alert" size={size + 3} /></span><span>{children}</span>
+  </div>
+);
 export const Meter = ({ v, max = 100, color = "var(--pitch)" }: { v: number; max?: number; color?: string }) => (
   <div style={{ height: 6, borderRadius: 6, background: "var(--field)", overflow: "hidden" }}><div style={{ width: `${(v / max) * 100}%`, height: "100%", background: color }} /></div>
 );
