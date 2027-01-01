@@ -267,3 +267,21 @@ def test_live_view_from_snapshots_equals_a_cold_full_replay(client: TestClient, 
         s_cold, _ = live.replay(c, uuid.UUID(fid))
         s_warm, _ = live.replay(c, uuid.UUID(fid))
     assert s_cold == s_warm
+
+
+def test_live_lists_carry_own_players_specialisations(client: TestClient, mk, engine: Engine, flag) -> None:  # type: ignore[no-untyped-def]
+    """The bowler picker names each of my bowlers' specialisations, from the same rule the profile uses,
+    and the batting side gets no bowler list at all (so no opponent data leaks)."""
+    from app.domains.players.specialisations import COLUMNS, codes
+
+    fid, h, a, _, _ = _go_live(client, mk, engine)
+    v = _get(h, f"/v1/fixtures/{fid}/live")
+    bowl_side, bat_side = (h, a) if v["my_side"] == "bowl" else (a, h)
+    bv = _get(bowl_side, f"/v1/fixtures/{fid}/live")
+    assert bv["bowlers"] and _get(bat_side, f"/v1/fixtures/{fid}/live")["bowlers"] == []
+    with engine.begin() as c:
+        rows = {str(r["id"]): r for r in c.execute(text(f"select {', '.join(COLUMNS)} from players "
+                                                        "where club_id=:c"), {"c": bowl_side.cid}).mappings()}
+    for b in bv["bowlers"]:
+        assert b["specialisations"] == codes(rows[b["id"]])
+    assert any(b["specialisations"] for b in bv["bowlers"])

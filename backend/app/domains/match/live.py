@@ -29,6 +29,7 @@ from app.domains.leagues.season_run import (
 )
 from app.domains.match import policy
 from app.domains.match.snapshots import CACHE, SnapshotCache, chain_keys
+from app.domains.players.specialisations import match_codes
 from app.engine.registry import engine_for, new_match_version
 from app.engine.v3 import engine as v3
 from app.workers import sweep
@@ -284,9 +285,10 @@ def view(conn: Connection, club: UUID, fid: UUID) -> dict[str, Any]:
     s, _ = replay(conn, fid)
     inn = s["innings"][-1]
 
-    def nm(pid: str) -> dict[str, str]:
+    def nm(pid: str) -> dict[str, Any]:
+        # Only ever called for the viewer's own players (their bowlers, batters and Impact options).
         p = (s["teams"][0]["players"] | s["teams"][1]["players"])[pid]
-        return {"id": pid, "name": p["name"]}
+        return {"id": pid, "name": p["name"], "specialisations": match_codes(p)}
 
     out: dict[str, Any] = {
         "fixture_id": fid, "status": a.status, "over_no": a.overs_done, "window_ends_at": a.window_ends_at,

@@ -1158,6 +1158,10 @@ Risks
   - Trade offer and counter rows now show each player's best specialisation (8f0ee7e). The live bowler picker still does not.
   - CI at 8f0ee7e: backend, web, e2e, mobile and reference pass; e2e-api fails only the two older axe checks on Home and Wallet.
   - Staging rollback: `update feature_flags set enabled = false where name = 'engine_v7'`. New matches go back to v3, and matches already started keep their version.
+- Update 2027-01-01, live pickers: the live match bowler picker and the next-batter picker name each player's strongest bowling or batting specialisation (for example "Asha Rao, death-overs specialist, 2 overs left"). The codes come from the match's kick-off snapshot, with the same rule the engine plays, and only for the viewer's own players.
+  - Files: `backend/app/domains/match/live.py`, `backend/app/domains/players/specialisations.py` (`match_codes`), `backend/app/contracts/v1.py` (`LivePlayer.specialisations`), `packages/contracts/openapi.json`, `backend/tests/api/test_live_match.py` (new test), `apps/boundary/src/api/client.ts`, `apps/boundary/src/screens/server/Specialisations.tsx` (`bestSpec`), `apps/boundary/src/screens/server/league/Match.tsx`.
+  - Evidence: full backend suite 533 passed, 2 skipped on a fresh database; ruff and mypy clean; tsc clean; colour check passed; web unit tests 28 passed. Not browser-checked in a live match, because matches are the founder's test.
+  - Rollback: revert this commit. It is display only, with no migration and no engine change.
 
 ## 2027-01-01 — Squad management (spec section 9, P0)
 - What:

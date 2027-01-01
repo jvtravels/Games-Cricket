@@ -178,7 +178,7 @@ export const MyCommand = z.object({
   impact: z.object({ incoming: z.string(), outgoing: z.string() }).nullish().catch(undefined),
 }).transform((o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as { over_no?: number; intent?: string | null; bowler?: string | null; next_batter?: string | null; impact?: { incoming: string; outgoing: string } | null });
 export type MyCommand = z.infer<typeof MyCommand>;
-const LivePlayer = z.object({ id: z.string(), name: z.string(), overs_left: z.number().nullable().optional() });
+const LivePlayer = z.object({ id: z.string(), name: z.string(), overs_left: z.number().nullable().optional(), specialisations: z.array(z.enum(SPEC_CODES)).default([]) });
 export const Live = z.object({
   fixture_id: z.string(), status: z.string(), over_no: z.number(), window_ends_at: z.string(), server_time: z.string(), innings: z.number(), my_side: z.string(),
   score: z.object({ runs: z.number(), wickets: z.number(), balls: z.number(), target: z.number().nullable() }),
