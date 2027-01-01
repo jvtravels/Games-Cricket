@@ -6,7 +6,7 @@ import { installStorage, scriptFetch } from "./fakes";
 
 const wallet = { purse_available: 900, purse_reserved: 0, coins_available: 5, coins_reserved: 0, server_time: "2027-01-01T00:00:00Z" };
 const bid = { auction_id: "a1", status: "open", current_price_lakh: 50, end_at: "2027-01-01T01:00:00Z", leading: true, my_max_lakh: 50, my_escrow_lakh: 50, min_next_bid_lakh: 55, extended: false, revision: 2 };
-const listed = { id: "p1", name: "R. Vale", role: "Opener", age: 24, rating: 70, potential: 80, batting: 70, bowling: 20, fielding: 60, pace_handling: 60, spin_handling: 60, power: 60, accuracy: 60, composure: 60 };
+const listed = { id: "p1", name: "R. Vale", role: "Opener", age: 24, rating: 70, potential: 80, batting: 70, bowling: 20, fielding: 60, pace_handling: 60, spin_handling: 60, power: 60, accuracy: 60, composure: 60, bat_hand: "right", bowl_style: "off_spin", specialisations: [] };
 const auction = {
   id: "a9", status: "open", kind: "peer", reserve_lakh: 40, current_price_lakh: 40, min_next_bid_lakh: 40, end_at: "2027-01-02T00:00:00Z", server_time: "2027-01-01T00:00:00Z",
   bid_count: 0, revision: 1, i_am_seller: true, i_am_leading: false, my_max_lakh: null, buy_now_lakh: null, seller_name: "Club", player: listed,

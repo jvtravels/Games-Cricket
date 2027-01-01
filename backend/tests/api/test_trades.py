@@ -9,6 +9,7 @@ from sqlalchemy import Engine, text
 from app.core.money import fee_lakh
 from app.db import run_in_transaction
 from app.domains.market.trades import expire_due
+from app.domains.players.starter import roster_legal_without
 from tests.api.conftest import auth
 from tests.api.test_auctions import Mgr
 
@@ -152,7 +153,12 @@ def test_expiry_releases_and_accept_after_expiry_fails(client: TestClient, mk, e
 
 def test_caps_squad_limits_and_outsider_access(client: TestClient, mk, engine: Engine) -> None:  # type: ignore[no-untyped-def]
     a, b, _sa, sb = _pair(client, mk, engine)
-    o = _offer(a, b, [], [sb[0]["id"], sb[1]["id"], sb[2]["id"]][:2], topup=1000).json()["id"]
+    # take two players b can spare: a random squad may not survive losing any two (e.g. both keepers)
+    with engine.begin() as c:
+        pair = next([x["id"], y["id"]] for i, x in enumerate(sb) for y in sb[i + 1:]
+                    if roster_legal_without(c, uuid.UUID(b.cid), {x["id"], y["id"]}))
+    sb = [p for p in sb if p["id"] in pair] + [p for p in sb if p["id"] not in pair]
+    o = _offer(a, b, [], pair, topup=1000).json()["id"]
     assert _post(b, f"/v1/trades/{o}/accept").json()["status"] == "accepted"  # a: 18 -> 20 players
     # pair weekly purse flow now 1000; another 600 breaches the 1500 cap
     assert _offer(a, b, [], [sb[3]["id"]], topup=600).status_code == 409
