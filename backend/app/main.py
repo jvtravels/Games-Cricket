@@ -8,6 +8,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy import Engine, text
 from sqlalchemy.exc import SQLAlchemyError
 
+from app.api.staff import router as staff
 from app.api.v1 import router as v1
 from app.config import settings
 from app.core.errors import ApiError, Reason
@@ -81,6 +82,7 @@ def create_app(engine: Engine | None = None, verifier: Verifier | None = None) -
         return JSONResponse({"status": "ok", "age_seconds": int(age)})
 
     app.include_router(v1)
+    app.include_router(staff)
     return app
 
 

@@ -23,6 +23,8 @@ class Settings(BaseSettings):
     # Values come from docs/economy-sim-report.md (600 L per 28 days); the founder approves them before the flag is on.
     receive_cap_lakh: int = 600
     receive_cap_days: int = 28
+    # Staff console (flag staff_console, default off): require a second factor (Supabase aal2 claim).
+    staff_require_mfa: bool = True
     # Shared secret for the rewarded-video callback. Empty = the callback endpoint is disabled.
     ads_callback_secret: str = ""
     # Server-only. Lets the deletion job remove a person's login record from Supabase Auth. Empty = the job
