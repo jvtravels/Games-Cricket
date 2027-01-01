@@ -82,3 +82,17 @@ Founder: "we want to make game competitive not easy". Screens describe facts (th
 | — | /analysis (squad analysis) | size, balance, strength, weaknesses, bench cover; Edit line-up and Saved line-ups | no `recommended`, `form`, `note`; no variant query |
 | — | market intel and price guide | facts only; label "Recent sales (median)" not "Fair value" | no `signals`; no price-judging risks |
 | 29 | pitch report | engine facts only; button "Edit line-up" | no `recommended_variant`; no "in the XI" or "makes the most" text |
+
+## Addendum 2027-01-02: Impact Player rule (founder: "regarding impact players you have taken it wrong")
+The in-game rule is engine v3's, inspired by the IPL Impact Player rule but not identical to it. Screens now state the v3 rule exactly; the stale "Impact is not in this engine version" page is replaced.
+| ID | Route / page | Change | Acceptance |
+|---|---|---|---|
+| 34 | /impact (s34) | rules page: 5 nominees fixed before the toss, once per match, end of an over only, not the two batters at the crease, XI keeps a keeper and 5 bowling options, only 11 bat, Impact Player has a full 4-over quota | no "not in this engine version" text |
+| 31 | live match decision | one-line rule under "Impact substitution" | — |
+| 20 | /squad/plan | Manual says no swap is made if you don't choose; Auto states when the engine may swap (batting: 4+ wickets or chase over 10 an over; bowling: from over 13) | matches `recommend_impact` in engine v3 |
+
+Differences from the IPL rule (IPL 2023 to 2027 seasons, public reporting) that need engine v4 and founder approval, not screen changes:
+1. IPL captains name the XI and 5 substitutes after the toss, knowing whether they bat or bowl first. v3 uses the line-up saved before the toss.
+2. IPL has no keeper or bowler-count condition on the swap (someone else keeps). v3 rejects a swap that leaves no wicketkeeper or fewer than 5 bowling options.
+3. IPL also allows the swap at the fall of a wicket or when a batter retires (mid-over; the Impact Player then can't bowl the rest of that over). v3 allows it at the end of an over only, matching the game's over-boundary decisions.
+4. The IPL overseas-player limit and the reduced-overs cut-off don't apply: players are fictional and matches are never shortened.

@@ -52,7 +52,7 @@ export function S34Impact() {
         <div className="lbl">Player going out</div>
         <Sel on><PlayerRow h={48} n="Ravi Sethi" role="Bowler, not used yet" ovr={66} right={<SelChip />} /></Sel>
         <Sel><PlayerRow h={48} n="Dev Parikh" role="Spinner, 4 of 4 overs bowled" ovr={67} /></Sel>
-        <Sel off><PlayerRow h={48} n="Idris Bakr" role="Keeper, cannot leave" ovr={71} /></Sel>
+        <Sel off><PlayerRow h={48} n="Idris Bakr" role="Only keeper, cannot leave" ovr={71} /></Sel>
       </div>
       <div style={{ display: "grid", gap: 6 }}>
         <div className="lbl">Impact nominee coming in</div>
@@ -62,12 +62,12 @@ export function S34Impact() {
       </div>
       <div className="card" style={{ padding: "8px 12px", display: "grid", gap: 3 }}>
         <div className="row" style={{ justifyContent: "space-between" }}><b style={{ fontSize: 14 }}>Legality check</b><span className="chip num">4 of 4 pass</span></div>
-        {["Impact unused, over boundary reached", "Outgoing player is not the keeper", "Incoming is a named nominee (5 of 5)", "XI stays at 11, Sethi cannot return"].map((t) => (
+        {["Impact unused, end of an over", "XI keeps a keeper and 5 bowling options", "Incoming is a named nominee (5 of 5)", "XI stays at 11, Sethi cannot return"].map((t) => (
           <div key={t} className="row" style={{ gap: 8, fontSize: 12 }}><Tick />{t}</div>
         ))}
       </div>
       <div style={{ flex: 1 }} />
-      <span className="btn p" style={{ minHeight: 50 }}>Use Impact from over 16</span>
+      <span className="btn p" style={{ minHeight: 50 }}>Swap Vela for Sethi now</span>
 
     </Phone>
   );
