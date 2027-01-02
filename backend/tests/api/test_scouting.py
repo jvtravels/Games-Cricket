@@ -1,4 +1,5 @@
 """Weekly scouting trips (scout-v2): criteria, 3 prospects, Coin fee, one Purse signing, ad extra trip."""
+import dataclasses
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any
@@ -8,6 +9,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
 
 from app.config import settings
+from app.domains.ads import integrity
 from app.domains.ads.rewards import sign as ad_sign
 from app.domains.scouting.service import POLICY
 from app.domains.wallet.ledger import Entry, balance, ensure_club_accounts, post, system_account
@@ -15,6 +17,14 @@ from tests.api.conftest import auth
 
 SECRET = "test-ads-secret"
 
+
+
+@pytest.fixture(autouse=True)
+def _integrity_relaxed(monkeypatch: pytest.MonkeyPatch) -> None:
+    """These tests cover the caps and ledger rules of ads-v1 (and scouting); the integrity rules (adint-v1: account
+    age, a played match, minimum watch time) have their own tests in test_ad_integrity.py."""
+    monkeypatch.setattr(integrity, "POLICY", dataclasses.replace(
+        integrity.POLICY, min_account_age_hours=0, min_played_matches=0, min_watch_seconds=0))
 
 @pytest.fixture
 def flag(engine: Engine):  # type: ignore[no-untyped-def]

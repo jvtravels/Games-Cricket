@@ -20,6 +20,7 @@ from app.core import ratelimit
 from app.core.errors import ApiError, Reason
 from app.core.idempotency import raise_if_rejection, run_idempotent
 from app.db import run_in_transaction
+from app.domains.ads import integrity as ad_integrity
 from app.domains.moderation import service as moderation
 from app.domains.staff import service
 from app.domains.support import service as support
@@ -108,14 +109,15 @@ def _mod_read[T](request: Request, fn: Callable[[Connection, UUID], T]) -> T:
 
 
 def _mod_write(request: Request, key: str | None, op: str, target: UUID, body: ModerationIn,
-               fn: Callable[[Connection, UUID], dict[str, Any]]) -> Any:
+               fn: Callable[[Connection, UUID], dict[str, Any]],
+               gate: Callable[[Connection], None] | None = None) -> Any:
     """One moderator action. The Idempotency-Key (scoped to this staff account and operation, bound to the target
     and body) makes a retried click return the first result instead of adding a second strike."""
     if not key:
         raise ApiError(422, Reason.INVALID, "Idempotency-Key header is required.")
 
     def work(conn: Connection, account: UUID, role: str, _aal: str | None) -> tuple[int, dict[str, Any], bool]:
-        _moderation_on(conn)
+        (gate or _moderation_on)(conn)
         if role != "moderator":
             raise ApiError(403, Reason.FORBIDDEN, "Moderator role needed.")
         return run_idempotent(
@@ -178,3 +180,32 @@ def moderation_suspend(account_id: UUID, body: SuspendIn, request: Request, key:
 def moderation_unsuspend(account_id: UUID, body: ModerationIn, request: Request, key: str | None = IdemKey) -> Any:
     return _mod_write(request, key, "POST /staff/v1/moderation/accounts/unsuspend", account_id, body,
                       lambda c, staff: moderation.unsuspend(c, staff, account_id, body.reason, body.report_id))
+
+
+# ---- ad integrity (policy adint-v1). Reads for any staff role; blocking needs the moderator role. Not tied to the
+# moderation flag: a farm must be stoppable whenever rewarded video is on. ------------------------------------------
+
+def _no_gate(_conn: Connection) -> None:
+    return None
+
+
+@router.get("/ads/overview")
+def ads_overview(request: Request) -> Any:
+    """Rewarded video totals against the daily ceilings, risk events and the busiest networks and clubs. Networks
+    show only a short hash prefix. Audited."""
+    return _as_staff(request, ad_integrity.staff_overview)
+
+
+@router.post("/ads/accounts/{account_id}/block", response_model=ModerationActionOut)
+def ads_block(account_id: UUID, body: ModerationIn, request: Request, key: str | None = IdemKey) -> Any:
+    """Stop an account earning from rewarded videos. Recorded in moderation_actions and staff_audit."""
+    return _mod_write(request, key, "POST /staff/v1/ads/accounts/block", account_id, body,
+                      lambda c, staff: moderation.ads_block(c, staff, account_id, body.reason, body.report_id),
+                      gate=_no_gate)
+
+
+@router.post("/ads/accounts/{account_id}/unblock", response_model=ModerationActionOut)
+def ads_unblock(account_id: UUID, body: ModerationIn, request: Request, key: str | None = IdemKey) -> Any:
+    return _mod_write(request, key, "POST /staff/v1/ads/accounts/unblock", account_id, body,
+                      lambda c, staff: moderation.ads_unblock(c, staff, account_id, body.reason, body.report_id),
+                      gate=_no_gate)

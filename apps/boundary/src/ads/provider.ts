@@ -3,6 +3,9 @@ import type { AdOffer } from "../api/ads";
 // The ad network is not chosen yet (founder decision), so no provider exists and the reward card
 // stays hidden. A provider plays the video for an offer and reports how it ended; the reward itself
 // is granted by the server when the network calls it back, never by this result.
+// When a network is added, its provider must load the network's TEST ad units whenever offer.mode is not "live"
+// (the server says "live" only in production with live ads configured). Never tap our own live ads: test with
+// test units only, or the network may close the account for invalid traffic.
 export type AdResult = "completed" | "dismissed" | "failed";
 export interface AdProvider { show: (offer: AdOffer) => Promise<AdResult> }
 

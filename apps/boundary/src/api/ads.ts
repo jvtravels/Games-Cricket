@@ -7,9 +7,16 @@ const CurrencyStatus = z.object({
   amount: z.number(), placements: z.array(z.string()), used_today: z.number(), per_day: z.number(),
   used_cycle: z.number(), per_cycle: z.number(), available: z.boolean(),
 });
-export const AdsStatus = z.object({ policy_version: z.string(), wait_seconds: z.number(), purse: CurrencyStatus, coins: CurrencyStatus });
+// Ad integrity (adint-v1): whether this club can earn from videos at all, and why not. Optional so an older server
+// still parses. "test" mode means test ad units only; anything outside production is test.
+export const AdsStatus = z.object({
+  policy_version: z.string(), wait_seconds: z.number(), purse: CurrencyStatus, coins: CurrencyStatus,
+  mode: z.enum(["test", "live"]).optional(), eligible: z.boolean().optional(),
+  ineligible_reason: z.string().nullable().optional(), ineligible_message: z.string().nullable().optional(),
+  paused: z.boolean().optional(),
+});
 export type AdsStatus = z.infer<typeof AdsStatus>;
-export const AdOffer = z.object({ offer_id: z.string(), currency: z.enum(["purse", "coins", "scout_trip"]), amount: z.number(), expires_at: z.string() });
+export const AdOffer = z.object({ offer_id: z.string(), currency: z.enum(["purse", "coins", "scout_trip"]), amount: z.number(), expires_at: z.string(), mode: z.enum(["test", "live"]).optional() });
 export type AdOffer = z.infer<typeof AdOffer>;
 export type RewardCurrency = "purse" | "coins";
 // "scout_trip" unlocks one extra scouting trip a week; it grants no money (placement "scout" only).
