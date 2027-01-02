@@ -111,6 +111,7 @@ from app.contracts.v1 import (
     UpdatePlaybook,
     Wallet,
     WalletTxPage,
+    WatchView,
 )
 from app.core.errors import ApiError, Reason
 from app.core.idempotency import raise_if_rejection, run_idempotent
@@ -959,8 +960,22 @@ def post_cancel_deletion(request: Request, response: Response, p: DeletingPrinci
 
 
 @router.get("/fixtures/{fixture_id}/live", response_model=LiveView)
-def fixture_live(fixture_id: UUID, request: Request, p: CurrentPrincipal) -> Any:
-    return _with_club(request, p, lambda c, me: lm.view(c, me, fixture_id))
+def fixture_live(fixture_id: UUID, request: Request, p: CurrentPrincipal,
+                 since: int = Query(0, ge=0)) -> Any:
+    return _with_club(request, p, lambda c, me: lm.view(c, me, fixture_id, since))
+
+
+@router.get("/fixtures/{fixture_id}/watch", response_model=WatchView)
+def fixture_watch(fixture_id: UUID, request: Request, p: CurrentPrincipal,
+                  since: int = Query(0, ge=0)) -> Any:
+    """Spectator mode: anyone who can see the fixture's season may watch, without any tactical control."""
+    def go(c: Connection, me: UUID) -> Any:
+        season = c.execute(text("select season_id from fixtures where id=:f"), {"f": fixture_id}).scalar()
+        if season is None or not lm.enabled(c):
+            raise ApiError(404, Reason.NOT_FOUND, "Match not found.")
+        lg.get_season(c, me, season)  # visibility check (404 for private non-members)
+        return lm.watch(c, fixture_id, since)
+    return _with_club(request, p, go)
 
 
 @router.get("/fixtures/{fixture_id}/scorecard", response_model=Scorecard)
