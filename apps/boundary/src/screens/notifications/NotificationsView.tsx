@@ -33,49 +33,26 @@ function detail(note: Note) {
 
 const Chevron = () => <span aria-hidden style={{ color: COBALT_TEXT, fontSize: 22, lineHeight: 1 }}>›</span>;
 
-/** A card for something that needs the player. All cards share the standard card border (no glow). */
-function Needs({ note, lead, onOpen }: { note: Note; lead: boolean; onOpen: (d: string) => void }) {
+/** One notification card. Attention cards and list cards share this layout: icon, divider, tag, title, body, chevron. */
+function NoteCard({ note, count = 1, showTime, onOpen }: { note: Note; count?: number; showTime: boolean; onOpen: (d: string) => void }) {
   const to = targetFor(note);
+  const label = labelFor(note.kind);
   const inner: ReactNode = (
     <>
-      <span aria-hidden style={{ width: 64, alignSelf: "stretch", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", color: SILVER }}>
-        <Ico n={iconFor(note.kind)} size={32} />
+      <span aria-hidden style={{ width: 56, alignSelf: "stretch", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", color: SILVER }}>
+        <Ico n={iconFor(note.kind)} size={28} />
       </span>
       <Divider inset={14} />
       <span style={{ display: "grid", gap: 3, flex: 1, minWidth: 0, padding: "12px 0" }}>
-        <span className="lbl" style={{ color: URGENT.has(labelFor(note.kind)) ? "var(--bail)" : COBALT_TEXT, letterSpacing: 1, textTransform: "uppercase" }}>{labelFor(note.kind)}</span>
-        <b className="serif" style={{ fontSize: 19, lineHeight: 1.15 }}>{note.title}</b>
+        <span className="lbl" style={{ color: URGENT.has(label) ? "var(--bail)" : COBALT_TEXT, letterSpacing: 1, textTransform: "uppercase" }}>{label}</span>
+        <b className="serif" style={{ fontSize: 18, lineHeight: 1.15 }}>{note.title}{count > 1 && <span className="num" style={{ marginLeft: 6, color: "var(--muted)" }}>×{count}</span>}</b>
         <span style={{ fontSize: 14 }}>{detail(note)}</span>
       </span>
-      {to && <span style={{ alignSelf: "center" }}><Chevron /></span>}
-    </>
-  );
-  const st = { display: "flex", alignItems: "stretch", gap: 12, paddingRight: 12, minHeight: 88 } as const;
-  return (
-    <div style={{ display: "flex", alignItems: "center", gap: 0 }}>
-      {to
-        ? <button type="button" className="raise" aria-label={`${note.title}. ${to.label}`} onClick={() => onOpen(to.dest)} style={{ ...st, flex: 1, minWidth: 0, appearance: "none", font: "inherit", color: "inherit", textAlign: "left", boxSizing: "border-box", cursor: "pointer" }}>{inner}</button>
-        : <div className="raise" style={{ ...st, flex: 1, minWidth: 0 }}>{inner}</div>}
-    </div>
-  );
-}
-
-/** One row in a day panel. */
-function Row({ note, count, onOpen }: { note: Note; count: number; onOpen: (d: string) => void }) {
-  const to = targetFor(note);
-  const inner: ReactNode = (
-    <>
-      <span aria-hidden style={{ width: 48, flexShrink: 0, display: "flex", justifyContent: "center", alignSelf: "stretch", alignItems: "center", color: SILVER }}><Ico n={iconFor(note.kind)} size={24} /></span>
-      <Divider inset={12} />
-      <span style={{ display: "grid", gap: 2, flex: 1, minWidth: 0, padding: "10px 0" }}>
-        <b className="serif" style={{ fontSize: 16, lineHeight: 1.2 }}>{note.title}{count > 1 && <span className="num" style={{ marginLeft: 6, color: "var(--muted)" }}>×{count}</span>}</b>
-        <span style={{ fontSize: 14 }}>{detail(note)}</span>
-      </span>
-      <span className="num" style={{ fontSize: 13, color: "var(--muted)", flexShrink: 0 }}>{ago(note.created_at)}</span>
+      {showTime && <span className="num" style={{ fontSize: 13, color: "var(--muted)", flexShrink: 0 }}>{ago(note.created_at)}</span>}
       {to && <Chevron />}
     </>
   );
-  const st = { display: "flex", alignItems: "center", gap: 10, padding: "0 12px 0 0", minHeight: 64, width: "100%", boxSizing: "border-box" } as const;
+  const st = { display: "flex", alignItems: "center", gap: 10, padding: "0 12px 0 0", minHeight: 72, width: "100%", boxSizing: "border-box" } as const;
   return to
     ? <button type="button" className="raise" aria-label={`${note.title}. ${to.label}`} onClick={() => onOpen(to.dest)} style={{ ...st, appearance: "none", font: "inherit", color: "inherit", textAlign: "left", cursor: "pointer" }}>{inner}</button>
     : <div className="raise" style={st}>{inner}</div>;
@@ -140,13 +117,13 @@ export function NotificationsView(p: ViewProps) {
       {needs.length > 0 ? (
         <section aria-label="Needs you" style={{ display: "grid", gap: 10 }}>
           <Head label="Requires attention" count={needs.length} />
-          {needs.map((n, i) => <Needs key={n.seq} note={n} lead={i === 0} onOpen={p.onOpen} />)}
+          {needs.map((n) => <NoteCard key={n.seq} note={n} showTime={false} onOpen={p.onOpen} />)}
         </section>
       ) : null}
       {days.map((g) => (
         <section key={g.label} aria-label={g.label} style={{ display: "grid", gap: 10 }}>
           <Head label={g.label} />
-          {g.lines.map((l) => <Row key={l.note.seq} note={l.note} count={l.count} onOpen={p.onOpen} />)}
+          {g.lines.map((l) => <NoteCard key={l.note.seq} note={l.note} count={l.count} showTime onOpen={p.onOpen} />)}
         </section>
       ))}
       {p.items && p.items.length >= 50 && <div style={{ fontSize: 12, color: "var(--muted)" }}>Showing the latest 50.</div>}
