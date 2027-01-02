@@ -1339,6 +1339,17 @@
             "title": "Id",
             "type": "string"
           },
+          "manager_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manager Name"
+          },
           "name": {
             "title": "Name",
             "type": "string"
@@ -1884,6 +1895,19 @@
               }
             ],
             "title": "Country"
+          },
+          "manager_name": {
+            "anyOf": [
+              {
+                "maxLength": 32,
+                "minLength": 2,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Manager Name"
           },
           "name": {
             "maxLength": 32,

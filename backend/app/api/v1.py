@@ -167,10 +167,10 @@ IdemKey = Annotated[str | None, Header(alias="Idempotency-Key", min_length=8, ma
 
 
 def _club(conn: Any, account_id: Any) -> ClubOut | None:
-    r = conn.execute(text("select id,name,city,version,country,rename_allowed from clubs where account_id=:a"),
+    r = conn.execute(text("select id,name,city,version,country,rename_allowed,manager_name from clubs where account_id=:a"),
                      {"a": account_id}).one_or_none()
     return ClubOut(id=r.id, name=r.name, city=r.city, version=r.version, country=r.country,
-                   rename_allowed=r.rename_allowed) if r else None
+                   rename_allowed=r.rename_allowed, manager_name=r.manager_name) if r else None
 
 
 @router.get("/me", response_model=Me)
@@ -244,7 +244,7 @@ def post_club(body: CreateClub, request: Request, response: Response, p: Current
             c, principal=p.account_id, operation="POST /v1/clubs", key=idempotency_key,
             request=body.model_dump(exclude_none=True),  # without a country: same hash as before it existed
             handler=lambda: (201, jsonable_encoder(
-                create_club(c, p.account_id, body.name, body.city, body.country))))
+                create_club(c, p.account_id, body.name, body.city, body.country, body.manager_name))))
 
     status, payload, replayed = run_in_transaction(request.app.state.engine, work)
     raise_if_rejection(status, payload)

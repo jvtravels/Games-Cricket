@@ -11,11 +11,9 @@ import { checkName, tidy as tidyText } from "../../validate";
 import { GuestReleaseNotice } from "./GuestReleaseNotice";
 import { CountryPicker } from "../../ui/CountryPicker";
 import { OVERSEAS_SQUAD_CAP, OVERSEAS_XI_CAP } from "../../ui/overseas";
-import { ClubBadge } from "../../ui/ClubBadge";
 import { identityApi } from "../../api/identity";
-
-// The same free presets the server accepts (backend identity/service.py). Chosen now, saved right after the team exists.
-const LOGOS = ["shield", "bolt", "star", "crown", "wave", "peak", "flame", "orbit"];
+import { StepHeader, Heading, TextField, CustomizeFranchise, useDraft } from "../franchise";
+import { useGame } from "../../store";
 
 const input = { height: 54, borderRadius: 6, padding: "0 14px", fontSize: 17, fontWeight: 600, background: "var(--card)", color: "var(--text)", border: "1px solid var(--line)", width: "100%", boxSizing: "border-box" as const, outline: "none" };
 
@@ -26,13 +24,13 @@ type Answer = { key: string; state: "done" | "unsure"; result?: NameCheck };
 export function CreateClub() {
   const createClub = useServer((s) => s.createClub);
   const notice = useServer((s) => s.me?.guest_notice);
-  const [name, setName] = useState(""); const [city, setCity] = useState("");
-  const [country, setCountry] = useState<string | null>(() => deviceCountry()); const [noCountries, setNoCountries] = useState(false);
+  const draft = useDraft((d) => d.d);
+  const [manager, setManager] = useState(draft.manager);
+  const [name, setName] = useState(draft.name); const [city, setCity] = useState("");
+  const [country, setCountry] = useState<string | null>(() => draft.country ?? deviceCountry()); const [noCountries, setNoCountries] = useState(false);
   const [busy, setBusy] = useState(false); const [err, setErr] = useState("");
   const [answer, setAnswer] = useState<Answer | null>(null);
   const [cityOpen, setCityOpen] = useState(false);
-  const [logo, setLogo] = useState(LOGOS[0]);
-  const [confirming, setConfirming] = useState(false);
   const seq = useRef(0);
   const [nonce, setNonce] = useState(0);
 
@@ -65,13 +63,13 @@ export function CreateClub() {
   const ok = nameOk && cityOk && (country !== null || noCountries);
   const matches = hints.length ? matchCities(city, 6, hints) : [];
 
-  const submit = async () => {
-    if (!ok || busy) return;
-    setBusy(true); setErr("");
-    const e = await createClub(tidy, cityTidy, country);
-    if (!e) await identityApi.save({ crest: logo }).catch(() => undefined); // best effort: the logo can be changed later from Home
-    setBusy(false);
-    if (e) { setErr(e); setConfirming(false); setNonce((n) => n + 1); } else navigate("s04");
+  const managerTidy = tidyText(manager);
+  const managerProblem = managerTidy.length > 0 ? checkName(manager, 2, 32) : null;
+  const managerOk = managerTidy.length >= 2 && managerProblem === null;
+  const next = () => {
+    if (!ok || !managerOk || busy) return;
+    useDraft.getState().set({ manager: managerTidy, name: tidy, country, countryName: country ? countryName(country) : cityTidy, city: cityTidy });
+    navigate("s04");
   };
 
   const r = check.result;
@@ -84,26 +82,25 @@ export function CreateClub() {
 
   return (
     <Phone active="" noTabs>
+      <StepHeader step={1} onBack={() => navigate("s01")} />
       {notice?.state === "released" && <GuestReleaseNotice notice={notice} />}
-      <div className="serif" style={{ fontSize: 30, fontWeight: 800, lineHeight: 1.05 }}>Name your team</div>
-      <div style={{ fontSize: 14, color: "var(--muted)" }}>Your team is permanent and carries its history.</div>
-      <label style={{ display: "grid", gap: 6 }}><span className="lbl">Team name</span>
-        <input aria-label="Team name" aria-describedby="name-status" aria-invalid={status?.tone === "bad"} maxLength={32} autoComplete="off" autoCapitalize="words" spellCheck={false}
-          value={name} onChange={(e) => { setErr(""); setName(e.target.value); }} style={{ ...input, borderColor: problemBorder(status?.tone === "bad") }} /></label>
-      <FieldNote id="name-status" role="status" problem={status?.tone === "bad" ? status.text : null} hint={status?.text ?? "2 to 32 characters: letters, numbers, spaces and . ' & - only."} style={{ fontWeight: 600, color }} />
+      <Heading>Create your franchise</Heading>
+      <TextField id="manager" label="Manager name" note="Your public name in the game." problem={managerProblem} value={manager} onChange={(v) => { setErr(""); setManager(v); }} placeholder="Enter your name" autoFocus />
+      <TextField id="franchise" label="Franchise name" note={status?.tone === "ok" ? status.text : "2 to 32 characters: letters, numbers, spaces and . ' & - only."} problem={status?.tone === "bad" ? status.text : null} value={name} onChange={(v) => { setErr(""); setName(v); }} onEnter={next} placeholder="Enter franchise name" />
+      {status?.tone === "muted" && <div role="status" style={{ fontSize: 13, color: "var(--muted)", marginTop: -10 }}>{status.text}</div>}
       {r && !r.available && r.suggestions.length > 0 && (
         <div className="row" style={{ gap: 8, flexWrap: "wrap" }} aria-label="Name suggestions">
-          {r.suggestions.map((s) => <button key={s} type="button" className="btn s" style={{ minHeight: 44 }} onClick={() => setName(s)}>{s}</button>)}
+          {r.suggestions.map((sg) => <button key={sg} type="button" className="btn s" style={{ minHeight: 44 }} onClick={() => setName(sg)}>{sg}</button>)}
         </div>
       )}
-      <CountryPicker value={country} onPick={(c) => { setErr(""); setCountry(c); setCityOpen(false); }} onMissing={() => setNoCountries(true)} />
+      <CountryPicker id="country" decorated label="Country" note="The country you represent in the game." value={country} onPick={(c) => { setErr(""); setCountry(c); setCityOpen(false); }} onMissing={() => setNoCountries(true)} />
       {country && <FieldNote id="country-note" hint={`Money will show in ${currencyOf(country)}, for example ${formatMoney(4000, currencyOf(country))}. You can change this later in Settings.`} style={{ fontSize: 12 }} />}
       {!noCountries && <div style={{ fontSize: 12, color: "var(--muted)" }}>Players from other countries are overseas: at most {OVERSEAS_XI_CAP} in your starting XI and {OVERSEAS_SQUAD_CAP} in your squad.</div>}
       {noCountries && <div style={{ display: "grid", gap: 6, position: "relative" }}>
         <label htmlFor="city" className="lbl">Home city</label>
         <input id="city" role="combobox" aria-expanded={cityOpen} aria-controls="city-list" aria-autocomplete="list" maxLength={32} autoComplete="off" value={city} placeholder="Type your city"
           onFocus={() => setCityOpen(true)} onBlur={() => setTimeout(() => setCityOpen(false), 120)}
-          onChange={(e) => { setCity(e.target.value); setCityOpen(true); }} onKeyDown={(e) => { if (e.key === "Escape") setCityOpen(false); if (e.key === "Enter" && ok) setConfirming(true); }} style={input} />
+          onChange={(e) => { setCity(e.target.value); setCityOpen(true); }} onKeyDown={(e) => { if (e.key === "Escape") setCityOpen(false); if (e.key === "Enter" && ok) next(); }} style={input} />
         {cityOpen && matches.length > 0 && (
           <div id="city-list" role="listbox" aria-label="Cities" style={{ display: "grid", border: "1px solid var(--line)", borderRadius: 6, background: "var(--card)", overflow: "hidden" }}>
             {matches.map((c) => <button key={c} type="button" role="option" aria-selected={c === cityTidy} onMouseDown={(e) => e.preventDefault()} onClick={() => { setCity(c); setCityOpen(false); }}
@@ -111,38 +108,28 @@ export function CreateClub() {
           </div>
         )}
       </div>}
-      {noCountries && <FieldNote id="city-note" role="status" problem={cityBad ? cityProblem : null} hint="Team name and city: 2 to 32 characters each." style={{ fontSize: 12 }} />}
-      <div style={{ display: "grid", gap: 6 }}>
-        <div className="lbl" id="logo-label">Logo</div>
-        <div role="radiogroup" aria-labelledby="logo-label" style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 8 }}>
-          {LOGOS.map((k) => (
-            <button key={k} type="button" role="radio" aria-checked={k === logo} aria-label={`Logo ${k}${k === logo ? ", selected" : ""}`} onClick={() => setLogo(k)}
-              style={{ all: "unset", cursor: "pointer", boxSizing: "border-box", minHeight: 76, borderRadius: 6, display: "grid", placeItems: "center", alignContent: "center", gap: 2, background: "var(--card)", border: k === logo ? "2px solid var(--pitch)" : "1px solid var(--line)" }}>
-              <ClubBadge name={tidy || "Your team"} crest={k} primary="cobalt" secondary="amber" pattern="plain" size={36} />
-              <span style={{ fontSize: 12, fontWeight: k === logo ? 800 : 600, color: k === logo ? "var(--ink)" : "var(--muted)", textTransform: "capitalize" }}>{k}</span>
-            </button>
-          ))}
-        </div>
-        <div style={{ fontSize: 12, color: "var(--muted)" }}>Free, original marks. You can change the logo and colours later from Home.</div>
-      </div>
-      <div className="raise" style={{ padding: 12, fontSize: 13 }}><b>Next:</b> your starting squad and a welcome purse, then Home.</div>
-      {err && !confirming && <ErrText size={14}>{err}</ErrText>}
+      {noCountries && <FieldNote id="city-note" role="status" problem={cityBad ? cityProblem : null} hint="Franchise name and city: 2 to 32 characters each." style={{ fontSize: 12 }} />}
+      <div style={{ fontSize: 13, color: "var(--muted)" }}>The franchise name and country are permanent. Other players see them, and every result stays attached to this franchise.</div>
+      {err && <ErrText size={14}>{err}</ErrText>}
       <div style={{ flex: 1 }} />
-      {!ok && !busy && <div role="status" style={{ textAlign: "center", fontSize: 13, color: "var(--muted)" }}>{!nameOk ? "Add an available team name to continue." : "Pick your country from the list to continue."}</div>}
-      <button className="btn p" disabled={busy || !ok} onClick={() => setConfirming(true)} style={{ minHeight: 56, fontSize: 17, opacity: busy || !ok ? 0.6 : 1 }}>Continue</button>
-      {confirming && (
-        <div role="dialog" aria-modal="true" aria-label="Confirm your team" style={{ position: "absolute", inset: 0, background: "var(--scrim)", display: "grid", alignItems: "end", zIndex: 20 }}>
-          <div className="raise" style={{ padding: 18, display: "grid", gap: 12, borderRadius: "6px 6px 0 0" }}>
-            <div className="serif" style={{ fontSize: 24, fontWeight: 800 }}>Create {tidy}?</div>
-            {noCountries && <div style={{ fontSize: 15 }}>Home city: <b>{cityTidy}</b></div>}
-            {country && <div style={{ fontSize: 15 }}>Home country: <b>{countryName(country)}</b></div>}
-            <div style={{ fontSize: 14, color: "var(--muted)" }}>The name and country are permanent. Other players will see them, and every result stays attached to this team. The money shown can be changed later in Settings.</div>
-            {err && <ErrText size={14}>{err}</ErrText>}
-            <button className="btn p" disabled={busy} onClick={submit} style={{ minHeight: 54, fontSize: 16 }}>{busy ? "Creating…" : "Yes, create my team"}</button>
-            <button className="btn g" disabled={busy} onClick={() => setConfirming(false)} style={{ minHeight: 44 }}>Go back and edit</button>
-          </div>
-        </div>
-      )}
+      <button className="btn p chev" disabled={busy} onClick={() => { if (!ok || !managerOk) { setErr(!managerOk ? "Enter your manager name (2 to 32 characters)." : !nameOk ? "Add an available franchise name to continue." : "Pick your country from the list to continue."); return; } next(); }} style={{ minHeight: 56 }}>Continue</button>
     </Phone>
   );
+}
+
+/** Step 2: the franchise is created here, then its look is saved. The squad and purse arrive with it (Squad tab, Wallet). */
+export function CustomizeClub() {
+  const createClub = useServer((s) => s.createClub);
+  const [busy, setBusy] = useState(false); const [err, setErr] = useState("");
+  const create = async () => {
+    const d = useDraft.getState().d;
+    if (!d.name) { navigate("s03"); return; }
+    setBusy(true); setErr("");
+    const e = await createClub(d.name, d.city ?? d.countryName.slice(0, 32), d.country, d.manager);
+    if (e) { setBusy(false); setErr(e); return; }
+    await identityApi.save({ crest: d.crest, kit_primary: d.primary, kit_secondary: d.secondary, kit_pattern: d.pattern }).catch(() => undefined); // best effort: change it later from Home
+    setBusy(false);
+    useDraft.getState().clear(); useGame.getState().finish(); navigate("home");
+  };
+  return <CustomizeFranchise busy={busy} err={err} onBack={() => navigate("s03")} onCreate={create} />;
 }

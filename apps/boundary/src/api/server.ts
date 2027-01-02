@@ -19,7 +19,7 @@ interface ServerState {
   refreshSquad: () => Promise<string | null>;
   refreshHome: () => Promise<string | null>;
   load: () => Promise<void>;
-  createClub: (name: string, city: string, country: string | null) => Promise<string | null>;
+  createClub: (name: string, city: string, country: string | null, managerName?: string) => Promise<string | null>;
   setRegion: (country: string, currency: string) => Promise<string | null>;
   clear: () => void;
 }
@@ -48,8 +48,8 @@ export const useServer = create<ServerState>((set, get) => ({
       set({ me, wallet, roster, status: "ready" });
     } catch (e) { set({ status: "error", error: msg(e) }); }
   },
-  createClub: async (name, city, country) => {
-    try { await api.createClub(name.trim(), city.trim(), country); await get().load(); return null; }
+  createClub: async (name, city, country, managerName) => {
+    try { await api.createClub(name.trim(), city.trim(), country, managerName?.trim() || null); await get().load(); return null; }
     catch (e) { return msg(e); }
   },
   setRegion: async (country, currency) => {

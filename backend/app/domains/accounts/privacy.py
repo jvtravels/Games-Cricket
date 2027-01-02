@@ -28,7 +28,7 @@ def export_data(c: Connection, account_id: UUID) -> dict[str, Any]:
     acct = _rows(c, "select id, status, locale, timezone, policy_version, policy_accepted_at, "
                     "age_confirmed_at, age_policy, country, currency, adult_confirmed_at, personalized_ads, created_at "
                     "from accounts where id=:a", a=account_id)[0]
-    club = _rows(c, "select id, name, city, created_at from clubs where account_id=:a", a=account_id)
+    club = _rows(c, "select id, name, city, manager_name, created_at from clubs where account_id=:a", a=account_id)
     out: dict[str, Any] = {"account": acct, "club": club[0] if club else None}
     out["consent_history"] = _rows(c, "select kind, version, at from consent_events where account_id=:a "
                                       "order by at, id", a=account_id)
@@ -124,7 +124,7 @@ def _purge_one(c: Connection, a: UUID) -> int:
     for club in c.execute(text("select id from clubs where account_id=:a or released_account_id=:a "
                                "order by id"), {"a": a}).scalars().all():
         tag = str(club).replace("-", "")[:8]
-        c.execute(text("update clubs set name=:n, name_normalized=:nn, name_skeleton=null, city='-', updated_at=now() "
+        c.execute(text("update clubs set name=:n, name_normalized=:nn, name_skeleton=null, city='-', manager_name=null, updated_at=now() "
                        "where id=:c"), {"n": f"Former club {tag}", "nn": f"formerclub{tag}", "c": club})
         # playbook names are free text: drop the saved playbooks, keep match history under a neutral name
         c.execute(text("delete from club_playbooks where club_id=:c"), {"c": club})

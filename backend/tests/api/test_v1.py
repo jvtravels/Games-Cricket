@@ -114,3 +114,27 @@ def test_concurrent_same_key_creates_one_club_one_grant(client: TestClient, toke
             "join accounts a on a.id = cl.account_id where a.auth_subject=:s "
             "and j.source='welcome'"), {"s": sub}).scalar_one()
     assert n == 2  # purse + coins, exactly once
+
+
+def test_manager_name_is_stored_and_returned(client: TestClient, token) -> None:  # type: ignore[no-untyped-def]
+    t = token()
+    body = {**_name(), "manager_name": "Asha Rao"}
+    r = client.post("/v1/clubs", json=body, headers=auth(t, "key-mgr-0001"))
+    assert r.status_code == 201 and r.json()["manager_name"] == "Asha Rao"
+    me = client.get("/v1/me", headers=auth(t)).json()
+    assert me["club"]["manager_name"] == "Asha Rao"
+
+
+def test_manager_name_absent_is_null_and_same_replay(client: TestClient, token) -> None:  # type: ignore[no-untyped-def]
+    t = token()
+    body = _name()
+    r = client.post("/v1/clubs", json=body, headers=auth(t, "key-mgr-0002"))
+    assert r.status_code == 201 and r.json()["manager_name"] is None
+    r2 = client.post("/v1/clubs", json=body, headers=auth(t, "key-mgr-0002"))
+    assert r2.headers["Idempotent-Replayed"] == "true" and r2.json() == r.json()
+
+
+@pytest.mark.parametrize("bad", ["A", "x" * 33, "   ", "<b>Asha</b>"])
+def test_manager_name_is_validated(client: TestClient, token, bad: str) -> None:  # type: ignore[no-untyped-def]
+    r = client.post("/v1/clubs", json={**_name(), "manager_name": bad}, headers=auth(token(), "key-mgr-0003"))
+    assert r.status_code == 422

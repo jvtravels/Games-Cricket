@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, ApiError } from "../api/client";
+import { GlobeIcon, ChevronDown } from "../screens/franchise";
 
 type Country = { code: string; name: string };
 const fold = (s: string) => s.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -8,7 +9,7 @@ const input = { height: 54, borderRadius: 6, padding: "0 14px", fontSize: 17, fo
 
 /** Searchable list of every country (from the server). Calls onPick with the ISO code, or null while nothing valid is chosen. */
 /** onMissing: the server has no country list yet (an API older than overseas-v1): the caller carries on without one. */
-export function CountryPicker({ value, onPick, id = "country", onMissing }: { value: string | null; onPick: (code: string | null) => void; id?: string; onMissing?: () => void }) {
+export function CountryPicker({ value, onPick, id = "country", onMissing, label = "Home country", note, decorated, onName }: { value: string | null; onPick: (code: string | null) => void; id?: string; onMissing?: () => void; label?: string; note?: string; decorated?: boolean; onName?: (name: string) => void }) {
   const [missing, setMissing] = useState(false);
   const [list, setList] = useState<Country[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -30,17 +31,22 @@ export function CountryPicker({ value, onPick, id = "country", onMissing }: { va
 
   return (
     <div style={{ display: "grid", gap: 6, position: "relative" }}>
-      <label htmlFor={id} className="lbl">Home country</label>
+      <label htmlFor={id} className={decorated ? undefined : "lbl"} style={decorated ? { fontSize: 18, fontWeight: 700 } : undefined}>{label}</label>
+      <div style={{ position: "relative" }}>
+      {decorated && <GlobeIcon />}
       <input id={id} role="combobox" aria-expanded={open} aria-controls={`${id}-list`} aria-autocomplete="list" maxLength={60} autoComplete="off" value={shown} placeholder="Search and pick your country"
         onFocus={() => { setText(chosen?.name ?? text); setOpen(true); }} onBlur={() => setTimeout(() => setOpen(false), 120)}
-        onChange={(e) => { setText(e.target.value); setOpen(true); onPick(null); }} onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }} style={input} />
+        onChange={(e) => { setText(e.target.value); setOpen(true); onPick(null); }} onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }} style={decorated ? { ...input, height: 56, paddingLeft: 50, paddingRight: 40, borderRadius: 0, background: "transparent", border: "1px solid rgba(255,255,255,.55)" } : input} />
+      {decorated && <ChevronDown />}
+      </div>
       {open && list && (
         <div id={`${id}-list`} role="listbox" aria-label="Countries" style={{ display: "grid", border: "1px solid var(--line)", borderRadius: 6, background: "var(--card)", overflow: "hidden" }}>
-          {matches.map((c) => <button key={c.code} type="button" role="option" aria-selected={c.code === value} onMouseDown={(e) => e.preventDefault()} onClick={() => { onPick(c.code); setText(c.name); setOpen(false); }}
+          {matches.map((c) => <button key={c.code} type="button" role="option" aria-selected={c.code === value} onMouseDown={(e) => e.preventDefault()} onClick={() => { onPick(c.code); onName?.(c.name); setText(c.name); setOpen(false); }}
             style={{ all: "unset", cursor: "pointer", padding: "0 14px", minHeight: 44, display: "flex", alignItems: "center", fontSize: 16, borderTop: "1px dashed var(--line)" }}>{c.name}</button>)}
           {matches.length === 0 && <div style={{ padding: "12px 14px", fontSize: 14, color: "var(--muted)" }}>No country matches “{text.trim()}”. Check the spelling.</div>}
         </div>
       )}
+      {note && !open && <div style={{ fontSize: 14, color: "var(--muted)" }}>{note}</div>}
       {failed && !list && (
         <div role="alert" style={{ fontSize: 13, color: "var(--muted)" }}>
           Couldn{"'"}t load the country list. <button type="button" className="btn g" style={{ minHeight: 44 }} onClick={() => setAttempt((a) => a + 1)}>Try again</button>

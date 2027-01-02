@@ -61,27 +61,31 @@ def _suggest(conn: Connection, v: str) -> list[str]:
 
 
 def create_club(conn: Connection, account_id: UUID, name: str, city: str,
-                country: str | None = None) -> dict[str, Any]:
+                country: str | None = None, manager_name: str | None = None) -> dict[str, Any]:
     lock_resources(conn, [("account", str(account_id))])
-    existing = conn.execute(text("select id,name,city,version,country from clubs where account_id=:a"),
+    existing = conn.execute(text("select id,name,city,version,country,manager_name from clubs where account_id=:a"),
                             {"a": account_id}).one_or_none()
     if existing is not None:  # retry-safe: same club, funds already posted once
         return {"id": existing.id, "name": existing.name, "city": existing.city,
-                "version": existing.version, "country": existing.country}
+                "version": existing.version, "country": existing.country,
+                "manager_name": existing.manager_name}
     if country is not None and not countries.valid(country):
         raise ApiError(422, Reason.INVALID, "Choose a country from the list.")
     name = check_shape(name, "name")
     city = check_shape(city, "city")
     check_name(name, "name")
     check_name(city, "city")
+    if manager_name is not None:
+        manager_name = check_shape(manager_name, "manager_name")
+        check_name(manager_name, "manager_name")
     norm = normalize(name)
     skel = skeleton(name)
     lock_resources(conn, [("clubname", skel)])  # two sign-ups racing for one name serialise here
     _ensure_free(conn, norm, skel)
     club = conn.execute(
-        text("insert into clubs (account_id,name,name_normalized,name_skeleton,city,country) "
-             "values (:a,:n,:nn,:sk,:c,:k) returning id,name,city,version,country"),
-        {"a": account_id, "n": name, "nn": norm, "sk": skel, "c": city, "k": country}).one()
+        text("insert into clubs (account_id,name,name_normalized,name_skeleton,city,country,manager_name) "
+             "values (:a,:n,:nn,:sk,:c,:k,:m) returning id,name,city,version,country,manager_name"),
+        {"a": account_id, "n": name, "nn": norm, "sk": skel, "c": city, "k": country, "m": manager_name}).one()
     accts = ensure_club_accounts(conn, club.id)
     for cur, amount in (("purse", WELCOME_PURSE), ("coins", WELCOME_COINS)):
         mint = system_account(conn, "mint", cur, "mint")
@@ -96,7 +100,7 @@ def create_club(conn: Connection, account_id: UUID, name: str, city: str,
                           "updated_at=now() where id=:a"),
                      {"a": account_id, "co": country, "cu": COUNTRY_CURRENCY[country]})
     return {"id": club.id, "name": club.name, "city": club.city, "version": club.version,
-            "country": club.country}
+            "country": club.country, "manager_name": club.manager_name}
 
 
 def rename_after_moderation(conn: Connection, club: UUID, name: str) -> dict[str, Any]:

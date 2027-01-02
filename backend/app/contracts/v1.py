@@ -15,6 +15,8 @@ class CreateClub(Strict):
     city: str = Field(min_length=2, max_length=32)
     # ISO 3166-1 alpha-2 home country (overseas rule). Optional: a club can pick it later, once.
     country: str | None = Field(default=None, pattern=r"^[A-Z]{2}$")
+    # The manager's public name in the game (same name filter as the club name). Optional.
+    manager_name: str | None = Field(default=None, min_length=2, max_length=32)
 
 
 class CountryIn(Strict):
@@ -45,6 +47,7 @@ class ClubOut(Strict):
     version: int
     country: str | None = None  # null until the manager picks one (no overseas rule until then)
     rename_allowed: bool = False  # a moderator renamed the club; the owner may choose a new name once
+    manager_name: str | None = None  # the manager's public name; null when never set
 
 
 class Wallet(Strict):

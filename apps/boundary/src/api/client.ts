@@ -8,6 +8,8 @@ import { LEGAL_VERSION } from "../legal/content";
 // Typed client for the Boundary API (backend/app/contracts/v1.py). The server is the only source of
 // competitive truth: balances, rosters, auctions and matches are read from it, never computed here.
 export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? "").replace(/\/$/, "");
+// Default off: an API older than migration 0060 answers 422 to the unknown field. Turn on after the staging migration + API deploy.
+const SEND_MANAGER_NAME = process.env.EXPO_PUBLIC_MANAGER_NAME === "1";
 export const API_ENABLED = API_URL.length > 0;
 
 let tokenProvider: () => Promise<string | null> = async () => null;
@@ -88,7 +90,7 @@ export async function call<T>(schema: z.ZodType<T>, method: string, path: string
 
 // rename_allowed: a moderator renamed the club and the owner may choose a new name once (POST /clubs/me/name).
 // country: ISO alpha-2 home country (overseas-v1), null until the manager picks it; optional for older saved copies.
-const Club = z.object({ id: z.string(), name: z.string(), city: z.string(), version: z.number(), country: z.string().nullable().optional(), rename_allowed: z.boolean().optional() });
+const Club = z.object({ id: z.string(), name: z.string(), city: z.string(), version: z.number(), country: z.string().nullable().optional(), rename_allowed: z.boolean().optional(), manager_name: z.string().nullable().optional() });
 // Guest inactivity release (guest-release-v1): the release date for a returning guest, or that the club was released.
 export const GuestNotice = z.object({ state: z.enum(["warning", "released"]), message: z.string(), club_name: z.string(), release_at: z.string().nullable(), released_at: z.string().nullable() });
 // age_confirmed is optional so an offline copy saved by an older build (or an older server) still parses.
@@ -236,7 +238,7 @@ export const api = {
   /** Minimum age 13+: records the sign-up tick once on the server (repeats return the first record). */
   confirmAge: () => call(AgeConfirmation, "POST", "/me/age-confirmation", { minimum_age: 13, confirmed: true, legal_version: LEGAL_VERSION }),
   nameCheck: (name: string) => call(NameCheck, "GET", `/clubs/name-check${q({ name })}`),
-  createClub: (name: string, city: string, country?: string | null) => call(Club, "POST", "/clubs", country ? { name, city, country } : { name, city }, true),
+  createClub: (name: string, city: string, country?: string | null, managerName?: string | null) => call(Club, "POST", "/clubs", { name, city, ...(country ? { country } : {}), ...(managerName && SEND_MANAGER_NAME ? { manager_name: managerName } : {}) }, true),
   setRegion: (country: string, currency: string) => call(Region, "PUT", "/me/region", { country, currency }),
   /** Every country a club can call home (ISO 3166-1 alpha-2). */
   countries: () => call(z.array(z.object({ code: z.string(), name: z.string() })), "GET", "/countries"),
