@@ -3,6 +3,7 @@ import { deviceTimeZone } from "./timezone";
 import { cacheable, loadRead, markStale, saveRead } from "./offline";
 import { friendlyMessage } from "./friendly";
 import { intentKey, settleIntent } from "./intent";
+import { LEGAL_VERSION } from "../legal/content";
 
 // Typed client for the Boundary API (backend/app/contracts/v1.py). The server is the only source of
 // competitive truth: balances, rosters, auctions and matches are read from it, never computed here.
@@ -91,7 +92,7 @@ const Club = z.object({ id: z.string(), name: z.string(), city: z.string(), vers
 // Guest inactivity release (guest-release-v1): the release date for a returning guest, or that the club was released.
 export const GuestNotice = z.object({ state: z.enum(["warning", "released"]), message: z.string(), club_name: z.string(), release_at: z.string().nullable(), released_at: z.string().nullable() });
 // age_confirmed is optional so an offline copy saved by an older build (or an older server) still parses.
-export const Me = z.object({ account_id: z.string(), status: z.string(), club: Club.nullable(), guest_notice: GuestNotice.nullable().optional(), age_confirmed: z.boolean().optional(), country: z.string().nullable().optional(), currency: z.string().nullable().optional() });
+export const Me = z.object({ account_id: z.string(), status: z.string(), club: Club.nullable(), guest_notice: GuestNotice.nullable().optional(), age_confirmed: z.boolean().optional(), country: z.string().nullable().optional(), currency: z.string().nullable().optional(), legal_accepted: z.boolean().optional() });
 export const Region = z.object({ country: z.string(), currency: z.string() });
 export const AgeConfirmation = z.object({ age_confirmed_at: z.string(), age_policy: z.string() });
 export const Wallet = z.object({ purse_available: z.number(), purse_reserved: z.number(), coins_available: z.number(), coins_reserved: z.number(), server_time: z.string() });
@@ -236,7 +237,7 @@ const q = (o: Record<string, string | number | undefined>) => { const p = Object
 export const api = {
   me: () => call(Me, "GET", "/me"),
   /** Minimum age 13+: records the sign-up tick once on the server (repeats return the first record). */
-  confirmAge: () => call(AgeConfirmation, "POST", "/me/age-confirmation", { minimum_age: 13, confirmed: true }),
+  confirmAge: () => call(AgeConfirmation, "POST", "/me/age-confirmation", { minimum_age: 13, confirmed: true, legal_version: LEGAL_VERSION }),
   nameCheck: (name: string) => call(NameCheck, "GET", `/clubs/name-check${q({ name })}`),
   createClub: (name: string, city: string, country?: string | null) => call(Club, "POST", "/clubs", country ? { name, city, country } : { name, city }, true),
   setRegion: (country: string, currency: string) => call(Region, "PUT", "/me/region", { country, currency }),

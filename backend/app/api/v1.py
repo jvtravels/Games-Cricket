@@ -11,6 +11,8 @@ from app.contracts.moderation import OwnRenameIn, OwnRenameOut
 from app.contracts.v1 import (
     AdCallback,
     AdOfferIn,
+    AdsConsentIn,
+    AdultConfirmIn,
     AgeConfirmationIn,
     AgeConfirmationOut,
     AuctionInsight,
@@ -52,6 +54,7 @@ from app.contracts.v1 import (
     LeagueInviteIn,
     LeagueInvitesOut,
     LeaveOut,
+    LegalAcceptIn,
     LineupOut,
     LiveView,
     MarketTrends,
@@ -73,6 +76,7 @@ from app.contracts.v1 import (
     PlayerOut,
     PlayerProfileOut,
     PlayNow,
+    PrivacyState,
     ProfileOut,
     PutLineup,
     PutTactics,
@@ -111,6 +115,7 @@ from app.core.idempotency import raise_if_rejection, run_idempotent
 from app.core.ratelimit import hit, hit_read
 from app.core.regions import is_country, is_currency
 from app.db import lock_resources, run_in_transaction
+from app.domains.accounts import consent
 from app.domains.accounts.guest_release import guest_notice
 from app.domains.accounts.privacy import (
     cancel_deletion,
@@ -172,7 +177,7 @@ def me(request: Request, p: CurrentPrincipal) -> Me:
         n = guest_notice(c, p.account_id)
         return Me(account_id=p.account_id, status=p.status, club=_club(c, p.account_id),
                   guest_notice=GuestNotice(**n) if n else None, age_confirmed=bool(a.confirmed),
-                  country=a.country, currency=a.currency)
+                  country=a.country, currency=a.currency, legal_accepted=consent.legal_accepted(c, p.account_id))
     return run_in_transaction(request.app.state.engine, work)
 
 
@@ -188,6 +193,8 @@ def post_age_confirmation(body: AgeConfirmationIn, request: Request, p: CurrentP
     def work(c: Any) -> AgeConfirmationOut:
         c.execute(text("update accounts set age_confirmed_at=now(), age_policy=:pol, version=version+1, updated_at=now() "
                        "where id=:a and age_confirmed_at is null"), {"a": p.account_id, "pol": AGE_POLICY})
+        if body.legal_version is not None:
+            consent.accept_legal(c, p.account_id, body.legal_version)
         r = c.execute(text("select age_confirmed_at, age_policy from accounts where id=:a"),
                       {"a": p.account_id}).one()
         return AgeConfirmationOut(age_confirmed_at=r.age_confirmed_at, age_policy=r.age_policy)
@@ -852,6 +859,33 @@ def delete_club_playbook(playbook_id: UUID, request: Request, response: Response
 def fixture_playbook(fixture_id: UUID, request: Request, p: CurrentPrincipal) -> Any:
     """The caller's own playbook actions in one match. The opponent's are never returned."""
     return _with_club(request, p, lambda c, me: pbk.history(c, me, fixture_id))
+
+
+@router.get("/me/privacy", response_model=PrivacyState)
+def get_privacy(request: Request, p: CurrentPrincipal) -> Any:
+    """The caller's consent record: accepted legal version, 18+ confirmation and the personalised ads choice."""
+    return run_in_transaction(request.app.state.engine, lambda c: consent.state(c, p.account_id))
+
+
+# The three consent writes carry no value and affect nobody else, and repeating one changes nothing, so like the
+# age confirmation they need no Idempotency-Key. Guests may use them too.
+@router.post("/me/privacy/accept", response_model=PrivacyState)
+def post_privacy_accept(body: LegalAcceptIn, request: Request, p: CurrentPrincipal) -> Any:
+    hit(request.app.state.engine, f"write:{p.account_id}", WRITE_LIMIT, 60)
+    return run_in_transaction(request.app.state.engine, lambda c: consent.accept_legal(c, p.account_id, body.version))
+
+
+@router.post("/me/privacy/adult", response_model=PrivacyState)
+def post_privacy_adult(body: AdultConfirmIn, request: Request, p: CurrentPrincipal) -> Any:
+    hit(request.app.state.engine, f"write:{p.account_id}", WRITE_LIMIT, 60)
+    return run_in_transaction(request.app.state.engine, lambda c: consent.confirm_adult(c, p.account_id))
+
+
+@router.post("/me/privacy/ads", response_model=PrivacyState)
+def post_privacy_ads(body: AdsConsentIn, request: Request, p: CurrentPrincipal) -> Any:
+    hit(request.app.state.engine, f"write:{p.account_id}", WRITE_LIMIT, 60)
+    return run_in_transaction(request.app.state.engine,
+                              lambda c: consent.set_personalized_ads(c, p.account_id, body.personalized))
 
 
 @router.get("/me/export")

@@ -28,6 +28,7 @@ log = logging.getLogger("boundary.ads")
 @dataclass(frozen=True)
 class IntegrityPolicy:
     version: str = "adint-v1"
+    adult_only: bool = True  # consent-v1: no rewarded videos for players who have not confirmed 18+
     min_account_age_hours: int = 24
     min_played_matches: int = 1
     min_watch_seconds: int = 10  # a rewarded video is 15-30 s; the network calls back only after it ends
@@ -46,6 +47,7 @@ MESSAGES = {
     "play_a_match": "Play your first match to unlock bonus videos.",
     "blocked": "Bonus videos are not available on this account. Contact support if you think this is a mistake.",
     "staff_live": "Staff accounts cannot earn from live ads.",
+    "adult_only": "Bonus videos are for players aged 18 or over. If you are, confirm it in Settings, Privacy and ads.",
 }
 
 
@@ -90,7 +92,7 @@ def hash_network(key: str | None) -> str | None:
 
 def _account(conn: Connection, club_id: UUID) -> Any:
     return conn.execute(text(
-        "select a.id, a.ads_blocked, a.created_at <= now() - make_interval(hours => :h) as old_enough, "
+        "select a.id, a.ads_blocked, a.adult_confirmed_at is not null as adult, a.created_at <= now() - make_interval(hours => :h) as old_enough, "
         "exists (select 1 from staff_members s where s.account_id = a.id) as staff "
         "from clubs c join accounts a on a.id = c.account_id where c.id = :c"),
         {"c": club_id, "h": POLICY.min_account_age_hours}).one()
@@ -110,6 +112,8 @@ def eligibility(conn: Connection, club_id: UUID) -> tuple[str | None, UUID]:
         return "blocked", a.id
     if a.staff and mode() == "live":
         return "staff_live", a.id
+    if POLICY.adult_only and not a.adult:
+        return "adult_only", a.id
     if not a.old_enough:
         return "new_account", a.id
     if _played(conn, club_id) < POLICY.min_played_matches:
