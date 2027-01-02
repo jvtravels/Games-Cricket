@@ -53,6 +53,9 @@ export const S: Record<string, Entry> = {
   s28: { name: "Bracket", C: S28Bracket, group: "Leagues" },
   s29: { name: "Fixture lobby", C: S29Lobby, group: "Match" },
   opp: { name: "Opposition report", C: S29Lobby, group: "Match" },
+  // Server only: post-match analysis (spec 18) and match history. The prototype falls back to its scorecard and club history.
+  mx: { name: "Match analysis", C: S36Scorecard, group: "Match" },
+  mh: { name: "Match history", C: S39ClubHistory, group: "Match" },
   s30: { name: "Toss", C: S30Toss, group: "Match" },
   s32: { name: "Batting plan", C: S32Bat, group: "Match" },
   s33: { name: "Bowling plan", C: S33Bowl, group: "Match" },

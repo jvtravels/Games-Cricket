@@ -182,6 +182,1258 @@
         "title": "AgeConfirmationOut",
         "type": "object"
       },
+      "AnBatter": {
+        "additionalProperties": false,
+        "properties": {
+          "balls": {
+            "title": "Balls",
+            "type": "integer"
+          },
+          "bowler": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bowler"
+          },
+          "dismissal": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dismissal"
+          },
+          "fours": {
+            "title": "Fours",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "out": {
+            "title": "Out",
+            "type": "boolean"
+          },
+          "runs": {
+            "title": "Runs",
+            "type": "integer"
+          },
+          "sixes": {
+            "title": "Sixes",
+            "type": "integer"
+          },
+          "strike_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Strike Rate"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "runs",
+          "balls",
+          "fours",
+          "sixes",
+          "strike_rate",
+          "out",
+          "dismissal",
+          "bowler"
+        ],
+        "title": "AnBatter",
+        "type": "object"
+      },
+      "AnBowler": {
+        "additionalProperties": false,
+        "properties": {
+          "balls": {
+            "title": "Balls",
+            "type": "integer"
+          },
+          "dots": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dots"
+          },
+          "economy": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Economy"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "no_balls": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "No Balls"
+          },
+          "overs": {
+            "title": "Overs",
+            "type": "string"
+          },
+          "runs": {
+            "title": "Runs",
+            "type": "integer"
+          },
+          "wickets": {
+            "title": "Wickets",
+            "type": "integer"
+          },
+          "wides": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wides"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "balls",
+          "overs",
+          "runs",
+          "wickets",
+          "economy",
+          "dots",
+          "wides",
+          "no_balls"
+        ],
+        "title": "AnBowler",
+        "type": "object"
+      },
+      "AnDecisive": {
+        "additionalProperties": false,
+        "properties": {
+          "club_id": {
+            "format": "uuid",
+            "title": "Club Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "top_batter": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AnTopBatter"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "top_bowler": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AnTopBowler"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "club_id",
+          "name",
+          "top_batter",
+          "top_bowler"
+        ],
+        "title": "AnDecisive",
+        "type": "object"
+      },
+      "AnEdge": {
+        "additionalProperties": false,
+        "properties": {
+          "phase": {
+            "title": "Phase",
+            "type": "string"
+          },
+          "run_margin": {
+            "title": "Run Margin",
+            "type": "integer"
+          },
+          "them": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Them",
+            "type": "object"
+          },
+          "wicket_margin": {
+            "title": "Wicket Margin",
+            "type": "integer"
+          },
+          "you": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "You",
+            "type": "object"
+          }
+        },
+        "required": [
+          "phase",
+          "you",
+          "them",
+          "run_margin",
+          "wicket_margin"
+        ],
+        "title": "AnEdge",
+        "type": "object"
+      },
+      "AnExtras": {
+        "additionalProperties": false,
+        "properties": {
+          "byes": {
+            "title": "Byes",
+            "type": "integer"
+          },
+          "leg_byes": {
+            "title": "Leg Byes",
+            "type": "integer"
+          },
+          "no_balls": {
+            "title": "No Balls",
+            "type": "integer"
+          },
+          "wides": {
+            "title": "Wides",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "wides",
+          "no_balls",
+          "byes",
+          "leg_byes"
+        ],
+        "title": "AnExtras",
+        "type": "object"
+      },
+      "AnImpact": {
+        "additionalProperties": false,
+        "properties": {
+          "incoming": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Incoming"
+          },
+          "outgoing": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Outgoing"
+          }
+        },
+        "required": [
+          "incoming",
+          "outgoing"
+        ],
+        "title": "AnImpact",
+        "type": "object"
+      },
+      "AnInnings": {
+        "additionalProperties": false,
+        "properties": {
+          "balls": {
+            "title": "Balls",
+            "type": "integer"
+          },
+          "batters": {
+            "items": {
+              "$ref": "#/components/schemas/AnBatter"
+            },
+            "title": "Batters",
+            "type": "array"
+          },
+          "batting_club_id": {
+            "format": "uuid",
+            "title": "Batting Club Id",
+            "type": "string"
+          },
+          "bowlers": {
+            "items": {
+              "$ref": "#/components/schemas/AnBowler"
+            },
+            "title": "Bowlers",
+            "type": "array"
+          },
+          "did_not_bat": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Did Not Bat",
+            "type": "array"
+          },
+          "extras": {
+            "title": "Extras",
+            "type": "integer"
+          },
+          "extras_detail": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AnExtras"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fall_of_wickets": {
+            "items": {
+              "$ref": "#/components/schemas/AnWicket"
+            },
+            "title": "Fall Of Wickets",
+            "type": "array"
+          },
+          "overs": {
+            "title": "Overs",
+            "type": "string"
+          },
+          "partnerships": {
+            "items": {
+              "$ref": "#/components/schemas/AnPartnership"
+            },
+            "title": "Partnerships",
+            "type": "array"
+          },
+          "phases": {
+            "items": {
+              "$ref": "#/components/schemas/AnPhase"
+            },
+            "title": "Phases",
+            "type": "array"
+          },
+          "progression": {
+            "items": {
+              "$ref": "#/components/schemas/AnOver"
+            },
+            "title": "Progression",
+            "type": "array"
+          },
+          "run_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Rate"
+          },
+          "runs": {
+            "title": "Runs",
+            "type": "integer"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target"
+          },
+          "wickets": {
+            "title": "Wickets",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "batting_club_id",
+          "runs",
+          "wickets",
+          "balls",
+          "overs",
+          "run_rate",
+          "target",
+          "extras",
+          "extras_detail",
+          "batters",
+          "did_not_bat",
+          "bowlers",
+          "phases",
+          "fall_of_wickets",
+          "partnerships",
+          "progression"
+        ],
+        "title": "AnInnings",
+        "type": "object"
+      },
+      "AnIntentGroup": {
+        "additionalProperties": false,
+        "properties": {
+          "intent": {
+            "title": "Intent",
+            "type": "string"
+          },
+          "overs": {
+            "title": "Overs",
+            "type": "integer"
+          },
+          "role": {
+            "enum": [
+              "bat",
+              "bowl"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "runs": {
+            "title": "Runs",
+            "type": "integer"
+          },
+          "runs_per_over": {
+            "title": "Runs Per Over",
+            "type": "number"
+          },
+          "wickets": {
+            "title": "Wickets",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "role",
+          "intent",
+          "overs",
+          "runs",
+          "wickets",
+          "runs_per_over"
+        ],
+        "title": "AnIntentGroup",
+        "type": "object"
+      },
+      "AnOver": {
+        "additionalProperties": false,
+        "properties": {
+          "bowler": {
+            "title": "Bowler",
+            "type": "string"
+          },
+          "over": {
+            "title": "Over",
+            "type": "integer"
+          },
+          "required_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Required Rate"
+          },
+          "run_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Rate"
+          },
+          "runs": {
+            "title": "Runs",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "total_wickets": {
+            "title": "Total Wickets",
+            "type": "integer"
+          },
+          "wickets": {
+            "title": "Wickets",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "over",
+          "bowler",
+          "runs",
+          "wickets",
+          "total",
+          "total_wickets",
+          "run_rate",
+          "required_rate"
+        ],
+        "title": "AnOver",
+        "type": "object"
+      },
+      "AnPartnership": {
+        "additionalProperties": false,
+        "properties": {
+          "balls": {
+            "title": "Balls",
+            "type": "integer"
+          },
+          "batters": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Batters",
+            "type": "array"
+          },
+          "runs": {
+            "title": "Runs",
+            "type": "integer"
+          },
+          "unbroken": {
+            "title": "Unbroken",
+            "type": "boolean"
+          },
+          "wicket": {
+            "title": "Wicket",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "wicket",
+          "batters",
+          "runs",
+          "balls",
+          "unbroken"
+        ],
+        "title": "AnPartnership",
+        "type": "object"
+      },
+      "AnPhase": {
+        "additionalProperties": false,
+        "properties": {
+          "balls": {
+            "title": "Balls",
+            "type": "integer"
+          },
+          "boundaries": {
+            "title": "Boundaries",
+            "type": "integer"
+          },
+          "dots": {
+            "title": "Dots",
+            "type": "integer"
+          },
+          "phase": {
+            "enum": [
+              "powerplay",
+              "middle",
+              "death"
+            ],
+            "title": "Phase",
+            "type": "string"
+          },
+          "run_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Rate"
+          },
+          "runs": {
+            "title": "Runs",
+            "type": "integer"
+          },
+          "wickets": {
+            "title": "Wickets",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "phase",
+          "runs",
+          "wickets",
+          "balls",
+          "boundaries",
+          "dots",
+          "run_rate"
+        ],
+        "title": "AnPhase",
+        "type": "object"
+      },
+      "AnPlayer": {
+        "additionalProperties": false,
+        "properties": {
+          "balls": {
+            "title": "Balls",
+            "type": "integer"
+          },
+          "batted": {
+            "title": "Batted",
+            "type": "boolean"
+          },
+          "before": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AnRecord"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "bowl_balls": {
+            "title": "Bowl Balls",
+            "type": "integer"
+          },
+          "bowl_overs": {
+            "title": "Bowl Overs",
+            "type": "string"
+          },
+          "bowl_runs": {
+            "title": "Bowl Runs",
+            "type": "integer"
+          },
+          "economy": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Economy"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "impact_score": {
+            "title": "Impact Score",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "out": {
+            "title": "Out",
+            "type": "boolean"
+          },
+          "potm": {
+            "title": "Potm",
+            "type": "boolean"
+          },
+          "role": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Role"
+          },
+          "runs": {
+            "title": "Runs",
+            "type": "integer"
+          },
+          "strike_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Strike Rate"
+          },
+          "wickets": {
+            "title": "Wickets",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "role",
+          "batted",
+          "runs",
+          "balls",
+          "strike_rate",
+          "out",
+          "bowl_balls",
+          "bowl_overs",
+          "bowl_runs",
+          "wickets",
+          "economy",
+          "impact_score",
+          "potm",
+          "before"
+        ],
+        "title": "AnPlayer",
+        "type": "object"
+      },
+      "AnPotm": {
+        "additionalProperties": false,
+        "properties": {
+          "club_id": {
+            "format": "uuid",
+            "title": "Club Id",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "rubric": {
+            "title": "Rubric",
+            "type": "string"
+          },
+          "rule": {
+            "title": "Rule",
+            "type": "string"
+          },
+          "score": {
+            "title": "Score",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "club_id",
+          "score",
+          "rubric",
+          "rule"
+        ],
+        "title": "AnPotm",
+        "type": "object"
+      },
+      "AnRecord": {
+        "additionalProperties": false,
+        "properties": {
+          "economy": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Economy"
+          },
+          "matches": {
+            "title": "Matches",
+            "type": "integer"
+          },
+          "runs_per_innings": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runs Per Innings"
+          },
+          "strike_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Strike Rate"
+          },
+          "wickets_per_match": {
+            "title": "Wickets Per Match",
+            "type": "number"
+          }
+        },
+        "required": [
+          "matches",
+          "runs_per_innings",
+          "strike_rate",
+          "wickets_per_match",
+          "economy"
+        ],
+        "title": "AnRecord",
+        "type": "object"
+      },
+      "AnScore": {
+        "additionalProperties": false,
+        "properties": {
+          "club_id": {
+            "format": "uuid",
+            "title": "Club Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "overs": {
+            "title": "Overs",
+            "type": "string"
+          },
+          "score": {
+            "title": "Score",
+            "type": "string"
+          }
+        },
+        "required": [
+          "club_id",
+          "name",
+          "score",
+          "overs"
+        ],
+        "title": "AnScore",
+        "type": "object"
+      },
+      "AnSummary": {
+        "additionalProperties": false,
+        "properties": {
+          "decisive": {
+            "items": {
+              "$ref": "#/components/schemas/AnDecisive"
+            },
+            "title": "Decisive",
+            "type": "array"
+          },
+          "outcome": {
+            "title": "Outcome",
+            "type": "string"
+          },
+          "player_of_the_match": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AnPotm"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "result": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result"
+          },
+          "scores": {
+            "items": {
+              "$ref": "#/components/schemas/AnScore"
+            },
+            "title": "Scores",
+            "type": "array"
+          },
+          "winner_club_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Winner Club Id"
+          }
+        },
+        "required": [
+          "winner_club_id",
+          "outcome",
+          "result",
+          "scores",
+          "decisive",
+          "player_of_the_match"
+        ],
+        "title": "AnSummary",
+        "type": "object"
+      },
+      "AnTacticOver": {
+        "additionalProperties": false,
+        "properties": {
+          "bowler": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bowler"
+          },
+          "innings": {
+            "title": "Innings",
+            "type": "integer"
+          },
+          "intent": {
+            "title": "Intent",
+            "type": "string"
+          },
+          "over": {
+            "title": "Over",
+            "type": "integer"
+          },
+          "role": {
+            "enum": [
+              "bat",
+              "bowl"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "runs": {
+            "title": "Runs",
+            "type": "integer"
+          },
+          "wickets": {
+            "title": "Wickets",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "innings",
+          "over",
+          "role",
+          "intent",
+          "bowler",
+          "runs",
+          "wickets"
+        ],
+        "title": "AnTacticOver",
+        "type": "object"
+      },
+      "AnTactics": {
+        "additionalProperties": false,
+        "description": "The viewer's own instructions as they were in effect, over by over. Never the opponent's.",
+        "properties": {
+          "by_intent": {
+            "items": {
+              "$ref": "#/components/schemas/AnIntentGroup"
+            },
+            "title": "By Intent",
+            "type": "array"
+          },
+          "impact": {
+            "items": {
+              "$ref": "#/components/schemas/AnImpact"
+            },
+            "title": "Impact",
+            "type": "array"
+          },
+          "overs": {
+            "items": {
+              "$ref": "#/components/schemas/AnTacticOver"
+            },
+            "title": "Overs",
+            "type": "array"
+          },
+          "playbook_actions": {
+            "title": "Playbook Actions",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "overs",
+          "by_intent",
+          "impact",
+          "playbook_actions"
+        ],
+        "title": "AnTactics",
+        "type": "object"
+      },
+      "AnTopBatter": {
+        "additionalProperties": false,
+        "properties": {
+          "balls": {
+            "title": "Balls",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "runs": {
+            "title": "Runs",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "runs",
+          "balls"
+        ],
+        "title": "AnTopBatter",
+        "type": "object"
+      },
+      "AnTopBowler": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "overs": {
+            "title": "Overs",
+            "type": "string"
+          },
+          "runs": {
+            "title": "Runs",
+            "type": "integer"
+          },
+          "wickets": {
+            "title": "Wickets",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "wickets",
+          "runs",
+          "overs"
+        ],
+        "title": "AnTopBowler",
+        "type": "object"
+      },
+      "AnTurningPoint": {
+        "additionalProperties": false,
+        "properties": {
+          "batting": {
+            "title": "Batting",
+            "type": "string"
+          },
+          "batting_club_id": {
+            "format": "uuid",
+            "title": "Batting Club Id",
+            "type": "string"
+          },
+          "bowler": {
+            "title": "Bowler",
+            "type": "string"
+          },
+          "innings": {
+            "title": "Innings",
+            "type": "integer"
+          },
+          "over": {
+            "title": "Over",
+            "type": "integer"
+          },
+          "required_after": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Required After"
+          },
+          "required_before": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Required Before"
+          },
+          "runs": {
+            "title": "Runs",
+            "type": "integer"
+          },
+          "score": {
+            "title": "Score",
+            "type": "string"
+          },
+          "wickets": {
+            "title": "Wickets",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "innings",
+          "over",
+          "batting",
+          "batting_club_id",
+          "bowler",
+          "runs",
+          "wickets",
+          "score",
+          "required_before",
+          "required_after"
+        ],
+        "title": "AnTurningPoint",
+        "type": "object"
+      },
+      "AnWicket": {
+        "additionalProperties": false,
+        "properties": {
+          "balls_left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Balls Left"
+          },
+          "bowler": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bowler"
+          },
+          "dismissal": {
+            "title": "Dismissal",
+            "type": "string"
+          },
+          "needed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Needed"
+          },
+          "over": {
+            "title": "Over",
+            "type": "string"
+          },
+          "phase": {
+            "title": "Phase",
+            "type": "string"
+          },
+          "player": {
+            "title": "Player",
+            "type": "string"
+          },
+          "runs": {
+            "title": "Runs",
+            "type": "integer"
+          },
+          "wicket": {
+            "title": "Wicket",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "wicket",
+          "runs",
+          "over",
+          "player",
+          "dismissal",
+          "bowler",
+          "phase"
+        ],
+        "title": "AnWicket",
+        "type": "object"
+      },
       "ApplyPreset": {
         "additionalProperties": false,
         "properties": {
@@ -4854,6 +6106,102 @@
         "title": "MarketTrends",
         "type": "object"
       },
+      "MatchAnalysis": {
+        "additionalProperties": false,
+        "properties": {
+          "away_club_id": {
+            "format": "uuid",
+            "title": "Away Club Id",
+            "type": "string"
+          },
+          "away_name": {
+            "title": "Away Name",
+            "type": "string"
+          },
+          "detail": {
+            "enum": [
+              "full",
+              "totals"
+            ],
+            "title": "Detail",
+            "type": "string"
+          },
+          "fixture_id": {
+            "format": "uuid",
+            "title": "Fixture Id",
+            "type": "string"
+          },
+          "home_club_id": {
+            "format": "uuid",
+            "title": "Home Club Id",
+            "type": "string"
+          },
+          "home_name": {
+            "title": "Home Name",
+            "type": "string"
+          },
+          "innings": {
+            "items": {
+              "$ref": "#/components/schemas/AnInnings"
+            },
+            "title": "Innings",
+            "type": "array"
+          },
+          "phase_edges": {
+            "items": {
+              "$ref": "#/components/schemas/AnEdge"
+            },
+            "title": "Phase Edges",
+            "type": "array"
+          },
+          "players": {
+            "items": {
+              "$ref": "#/components/schemas/AnPlayer"
+            },
+            "title": "Players",
+            "type": "array"
+          },
+          "policy": {
+            "title": "Policy",
+            "type": "string"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/AnSummary"
+          },
+          "tactics": {
+            "$ref": "#/components/schemas/AnTactics"
+          },
+          "turning_points": {
+            "items": {
+              "$ref": "#/components/schemas/AnTurningPoint"
+            },
+            "title": "Turning Points",
+            "type": "array"
+          },
+          "turning_rule": {
+            "title": "Turning Rule",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fixture_id",
+          "policy",
+          "detail",
+          "home_club_id",
+          "away_club_id",
+          "home_name",
+          "away_name",
+          "summary",
+          "innings",
+          "turning_points",
+          "turning_rule",
+          "tactics",
+          "players",
+          "phase_edges"
+        ],
+        "title": "MatchAnalysis",
+        "type": "object"
+      },
       "MatchCommand": {
         "additionalProperties": false,
         "properties": {
@@ -4933,6 +6281,154 @@
           "revision"
         ],
         "title": "MatchCommandOut",
+        "type": "object"
+      },
+      "MatchHistoryItem": {
+        "additionalProperties": false,
+        "properties": {
+          "analysis": {
+            "enum": [
+              "full",
+              "totals",
+              "none"
+            ],
+            "title": "Analysis",
+            "type": "string"
+          },
+          "away_badge": {
+            "$ref": "#/components/schemas/ClubBadge"
+          },
+          "away_club_id": {
+            "format": "uuid",
+            "title": "Away Club Id",
+            "type": "string"
+          },
+          "away_name": {
+            "title": "Away Name",
+            "type": "string"
+          },
+          "away_score": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Away Score"
+          },
+          "home_badge": {
+            "$ref": "#/components/schemas/ClubBadge"
+          },
+          "home_club_id": {
+            "format": "uuid",
+            "title": "Home Club Id",
+            "type": "string"
+          },
+          "home_name": {
+            "title": "Home Name",
+            "type": "string"
+          },
+          "home_score": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Home Score"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "league_name": {
+            "title": "League Name",
+            "type": "string"
+          },
+          "pitch": {
+            "anyOf": [
+              {
+                "enum": [
+                  "balanced",
+                  "pace",
+                  "spin"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pitch"
+          },
+          "result_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Result Text"
+          },
+          "round": {
+            "title": "Round",
+            "type": "integer"
+          },
+          "scheduled_at": {
+            "format": "date-time",
+            "title": "Scheduled At",
+            "type": "string"
+          },
+          "season_id": {
+            "format": "uuid",
+            "title": "Season Id",
+            "type": "string"
+          },
+          "stage": {
+            "title": "Stage",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "winner_club_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Winner Club Id"
+          }
+        },
+        "required": [
+          "id",
+          "season_id",
+          "stage",
+          "round",
+          "home_club_id",
+          "away_club_id",
+          "home_name",
+          "away_name",
+          "scheduled_at",
+          "status",
+          "league_name",
+          "home_badge",
+          "away_badge",
+          "analysis"
+        ],
+        "title": "MatchHistoryItem",
         "type": "object"
       },
       "MatchLine": {
@@ -13894,6 +15390,47 @@
         "summary": "Dev Fast Forward"
       }
     },
+    "/v1/fixtures/{fixture_id}/analysis": {
+      "get": {
+        "description": "Post-match analysis for the two clubs in a finished match. Facts only; the viewer's own tactics only.",
+        "operationId": "fixture_analysis_v1_fixtures__fixture_id__analysis_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fixture_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Fixture Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatchAnalysis"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Fixture Analysis"
+      }
+    },
     "/v1/fixtures/{fixture_id}/commands": {
       "post": {
         "operationId": "fixture_command_v1_fixtures__fixture_id__commands_post",
@@ -16356,6 +17893,70 @@
           }
         },
         "summary": "Me Listings"
+      }
+    },
+    "/v1/me/matches": {
+      "get": {
+        "description": "The club's completed matches, newest first. Page with `before` = the last item's scheduled_at.",
+        "operationId": "me_matches_v1_me_matches_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MatchHistoryItem"
+                  },
+                  "title": "Response Me Matches V1 Me Matches Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Me Matches"
       }
     },
     "/v1/me/privacy": {

@@ -60,6 +60,7 @@ export function ServerLeaguesHub() {
       {mine.error && <ErrorBox message={mine.error} onRetry={mine.reload} />}
       {msg && <ErrorBox message={msg} />}
       <InvitesCard onJoined={mine.reload} />
+      {mine.data && mine.data.length > 0 && <Btn kind="s" label="Match history and analysis" onClick={() => navigate("mh")}>Match history</Btn>}
       {mine.data && mine.data.length === 0 && <Empty title="No leagues yet" text="Join a public league or start your own. Every season is played by real clubs." />}
       {mine.data?.map((s) => {
         const n = next(s.id);

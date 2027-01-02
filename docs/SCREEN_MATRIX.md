@@ -119,3 +119,15 @@ Policy `playbook-v1`, behind flag `playbooks` (default off). A playbook is an or
 | 33 | /live | "Your playbook" card: name and the last actions | only your own playbook is ever shown |
 | 37 | result | "Playbook actions": rule, situation, response, bowler or Impact swap per over | own actions only; 404 for clubs not in the match |
 Which playbook runs: one for this opponent, else one for this league, else the default. It is copied into the match at kick-off; later edits don't change a started match.
+
+
+## Addendum 2027-01-02: match intelligence and post-match analysis (founder spec "18. Match Intelligence and post-match analysis (P0)")
+Policy `analysis-v1`. Read-only: every figure is worked out on request from the stored result and its recorded origin (the same replay the server used), so it never changes a result and needs no migration. Only the two clubs in the match can read it, and each club sees only its own instructions and its own players' review. Nothing about the seed, the origin or the other club's choices leaves the server. No advice anywhere (founder decision 2027-01-01): strengths and weaknesses are phase facts, and "next actions" are plain links.
+| ID | Route / page | Main action and data | Acceptance / edge case |
+|---|---|---|---|
+| mx | /mx?f=&s= (new, Match group) | Result card; tabs Summary (decisive performances, player of the match with its scoring rule, turning points, phase comparison), Scorecard (batting with SR and dismissal, bowling with economy, dots, wides, no balls, extras, fall of wickets with chase context, partnerships, phases), Charts (scoring progression, runs per over, run rate with required rate), Your side (instructions by over and by approach, playbook count, impact substitution, your players against their record before the match, links to Squad, Match plan, Training, Scouting) | 404 for clubs not in the match; 409 while not finished; a match recorded before ball-by-ball origins were kept shows "totals" (player figures and phase totals only) with a note; figures reconcile with the stored totals; charts have text summaries; offline read-only from cache |
+| mh | /mh (new, Match group) | Match history: every finished match of your club, newest first, W/L/T/NR, your score first, league and round | "Older matches" by cursor; empty state; a match with no analysis opens the result (37) |
+| 37 | result | "Match analysis" button | hidden for a no contest |
+| 36 | scorecard | "Match analysis" button | hidden for a no contest |
+| 39 | club history | "Match history" button | own club only |
+| leagues | /leagues hub | "Match history" button | shown when you are in a league |

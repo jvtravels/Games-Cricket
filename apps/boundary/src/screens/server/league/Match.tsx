@@ -346,7 +346,8 @@ export function ServerResult() {
             {lv?.reason && <div style={{ fontSize: 13, color: "var(--muted)" }}>{lv.reason}{lv.super_overs ? `, after ${lv.super_overs} super over${lv.super_overs === 1 ? "" : "s"}` : ""}</div>}
           </div>
           <PlaybookHistoryPanel fid={f.id} />
-          <Btn label="Scorecard" onClick={() => navigate(`s36?${fxLink(f.id, f.season_id)}`)}>Scorecard</Btn>
+          {f.status !== "no_contest" && <Btn label="Match analysis" onClick={() => navigate(`mx?${fxLink(f.id, f.season_id)}`)}>Match analysis</Btn>}
+          <Btn kind={f.status === "no_contest" ? "p" : "s"} label="Scorecard" onClick={() => navigate(`s36?${fxLink(f.id, f.season_id)}`)}>Scorecard</Btn>
           <div className="row" style={{ gap: 8 }}>
             <Btn kind="s" grow label="League table" onClick={() => navigate(`s27?s=${f.season_id}`)}>Table</Btn>
             <Btn kind="s" grow label="Leagues" onClick={() => navigate("leagues")}>Leagues</Btn>
@@ -362,7 +363,7 @@ const ovs = (balls: number) => `${Math.floor(balls / 6)}.${balls % 6}`;
 function Figures({ fid, home, homeName, awayName }: { fid: string; home: string; homeName: string; awayName: string }) {
   const sc = useLoad(() => leagueApi.scorecard(fid), [fid]);
   if (sc.loading && !sc.data) return <Loading what="batter and bowler figures" />;
-  if (sc.error) return <div className="card" style={{ padding: 12, borderStyle: "dashed", fontSize: 13, color: "var(--muted)" }}>Batter and bowler figures are recorded for live matches. This match has team totals only.</div>;
+  if (sc.error) return <div className="card" style={{ padding: 12, borderStyle: "dashed", fontSize: 13, color: "var(--muted)" }}>Batter and bowler figures for this match are in the match analysis below.</div>;
   return (
     <>
       {sc.data?.innings.map((i, k) => (
@@ -428,6 +429,7 @@ export function ServerScorecard() {
           </div>
           {lv?.last_over && <OverStrip label={`Final over, ${lv.last_over.score}`} items={lv.last_over.outcomes.map(outcomeSym)} />}
           <Figures fid={f.id} home={f.home_club_id} homeName={f.home_name} awayName={f.away_name} />
+          {f.status !== "no_contest" && <Btn kind="s" label="Match analysis" onClick={() => navigate(`mx?${fxLink(f.id, f.season_id)}`)}>Match analysis</Btn>}
         </>
       )}
     </Phone>
