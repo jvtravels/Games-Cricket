@@ -43,7 +43,7 @@ function NoteCard({ note, count = 1, onOpen }: { note: Note; count?: number; onO
         <Ico n={iconFor(note.kind)} size={28} />
       </span>
       <Divider inset={14} />
-      <span style={{ display: "grid", gap: 3, flex: 1, minWidth: 0, padding: "12px 0" }}>
+      <span style={{ display: "grid", gap: 3, flex: 1, minWidth: 0, padding: "16px 0" }}>
         <span style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
           <span className="lbl" style={{ color: URGENT.has(label) ? "var(--bail)" : COBALT_TEXT, fontSize: 11, letterSpacing: 1, textTransform: "uppercase" }}>{label}</span>
           {(note.kind === "bid.outbid" || note.kind === "auction.ending") && <Left iso={note.data.end_at} />}
@@ -54,7 +54,7 @@ function NoteCard({ note, count = 1, onOpen }: { note: Note; count?: number; onO
       {to && <Chevron />}
     </>
   );
-  const st = { display: "flex", alignItems: "center", gap: 10, padding: "0 12px 0 0", minHeight: 72, width: "100%", boxSizing: "border-box" } as const;
+  const st = { display: "flex", alignItems: "center", gap: 16, padding: "0 16px 0 0", minHeight: 72, width: "100%", boxSizing: "border-box" } as const;
   return to
     ? <button type="button" className="raise" aria-label={`${note.title}. ${to.label}`} onClick={() => onOpen(to.dest)} style={{ ...st, appearance: "none", font: "inherit", color: "inherit", textAlign: "left", cursor: "pointer" }}>{inner}</button>
     : <div className="raise" style={st}>{inner}</div>;
