@@ -1941,3 +1941,14 @@ Deployed to production and staging on founder request (entry-cb511667…, merged
 - Not verified: signed-in step 1 and step 2 on the live site, full backend suite, keyboard/screen reader/large text by hand.
 - Remaining raw inputs (about 45) elsewhere in the app are not on the shared component yet.
 - Rollback: redeploy the previous Pages deployment (https://d993de61.boundary-web.pages.dev) or revert the commit.
+
+## Engine v8 and v9 rollout to staging (2027-01-02)
+
+Founder: "Yes means complete all the merge and everything and make the game latest and retest all".
+- Code: #43 (engine v8) merged as 263f04d, then #48 (engine v9) merged as fdad199 after two docs-only catch-up merges (CI on the last code change f1d7f2f: backend, e2e, e2e-api, web, mobile, reference all passed; the merged head differed from it only in docs/status.md).
+- Database: backup first, `dev/restore_drill_csv.py` with a kept snapshot in `~/.cache/boundary-wt/backups/pre-0060-20270102-1353` (0059, 72 tables, 17,435 rows, row counts equal, 7 ledger invariants pass, DRILL PASS). `alembic upgrade head` took staging 0059 -> 0061. Read-only check: `leagues.impact_player`, `matches.origin`, `club_tactics.super_over` exist; no match was in progress (match_attempts: 1 complete).
+- Flags turned on: `engine_v9`, `engine_v8` (fallback if v9 is turned off), `auto_impact` (already implied by v8/v9) and `playbooks`. Still on: `engine_v7`. New matches use v9 as soon as the API runs the v9 code; matches already started keep their engine.
+- Web: the live site (entry-cb511667, published by the onboarding session from feat/notifications-standalone merged with fdad199) contains the v8 screens (Super Over picks, Impact per league); checked by fetching the live chunks. I built fdad199 from a clean worktree too (tsc clean, lint 0 errors, colour check passed, unit 75 passed, dist secret scan ok, CSP enforced) but did not publish it, so the onboarding work stays live.
+- Retest (executed): full backend suite on the merged tree 1023 passed, 2 skipped, 1 failed: `test_release_directory.py::test_release_rules` got 409 on its second release. It passed 6 of 6 reruns and in CI; it releases the last player of a random squad, which sometimes leaves no legal XI. Pre-existing flaky test, not touched by v8/v9; follow-up: pick a releasable player in the test.
+- Not done: the Render API still runs the older build (its openapi has no Super Over picks), so the live game still plays v7 until the founder presses Manual Deploy. After that: signed-in human check (Super Over picks, a league without Impact, a v9 scorecard) on https://boundary-web.pages.dev.
+- Rollback: flags off (`update feature_flags set enabled=false where name in ('engine_v9','engine_v8','auto_impact','playbooks')`); database `alembic downgrade 0059` after a fresh backup (drops the three v8 columns).
