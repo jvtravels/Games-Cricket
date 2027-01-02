@@ -1648,7 +1648,7 @@ Silver icons, solid 1px icon/text divider, uppercase tags, amber tags (`var(--ba
 - Lead-card cobalt glow removed; live countdown on Outbid / Ending-soon cards (backend payload `end_at`, needs API redeploy); card CTA buttons removed (whole card is the tap target).
 
 ### Notifications audit pass (2027-01-02)
-- Unread cards carry a NEW chip and a bright title; read cards dim. "Mark all read" sits on the first section heading.
+- Unread cards keep a bright title; read cards dim (NEW chip tried and removed at the owner's request). "Mark all read" sits on the first section heading.
 - Ended auction notices leave "Requires attention"; the ended clock is muted, not amber.
 - Match-soon cards get a live countdown ("Started" when it passes). Eyebrow and countdown 12px, body 14px.
 - Whole-card screen-reader label now includes new state, tag, title, body, clock and action. Visible focus ring on cards.
