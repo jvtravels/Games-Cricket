@@ -16,7 +16,7 @@ export type ViewProps = {
 
 // Remembered for the session, so coming back from a notification destination keeps the tab.
 let lastFilter: Filter = "all";
-const COBALT_TEXT = "#8FB0FF";
+const COBALT_TEXT = "#08D5EC"; // tab cyan; name kept to limit the diff
 const SILVER = "#C9D6E2";
 /** Time-critical kinds get an amber tag, like the reference; everything else keeps cobalt text. */
 const URGENT = new Set(["Outbid", "Ending soon", "Match soon", "Line-up"]);
