@@ -110,7 +110,7 @@ export function NotificationsView(p: ViewProps) {
   return (
     <Phone active="" noTabs bare>
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        <button type="button" aria-label="Back" onClick={p.onBack ?? back} style={{ all: "unset", cursor: "pointer", width: 44, height: 44, display: "flex", alignItems: "center", justifyContent: "center", color: "var(--ink)" }}>
+        <button type="button" aria-label="Back" onClick={p.onBack ?? back} style={{ all: "unset", cursor: "pointer", boxSizing: "border-box", width: 40, minWidth: 40, height: 40, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", color: "var(--ink)" }}>
           <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
         </button>
         <h1 className="serif" style={{ flex: 1, margin: 0, fontSize: 28, ...sectionHeading }}>Notifications</h1>
