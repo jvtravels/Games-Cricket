@@ -5,7 +5,7 @@ import { useGame } from "../store";
 import { COUNTRY_CURRENCY } from "../data/countries";
 import { countryName } from "../money";
 import { checkName, tidy } from "../validate";
-import { StickyBar, StepHeader, Heading, TextField, GameField, GlobeIcon, ChevronDown, CustomizeFranchise, useDraft, CRESTS } from "./franchise";
+import { StickyBar, StepHeader, Heading, TextField, GameField, GlobeIcon, ChevronDown, CrestPicker, CustomizeFranchise, useDraft, CRESTS } from "./franchise";
 
 // Local prototype of onboarding (no server): the canvas shows these. The real screens are in server/CreateClub.tsx.
 const fold = (t: string) => t.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -44,12 +44,12 @@ export function SetupClub() {
     <Phone active="" noTabs>
       <StepHeader step={1} title="Create franchise" onBack={() => navigate("s01")} />
       <div onBlur={() => setSeen((v) => ({ ...v, manager: true }))} style={{ display: "contents" }}>
-        <TextField id="manager" label="Manager name" note="Your public name in the game." problem={managerProblem} value={manager} onChange={(v) => { setErr(""); setManager(v); }} placeholder="Enter your name" autoFocus />
+        <TextField id="manager" label="Manager name" problem={managerProblem} value={manager} onChange={(v) => { setErr(""); setManager(v); }} placeholder="Enter your name" autoFocus />
       </div>
       <div onBlur={() => setSeen((v) => ({ ...v, name: true }))} style={{ display: "contents" }}>
-        <TextField id="franchise" label="Franchise name" note="2 to 32 characters: letters, numbers, spaces and . ' & - only." problem={nameProblem} value={name} onChange={(v) => { setErr(""); setName(v); }} onEnter={next} placeholder="Enter franchise name" />
+        <TextField id="franchise" label="Franchise name" problem={nameProblem} value={name} onChange={(v) => { setErr(""); setName(v); }} onEnter={next} placeholder="Enter franchise name" />
       </div>
-      <div style={{ display: "grid", gap: 8, position: "relative" }}>
+      <div style={{ display: "grid", gap: 8, position: "relative", marginTop: 4 }}>
         <GameField id="country" label="Country" bad={countryProblem !== null} ok={countryOk} lead={<GlobeIcon />} trail={<ChevronDown />}>
           <input id="country" role="combobox" aria-expanded={open} aria-controls="country-list" aria-autocomplete="list" aria-invalid={countryProblem !== null} aria-describedby="country-note" value={text} maxLength={40} placeholder="Search and pick your country" autoComplete="off"
             onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => { setOpen(false); setSeen((v) => ({ ...v, country: true })); }, 120)}
@@ -61,9 +61,10 @@ export function SetupClub() {
             {matches.length === 0 && <div style={{ padding: "12px 14px", fontSize: 14, color: "var(--muted)" }}>No country matches “{text.trim()}”. Check the spelling.</div>}
           </div>
         )}
-        {countryProblem ? <ErrText size={14}>{countryProblem}</ErrText> : <div id="country-note" style={{ fontSize: 14, color: "var(--muted)" }}>The country you represent in the game.</div>}
+        {countryProblem ? <ErrText size={14}>{countryProblem}</ErrText> : null}
       </div>
       {err && <ErrText size={14}>{err}</ErrText>}
+      <CrestPicker />
       <div style={{ flex: 1 }} />
       <StickyBar><button className="btn p" onClick={next} style={{ minHeight: 54, width: "100%", fontSize: 16 }}>Continue</button></StickyBar>
     </Phone>

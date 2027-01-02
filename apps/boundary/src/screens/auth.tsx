@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { Phone, ErrText, sectionHeading } from "../ui/kit";
-import { FieldNote, problemBorder } from "../ui/field";
+import { TextField, MailIcon } from "../ui/FormFields";
 import { navigate } from "../nav";
 import { useGame } from "../store";
 import { API_ENABLED } from "../api/client";
@@ -13,7 +13,6 @@ import { GoogleMark } from "../ui/GoogleMark";
 import { WELCOME_BG } from "../ui/welcomeBg";
 
 const RESEND_WAIT = 30;
-const input = { height: 54, borderRadius: 6, padding: "0 14px", fontSize: 17, fontWeight: 600, background: "var(--card)", color: "var(--text)", border: "1px solid var(--line)", width: "100%", boxSizing: "border-box" as const, outline: "none" };
 
 export function Welcome() {
   const setUser = useGame((s) => s.setUser);
@@ -115,14 +114,8 @@ export function Welcome() {
 
       {step === "start" ? (
         <div style={{ display: "grid", gap: 14, paddingTop: 8 }}>
-          <label htmlFor="welcome-email" style={{ fontSize: 15, fontWeight: 600 }}>Email address</label>
-          <div style={{ position: "relative", marginTop: -6 }}>
-            <svg aria-hidden width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" style={{ position: "absolute", left: 14, top: 15 }}><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3.5 6.5l8.5 6.500 8.500-6.500" /></svg>
-            <input id="welcome-email" aria-label="Email address" aria-invalid={touched && !!emailProblem} aria-describedby="email-note" type="email" inputMode="email" autoComplete="email" autoCapitalize="off" autoCorrect="off" spellCheck={false} maxLength={254} placeholder="Enter your email address" value={email}
-              onChange={(e) => { setEmail(e.target.value); setErr(""); }} onBlur={() => setTouched(true)} onKeyDown={(e) => e.key === "Enter" && !busy && send()}
-              style={{ ...input, paddingLeft: 50, background: "transparent", borderRadius: 0, border: "1px solid #9AA8BD", borderColor: problemBorder(touched && !!emailProblem) }} />
-          </div>
-          <FieldNote id="email-note" problem={touched ? emailProblem : null} style={{ marginTop: -6, minHeight: 0, fontWeight: touched && emailProblem ? 600 : 400 }} />
+          <TextField id="welcome-email" label="Email address" type="email" inputMode="email" autoComplete="email" autoCapitalize="off" maxLength={254} minOk={5} showCounter={false} lead={<MailIcon />} placeholder="you@example.com" value={email}
+            onChange={(v) => { setEmail(v); setErr(""); }} onEnter={() => !busy && send()} problem={touched ? emailProblem : null} />
           <button className="btn p" disabled={busy} onClick={send} style={{ minHeight: 54, fontSize: 16 }}>{busy ? "Sending…" : "Continue with email"}</button>
           {hasGoogle && (<>
           <div className="row" style={{ gap: 14, color: "var(--muted)", fontSize: 14, fontWeight: 600 }}><div style={{ flex: 1, borderTop: "1px solid #5F8398" }} />OR<div style={{ flex: 1, borderTop: "1px solid #5F8398" }} /></div>
@@ -138,7 +131,8 @@ export function Welcome() {
       ) : (
         <div style={{ display: "grid", gap: 12 }}>
           <div style={{ fontSize: 15 }}>We sent a 6-digit code to <b>{email}</b>.</div>
-          <input aria-label="6-digit code" inputMode="numeric" autoComplete="one-time-code" maxLength={6} placeholder="000000" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))} onKeyDown={(e) => e.key === "Enter" && code.length === 6 && verify()} autoFocus style={{ ...input, letterSpacing: 10, textAlign: "center", fontSize: 24 }} />
+          <TextField id="welcome-code" label="6-digit code" ariaLabel="6-digit code" inputMode="numeric" autoComplete="one-time-code" autoCapitalize="off" maxLength={6} minOk={6} showCounter={false} placeholder="000000" autoFocus value={code}
+            onChange={(v) => setCode(v.replace(/\D/g, ""))} onEnter={() => code.length === 6 && !busy && verify()} />
           <button className="btn p" disabled={busy || code.length !== 6} onClick={verify} style={{ minHeight: 54, fontSize: 16, opacity: busy || code.length !== 6 ? 0.6 : 1 }}>{busy ? "Checking…" : "Verify and continue"}</button>
           <div className="row" style={{ justifyContent: "space-between" }}>
             <button className="btn g" onClick={() => { setStep("start"); setErr(""); }} style={{ minHeight: 44 }}>‹ Change email</button>

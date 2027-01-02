@@ -59,7 +59,7 @@ const CSS = `
 .bp .gf.bad .gf-i,.bp .gf.bad:focus-within .gf-i{border-color:var(--err)}
 .bp .gf-i input{flex:1;min-width:0;height:54px;padding:0 6px 0 18px;background:transparent;border:0;outline:none;color:var(--text);font-size:18px;font-weight:600;letter-spacing:.2px}
 .bp .gf-i input::placeholder{color:#7C879C;font-weight:500}
-.bp .gf-tag{font-family:"Barlow Condensed","Inter Ext","Avenir Next Condensed","Roboto Condensed","Arial Narrow",sans-serif;font-style:italic;font-weight:800;text-transform:uppercase;letter-spacing:.02em;font-size:18px;line-height:1.1;display:flex;align-items:center;gap:8px}
+.bp .gf-tag{font-family:inherit;font-style:normal;font-weight:600;text-transform:none;letter-spacing:0;font-size:15px;line-height:1.2;color:var(--text);display:flex;align-items:center;gap:8px}
 .bp .chip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:600;background:transparent;border:1px solid var(--line);color:var(--ink)}
 .bp .chip.live{background:var(--ball);border-color:var(--ball);color:#fff}
 .bp .chip.warn{border-color:var(--pitch-t);color:var(--pitch-t);font-weight:700}

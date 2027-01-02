@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, ApiError } from "../api/client";
-import { GlobeIcon, ChevronDown, GameField } from "../screens/franchise";
+import { GlobeIcon, ChevronDown, GameField } from "./FormFields";
 
 type Country = { code: string; name: string };
 const fold = (s: string) => s.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -30,7 +30,7 @@ export function CountryPicker({ value, onPick, id = "country", onMissing, label 
   const matches = (t ? [...all.filter((c) => fold(c.name).startsWith(t)), ...all.filter((c) => !fold(c.name).startsWith(t) && fold(c.name).includes(t))] : all).slice(0, 6);
 
   return (
-    <div style={{ display: "grid", gap: 6, position: "relative" }}>
+    <div style={{ display: "grid", gap: 6, position: "relative", marginTop: decorated ? 4 : 0 }}>
       {decorated
         ? <GameField id={id} label={label} ok={value !== null} lead={<GlobeIcon />} trail={<ChevronDown />}>
         <input id={id} role="combobox" aria-expanded={open} aria-controls={`${id}-list`} aria-autocomplete="list" maxLength={60} autoComplete="off" value={shown} placeholder="Search and pick your country"
