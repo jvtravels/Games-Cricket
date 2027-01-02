@@ -3,7 +3,7 @@ import { Phone, sectionHeading } from "../../ui/kit";
 import { Ico } from "../../ui/art";
 import { State, lakh } from "../server/market/shared";
 import { Switch } from "../extra/parts";
-import { PREF_ROWS, ago, byDay, collapse, countdown, iconFor, labelFor, split, startsIn, targetFor, type Filter, type Note, type Prefs } from "./model";
+import { PREF_ROWS, byDay, collapse, countdown, iconFor, labelFor, split, startsIn, targetFor, type Filter, type Note, type Prefs } from "./model";
 import { back } from "../../nav";
 import { TabNav } from "../../ui/TabNav";
 
@@ -34,7 +34,7 @@ function detail(note: Note) {
 const Chevron = () => <span aria-hidden style={{ color: COBALT_TEXT, fontSize: 22, lineHeight: 1 }}>›</span>;
 
 /** One notification card. Attention cards and list cards share this layout: icon, divider, tag, title, body, chevron. */
-function NoteCard({ note, count = 1, showTime, onOpen }: { note: Note; count?: number; showTime: boolean; onOpen: (d: string) => void }) {
+function NoteCard({ note, count = 1, onOpen }: { note: Note; count?: number; onOpen: (d: string) => void }) {
   const to = targetFor(note);
   const label = labelFor(note.kind);
   const inner: ReactNode = (
@@ -51,7 +51,6 @@ function NoteCard({ note, count = 1, showTime, onOpen }: { note: Note; count?: n
         <b className="serif" style={{ fontSize: 18, lineHeight: 1.15 }}>{note.title}{count > 1 && <span className="num" style={{ marginLeft: 6, color: "var(--muted)" }}>×{count}</span>}</b>
         <span style={{ fontSize: 13 }}>{detail(note)}</span>
       </span>
-      {showTime && <span className="num" style={{ fontSize: 13, color: "var(--muted)", flexShrink: 0 }}>{ago(note.created_at)}</span>}
       {to && <Chevron />}
     </>
   );
@@ -128,13 +127,13 @@ export function NotificationsView(p: ViewProps) {
       {needs.length > 0 ? (
         <section aria-label="Needs you" style={{ display: "grid", gap: 10 }}>
           <Head label="Requires attention" count={needs.length} />
-          {needs.map((n) => <NoteCard key={n.seq} note={n} showTime={false} onOpen={p.onOpen} />)}
+          {needs.map((n) => <NoteCard key={n.seq} note={n} onOpen={p.onOpen} />)}
         </section>
       ) : null}
       {days.map((g) => (
         <section key={g.label} aria-label={g.label} style={{ display: "grid", gap: 10 }}>
           <Head label={g.label} />
-          {g.lines.map((l) => <NoteCard key={l.note.seq} note={l.note} count={l.count} showTime onOpen={p.onOpen} />)}
+          {g.lines.map((l) => <NoteCard key={l.note.seq} note={l.note} count={l.count} onOpen={p.onOpen} />)}
         </section>
       ))}
       {p.items && p.items.length >= 50 && <div style={{ fontSize: 12, color: "var(--muted)" }}>Showing the latest 50.</div>}
