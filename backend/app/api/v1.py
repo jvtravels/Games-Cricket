@@ -59,8 +59,10 @@ from app.contracts.v1 import (
     LiveView,
     MarketTrends,
     MarkRead,
+    MatchAnalysis,
     MatchCommand,
     MatchCommandOut,
+    MatchHistoryItem,
     Me,
     NameCheck,
     NewLeague,
@@ -111,6 +113,7 @@ from app.contracts.v1 import (
     UpdatePlaybook,
     Wallet,
     WalletTxPage,
+    WatchView,
 )
 from app.core.errors import ApiError, Reason
 from app.core.idempotency import raise_if_rejection, run_idempotent
@@ -147,6 +150,7 @@ from app.domains.market import auctions as mk
 from app.domains.market import history as mk_history
 from app.domains.market import insight as mk_insight
 from app.domains.market import trades as tr
+from app.domains.match import analysis as match_analysis
 from app.domains.match import conditions as match_conditions
 from app.domains.match import live as lm
 from app.domains.opposition.report import report as opposition_report
@@ -959,13 +963,40 @@ def post_cancel_deletion(request: Request, response: Response, p: DeletingPrinci
 
 
 @router.get("/fixtures/{fixture_id}/live", response_model=LiveView)
-def fixture_live(fixture_id: UUID, request: Request, p: CurrentPrincipal) -> Any:
-    return _with_club(request, p, lambda c, me: lm.view(c, me, fixture_id))
+def fixture_live(fixture_id: UUID, request: Request, p: CurrentPrincipal,
+                 since: int = Query(0, ge=0)) -> Any:
+    return _with_club(request, p, lambda c, me: lm.view(c, me, fixture_id, since))
+
+
+@router.get("/fixtures/{fixture_id}/watch", response_model=WatchView)
+def fixture_watch(fixture_id: UUID, request: Request, p: CurrentPrincipal,
+                  since: int = Query(0, ge=0)) -> Any:
+    """Spectator mode: anyone who can see the fixture's season may watch, without any tactical control."""
+    def go(c: Connection, me: UUID) -> Any:
+        season = c.execute(text("select season_id from fixtures where id=:f"), {"f": fixture_id}).scalar()
+        if season is None or not lm.enabled(c):
+            raise ApiError(404, Reason.NOT_FOUND, "Match not found.")
+        lg.get_season(c, me, season)  # visibility check (404 for private non-members)
+        return lm.watch(c, fixture_id, since)
+    return _with_club(request, p, go)
 
 
 @router.get("/fixtures/{fixture_id}/scorecard", response_model=Scorecard)
 def fixture_scorecard(fixture_id: UUID, request: Request, p: CurrentPrincipal) -> Any:
     return _with_club(request, p, lambda c, me: lm.scorecard(c, me, fixture_id))
+
+
+@router.get("/fixtures/{fixture_id}/analysis", response_model=MatchAnalysis)
+def fixture_analysis(fixture_id: UUID, request: Request, p: CurrentPrincipal) -> Any:
+    """Post-match analysis for the two clubs in a finished match. Facts only; the viewer's own tactics only."""
+    return _with_club(request, p, lambda c, me: match_analysis.analysis(c, me, fixture_id))
+
+
+@router.get("/me/matches", response_model=list[MatchHistoryItem])
+def me_matches(request: Request, p: CurrentPrincipal, limit: Annotated[int, Query(ge=1, le=50)] = 20,
+               before: Annotated[datetime | None, Query()] = None) -> Any:
+    """The club's completed matches, newest first. Page with `before` = the last item's scheduled_at."""
+    return _with_club(request, p, lambda c, me: match_analysis.history(c, me, before, limit))
 
 
 @router.post("/fixtures/{fixture_id}/toss", response_model=TossOut)

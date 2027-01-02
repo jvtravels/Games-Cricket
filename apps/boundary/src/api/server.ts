@@ -73,5 +73,10 @@ export const useCurrency = (): string => useServer((s) => activeCurrency(s.me));
  *  the signed-in flags. The next boot then starts at sign-in instead of calling the API without a session. */
 export async function signOutAndForget() {
   try { await signOut(); }
-  finally { forgetAgeConfirmation(); useServer.getState().clear(); useGame.setState({ user: null, onboarded: false }); }
+  finally { forgetSignedOutDevice(); }
+}
+
+/** Forget the account on this device without calling the sign-in service (its session is already gone). */
+export function forgetSignedOutDevice() {
+  forgetAgeConfirmation(); useServer.getState().clear(); useGame.setState({ user: null, onboarded: false });
 }

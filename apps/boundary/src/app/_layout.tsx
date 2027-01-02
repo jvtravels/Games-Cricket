@@ -1,5 +1,6 @@
 import { API_ENABLED } from "../api/client";
-import { useServer } from "../api/server";
+import { forgetSignedOutDevice, useServer } from "../api/server";
+import { onSessionGone, sessionGone } from "../auth";
 import { pendingAgeConfirmation } from "../api/age";
 import { Stack, router, useLocalSearchParams, type ErrorBoundaryProps } from "expo-router";
 import { useEffect } from "react";
@@ -26,6 +27,14 @@ export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
 export default function Layout() {
   // Also load after the Google redirect (no local user yet) so the age tick made before it is sent.
   useEffect(() => { if (API_ENABLED && (useGame.getState().user || pendingAgeConfirmation())) void useServer.getState().load(); }, []);
+  // The local "signed in" flag can outlive the sign-in session. Without a session every screen fails with
+  // "Sign in to continue" under a placeholder header, so send the player to sign-in instead.
+  useEffect(() => {
+    if (!API_ENABLED) return;
+    const drop = () => { if (!useGame.getState().user) return; forgetSignedOutDevice(); router.replace("/s01" as never); };
+    void sessionGone().then((gone) => { if (gone) drop(); }).catch(() => {});
+    return onSessionGone(drop);
+  }, []);
   useEffect(() => { const t = setInterval(() => useGame.getState().tick(Date.now()), 1000); return () => clearInterval(t); }, []);
   const rm = usePrefs((p) => p.reduceMotion);
   const lt = usePrefs((p) => p.largeText);

@@ -107,6 +107,7 @@ export function ServerClubHistory() {
       {r.error ? <ErrorBox message={r.error} onRetry={r.reload} /> : !r.data ? <Loading what="club" /> : <Body c={r.data} />}
       {r.data && !r.data.is_me && <button type="button" className="btn s" aria-label={`Opposition report on ${r.data.name}`} onClick={() => navigate(`opp?c=${r.data!.id}`)}>Opposition report</button>}
       {r.data && !r.data.is_me && <button type="button" className="btn s" aria-label={`Report ${r.data.name} to the Boundary team`} onClick={() => navigate(`s48?cat=offensive_name&club=${encodeURIComponent(r.data!.id)}&about=${encodeURIComponent(r.data!.name)}`)}>Report this club</button>}
+      {own && r.data && <button type="button" className="btn s" aria-label="All your matches, with analysis" onClick={() => navigate("mh")}>Match history</button>}
       {own && <RetiredArchive />}
     </Phone>
   );

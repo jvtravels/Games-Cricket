@@ -1962,3 +1962,91 @@ Founder: "Yes means complete all the merge and everything and make the game late
 - Not verified: signed-in franchise steps on the live site, keyboard / screen reader / large text by hand, full backend suite (an earlier outbox race test failure is unresolved).
 - Risks: Google sign-in stays off until the owner enables the Supabase provider and OAuth credentials (no Supabase change made). Primary button restyle is global.
 - Rollback: redeploy the previous Pages build (entry-cb511667) or revert the commits on feat/notifications-standalone.
+
+## Update 2027-01-02 (signed-out header fix, web only)
+- Bug (founder report): when the sign-in session was gone but the app's local "signed in" flag was still set, the app kept showing club screens. Every screen said "Sign in to continue" under a header reading "Your club, ₹0, 0 coins", which looks like a real club with no money.
+- Fix: on start, and whenever Supabase reports SIGNED_OUT, a device with no session forgets the account and goes to sign-in (/s01). A failed refresh because the network is down is not treated as a sign-out, so the offline read-only copy still works. The header shows a dash, never a made-up ₹0 or 0, until the wallet has loaded.
+- Changed files: apps/boundary/src/api/session.ts (new, pure rules), src/auth.ts (sessionGone, onSessionGone), src/api/server.ts (forgetSignedOutDevice), src/app/_layout.tsx, src/ui/PhoneHeader.tsx, src/ui/AppHeader.tsx, src/screens/server/squad/Home.tsx, unit/session.spec.ts (new, written first and seen failing).
+- Evidence (executed): web unit 79 passed (4 new); tsc 0; eslint 0; Floodlight colour check passed (203 files). Local production build against the staging API in a headless browser at 390x844: local flag set with no session, opened /squad → redirected to /s01, flag cleared (user null, onboarded false).
+- Not tested: a real expired refresh token on the deployed site. Backend untouched; no migrations; no flags.
+- Risks: a device whose session was silently lost now lands on sign-in instead of the old half-working screens (intended). Rollback: revert this commit and republish the web.
+
+## Live match experience, feature set 17 (2027-01-02)
+
+Branch `feat/live-match-experience`, PR #51. No migration, no engine or gameplay change. The feed and commentary are read-only views of overs already played.
+
+- Backend: `app/domains/match/feed.py` (new, pure) builds these from the replayed state:
+  - the scoreboard: both innings, target, current and required run rate, "need X from Y";
+  - the batters at the crease, the partnership and the bowler's figures;
+  - the last 4 overs;
+  - template commentary, with wording chosen by a hash of fixture and ball;
+  - milestones, partnership and chase notes;
+  - a public timeline.
+
+  `GET /v1/fixtures/{id}/live` adds `feed` and up to 3 `alerts` (public state plus the viewer's own options) and takes `?since=`. New `GET /v1/fixtures/{id}/watch`:
+  - a spectator view with no tactical keys;
+  - visible only to managers who can see the season (a private-league stranger gets 404);
+  - off with the live flag;
+  - the toss choice stays hidden until play starts.
+- Web:
+  - a sticky scoreboard;
+  - an alert banner;
+  - Live, Commentary and Timeline tabs (your own playbook decisions appear in your timeline);
+  - the crease and bowler, and recent overs;
+  - a "Just watch" toggle;
+  - the spectator screen `watch?f=&s=`, linked from league fixtures and the lobby;
+  - reconnection: backoff, a "Reconnecting / offline, as of …" banner, a full resync, and controls read-only while stale.
+
+  An older API without `feed` falls back to the previous screen.
+- Automatic continuation: the existing worker. A new test plays a match to the end with zero commands, and the reconnect view equals the spectator view.
+- Evidence (executed 2027-01-02, after merging engine v9):
+  - `test_live_feed.py` + `test_live_match.py` + `test_live_snapshots.py`: 73 passed (golden feed tests on engines v3 to v9);
+  - full backend suite: 1055 passed, 2 skipped, 0 failed (17m37s);
+  - ruff and mypy clean;
+  - web: tsc clean, eslint 0 errors, colour check passed, unit 80 passed, build:web CSP enforce, check-dist-secrets ok.
+- Process note: the feed module and its tests were written in the same pass, not strictly tests first.
+- Changed files:
+  - backend/app/domains/match/feed.py (new)
+  - backend/app/domains/match/live.py
+  - backend/app/contracts/v1.py
+  - backend/app/api/v1.py
+  - backend/tests/golden/test_live_feed.py (new)
+  - backend/tests/api/test_live_match.py
+  - apps/boundary/src/api/client.ts
+  - apps/boundary/src/screens/server/league/LiveFeed.tsx (new)
+  - apps/boundary/src/screens/server/league/Match.tsx
+  - apps/boundary/src/screens/server/league/League.tsx
+  - apps/boundary/src/screens/server/league/index.ts
+  - apps/boundary/unit/livefeed.spec.ts (new)
+  - docs/status.md
+- Risks:
+  - The 1 s poll per open live screen adds API load on Render free; Supabase Broadcast push comes later.
+  - The template commentary can repeat.
+  - The new screens need the Render API redeployed (`autoDeploy: false`).
+- Rollback: revert PR #51 (no data or schema change).
+
+
+## Match intelligence, spec 18 (2027-01-02)
+
+Branch `feat/match-intelligence` from the base at 337ceef. Founder spec 18 "Match Intelligence and post-match analysis" (P0). Read-only: no migration, no flag, no engine change, and no change to any stored match.
+- Backend: `GET /v1/fixtures/{id}/analysis` (policy `analysis-v1`, `backend/app/domains/match/analysis.py`). Only the two clubs in the fixture can read it (404 for anyone else) and only after the match is finished (409 before). It replays the stored origin through the engine that played the match, so every figure matches the stored result. Matches without an origin (before v8) fall back to stored totals with `detail: "totals"`. Returns:
+  - summary with player of the match (awards-v1);
+  - batting and bowling cards with extras;
+  - phases, progression with run rate and required rate;
+  - fall of wickets with chase context, and partnerships;
+  - turning points (15+ runs or 2+ wickets in an over, top 6, in match order);
+  - your own instructions only, and your own players with an impact score and their prior record.
+  No seed, origin or opponent instructions leave the server.
+- `GET /v1/me/matches?limit&before`: the club's finished matches, newest first, keyset cursor on `scheduled_at`.
+- Web: new `mx` (analysis, four tabs: Summary, Scorecard, Charts, Your side) and `mh` (match history) screens. Links from result, scorecard (not for a no contest), club history and the leagues hub. Both reads are cached for offline reading. The Charts tab has a worm, a manhattan and run rate, all drawn in SVG with screen reader labels.
+- Spec rows: 1 to 13 and 15 built. Row 14 "Recommended next actions" conflicts with the founder decision of 2027-01-01 (no advice anywhere). It is built as facts plus neutral links (tactics, squad) only, and waits for a founder decision. Row 13 "Strengths and weaknesses" is shown as facts (phase edges), not advice.
+- Evidence (executed 2027-01-02):
+  - backend `tests/api/test_match_analysis.py` 5 passed; related match and fixture suites 33 passed; ruff and mypy clean;
+  - `packages/contracts/openapi.json` regenerated, `scripts/export_openapi.py --check` OK;
+  - web `tsc --noEmit` exit 0, eslint 0 errors on the new files, colour check passed, unit 80 passed (5 new in `unit/analysis.spec.ts`);
+  - local smoke run, then a browser check at 390 px against a local API (throwaway database): history chips, hero, all four tabs with no overflow, batting card runs reconcile (220 + 7 extras = 227), charts readable, "Your side" tables reconcile.
+  - full backend suite on this branch: 1029 passed, 2 skipped, 0 failed (17m25s; the known flaky `test_release_directory.py::test_release_rules` deselected).
+- Changed files: backend/app/domains/match/analysis.py (new), backend/app/api/v1.py, backend/app/contracts/v1.py, backend/tests/api/test_match_analysis.py (new), packages/contracts/openapi.json, apps/boundary/src/api/client.ts, apps/boundary/src/api/offline.ts, apps/boundary/src/registry.ts, apps/boundary/src/screens/server/league/Analysis.tsx (new), apps/boundary/src/screens/server/league/index.ts, apps/boundary/src/screens/server/league/Match.tsx, apps/boundary/src/screens/server/league/League.tsx, apps/boundary/src/screens/server/ClubHistory.tsx, apps/boundary/unit/analysis.spec.ts (new), apps/boundary/unit/fixtures/analysis-v1.json (new), docs/SCREEN_MATRIX.md, docs/screen-matrix-status.md, docs/status.md.
+- Risks: the analysis replays the match on each read (cached offline on the device, not on the server); turning points can lean to the first innings in one-sided games; partners not recorded show as unnamed; older matches show totals only; the shared TabNav still uses the legacy cyan (existing Floodlight debt).
+- Rollback: revert the PR. Nothing in the database changes.
+- Not done: deploy (needs founder approval, the Render Manual Deploy, and a web build that keeps the onboarding work), then the signed-in human check on https://boundary-web.pages.dev.

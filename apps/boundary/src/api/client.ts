@@ -197,6 +197,34 @@ export const MyCommand = z.object({
   impact: z.object({ incoming: z.string(), outgoing: z.string() }).nullish().catch(undefined),
 }).transform((o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as { over_no?: number; intent?: string | null; bowler?: string | null; next_batter?: string | null; impact?: { incoming: string; outgoing: string } | null });
 export type MyCommand = z.infer<typeof MyCommand>;
+/** Public match feed (backend MatchFeed): built only from overs already played. Never an approach, plan or seed. */
+export const MatchFeed = z.object({
+  scoreboard: z.object({
+    innings: z.array(z.object({ batting_club_id: z.string(), runs: z.number(), wickets: z.number(), balls: z.number() })),
+    target: z.number().nullable(), run_rate: z.number().nullable(), runs_needed: z.number().nullable(),
+    balls_left: z.number().nullable(), required_rate: z.number().nullable(),
+  }),
+  crease: z.array(z.object({ id: z.string(), name: z.string(), on_strike: z.boolean(), runs: z.number(), balls: z.number(), fours: z.number(), sixes: z.number() })),
+  partnership: z.object({ runs: z.number(), balls: z.number() }).nullable(),
+  bowler: z.object({ id: z.string(), name: z.string(), overs: z.string(), runs: z.number(), wickets: z.number(), economy: z.number().nullable() }).nullable(),
+  recent_overs: z.array(z.object({ innings: z.number(), over: z.number(), bowler: z.string(), outcomes: z.array(z.string()), score: z.string() })),
+  commentary: z.array(z.object({ seq: z.number(), innings: z.number(), over: z.string(), kind: z.string(), outcome: z.string(), text: z.string(), score: z.string() })),
+  timeline: z.array(z.object({ seq: z.number(), innings: z.number(), over: z.string(), kind: z.string(), club_id: z.string(), text: z.string() })),
+  last_seq: z.number(),
+});
+export type MatchFeed = z.infer<typeof MatchFeed>;
+export type FeedBall = MatchFeed["commentary"][number];
+export const LiveAlert = z.object({ kind: z.string(), level: z.enum(["high", "info"]).catch("info"), text: z.string() });
+export type LiveAlert = z.infer<typeof LiveAlert>;
+/** Spectator view (GET /fixtures/{id}/watch): the public score and feed only, no tactical control. */
+export const MatchWatch = z.object({
+  fixture_id: z.string(), status: z.string(), over_no: z.number(), window_ends_at: z.string(), server_time: z.string(), innings: z.number(),
+  home_club_id: z.string(), away_club_id: z.string(),
+  toss: z.object({ winner_club_id: z.string(), pitch: z.string(), choice: z.string().nullable() }),
+  feed: MatchFeed,
+  winner_club_id: z.string().nullable().optional(), reason: z.string().nullable().optional(), super_overs: z.number().optional(),
+});
+export type MatchWatch = z.infer<typeof MatchWatch>;
 const LivePlayer = z.object({ id: z.string(), name: z.string(), overs_left: z.number().nullable().optional(), part_time: z.boolean().default(false), specialisations: z.array(z.enum(SPEC_CODES)).default([]) });
 export const Live = z.object({
   fixture_id: z.string(), status: z.string(), over_no: z.number(), window_ends_at: z.string(), server_time: z.string(), innings: z.number(), my_side: z.string(),
@@ -210,6 +238,8 @@ export const Live = z.object({
   toss: z.object({ winner_club_id: z.string(), can_choose: z.boolean(), pitch: z.string(), choice: z.string().nullable() }),
   winner_club_id: z.string().nullable().optional(), reason: z.string().nullable().optional(), super_overs: z.number().optional(),
   impact_player: z.boolean().default(true),
+  feed: MatchFeed.nullish().catch(null),
+  alerts: z.array(LiveAlert).default([]).catch([]),
 });
 export const Inbox = z.object({ unread: z.number(), last_read_seq: z.number(), items: z.array(z.object({ seq: z.number(), kind: z.string(), title: z.string(), body: z.string(), group: z.enum(["needs_you", "news"]).default("news"), category: z.string().nullable().optional(), resource_id: z.string().nullable().optional(), data: z.record(z.string(), z.unknown()), created_at: z.string() })) });
 export const NotificationPrefs = z.object({ match_reminder: z.boolean(), match_result: z.boolean(), support_reply: z.boolean(), social: z.boolean(), lineup: z.boolean() });
@@ -287,7 +317,8 @@ export const api = {
   conditions: () => call(ConditionsRules, "GET", "/rules/conditions"),
   calendar: () => call(z.array(CalendarItem), "GET", "/me/calendar"),
   standings: (id: string) => call(z.array(Standing), "GET", `/seasons/${id}/standings`),
-  live: (fixtureId: string) => call(Live, "GET", `/fixtures/${fixtureId}/live`),
+  live: (fixtureId: string, since = 0) => call(Live, "GET", `/fixtures/${fixtureId}/live${q({ since: since || undefined })}`),
+  watchMatch: (fixtureId: string, since = 0) => call(MatchWatch, "GET", `/fixtures/${fixtureId}/watch${q({ since: since || undefined })}`),
   toss: (fixtureId: string, choice: "bat" | "field") => call(z.object({ choice: z.string() }), "POST", `/fixtures/${fixtureId}/toss`, { choice }, true),
   command: (fixtureId: string, c: { over_no: number; intent?: string | null; bowler?: string | null; next_batter?: string | null }) => call(z.object({ over_no: z.number(), revision: z.number() }), "POST", `/fixtures/${fixtureId}/commands`, c, true),
   inbox: () => call(Inbox, "GET", "/inbox"),
@@ -334,8 +365,53 @@ export const Scorecard = z.object({
   super_overs: z.array(z.object({ round: z.number(), batting_club_id: z.string(), runs: z.number(), wickets: z.number(), balls: z.number(), bowler: z.string().nullable(), batters: z.array(z.string()), outcomes: z.array(z.unknown()) })).default([]),
 });
 export type Scorecard = z.infer<typeof Scorecard>;
+
+// Post-match analysis (spec 18, backend/app/domains/match/analysis.py, policy analysis-v1). Read-only, derived on
+// the server from the stored result; only the two clubs may read it, and each sees only its own instructions.
+const aN = z.number(); const aNn = z.number().nullable(); const aS = z.string(); const aSn = z.string().nullable();
+export const AnInnings = z.object({
+  batting_club_id: aS, runs: aN, wickets: aN, balls: aN, overs: aS, run_rate: aNn, target: aNn, extras: aN,
+  extras_detail: z.object({ wides: aN, no_balls: aN, byes: aN, leg_byes: aN }).nullable(),
+  batters: z.array(z.object({ id: aS, name: aS, runs: aN, balls: aN, fours: aN, sixes: aN, strike_rate: aNn, out: z.boolean(), dismissal: aSn, bowler: aSn })),
+  did_not_bat: z.array(aS),
+  bowlers: z.array(z.object({ id: aS, name: aS, balls: aN, overs: aS, runs: aN, wickets: aN, economy: aNn, dots: aNn, wides: aNn, no_balls: aNn })),
+  phases: z.array(z.object({ phase: z.enum(["powerplay", "middle", "death"]), runs: aN, wickets: aN, balls: aN, boundaries: aN, dots: aN, run_rate: aNn })),
+  fall_of_wickets: z.array(z.object({ wicket: aN, runs: aN, over: aS, player: aS, dismissal: aS, bowler: aSn, phase: aS, needed: aNn.optional(), balls_left: aNn.optional() })),
+  partnerships: z.array(z.object({ wicket: aN, batters: z.array(aS), runs: aN, balls: aN, unbroken: z.boolean() })),
+  progression: z.array(z.object({ over: aN, bowler: aS, runs: aN, wickets: aN, total: aN, total_wickets: aN, run_rate: aNn, required_rate: aNn })),
+});
+const AnRecord = z.object({ matches: aN, runs_per_innings: aNn, strike_rate: aNn, wickets_per_match: aN, economy: aNn });
+export const MatchAnalysis = z.object({
+  fixture_id: aS, policy: aS, detail: z.enum(["full", "totals"]), home_club_id: aS, away_club_id: aS, home_name: aS, away_name: aS,
+  summary: z.object({
+    winner_club_id: aSn, outcome: aS, result: aSn,
+    scores: z.array(z.object({ club_id: aS, name: aS, score: aS, overs: aS })),
+    decisive: z.array(z.object({ club_id: aS, name: aS, top_batter: z.object({ id: aS, name: aS, runs: aN, balls: aN }).nullable(), top_bowler: z.object({ id: aS, name: aS, wickets: aN, runs: aN, overs: aS }).nullable() })),
+    player_of_the_match: z.object({ id: aS, name: aS, club_id: aS, score: aN, rubric: aS, rule: aS }).nullable(),
+  }),
+  innings: z.array(AnInnings),
+  turning_points: z.array(z.object({ innings: aN, over: aN, batting: aS, batting_club_id: aS, bowler: aS, runs: aN, wickets: aN, score: aS, required_before: aNn, required_after: aNn })),
+  turning_rule: aS,
+  tactics: z.object({
+    overs: z.array(z.object({ innings: aN, over: aN, role: z.enum(["bat", "bowl"]), intent: aS, bowler: aSn, runs: aN, wickets: aN })),
+    by_intent: z.array(z.object({ role: z.enum(["bat", "bowl"]), intent: aS, overs: aN, runs: aN, wickets: aN, runs_per_over: aN })),
+    impact: z.array(z.object({ incoming: aSn, outgoing: aSn })), playbook_actions: aN,
+  }),
+  players: z.array(z.object({
+    id: aS, name: aS, role: aSn, batted: z.boolean(), runs: aN, balls: aN, strike_rate: aNn, out: z.boolean(), bowl_balls: aN, bowl_overs: aS, bowl_runs: aN, wickets: aN, economy: aNn,
+    impact_score: aN, potm: z.boolean(), before: AnRecord.nullable(),
+  })),
+  phase_edges: z.array(z.object({ phase: aS, you: z.record(z.string(), aN), them: z.record(z.string(), aN), run_margin: aN, wicket_margin: aN })),
+});
+export type MatchAnalysis = z.infer<typeof MatchAnalysis>;
+export type AnInnings = z.infer<typeof AnInnings>;
+export const MatchHistoryItem = CalendarItem.extend({ analysis: z.enum(["full", "totals", "none"]) });
+export type MatchHistoryItem = z.infer<typeof MatchHistoryItem>;
+
 export const leagueApi = {
   scorecard: (fixtureId: string) => call(Scorecard, "GET", `/fixtures/${fixtureId}/scorecard`),
+  analysis: (fixtureId: string) => call(MatchAnalysis, "GET", `/fixtures/${fixtureId}/analysis`),
+  myMatches: (before?: string) => call(z.array(MatchHistoryItem), "GET", `/me/matches${before ? `?before=${encodeURIComponent(before)}` : ""}`),
   createLeague: (b: { name: string; visibility: "public" | "private"; capacity: number; frequency: number; timezone: string; start_minute: number; impact_player?: boolean }) => call(Season, "POST", "/leagues", b, true),
   playNow: () => call(Season, "POST", "/leagues/play-now", { timezone: deviceTimeZone("UTC") }, true),
   joinInvite: (token: string) => call(Season, "POST", "/seasons/join-invite", { token: token.trim() }, true),

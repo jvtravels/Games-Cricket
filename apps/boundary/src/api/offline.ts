@@ -7,6 +7,7 @@ import { useSyncExternalStore } from "react";
 const OK = [
   /^\/me$/, /^\/wallet$/, /^\/club\/roster$/, /^\/club\/lineup$/, /^\/me\/calendar$/,
   /^\/seasons\/[\w-]+$/, /^\/seasons\/[\w-]+\/standings$/, /^\/fixtures\/[\w-]+\/scorecard$/,
+  /^\/fixtures\/[\w-]+\/analysis$/, /^\/me\/matches$/, // finished matches never change; own club only
   /^\/rules\/conditions$/, // published rules, the same for everyone
   /^\/support\/reports\/mine$/, // the caller's own support reports, read-only while offline
 ];

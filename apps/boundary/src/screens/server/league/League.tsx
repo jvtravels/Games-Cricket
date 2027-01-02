@@ -60,6 +60,7 @@ export function ServerLeaguesHub() {
       {mine.error && <ErrorBox message={mine.error} onRetry={mine.reload} />}
       {msg && <ErrorBox message={msg} />}
       <InvitesCard onJoined={mine.reload} />
+      {mine.data && mine.data.length > 0 && <Btn kind="s" label="Match history and analysis" onClick={() => navigate("mh")}>Match history</Btn>}
       {mine.data && mine.data.length === 0 && <Empty title="No leagues yet" text="Join a public league or start your own. Every season is played by real clubs." />}
       {mine.data?.map((s) => {
         const n = next(s.id);
@@ -235,7 +236,7 @@ export function ServerCalendar() {
             </div>
             {list.map((f) => {
               const mine = f.home_club_id === me || f.away_club_id === me;
-              const open = f.status === "live" ? "live" : DONE.has(f.status) ? "s37" : mine ? "s29" : null;
+              const open = f.status === "live" ? (mine ? "live" : "watch") : DONE.has(f.status) ? "s37" : mine ? "s29" : null;
               return (
                 <button key={f.id} type="button" disabled={!open} onClick={() => open && navigate(`${open}?${fxLink(f.id, f.season_id)}`)} aria-label={`${f.home_name} versus ${f.away_name}, ${f.home_score ? `${f.home_score} to ${f.away_score}` : fixtureStatus(f.status)}${f.status === "scheduled" && f.pitch ? `, ${pitchName(f.pitch).toLowerCase()}` : ""}`}
                   className="row" style={{ all: "unset", cursor: open ? "pointer" : "default", boxSizing: "border-box", display: "flex", alignItems: "center", gap: 8, padding: "8px 10px", minHeight: 44, borderRadius: 6, background: mine ? "var(--pitch-d)" : "transparent", border: mine ? "1px solid var(--pitch)" : "1px solid transparent", fontSize: 13, justifyContent: "space-between" }}>
