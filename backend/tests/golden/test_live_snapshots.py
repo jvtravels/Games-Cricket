@@ -42,8 +42,8 @@ def _reference(v: str, origin: dict[str, Any], toss: str | None,
     return steps, states
 
 
-def test_registry_covers_v3_to_v8() -> None:
-    assert set(ENGINES) == {"v3", "v4", "v5", "v6", "v7", "v8"}
+def test_registry_covers_v3_to_v9() -> None:
+    assert set(ENGINES) == {"v3", "v4", "v5", "v6", "v7", "v8", "v9"}
 
 
 @pytest.mark.parametrize("toss", ["bat", "field", None])

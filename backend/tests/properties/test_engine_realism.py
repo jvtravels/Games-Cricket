@@ -64,3 +64,18 @@ def test_v8_closes_the_all_out_gap() -> None:
     assert abs(r["sixes"] - BASE["sixes_per_match"]) <= 5, r
     assert abs(r["fours"] - BASE["fours_per_match"]) <= 6, r
     assert abs(r["extras"] - BASE["extras_per_match"]) <= 5, r
+
+
+def test_v9_keeps_the_v8_realism_gates() -> None:
+    """Engine v9 (run outs at either end with completed runs, hit wicket in every phase) must not move league-wide
+    scoring: the same gates as v8. Measured 2027-01-02, 600 matches: mean 188.3 (v8 188.2), all out 7.8% (v8 7.5%)."""
+    from app.engine.v9 import engine as e9
+    r = _season(e9)
+    assert abs(r["mean"] - BASE["first_mean"]) <= 8, r
+    assert 25 <= r["sd"] <= 50, r
+    assert abs(r["wickets"] - BASE["first_wickets"]) <= 1.0, r
+    assert r["all_out"] <= 0.10, r
+    assert 0.42 <= r["chase"] <= 0.58, r
+    assert abs(r["sixes"] - BASE["sixes_per_match"]) <= 5, r
+    assert abs(r["fours"] - BASE["fours_per_match"]) <= 6, r
+    assert abs(r["extras"] - BASE["extras_per_match"]) <= 5, r
