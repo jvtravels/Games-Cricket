@@ -1,0 +1,64 @@
+name: uptime
+# Free uptime monitor (GitHub Actions on a public repo; no paid platform). Every 30 minutes it checks the staging
+# API (/health/ready: database reachable, /health/worker: background worker heartbeat fresh) and the web app.
+# A failure opens one issue labelled "uptime" (or comments on the open one); recovery comments and closes it.
+# Read-only: plain GET requests with no credentials. Render free instances sleep, so each check retries for ~3 min.
+on:
+  schedule:
+    - cron: "7,37 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+concurrency:
+  group: uptime
+  cancel-in-progress: false
+env:
+  API: ${{ vars.UPTIME_API_URL || 'https://boundary-api-staging-o7y9.onrender.com' }}
+  WEB: ${{ vars.UPTIME_WEB_URL || 'https://boundary-web.pages.dev' }}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Probe
+        id: probe
+        run: |
+          set -u
+          probe() {  # name url expect-substring
+            for i in 1 2 3 4 5 6; do
+              body=$(curl -sS --max-time 30 -w '\n%{http_code}' "$2" 2>/dev/null) || body=$'\n000'
+              code=${body##*$'\n'}
+              if [ "$code" = "200" ] && printf '%s' "${body%$'\n'*}" | grep -q "$3"; then
+                echo "PASS $1 ($code, try $i)"; return 0
+              fi
+              sleep 30
+            done
+            echo "FAIL $1 (last status $code)"; return 1
+          }
+          fails=""
+          probe "api /health/ready" "$API/health/ready" "" || fails="$fails api-ready"
+          probe "api /health/worker" "$API/health/worker" '"ok"' || fails="$fails api-worker"
+          probe "web" "$WEB/" "<html" || fails="$fails web"
+          echo "fails=${fails# }" >> "$GITHUB_OUTPUT"
+      - name: Open or update the uptime issue
+        if: steps.probe.outputs.fails != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FAILS: ${{ steps.probe.outputs.fails }}
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh label create uptime --color D93A26 --description "Uptime monitor" -R "$GITHUB_REPOSITORY" 2>/dev/null || true
+          n=$(gh issue list -R "$GITHUB_REPOSITORY" --label uptime --state open --json number -q '.[0].number')
+          msg="Uptime check failed: $FAILS ($(date -u +%FT%TZ)). Run: $RUN"
+          if [ -n "$n" ]; then gh issue comment "$n" -R "$GITHUB_REPOSITORY" -b "$msg"
+          else gh issue create -R "$GITHUB_REPOSITORY" --label uptime -t "Staging down: $FAILS" -b "$msg"; fi
+          exit 1
+      - name: Close the uptime issue on recovery
+        if: steps.probe.outputs.fails == ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for n in $(gh issue list -R "$GITHUB_REPOSITORY" --label uptime --state open --json number -q '.[].number'); do
+            gh issue close "$n" -R "$GITHUB_REPOSITORY" -c "Recovered at $(date -u +%FT%TZ): api ready, worker and web all pass."
+          done

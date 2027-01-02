@@ -10,5 +10,27 @@ services:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck: { test: ["CMD-SHELL", "pg_isready -U boundary"], interval: 3s, timeout: 3s, retries: 20 }
+  # Optional full local stack: docker compose --profile app up --build. Local values only; real secrets never go in this file.
+  migrate:
+    profiles: ["app"]
+    build: { context: .., dockerfile: infra/Dockerfile }
+    command: ["alembic", "upgrade", "head"]
+    environment: &appenv
+      ENVIRONMENT: local
+      DATABASE_URL: postgresql+psycopg://boundary:boundary@db:5432/boundary
+    depends_on: { db: { condition: service_healthy } }
+  api:
+    profiles: ["app"]
+    build: { context: .., dockerfile: infra/Dockerfile }
+    environment: *appenv
+    ports: ["8000:8000"]
+    depends_on: { migrate: { condition: service_completed_successfully } }
+  worker:
+    profiles: ["app"]
+    build: { context: .., dockerfile: infra/Dockerfile }
+    command: ["python", "-m", "app.workers.runner"]
+    environment: *appenv
+    depends_on: { migrate: { condition: service_completed_successfully } }
 volumes:
   pgdata:

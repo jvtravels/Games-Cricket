@@ -1,0 +1,370 @@
+"""Engine v6 (candidate): v5 with a platform-independent surface draw. v3, v4 and v5 stay frozen.
+Change: the pitch surface uses an Irwin-Hall normal (sum of 12 uniforms) instead of random.gauss. gauss calls libm cos/log/sqrt,
+whose last-bit rounding differs between macOS and Linux (golden seed 343). random() is pure arithmetic, so the stream is identical everywhere.
+Everything else is v5. Not wired into any match until the default-off engine_v6 flag is accepted.
+
+Engine v5 (candidate): v4 plus a powerplay-aware adaptive batting default, kept as a separate version so v3 and v4 stay frozen.
+Change: the adaptive batting default attacks in the first 30% of the innings (the powerplay) while at most 2 wickets are down.
+Reason: against v4's adaptive default, a scripted manager (attack overs 1-6 and 16-20, balanced between, bowling defend) won 63.8%
+(69.8% on v3, 300 seed pairs). With this rule the same script wins about 51%. Explicit batting intents are unchanged, as is the
+random stream. Not wired into any match until golden fixtures and the default-off engine_v5 flag are accepted."""
+from __future__ import annotations
+
+import copy
+import hashlib
+import json
+import math
+import random
+from pathlib import Path
+
+ROLES=['Opener','Opener','Anchor','Middle order','Finisher','Wicketkeeper','Wicketkeeper',
+       'All-rounder','All-rounder','All-rounder','Fast bowler','Fast bowler','Fast bowler',
+       'Fast bowler','Fast bowler','Spinner','Spinner','Spinner']
+FIRST=['Arjun','Kabir','Rohan','Aman','Neel','Dev','Yash','Karan','Nikhil','Raj','Varun','Krish']
+LAST=['Mehta','Desai','Rao','Patel','Shah','Singh','Iyer','Joshi','Verma','Roy','Soni','Gupta']
+DEFEND_WICKET_RELIEF=1.0
+DEFEND_SCALE=0.35
+MODES={'safe':-.65,'balanced':0,'attack':.75}
+CALIBRATION=json.loads((Path(__file__).parent/'cricket-baseline.json').read_text())['training']['phase']
+OUTCOMES=[0,1,2,3,4,6,-1,'B','LB']
+def phase_stats(over):return CALIBRATION['powerplay' if over<6 else 'middle' if over<15 else 'death']
+# Tuned with 2023–24 training data only; holdouts are not used to fit.
+SCORE_OFFSET=.015
+SURFACE_SD=.36
+WICKET_FACTOR=.79
+
+def portable_normal(r,sd):
+    """Approximately N(0,sd): Irwin-Hall n=12 has mean 6 and variance 1; only additions, so bit-identical on every platform."""
+    return (sum(r.random() for _ in range(12))-6.0)*sd
+def clamp(x,a,b): return max(a,min(b,x))
+def random_for(seed,key):
+    return random.Random(int.from_bytes(hashlib.sha256(f'{seed}:{key}'.encode()).digest()[:8],'big'))
+def make_player(pid,role,seed):
+    r=random_for(seed,pid)
+    rating=r.randint(64,80)
+    bat=rating if role in ROLES[:7] or role=='All-rounder' else r.randint(25,48)
+    bowl=rating if role in ('Fast bowler','Spinner','All-rounder') else r.randint(15,38)
+    age=r.randint(18,34)
+    return dict(id=str(pid),name=r.choice(FIRST)+' '+r.choice(LAST),role=role,age=age,
+      batting=bat,bowling=bowl,fielding=r.randint(62,82),pace_handling=int(clamp(bat+r.randint(-8,8),0,99)),
+      spin_handling=int(clamp(bat+r.randint(-8,8),0,99)),power=int(clamp(bat+r.randint(-8,8),0,99)),
+      accuracy=int(clamp(bowl+r.randint(-7,7),0,99)),composure=r.randint(62,82),form=0,
+      rating=rating,potential=min(99,rating+r.randint(2,16)),xp={},growth=0,retire_age=r.randint(35,41))
+def squad(prefix,seed):
+    return [make_player(f'{prefix}-{i+1}',role,seed) for i,role in enumerate(ROLES)]
+def is_bowler(p):return p['role'] in ('Fast bowler','Spinner','All-rounder')
+def default_lineup(players):
+    byrole=lambda role:sorted([p for p in players if p['role']==role],key=lambda p:-p['rating'])
+    xi=[*byrole('Opener')[:2],*byrole('Anchor')[:1],*byrole('Middle order')[:1],
+        *byrole('Wicketkeeper')[:1],*byrole('All-rounder')[:2],*byrole('Fast bowler')[:2],*byrole('Spinner')[:2]]
+    ids={p['id'] for p in xi}
+    # Fill required bowling slots before general selection, including unusual role mixes.
+    for p in sorted(players,key=lambda p:(-p['bowling'],p['id'])):
+        if len(xi)>=11 or sum(map(is_bowler,xi))>=5:break
+        if p['id'] not in ids and is_bowler(p):xi.append(p);ids.add(p['id'])
+    xi+=sorted([p for p in players if p['id'] not in ids],key=lambda p:(-p['rating'],p['id']))[:11-len(xi)]
+    ids={p['id'] for p in xi}
+    # Keep strongest opening/keeping/batting roles first, rather than database row order.
+    order={'Opener':0,'Anchor':1,'Middle order':2,'Wicketkeeper':3,'Finisher':4,'All-rounder':5,'Fast bowler':6,'Spinner':6}
+    xi.sort(key=lambda p:(order.get(p['role'],7),-p['batting'],p['id']))
+    return [p['id'] for p in xi], [p['id'] for p in sorted(players,key=lambda p:(-p['rating'],p['id'])) if p['id'] not in ids][:5]
+def valid_xi(players,ids,bench):
+    selected=[p for p in players if p['id'] in ids]
+    return len(ids)==11 and len(set(ids))==11 and len(selected)==11 and len(set(bench))==len(bench)==5 and not set(ids)&set(bench) and set(bench)<= {p['id'] for p in players} and any(p['role']=='Wicketkeeper' for p in selected) and sum(map(is_bowler,selected))>=5
+
+def new_match(mid,home,away,seed,playoff=False):
+    teams=[]
+    for team in (home,away):
+        xi,bench=team.get('xi'),team.get('bench')
+        if not xi or not valid_xi(team['players'],xi,bench or []):xi,bench=default_lineup(team['players'])
+        if not valid_xi(team['players'],xi,bench): raise ValueError('No legal XI and five reserves')
+        teams.append(dict(id=team['id'],name=team['name'],players={p['id']:copy.deepcopy(p) for p in team['players']},xi=xi[:],order=xi[:],bench=bench[:],impact_used=False,plan={'bat':'adaptive','bowl':'adaptive','impact':'manual'},mode='auto'))
+    toss=random_for(seed,'toss').randrange(2)
+    # Automatic toss preference uses the same pre-match information.
+    pitch=random_for(seed,'pitch').choice(['balanced','pace','spin'])
+    first=toss if pitch=='spin' else 1-toss
+    state=dict(id=mid,seed=seed,pitch=pitch,surface=clamp(portable_normal(random_for(seed,'surface'),SURFACE_SD),-1.4,1.4),toss=toss,teams=teams,first=first,innings=[],phase='live',playoff=playoff,events=[],sequence=0,winner=None,reason=None)
+    start_innings(state,first)
+    return state
+def start_innings(s,bat):
+    order=s['teams'][bat]['order'][:]
+    s['innings'].append(dict(bat=bat,bowl=1-bat,runs=0,wickets=0,balls=0,extras=0,
+        striker=order[0],non_striker=order[1],remaining=order[2:],batters={},bowlers={},last_bowler=None,
+        bowler=None,free_hit=False,complete=False,overs=[]))
+def player(s,side,pid):return s['teams'][side]['players'][pid]
+def current(s):return s['innings'][-1]
+def target(s):return s['innings'][0]['runs']+1 if len(s['innings'])==2 else None
+def batter_stats(i,p):return i['batters'].setdefault(p,dict(runs=0,balls=0,fours=0,sixes=0,out=False))
+def bowler_stats(i,p):return i['bowlers'].setdefault(p,dict(balls=0,runs=0,wickets=0))
+def eligible_bowlers(s):
+    i=current(s);t=s['teams'][i['bowl']]
+    caps={p:(24-i['bowlers'].get(p,{}).get('balls',0))//6 for p in t['xi'] if is_bowler(t['players'][p])}
+    remaining=20-i['balls']//6
+    def feasible(pid):
+        c=caps.copy();c[pid]-=1;last=pid
+        for _ in range(remaining-1):
+            options=[p for p in c if c[p]>0 and p!=last]
+            if not options:return False
+            last=max(options,key=lambda p:c[p]);c[last]-=1
+        return True
+    return [p for p in caps if caps[p]>0 and p!=i['last_bowler'] and feasible(p)]
+def choose_bowler(s,intent='adaptive'):
+    i=current(s); eligible=eligible_bowlers(s)
+    if not eligible:raise ValueError('No legal bowler')
+    phase=i['balls']//6
+    # Prioritize fully legal rotation; reserve death specialists in early overs.
+    def score(pid):
+        p=player(s,i['bowl'],pid);used=i['bowlers'].get(pid,{}).get('balls',0)
+        return p['bowling'] + (p['accuracy']-p['bowling'])*(.35 if intent in ('defend','safe') else .12) + (5 if s['pitch']=='spin' and p['role']=='Spinner' else 0) - used*.65 + (3 if phase>=16 and p['role']=='Fast bowler' else 0)
+    return max(eligible,key=score)
+POWERPLAY_ATTACK_UNTIL=0.30
+POWERPLAY_MAX_WICKETS=2
+def auto_bat(s):
+    i=current(s);phase=i['balls']/120; need=target(s)
+    if need:
+        required=(need-i['runs'])*6/max(1,120-i['balls'])
+        if required>10.8 and phase>=.35 and i['wickets']<7:return 'attack'
+        if required<5.5 and i['wickets']>=3:return 'safe'
+    if i['wickets']>=6 and phase<.75:return 'safe'
+    if phase<POWERPLAY_ATTACK_UNTIL and i['wickets']<=POWERPLAY_MAX_WICKETS:return 'attack'
+    if phase>=.80 and i['wickets']<=7:return 'attack'
+    return 'balanced'
+def outcome_weights(s,bat,bowl,bat_intent,bowl_intent):
+    i=current(s); phase=i['balls']//6
+    handling=bat['spin_handling'] if bowl['role']=='Spinner' else bat['pace_handling']
+    edge=clamp(((bat['batting']*.55+handling*.25+bat['power']*.2)-(bowl['bowling']*.7+bowl['accuracy']*.3))/30,-1.2,1.2)
+    pitch=(.12 if (s['pitch']=='spin' and bowl['role']=='Spinner') or (s['pitch']=='pace' and bowl['role']=='Fast bowler') else 0)
+    aggression=MODES.get(bat_intent,0); streak=max(0,i.get('attack_streak',0)-2) if bat_intent=='attack' else 0
+    fatigue=min(.40,streak*.06)
+    pressure=1 if bowl_intent=='attack' else -.65 if bowl_intent=='defend' else 0
+    wk_pressure=pressure
+    if pressure<0: pressure*=DEFEND_SCALE
+    phase_boost=0
+    fielding=sum(player(s,i['bowl'],x)['fielding'] for x in s['teams'][i['bowl']]['xi'])/11
+    stress=clamp((i['wickets']-3)/7+max(0,((target(s) or 0)-i['runs'])*6/max(1,120-i['balls'])-9)/10,0,1)
+    composure=(bat['composure']-70)/30*stress
+    edge=clamp(edge+composure*.20+(70-fielding)/100,-1.2,1.2)
+    surface=s.get('surface',0)+SCORE_OFFSET+(.09 if phase<6 else -.04 if phase<15 else -.29)
+    # Log-linear weights; normalization ensures sum=1. Higher aggression raises both boundaries and wickets.
+    c=phase_stats(phase)
+    weights=[c[str(v)] for v in (0,1,2,3,4,6)]+[c['W']*WICKET_FACTOR*(.62 if i['wickets']>=7 else 1),c['bye'],c['legbye']]
+    logits=[-.25*edge-.20*aggression-.10*pressure-.35*surface, .04*edge-.12*aggression,.12*edge,
+            .05*edge,.35*edge+.48*aggression+phase_boost+.13*pressure+.55*surface-.19*fatigue,.40*edge+.65*aggression+phase_boost+.17*pressure+.7*surface-.23*fatigue,
+            -.50*edge+.63*aggression+.18*(wk_pressure if wk_pressure>0 else wk_pressure*DEFEND_WICKET_RELIEF)+pitch-.25*surface+fatigue,0,0]
+    if i['free_hit']: weights[6]=0
+    raw=[w*math.exp(z) for w,z in zip(weights,logits)]
+    return [x/sum(raw) for x in raw]
+def impact(s,side,incoming,outgoing):
+    t=s['teams'][side];i=current(s)
+    if s['phase']!='live' or i['balls']%6 or t['impact_used'] or incoming not in t['bench'] or outgoing not in t['xi']:
+        raise ValueError('Impact substitution not legal now')
+    if i['bat']==side and outgoing in (i['striker'],i['non_striker']):raise ValueError('Active batter cannot be replaced')
+    xi=[incoming if x==outgoing else x for x in t['xi']]
+    if not any(player(s,side,x)['role']=='Wicketkeeper' for x in xi) or sum(is_bowler(player(s,side,x)) for x in xi)<5:raise ValueError('Substitution invalidates squad balance')
+    old=t['xi'];t['xi']=xi
+    if i['bowl']==side and not eligible_bowlers(s):
+        t['xi']=old;raise ValueError('Substitution leaves no feasible bowling rotation')
+    t['impact_used']=True
+    own_innings=next((x for x in s['innings'] if x['bat']==side),None)
+    if not own_innings:
+        t['order']=[incoming if x==outgoing else x for x in t['order']]
+    elif outgoing in own_innings['remaining']:
+        own_innings['remaining']=[incoming if x==outgoing else x for x in own_innings['remaining']]
+    s['sequence']+=1;s['events'].append(dict(seq=s['sequence'],type='impact',side=side,incoming=incoming,outgoing=outgoing))
+def extras_rate(s,bowler,bowl_mode):
+    c=phase_stats(current(s)['balls']//6)
+    total=c['deliveries'];factor=clamp(1+(70-bowler['accuracy'])*.013+({'attack':.08,'defend':-.08}.get(bowl_mode,0)),.65,1.45)
+    return c['wide']/total*factor,c['no_ball']/total*factor
+def innings_finished(s):
+    i=current(s); return i['balls']>=120 or i['wickets']>=10 or (target(s) is not None and i['runs']>=target(s))
+def finish_innings(s):
+    i=current(s);i['complete']=True
+    if len(s['innings'])==1:start_innings(s,1-i['bat']);return
+    a,b=s['innings'];s['phase']='complete'
+    if a['runs']>b['runs']:s['winner']=a['bat'];s['reason']=f"{a['runs']-b['runs']} runs"
+    elif b['runs']>a['runs']:s['winner']=b['bat'];s['reason']=f"{10-b['wickets']} wickets"
+    else:
+        s['reason']='Tie'
+        if s['playoff']:
+            # Game-specific one-over tiebreak: three nominated automatic batters,
+            # two wickets, legal deliveries, strike rotation, free hits and chambered chase.
+            rounds=[];dismissed=[set(),set()];previous_bowler=[None,None]
+            for j in range(32):
+                scores=[0,0];first=1-s['first'] if j%2==0 else s['first']
+                for idx in (first,1-first):
+                    r=random_for(s['seed'],f'super:{j}:{idx}')
+                    batters=sorted([x for x in s['teams'][idx]['xi'] if x not in dismissed[idx]],key=lambda x:-player(s,idx,x)['batting'])[:3]
+                    if len(batters)<3:s['phase']='needs_replay';s['reason']='Insufficient eligible tie-break batters';return
+                    bowler=max((player(s,1-idx,x) for x in s['teams'][1-idx]['xi'] if is_bowler(player(s,1-idx,x)) and x!=previous_bowler[1-idx]),key=lambda p:p['bowling'])
+                    previous_bowler[1-idx]=bowler['id'];runs=wk=balls=attempts=0;striker,non=batters[:2];free_hit=False
+                    while balls<6 and wk<2 and (idx==first or runs<=scores[first]):
+                        attempts+=1
+                        extra=r.random() if attempts<50 else 1
+                        if extra<.027:
+                            runs+=1
+                            if extra>=.021:free_hit=True
+                            continue
+                        prob=outcome_weights(s,player(s,idx,striker),bowler,'attack','balanced')
+                        if free_hit:prob[6]=0
+                        v=r.choices(OUTCOMES,prob)[0]
+                        if v in ('B','LB'):v=1
+                        balls+=1;free_hit=False
+                        if v==-1:
+                            wk+=1;dismissed[idx].add(striker)
+                            if wk<2:striker=batters[2]
+                        else:
+                            runs+=v
+                            if v%2:striker,non=non,striker
+                    scores[idx]=runs
+                rounds.append(scores)
+                if scores[0]!=scores[1]: s['winner']=int(scores[1]>scores[0]);s['reason']='Super Over';break
+            s['super_overs']=rounds
+            if s['winner'] is None:s['phase']='needs_replay';s['reason']='Unresolved Super Over'
+def recommend_impact(s,side):
+    t=s['teams'][side];i=current(s)
+    if t['impact_used'] or t['plan'].get('impact')=='manual':return None
+    batting=i['bat']==side
+    if batting and not (i['wickets']>=4 or (target(s) and (target(s)-i['runs'])*6/max(1,120-i['balls'])>10)):return None
+    if not batting and i['balls']<72:return None
+    candidates=[]
+    for incoming in t['bench']:
+        pin=player(s,side,incoming)
+        for outgoing in t['xi']:
+            if batting and outgoing not in i['remaining']:continue
+            if not batting and not is_bowler(pin):continue
+            pout=player(s,side,outgoing)
+            gain=pin['batting']-pout['batting'] if batting else pin['bowling']-pout['bowling']
+            if gain<5:continue
+            trial=copy.deepcopy(s)
+            try:impact(trial,side,incoming,outgoing)
+            except ValueError:continue
+            candidates.append((gain,incoming,outgoing))
+    if candidates:
+        _,a,b=max(candidates);return {'incoming':a,'outgoing':b}
+def _step_over(s,commands=None):
+    if s['phase']!='live':return s
+    commands=commands or {};i=current(s);bat_side,bowl_side=i['bat'],i['bowl']
+    bc=commands.get(str(bat_side),{});oc=commands.get(str(bowl_side),{})
+    for side,c in ((bat_side,bc),(bowl_side,oc)):
+        v=c.get('impact') or (recommend_impact(s,side) if not c else None)
+        if v:impact(s,side,v['incoming'],v['outgoing'])
+    bowling=oc.get('bowler') or choose_bowler(s,oc.get('intent',s['teams'][bowl_side]['plan'].get('bowl','adaptive')))
+    if bowling not in eligible_bowlers(s):raise ValueError('Bowler is not eligible')
+    # Validate next batter choice without exposing any future outcome.
+    next_batter=bc.get('next_batter')
+    if next_batter:
+        if next_batter not in i['remaining']:raise ValueError('Next batter is not eligible')
+        i['remaining'].remove(next_batter);i['remaining'].insert(0,next_batter)
+    over_start=i['balls'];i['bowler']=bowling
+    bat_mode=bc.get('intent',s['teams'][bat_side]['plan'].get('bat','adaptive'))
+    if bat_mode=='adaptive':bat_mode=auto_bat(s)
+    if bat_mode not in MODES:raise ValueError('Invalid batting intent')
+    i['attack_streak']=i.get('attack_streak',0)+1 if bat_mode=='attack' else 0
+    bowl_mode=oc.get('intent',s['teams'][bowl_side]['plan'].get('bowl','adaptive'))
+    if bowl_mode not in ('adaptive','balanced','attack','defend','safe'):raise ValueError('Invalid bowling intent')
+    if bowl_mode=='safe':bowl_mode='defend'
+    attempt=0;summary=[];bowler=player(s,bowl_side,bowling)
+    while i['balls']<over_start+6 and not innings_finished(s):
+        attempt+=1;s['sequence']+=1;r=random_for(s['seed'],s['sequence'])
+        striker=i['striker'];bs=batter_stats(i,striker);bo=bowler_stats(i,bowling)
+        extra=r.random() if attempt<50 else 1
+        wide_rate,nb_rate=extras_rate(s,bowler,bowl_mode);c=phase_stats(i['balls']//6)
+        dismissal=None
+        if extra<wide_rate:
+            n=1+(r.random()<(c['wide_runs']-c['wide'])/max(1,c['wide']))
+            i['runs']+=n;i['extras']+=n;bo['runs']+=n;v='wide'
+            if n%2==0:i['striker'],i['non_striker']=i['non_striker'],i['striker']
+        elif extra<wide_rate+nb_rate:
+            # One penalty plus a plausible contact outcome; expected bat runs fit data.
+            hit=r.choices([0,1,2,4,6],[.39,.22,.10,.20,.09])[0]
+            i['runs']+=1+hit;i['extras']+=1;bo['runs']+=1+hit;bs['runs']+=hit
+            if hit==4:bs['fours']+=1
+            if hit==6:bs['sixes']+=1
+            if hit%2:i['striker'],i['non_striker']=i['non_striker'],i['striker']
+            i['free_hit']=True;v='no-ball'
+        else:
+            weights=outcome_weights(s,player(s,bat_side,striker),bowler,bat_mode,bowl_mode)
+            v=r.choices(OUTCOMES,weights)[0]
+            i['balls']+=1;bo['balls']+=1;bs['balls']+=1;i['free_hit']=False
+            if v==-1:
+                kinds=['caught','bowled','lbw','stumped','run out','caught and bowled','hit wicket']
+                dismissal=r.choices(kinds,[c.get('dismissal:'+k,0) for k in kinds])[0]
+                i['wickets']+=1;bo['wickets']+=dismissal!='run out';bs['out']=True;bs['dismissal']=dismissal
+                if i['remaining']:i['striker']=i['remaining'].pop(0)
+                v='W'
+            elif v in ('B','LB'):
+                n=1+(r.random()<(c['bye_runs']-c['bye']-c['legbye'])/max(1,c['bye']+c['legbye']))
+                i['runs']+=n;i['extras']+=n
+                if n%2:i['striker'],i['non_striker']=i['non_striker'],i['striker']
+            else:
+                bs['runs']+=v;bo['runs']+=v;i['runs']+=v
+                if v==4:bs['fours']+=1
+                if v==6:bs['sixes']+=1
+                if v%2:i['striker'],i['non_striker']=i['non_striker'],i['striker']
+        summary.append(v);s['events'].append(dict(seq=s['sequence'],type='delivery',innings=len(s['innings']),ball=i['balls'],batter=striker,bowler=bowling,outcome=v,dismissal=dismissal,runs=i['runs'],wickets=i['wickets'],bat_intent=bat_mode,bowl_intent=bowl_mode))
+    i['overs'].append(dict(bowler=bowling,outcomes=summary,score=f"{i['runs']}/{i['wickets']}"))
+    i['last_bowler']=bowling
+    if i['balls']%6==0:i['striker'],i['non_striker']=i['non_striker'],i['striker']
+    if innings_finished(s):finish_innings(s)
+    return s
+def step_over(s,commands=None):
+    if commands:
+        trial=copy.deepcopy(s)
+        _step_over(trial,commands)
+        s.clear();s.update(trial)
+        return s
+    return _step_over(s,commands)
+
+def play(s):
+    while s['phase']=='live':step_over(s)
+    return s
+def nrr_parts(i):
+    return i['runs'],120 if i['wickets']==10 else i['balls']
+def standings(ids,matches):
+    rows={p:dict(id=p,played=0,wins=0,losses=0,ties=0,points=0,rf=0,bf=0,ra=0,ba=0,nrr=0) for p in ids}
+    for s in matches:
+        if s['phase']!='complete' or s.get('playoff'):continue
+        for side,t in enumerate(s['teams']):
+            q=rows[t['id']];q['played']+=1
+            if s['winner'] is None:q['ties']+=1;q['points']+=1
+            elif s['winner']==side:q['wins']+=1;q['points']+=2
+            else:q['losses']+=1
+            a=next(i for i in s['innings'] if i['bat']==side);b=next(i for i in s['innings'] if i['bat']!=side)
+            x,y=nrr_parts(a);q['rf']+=x;q['bf']+=y;x,y=nrr_parts(b);q['ra']+=x;q['ba']+=y
+    for q in rows.values():q['nrr']=6*q['rf']/q['bf']-6*q['ra']/q['ba'] if q['bf'] and q['ba'] else 0
+    return sorted(rows.values(),key=lambda q:(-q['points'],-q['nrr'],-q['wins'],q['id']))
+def fixtures(ids):
+    if len(ids)%2 or len(ids)<4:raise ValueError('Even number of teams required')
+    a=list(ids);out=[]
+    for roundno in range(len(a)-1):
+        out.append([(a[i],a[-1-i]) for i in range(len(a)//2)])
+        a=[a[0],a[-1],*a[1:-1]]
+    return out
+def training_points(age):return 120 if age<=21 else 100 if age<=25 else 80 if age<=29 else 55 if age<=32 else 35 if age<=35 else 15
+def threshold(v):return 60 if v<60 else 100 if v<70 else 150 if v<80 else 225 if v<90 else 350
+def train(p,skill,week):
+    if skill not in ('batting','bowling','fielding','power','accuracy','spin_handling','pace_handling','composure'):raise ValueError('Unknown skill')
+    if p.get('last_training',-1)>=week:return p
+    if p.get('cycle')!=week//4:p['cycle']=week//4;p['growth']=0
+    x=p.setdefault('xp',{});p['last_training']=week
+    if p['growth']>=4 or p[skill]>=p['potential']:return p
+    x[skill]=x.get(skill,0)+training_points(p['age'])
+    while p[skill]<p['potential'] and p['growth']<4 and x[skill]>=threshold(p[skill]):
+        x[skill]-=threshold(p[skill]);p[skill]+=1;p['growth']+=1
+    x[skill]=min(x[skill],threshold(p[skill])-1)
+    p['rating']=round(p['batting'] if not is_bowler(p) else p['bowling'] if p['role']!='All-rounder' else (p['batting']+p['bowling'])/2)
+    return p
+
+def age_player(p,cycle):
+    last=p.get('last_age_cycle',cycle)
+    if cycle<=last:
+        p.setdefault('last_age_cycle',cycle);return p
+    for _ in range(cycle-last):
+        p['age']+=1
+        if p['age']>=30:
+            for key in ('power','fielding'):p[key]=max(0,p[key]-1)
+            if p['role']=='Fast bowler':p['bowling']=max(0,p['bowling']-1)
+        if p['age']>=34:p['batting']=max(0,p['batting']-1)
+    p['last_age_cycle']=cycle
+    p['rating']=round(p['batting'] if not is_bowler(p) else p['bowling'] if p['role']!='All-rounder' else (p['batting']+p['bowling'])/2)
+    return p

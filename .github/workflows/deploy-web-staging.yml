@@ -1,0 +1,28 @@
+name: deploy-web-staging
+# Manual only. Publishes the web build to a Cloudflare Pages STAGING project. Never runs on push.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  web:
+    runs-on: ubuntu-latest
+    environment: staging
+    defaults: { run: { working-directory: apps/boundary } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/boundary/package-lock.json }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build:web
+        env:
+          EXPO_PUBLIC_API_URL: ${{ vars.STAGING_API_URL }}
+      - name: Refuse to publish a bundle that contains a token
+        run: node scripts/check-dist-secrets.mjs dist
+      - uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: apps/boundary
+          command: pages deploy dist --project-name=boundary-staging

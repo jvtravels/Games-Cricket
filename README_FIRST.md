@@ -1,5 +1,6 @@
 # Boundary — final game production handoff
 Version 4 engineering plan | 30 December 2026 | Android-first, solo founder, low-cost
+Update 2027-01-01 (founder): the product is now the web app (installable PWA), still in development and not launched. There is no Android or iOS app. Where this plan says "Android first" or mentions the Play Store, read it as the web app; the rest of the plan stands.
 This package is an implementation brief, not a deployed production app. The frozen V3 source and evidence are bundled under reference/cricket-manager; the production repository is to be built by Claude. Do not publish the prototype server. The baseline is an original fictional strategy cricket game, not a reproduction of any existing game.
 
 ## Start in 15 minutes

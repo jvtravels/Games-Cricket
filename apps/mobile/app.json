@@ -20,8 +20,15 @@
       "predictiveBackGestureEnabled": false
     },
     "web": {
-      "output": "server",
-      "favicon": "./assets/images/favicon.png"
+      "output": "single",
+      "favicon": "./assets/images/favicon.png",
+      "bundler": "metro",
+      "name": "Boundary",
+      "shortName": "Boundary",
+      "description": "Free T20 franchise manager. Build a squad, win auctions, play your league.",
+      "backgroundColor": "#0B0C12",
+      "themeColor": "#0B0C12",
+      "lang": "en"
     },
     "plugins": [
       "expo-router",

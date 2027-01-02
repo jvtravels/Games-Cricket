@@ -1,0 +1,1523 @@
+{
+ "engine": "v3",
+ "fixtures": [
+  {
+   "seed": 0,
+   "tags": [
+    "wide_or_no_ball",
+    "early_chase"
+   ],
+   "winner": 0,
+   "reason": "6 wickets",
+   "runs": [
+    151,
+    153
+   ],
+   "sha256": "fb06a909b51886c9d39eed53ec11670264c217dfb777439f265fad64af843a16"
+  },
+  {
+   "seed": 1,
+   "tags": [
+    "all_out",
+    "wide_or_no_ball",
+    "chase_fail"
+   ],
+   "winner": 1,
+   "reason": "44 runs",
+   "runs": [
+    219,
+    175
+   ],
+   "sha256": "9d0aef366bb402da7d7f9401604bd967231abceeb6923676c10646a03e6335be"
+  },
+  {
+   "seed": 2,
+   "tags": [
+    "wide_or_no_ball",
+    "early_chase"
+   ],
+   "winner": 0,
+   "reason": "5 wickets",
+   "runs": [
+    158,
+    159
+   ],
+   "sha256": "4dd1298a6a58c7fcd59842ffb5d8292370f6bddcde89cab2161baa4ab5cbaae0"
+  },
+  {
+   "seed": 3,
+   "tags": [
+    "wide_or_no_ball",
+    "chase_fail"
+   ],
+   "winner": 1,
+   "reason": "43 runs",
+   "runs": [
+    220,
+    177
+   ],
+   "sha256": "7ddd9cf761ebd09080b499484c19c9c1e3d210a560ac9df02450afa5e4f3374e"
+  },
+  {
+   "seed": 4,
+   "tags": [
+    "all_out",
+    "wide_or_no_ball",
+    "chase_fail"
+   ],
+   "winner": 1,
+   "reason": "58 runs",
+   "runs": [
+    215,
+    157
+   ],
+   "sha256": "9db48af5712098afad4a521eb8d0f39ef892a186869b53e60d00f443c2074674"
+  },
+  {
+   "seed": 5,
+   "tags": [
+    "wide_or_no_ball",
+    "early_chase"
+   ],
+   "winner": 0,
+   "reason": "7 wickets",
+   "runs": [
+    165,
+    168
+   ],
+   "sha256": "6c4cf0b0f8fa94b82cf5d036aab0b1e098b84fad7744db3372d461b9381bf93e"
+  },
+  {
+   "seed": 6,
+   "tags": [
+    "wide_or_no_ball",
+    "chase_fail"
+   ],
+   "winner": 0,
+   "reason": "49 runs",
+   "runs": [
+    203,
+    154
+   ],
+   "sha256": "b92182438061060f6c03d46162fa582f1ff0c9338c73920d9b7b7ef995811d68"
+  },
+  {
+   "seed": 7,
+   "tags": [
+    "wide_or_no_ball",
+    "chase_fail"
+   ],
+   "winner": 1,
+   "reason": "9 runs",
+   "runs": [
+    197,
+    188
+   ],
+   "sha256": "92b2b80934f4d057533695563354ecab8ca3fc987cf4f7ea63b1c2af0de76fa9"
+  },
+  {
+   "seed": 8,
+   "tags": [
+    "wide_or_no_ball",
+    "early_chase"
+   ],
+   "winner": 0,
+   "reason": "4 wickets",
+   "runs": [
+    213,
+    215
+   ],
+   "sha256": "f510cdf3e04dd87ed5e09e48ff678460f07500d078679a67658028b6258a41c3"
+  },
+  {
+   "seed": 9,
+   "tags": [
+    "wide_or_no_ball",
+    "chase_fail"
+   ],
+   "winner": 0,
+   "reason": "10 runs",
+   "runs": [
+    166,
+    156
+   ],
+   "sha256": "7c0fc8428eed544aaa5f3b59cb354b97b67e02abc926ba4f6bcae4c8eec814fb"
+  },
+  {
+   "seed": 10,
+   "tags": [
+    "wide_or_no_ball",
+    "early_chase"
+   ],
+   "winner": 1,
+   "reason": "6 wickets",
+   "runs": [
+    144,
+    147
+   ],
+   "sha256": "dfc4ef25c60e5a2ec465bcc03dd6db908e00a88d0d0ca96013d751cafeb40ab9"
+  },
+  {
+   "seed": 11,
+   "tags": [
+    "all_out",
+    "wide_or_no_ball",
+    "early_chase"
+   ],
+   "winner": 1,
+   "reason": "3 wickets",
+   "runs": [
+    126,
+    128
+   ],
+   "sha256": "c308a2c72a337ab00bccc0e115dc60985691d7f1b6caf1bc1e63ebcea59bbede"
+  },
+  {
+   "seed": 12,
+   "tags": [
+    "all_out",
+    "wide_or_no_ball",
+    "chase_fail"
+   ],
+   "winner": 0,
+   "reason": "12 runs",
+   "runs": [
+    160,
+    148
+   ],
+   "sha256": "514204d3f83073bd347379321025a8f850f438c42aa1097ebe9e59ee4986dcb8"
+  },
+  {
+   "seed": 13,
+   "tags": [
+    "wide_or_no_ball",
+    "early_chase"
+   ],
+   "winner": 1,
+   "reason": "3 wickets",
+   "runs": [
+    141,
+    142
+   ],
+   "sha256": "3072c97671ae5f78f205adc1429a26e6675ea976bce4f3065646872ed39d42b0"
+  },
+  {
+   "seed": 14,
+   "tags": [
+    "wide_or_no_ball",
+    "chase_fail"
+   ],
+   "winner": 1,
+   "reason": "12 runs",
+   "runs": [
+    167,
+    155
+   ],
+   "sha256": "14b5023e5bea80d3b4197666e26a59c0cadd2a9a8d81c8130e7ac05c86eea0a0"
+  },
+  {
+   "seed": 15,
+   "tags": [
+    "wide_or_no_ball",
+    "early_chase"
+   ],
+   "winner": 1,
+   "reason": "7 wickets",
+   "runs": [
+    206,
+    212
+   ],
+   "sha256": "15ef79c5851aa63f7067ec176b7df2af79ba0f57c46e42788418baa49eee1556"
+  },
+  {
+   "seed": 20,
+   "tags": [
+    "all_out",
+    "wide_or_no_ball",
+    "chase_fail"
+   ],
+   "winner": 0,
+   "reason": "5 runs",
+   "runs": [
+    138,
+    133
+   ],
+   "sha256": "e8741df595027791db95191b6cad16b025ff0a2d62aab5991be1f3f69d0d64a9"
+  },
+  {
+   "seed": 21,
+   "tags": [
+    "wide_or_no_ball",
+    "early_chase"
+   ],
+   "winner": 0,
+   "reason": "3 wickets",
+   "runs": [
+    214,
+    215
+   ],
+   "sha256": "1b6956b203abbd9a53d056e382b5f0496255dc4b4cb411579f16875ff9054ff8"
+  },
+  {
+   "seed": 28,
+   "tags": [
+    "wide_or_no_ball",
+    "early_chase"
+   ],
+   "winner": 0,
+   "reason": "8 wickets",
+   "runs": [
+    230,
+    234
+   ],
+   "sha256": "6d0f9c295bb83e47655ca033d52566cf92a505b1924baa97df5c96f12a8d7fdd"
+  },
+  {
+   "seed": 30,
+   "tags": [
+    "free_hit",
+    "wide_or_no_ball",
+    "early_chase"
+   ],
+   "winner": 0,
+   "reason": "6 wickets",
+   "runs": [
+    183,
+    188
+   ],
+   "sha256": "d59c1d12ecdf16354a44b6ba680722845969d705da07f1b0315fa51162d789a6"
+  },
+  {
+   "seed": 35,
+   "tags": [
+    "wide_or_no_ball",
+    "chase_fail"
+   ],
+   "winner": 0,
+   "reason": "10 runs",
+   "runs": [
+    216,
+    206
+   ],
+   "sha256": "e9ee98eb63de5dac4d5e73dc678a666987a34d17ff4dc667963d45005f0a7050"
+  },
+  {
+   "seed": 36,
+   "tags": [
+    "tie",
+    "wide_or_no_ball"
+   ],
+   "winner": null,
+   "reason": "Tie",
+   "runs": [
+    172,
+    172
+   ],
+   "sha256": "f8015c2e8c1ea06b9f0c497582db2d2b6a59caaf4d588feff8bada5588cdaf23"
+  },
+  {
+   "seed": 40,
+   "tags": [
+    "all_out",
+    "wide_or_no_ball",
+    "chase_fail"
+   ],
+   "winner": 0,
+   "reason": "61 runs",
+   "runs": [
+    181,
+    120
+   ],
+   "sha256": "7aa495e368e53666b956c43defeacfd6a249800d2efad445e65c88e8ff788043"
+  },
+  {
+   "seed": 42,
+   "tags": [
+    "wide_or_no_ball",
+    "chase_fail"
+   ],
+   "winner": 0,
+   "reason": "35 runs",
+   "runs": [
+    176,
+    141
+   ],
+   "sha256": "1289338096f14bd5c5f9d0c367f12ac354434cd64c426bf7fb110f536a535a37"
+  },
+  {
+   "seed": 43,
+   "tags": [
+    "all_out",
+    "wide_or_no_ball",
+    "early_chase"
+   ],
+   "winner": 0,
+   "reason": "5 wickets",
+   "runs": [
+    144,
+    147
+   ],
+   "sha256": "5b3abcb42e8d8719548c7dfb272f05a4d0c29ebba4791c4cdebf9dbcff6aab15"
+  },
+  {
+   "seed": 49,
+   "tags": [
+    "all_out",
+    "wide_or_no_ball",
+    "early_chase"
+   ],
+   "winner": 1,
+   "reason": "7 wickets",
+   "runs": [
+    110,
+    111
+   ],
+   "sha256": "574e0653d48d843518e627f9483caa31afcc3f9c749e7cef9c23c13c8429f0cf"
+  },
+  {
+   "seed": 56,
+   "tags": [
+    "wide_or_no_ball"
+   ],
+   "winner": 1,
+   "reason": "6 wickets",
+   "runs": [
+    266,
+    267
+   ],
+   "sha256": "0e3b1246027d39d48b8529e40cd6ae6434f7e3ef0df66be82b067f3aa2497a4a"
+  },
+  {
+   "seed": 63,
+   "tags": [
+    "wide_or_no_ball",
+    "chase_fail"
+   ],
+   "winner": 0,
+   "reason": "22 runs",
+   "runs": [
+    183,
+    161
+   ],
+   "sha256": "b65eb1c7a1317858229c9c3d3cde722b915272fca48c20b98122119853c725c3"
+  },
+  {
+   "seed": 70,
+   "tags": [
+    "all_out",
+    "wide_or_no_ball",
+    "chase_fail"
+   ],
+   "winner": 0,
+   "reason": "22 runs",
+   "runs": [
+    165,
+    143
+   ],
+   "sha256": "5a7f30d843bbf1628c804a682e6146aca775969a70316e18fcac3a014f4d9a40"
+  },
+  {
+   "seed": 77,
+   "tags": [
+    "wide_or_no_ball",
+    "early_chase"
+   ],
+   "winner": 0,
+   "reason": "4 wickets",
+   "runs": [
+    242,
+    248
+   ],
+   "sha256": "a1f3fc0df772c694fb866d94ef50d740c544e93f7d83571c9afcfa118fc7bc97"
+  },
+  {
+   "seed": 84,
+   "tags": [
+    "all_out",
+    "wide_or_no_ball",
+    "early_chase"
+   ],
+   "winner": 1,
+   "reason": "3 wickets",
+   "runs": [
+    188,
+    193
+   ],
+   "sha256": "5041996e3664bcaa6a334646c82014a80306397630f592d5261c453756ce63ac"
+  },
+  {
+   "seed": 91,
+   "tags": [
+    "all_out",
+    "wide_or_no_ball",
+    "chase_fail"
+   ],
+   "winner": 0,
+   "reason": "45 runs",
+   "runs": [
+    209,
+    164
+   ],
+   "sha256": "a3a9d15d9f49371c943a29d45a15b8e083c751620cadde94e36c6bafde87167c"
+  },
+  {
+   "seed": 98,
+   "tags": [
+    "wide_or_no_ball",
+    "early_chase"
+   ],
+   "winner": 0,
+   "reason": "6 wickets",
+   "runs": [
+    158,
+    159
+   ],
+   "sha256": "c0c58556d857a419240d5c056aed67f874ade7d221211fe8912538f8fc51b624"
+  },
+  {
+   "seed": 105,
+   "tags": [
+    "wide_or_no_ball",
+    "chase_fail"
+   ],
+   "winner": 0,
+   "reason": "13 runs",
+   "runs": [
+    192,
+    179
+   ],
+   "sha256": "aaffbd6609eb83dae30fc24e3d6535b068ccc5f7cbc603b47beef1d04c9cd205"
+  },
+  {
+   "seed": 112,
+   "tags": [
+    "wide_or_no_ball",
+    "early_chase"
+   ],
+   "winner": 1,
+   "reason": "6 wickets",
+   "runs": [
+    200,
+    201
+   ],
+   "sha256": "611948bed8888a245635d0858694525b54ef7d89eff75800eadb3c2823793ce3"
+  },
+  {
+   "seed": 119,
+   "tags": [
+    "wide_or_no_ball",
+    "chase_fail"
+   ],
+   "winner": 0,
+   "reason": "1 runs",
+   "runs": [
+    178,
+    177
+   ],
+   "sha256": "2a14036c775590ba71a6742794c67783406dc61a110edfe59031f841b1d3fa8c"
+  },
+  {
+   "seed": 126,
+   "tags": [
+    "all_out",
+    "wide_or_no_ball",
+    "chase_fail"
+   ],
+   "winner": 0,
+   "reason": "8 runs",
+   "runs": [
+    199,
+    191
+   ],
+   "sha256": "eb3f71af0a97cfe81b0793e341679240ae5060076f6484826aee1da84ac5ba90"
+  },
+  {
+   "seed": 133,
+   "tags": [
+    "wide_or_no_ball",
+    "early_chase"
+   ],
+   "winner": 1,
+   "reason": "4 wickets",
+   "runs": [
+    261,
+    262
+   ],
+   "sha256": "ff9816c6d155060f0155370a9c6ca80d9009d286a1662ec6f9c3b38c422ab8ae"
+  },
+  {
+   "seed": 140,
+   "tags": [
+    "wide_or_no_ball",
+    "chase_fail"
+   ],
+   "winner": 1,
+   "reason": "11 runs",
+   "runs": [
+    180,
+    169
+   ],
+   "sha256": "30d0e7298d4f8c1a0caf4192c1a1b35e47af331277658d8f46e01bac2034bd9b"
+  },
+  {
+   "seed": 147,
+   "tags": [
+    "all_out",
+    "wide_or_no_ball",
+    "chase_fail"
+   ],
+   "winner": 1,
+   "reason": "16 runs",
+   "runs": [
+    217,
+    201
+   ],
+   "sha256": "d4d410ca4abd734fdb16021fa4be1328366df990efb18bd0345da778f7260689"
+  },
+  {
+   "seed": 154,
+   "tags": [
+    "wide_or_no_ball",
+    "early_chase"
+   ],
+   "winner": 1,
+   "reason": "7 wickets",
+   "runs": [
+    187,
+    188
+   ],
+   "sha256": "2ebdd36a3d147e0e7c54b764daf5cbeaefc59c2ce6ee8b16feb1bf930e7673ee"
+  },
+  {
+   "seed": 161,
+   "tags": [
+    "wide_or_no_ball",
+    "early_chase"
+   ],
+   "winner": 1,
+   "reason": "6 wickets",
+   "runs": [
+    141,
+    142
+   ],
+   "sha256": "85b8e716f13ea36cc19b482b4c6f1726a496ba90181a3ed7e78fcaf8ae47d296"
+  },
+  {
+   "seed": 168,
+   "tags": [
+    "wide_or_no_ball",
+    "chase_fail"
+   ],
+   "winner": 0,
+   "reason": "8 runs",
+   "runs": [
+    241,
+    233
+   ],
+   "sha256": "e67fa71929c11ef79463de1154cc735e4579e91f8dcb6653806d912708ba3e47"
+  },
+  {
+   "seed": 175,
+   "tags": [
+    "wide_or_no_ball",
+    "chase_fail"
+   ],
+   "winner": 0,
+   "reason": "10 runs",
+   "runs": [
+    206,
+    196
+   ],
+   "sha256": "76abc3733caee936c0033fd4997a32a3a47e3b78eec4fea60404860a0bac835b"
+  },
+  {
+   "seed": 182,
+   "tags": [
+    "all_out",
+    "wide_or_no_ball",
+    "chase_fail"
+   ],
+   "winner": 1,
+   "reason": "123 runs",
+   "runs": [
+    197,
+    74
+   ],
+   "sha256": "3a68f8fc53938550f89ba82029c98d91b45ee6beee7b19ad393bf3cf47183550"
+  },
+  {
+   "seed": 189,
+   "tags": [
+    "wide_or_no_ball",
+    "chase_fail"
+   ],
+   "winner": 0,
+   "reason": "2 runs",
+   "runs": [
+    162,
+    160
+   ],
+   "sha256": "56a5fe2bf528d556141ceb726438533b942dff9a3d9a179d72fc3e97ad08e43c"
+  },
+  {
+   "seed": 196,
+   "tags": [
+    "all_out",
+    "wide_or_no_ball",
+    "chase_fail"
+   ],
+   "winner": 0,
+   "reason": "30 runs",
+   "runs": [
+    163,
+    133
+   ],
+   "sha256": "3d3d543550dd1d52696d6e37d143d09c2e0abc5f50de7f18373dc3d4a10fc88b"
+  },
+  {
+   "seed": 203,
+   "tags": [
+    "all_out",
+    "wide_or_no_ball",
+    "chase_fail"
+   ],
+   "winner": 1,
+   "reason": "53 runs",
+   "runs": [
+    174,
+    121
+   ],
+   "sha256": "da17928c6c6e2b4021c33db9e3a5e97a5b3de93ba295eccb135c4caeb74ac60c"
+  },
+  {
+   "seed": 210,
+   "tags": [
+    "wide_or_no_ball",
+    "early_chase"
+   ],
+   "winner": 1,
+   "reason": "6 wickets",
+   "runs": [
+    122,
+    124
+   ],
+   "sha256": "03fc6bdbed1dd4880728f34d064b1f617d6e79cf642063917a8042eb226441e1"
+  },
+  {
+   "seed": 217,
+   "tags": [
+    "wide_or_no_ball",
+    "early_chase"
+   ],
+   "winner": 1,
+   "reason": "3 wickets",
+   "runs": [
+    186,
+    187
+   ],
+   "sha256": "5c67f1f103a8ede1f9d48b2d7687b6e101b282081dff66ebd4b8f83bb8c9875a"
+  },
+  {
+   "seed": 224,
+   "tags": [
+    "wide_or_no_ball",
+    "early_chase"
+   ],
+   "winner": 1,
+   "reason": "3 wickets",
+   "runs": [
+    169,
+    173
+   ],
+   "sha256": "0d27bfd32c85bfd64a6395c0e0e757c3d8d01bcb75258bdd2fa05a66b225b838"
+  },
+  {
+   "seed": 231,
+   "tags": [
+    "all_out",
+    "wide_or_no_ball",
+    "early_chase"
+   ],
+   "winner": 0,
+   "reason": "1 wickets",
+   "runs": [
+    164,
+    165
+   ],
+   "sha256": "20d182d4015818c1b86a23d125ff9fb11a3da96588b132dc4b5db58f61f2fc12"
+  },
+  {
+   "seed": 238,
+   "tags": [
+    "wide_or_no_ball",
+    "early_chase"
+   ],
+   "winner": 0,
+   "reason": "7 wickets",
+   "runs": [
+    210,
+    211
+   ],
+   "sha256": "036f844a0b47a9167ffeee642a8a849696207b187fefb116dd7f13dc6567390e"
+  },
+  {
+   "seed": 245,
+   "tags": [
+    "wide_or_no_ball",
+    "chase_fail"
+   ],
+   "winner": 0,
+   "reason": "52 runs",
+   "runs": [
+    188,
+    136
+   ],
+   "sha256": "cd9d2c21df16592c1989d0080088b4c3aafae818ce2d83ee7f61698942b790c2"
+  },
+  {
+   "seed": 252,
+   "tags": [
+    "wide_or_no_ball",
+    "early_chase"
+   ],
+   "winner": 0,
+   "reason": "5 wickets",
+   "runs": [
+    159,
+    161
+   ],
+   "sha256": "b760ab76caa8f731bcb0fb6c7c64fd0b29c2d1405aa0728cf37f78544214fffe"
+  },
+  {
+   "seed": 259,
+   "tags": [
+    "wide_or_no_ball",
+    "chase_fail"
+   ],
+   "winner": 0,
+   "reason": "6 runs",
+   "runs": [
+    227,
+    221
+   ],
+   "sha256": "4d3f70c8b5c43dd9e1673d214a18a53f81fe91ec1aed40cca39b7253667c519f"
+  },
+  {
+   "seed": 266,
+   "tags": [
+    "all_out",
+    "wide_or_no_ball",
+    "chase_fail"
+   ],
+   "winner": 1,
+   "reason": "84 runs",
+   "runs": [
+    225,
+    141
+   ],
+   "sha256": "1a628a76150395329649dc9407cde10870440634803e79628eaeda07bceb4e11"
+  },
+  {
+   "seed": 273,
+   "tags": [
+    "all_out",
+    "wide_or_no_ball",
+    "chase_fail"
+   ],
+   "winner": 1,
+   "reason": "26 runs",
+   "runs": [
+    150,
+    124
+   ],
+   "sha256": "95b7a6dd870053d9a2c1380af6dba4a48c6c93374baabda68a0844abd76d5460"
+  },
+  {
+   "seed": 280,
+   "tags": [
+    "wide_or_no_ball",
+    "chase_fail"
+   ],
+   "winner": 0,
+   "reason": "5 runs",
+   "runs": [
+    189,
+    184
+   ],
+   "sha256": "70f016999a96b2829946ffc12395315cb5885fe3ae54e4aac59e5f5aadc27f13"
+  },
+  {
+   "seed": 287,
+   "tags": [
+    "wide_or_no_ball",
+    "early_chase"
+   ],
+   "winner": 0,
+   "reason": "7 wickets",
+   "runs": [
+    182,
+    183
+   ],
+   "sha256": "88c39331ed2c486eac75fa07aa6a5d62a2f698f58a45040d52e8fd25163bb195"
+  },
+  {
+   "seed": 294,
+   "tags": [
+    "wide_or_no_ball",
+    "early_chase"
+   ],
+   "winner": 0,
+   "reason": "6 wickets",
+   "runs": [
+    220,
+    223
+   ],
+   "sha256": "c1e977aaec516b3a7cd63f823e28d24e59b12d6c6c997884127d70b449334738"
+  },
+  {
+   "seed": 301,
+   "tags": [
+    "wide_or_no_ball",
+    "chase_fail"
+   ],
+   "winner": 1,
+   "reason": "1 runs",
+   "runs": [
+    175,
+    174
+   ],
+   "sha256": "fc95cab64a3ac2604dfa4e1cd54d0eedd441926eb27285ad22d25dd2a2883051"
+  },
+  {
+   "seed": 308,
+   "tags": [
+    "wide_or_no_ball",
+    "early_chase"
+   ],
+   "winner": 1,
+   "reason": "7 wickets",
+   "runs": [
+    182,
+    183
+   ],
+   "sha256": "f41228785e32594b0ed5186545f834819721c3c81666e386e6cc7258da2ebb50"
+  },
+  {
+   "seed": 315,
+   "tags": [
+    "wide_or_no_ball",
+    "early_chase"
+   ],
+   "winner": 1,
+   "reason": "4 wickets",
+   "runs": [
+    299,
+    305
+   ],
+   "sha256": "9a48fdb1d10eeba61d2e271b1c9c0bc5314e7b385848c1597e6b170f17d439b9"
+  },
+  {
+   "seed": 322,
+   "tags": [
+    "all_out",
+    "wide_or_no_ball",
+    "chase_fail"
+   ],
+   "winner": 1,
+   "reason": "12 runs",
+   "runs": [
+    192,
+    180
+   ],
+   "sha256": "fc74a22e984e00298ad5dfedaa9d58004f1728ff7dcf7bc0c0b13cb4c2cec32e"
+  },
+  {
+   "seed": 329,
+   "tags": [
+    "all_out",
+    "wide_or_no_ball",
+    "chase_fail"
+   ],
+   "winner": 0,
+   "reason": "18 runs",
+   "runs": [
+    215,
+    197
+   ],
+   "sha256": "735f12d7e21eb1dc904239822a206c26630100c91ad937ccbeb8629b27668d4f"
+  },
+  {
+   "seed": 336,
+   "tags": [
+    "wide_or_no_ball",
+    "chase_fail"
+   ],
+   "winner": 0,
+   "reason": "12 runs",
+   "runs": [
+    185,
+    173
+   ],
+   "sha256": "f57cce3f196445cb636697874044ebf38b51887a48a23ea617ed335c883c786c"
+  },
+  {
+   "seed": 343,
+   "tags": [
+    "wide_or_no_ball",
+    "early_chase"
+   ],
+   "winner": 0,
+   "reason": "3 wickets",
+   "runs": [
+    158,
+    160
+   ],
+   "sha256": "88708cc5b02693a50b9cacfe4d969621aba30d75ceefcf694ec4da29bd5155b7",
+   "alt_sha256": ["edbd9d4f267c6af9b4c638fa4c749d5344448482d3c5e51239683ce459acc91d"],
+   "alt_note": "Engine source unchanged. random.gauss uses libm cos/log; macOS rounds this seed one ulp differently from glibc (Linux/CI/production). Primary hash is Linux; the alternate is macOS."
+  },
+  {
+   "seed": 350,
+   "tags": [
+    "wide_or_no_ball",
+    "early_chase"
+   ],
+   "winner": 0,
+   "reason": "4 wickets",
+   "runs": [
+    186,
+    188
+   ],
+   "sha256": "9fd49e7f97faaf66299b7b7219bce09931a3c0d37fccc598de4e5325f192b896"
+  },
+  {
+   "seed": 357,
+   "tags": [
+    "wide_or_no_ball",
+    "chase_fail"
+   ],
+   "winner": 1,
+   "reason": "19 runs",
+   "runs": [
+    201,
+    182
+   ],
+   "sha256": "d6011e354678d06cda999da5543fd3005cbce0631e0334f8f607612cba9d2a90"
+  },
+  {
+   "seed": 364,
+   "tags": [
+    "wide_or_no_ball",
+    "chase_fail"
+   ],
+   "winner": 1,
+   "reason": "16 runs",
+   "runs": [
+    204,
+    188
+   ],
+   "sha256": "8cb5b3da22c625f3510769645895ffc25528f85261aae57548e6a9510d8654e2"
+  },
+  {
+   "seed": 368,
+   "tags": [
+    "free_hit",
+    "wide_or_no_ball",
+    "early_chase"
+   ],
+   "winner": 0,
+   "reason": "3 wickets",
+   "runs": [
+    165,
+    166
+   ],
+   "sha256": "6c127be5a8246e0f4483787a862c07e04c962575b486b61939dc97ca8e337e2f"
+  },
+  {
+   "seed": 371,
+   "tags": [
+    "wide_or_no_ball",
+    "early_chase"
+   ],
+   "winner": 1,
+   "reason": "7 wickets",
+   "runs": [
+    192,
+    193
+   ],
+   "sha256": "8cd4321f860c3b9162d78cc8e014f19c344a671fe8f7746b61ca7e2d8d57f851"
+  },
+  {
+   "seed": 378,
+   "tags": [
+    "wide_or_no_ball",
+    "chase_fail"
+   ],
+   "winner": 0,
+   "reason": "1 runs",
+   "runs": [
+    188,
+    187
+   ],
+   "sha256": "00592782ebebb5b6759ff2e1c59db978e0b2ae7683669f85c4065291297a48d7"
+  },
+  {
+   "seed": 385,
+   "tags": [
+    "wide_or_no_ball",
+    "early_chase"
+   ],
+   "winner": 0,
+   "reason": "8 wickets",
+   "runs": [
+    115,
+    116
+   ],
+   "sha256": "9e8ad597f162601a80dc145adcf700782874d8056c2154548c3102de7310c4dc"
+  },
+  {
+   "seed": 392,
+   "tags": [
+    "wide_or_no_ball",
+    "chase_fail"
+   ],
+   "winner": 1,
+   "reason": "5 runs",
+   "runs": [
+    144,
+    139
+   ],
+   "sha256": "6d901273e3cdf257680fb26fbf4fcfb7ea89c81132512f1f0557cafd97e8d16c"
+  },
+  {
+   "seed": 399,
+   "tags": [
+    "wide_or_no_ball",
+    "chase_fail"
+   ],
+   "winner": 1,
+   "reason": "3 runs",
+   "runs": [
+    164,
+    161
+   ],
+   "sha256": "947bc5a7957712d69723d463f164fa1044e6479c186c6b0972a2a699d101fd10"
+  },
+  {
+   "seed": 406,
+   "tags": [
+    "wide_or_no_ball",
+    "chase_fail"
+   ],
+   "winner": 0,
+   "reason": "2 runs",
+   "runs": [
+    185,
+    183
+   ],
+   "sha256": "b14f5d4e8e0763786d25d412de30910a02e16f569cb312fbeb2c76ca4a546a65"
+  },
+  {
+   "seed": 413,
+   "tags": [
+    "all_out",
+    "wide_or_no_ball",
+    "chase_fail"
+   ],
+   "winner": 0,
+   "reason": "4 runs",
+   "runs": [
+    149,
+    145
+   ],
+   "sha256": "b6560c247c45145b7781ac0bbe33c7466305a8b1302a8b5707f8ad33da1a92a7"
+  },
+  {
+   "seed": 420,
+   "tags": [
+    "wide_or_no_ball",
+    "early_chase"
+   ],
+   "winner": 1,
+   "reason": "5 wickets",
+   "runs": [
+    219,
+    225
+   ],
+   "sha256": "ad9927083a34ad01384892898c43ac3a281bc4212db82fe086ac7155ed73c764"
+  },
+  {
+   "seed": 427,
+   "tags": [
+    "wide_or_no_ball",
+    "early_chase"
+   ],
+   "winner": 0,
+   "reason": "6 wickets",
+   "runs": [
+    164,
+    165
+   ],
+   "sha256": "5473192a52085231776c7f1eb97e8b70b71c5e8b646ca35c4b7cedca503a41ab"
+  },
+  {
+   "seed": 434,
+   "tags": [
+    "wide_or_no_ball",
+    "early_chase"
+   ],
+   "winner": 0,
+   "reason": "8 wickets",
+   "runs": [
+    192,
+    196
+   ],
+   "sha256": "2b0f8f8ae361e6f28571a98774e51c6aff15fe813061cf9c2125e09fbebfb917"
+  },
+  {
+   "seed": 441,
+   "tags": [
+    "all_out",
+    "wide_or_no_ball",
+    "early_chase"
+   ],
+   "winner": 0,
+   "reason": "8 wickets",
+   "runs": [
+    140,
+    146
+   ],
+   "sha256": "e8f98385107765b6b32defb4b23147cc06a5f6e144d0219792d79946058ebc37"
+  },
+  {
+   "seed": 448,
+   "tags": [
+    "wide_or_no_ball"
+   ],
+   "winner": 0,
+   "reason": "5 wickets",
+   "runs": [
+    159,
+    160
+   ],
+   "sha256": "9157d3b0c43c2b1b847b2b646f322ae6d5febe5f7d33c5e5ed54cb6d0e6fe90f"
+  },
+  {
+   "seed": 455,
+   "tags": [
+    "wide_or_no_ball",
+    "chase_fail"
+   ],
+   "winner": 1,
+   "reason": "5 runs",
+   "runs": [
+    149,
+    144
+   ],
+   "sha256": "10dce4092bd9e71ceed4e9e3f1d488c740c82eb46256ef7d6d919541bbc450ad"
+  },
+  {
+   "seed": 462,
+   "tags": [
+    "wide_or_no_ball",
+    "early_chase"
+   ],
+   "winner": 1,
+   "reason": "8 wickets",
+   "runs": [
+    164,
+    165
+   ],
+   "sha256": "b955e2dc0432c04159b302064e8adf02e71bc0c6657c203cd20170f4f728bcca"
+  },
+  {
+   "seed": 469,
+   "tags": [
+    "all_out",
+    "wide_or_no_ball",
+    "chase_fail"
+   ],
+   "winner": 1,
+   "reason": "40 runs",
+   "runs": [
+    169,
+    129
+   ],
+   "sha256": "8f1748bf3125527cb91b48785f6e3d8af76c3b88a011eaf47403e89ea396940f"
+  },
+  {
+   "seed": 476,
+   "tags": [
+    "wide_or_no_ball",
+    "chase_fail"
+   ],
+   "winner": 0,
+   "reason": "33 runs",
+   "runs": [
+    201,
+    168
+   ],
+   "sha256": "0d07b4d13545b40baed4ea1d4a4717e6a9b1c3b5056d8da7f47c66b3f212de1b"
+  },
+  {
+   "seed": 483,
+   "tags": [
+    "wide_or_no_ball",
+    "chase_fail"
+   ],
+   "winner": 1,
+   "reason": "34 runs",
+   "runs": [
+    178,
+    144
+   ],
+   "sha256": "dec5e6dfdab67521f0db41d7d985617d86959b1a6d9932f9dd4ca3d524bd1293"
+  },
+  {
+   "seed": 490,
+   "tags": [
+    "wide_or_no_ball",
+    "chase_fail"
+   ],
+   "winner": 0,
+   "reason": "30 runs",
+   "runs": [
+    205,
+    175
+   ],
+   "sha256": "923206f37771c2f678f859570341aea45680647a98401330c5ff50a8f4a5708e"
+  },
+  {
+   "seed": 497,
+   "tags": [
+    "wide_or_no_ball",
+    "chase_fail"
+   ],
+   "winner": 1,
+   "reason": "11 runs",
+   "runs": [
+    218,
+    207
+   ],
+   "sha256": "c09260338f9f0f050417b72d3cc567442dc304d75053fb3dc09062ffbc0d23d1"
+  },
+  {
+   "seed": 504,
+   "tags": [
+    "wide_or_no_ball",
+    "early_chase"
+   ],
+   "winner": 1,
+   "reason": "7 wickets",
+   "runs": [
+    200,
+    201
+   ],
+   "sha256": "d314b17fce9d21e8483f6b7b603c2337522ad62704bcc3b53e8756ed3e07a359"
+  },
+  {
+   "seed": 511,
+   "tags": [
+    "wide_or_no_ball",
+    "early_chase"
+   ],
+   "winner": 0,
+   "reason": "8 wickets",
+   "runs": [
+    165,
+    169
+   ],
+   "sha256": "6c2cdcb763339b7395a48d51046c4b6502f3ae42fa2783de247ca59f78a9a100"
+  },
+  {
+   "seed": 518,
+   "tags": [
+    "wide_or_no_ball",
+    "early_chase"
+   ],
+   "winner": 0,
+   "reason": "10 wickets",
+   "runs": [
+    162,
+    164
+   ],
+   "sha256": "74ee334aa3997597e6a2bbbff11eb5c40b262dd854bb2161e7e4bb8602627084"
+  },
+  {
+   "seed": 525,
+   "tags": [
+    "wide_or_no_ball",
+    "chase_fail"
+   ],
+   "winner": 1,
+   "reason": "2 runs",
+   "runs": [
+    164,
+    162
+   ],
+   "sha256": "93344c841aa0e502f9e5ebee72eb63b6ecdb716f29a2f7b216581a5a7a240dfe"
+  },
+  {
+   "seed": 532,
+   "tags": [
+    "wide_or_no_ball",
+    "early_chase"
+   ],
+   "winner": 1,
+   "reason": "6 wickets",
+   "runs": [
+    153,
+    155
+   ],
+   "sha256": "1ba2012bd319d1c7a368fad80c0806c3686050a6befa89332e1e9b40b5d73d21"
+  },
+  {
+   "seed": 539,
+   "tags": [
+    "wide_or_no_ball",
+    "early_chase"
+   ],
+   "winner": 0,
+   "reason": "1 wickets",
+   "runs": [
+    152,
+    153
+   ],
+   "sha256": "a4bcbb5f95733dc3d7127c9be5c2c27e939cce219d88ec843af5997b85bdfb79"
+  },
+  {
+   "seed": 546,
+   "tags": [
+    "all_out",
+    "wide_or_no_ball",
+    "early_chase"
+   ],
+   "winner": 0,
+   "reason": "7 wickets",
+   "runs": [
+    149,
+    150
+   ],
+   "sha256": "bab5b32a8e795955605e7675a16bf714bced23bb044458a4c78764218b674644"
+  },
+  {
+   "seed": 553,
+   "tags": [
+    "wide_or_no_ball",
+    "chase_fail"
+   ],
+   "winner": 1,
+   "reason": "52 runs",
+   "runs": [
+    177,
+    125
+   ],
+   "sha256": "04057543194d50d6c915b4983edaa5ce916b76a8dbfe417221c7a5ccca866a32"
+  },
+  {
+   "seed": 560,
+   "tags": [
+    "wide_or_no_ball",
+    "chase_fail"
+   ],
+   "winner": 0,
+   "reason": "3 runs",
+   "runs": [
+    244,
+    241
+   ],
+   "sha256": "9ebaddd0ac6feb0b69954d8712ff95cdfb71bbe5b294dc7b6401076029f88afa"
+  },
+  {
+   "seed": 615,
+   "tags": [
+    "free_hit",
+    "wide_or_no_ball",
+    "early_chase"
+   ],
+   "winner": 0,
+   "reason": "5 wickets",
+   "runs": [
+    204,
+    205
+   ],
+   "sha256": "5e261fe47eea0daf35bccd043c604deecc896da94883eddd7c3fffc6fad816cf"
+  },
+  {
+   "seed": 1179,
+   "tags": [
+    "free_hit",
+    "wide_or_no_ball",
+    "early_chase"
+   ],
+   "winner": 0,
+   "reason": "1 wickets",
+   "runs": [
+    141,
+    142
+   ],
+   "sha256": "6e631b94703efe0b9d34f8ea60d3a9333fa39e95fd97bd4d2e70858206f5042d"
+  },
+  {
+   "seed": 1215,
+   "tags": [
+    "free_hit",
+    "wide_or_no_ball",
+    "early_chase"
+   ],
+   "winner": 1,
+   "reason": "7 wickets",
+   "runs": [
+    106,
+    109
+   ],
+   "sha256": "23cdc36e928e3db76f24260616548fbcbcb59141ebd6f6d7256cc64f208c116e"
+  },
+  {
+   "seed": 1359,
+   "tags": [
+    "free_hit",
+    "wide_or_no_ball",
+    "early_chase"
+   ],
+   "winner": 0,
+   "reason": "5 wickets",
+   "runs": [
+    225,
+    227
+   ],
+   "sha256": "ebd79d676afaa89508ce70e401bc7241b77cd40193ca483031bb4b3e2196d9fe"
+  },
+  {
+   "seed": 1521,
+   "tags": [
+    "free_hit",
+    "wide_or_no_ball",
+    "early_chase"
+   ],
+   "winner": 1,
+   "reason": "3 wickets",
+   "runs": [
+    170,
+    172
+   ],
+   "sha256": "67e072f4f8b1837a0626ee32e6f54573f85e829c8268920d203d22b7395e4355"
+  },
+  {
+   "seed": 1748,
+   "tags": [
+    "free_hit",
+    "wide_or_no_ball",
+    "early_chase"
+   ],
+   "winner": 0,
+   "reason": "4 wickets",
+   "runs": [
+    141,
+    143
+   ],
+   "sha256": "eb9dbeaf4d37125f3195a7d93d9e557b32400e9b7ee69b5b57369c3ca526e3c2"
+  }
+ ],
+ "uncovered": []
+}

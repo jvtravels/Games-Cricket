@@ -14,7 +14,9 @@ jobs:
           --health-cmd "pg_isready -U boundary" --health-interval 5s --health-timeout 5s --health-retries 10
     defaults: { run: { working-directory: backend } }
     env:
+      ENVIRONMENT: local  # the app defaults to production (fail closed); tests run as local explicitly
       DATABASE_URL: postgresql+psycopg://boundary:boundary@localhost:5432/boundary_test
+      BOUNDARY_TEST_DATABASE_URL: postgresql+psycopg://boundary:boundary@localhost:5432/boundary_test
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v5
@@ -33,6 +35,75 @@ jobs:
       - run: npm ci
       - run: npm run typecheck
       - run: npx expo lint
+  web:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: apps/boundary } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/boundary/package-lock.json }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run check:colors
+      - run: npm run test:unit
+  e2e:
+    runs-on: ubuntu-latest
+    defaults: { run: { working-directory: apps/boundary } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/boundary/package-lock.json }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm run build:web
+      - run: npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: playwright-results, path: apps/boundary/test-results }
+  e2e-api:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env: { POSTGRES_USER: boundary, POSTGRES_PASSWORD: boundary, POSTGRES_DB: boundary_e2e }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U boundary" --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      ENVIRONMENT: test
+      DATABASE_URL: postgresql+psycopg://boundary:boundary@localhost:5432/boundary_e2e
+      API_URL: http://127.0.0.1:8000
+      CORS_ORIGINS: http://localhost:4173
+      E2E_SEED: ${{ github.workspace }}/e2e-seed.json
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with: { version: "0.14.0", prune-cache: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: apps/boundary/package-lock.json }
+      - name: Start API (migrates the empty database, local signing keys, test environment only)
+        working-directory: backend
+        run: |
+          uv sync --frozen
+          nohup uv run python -m dev.server --port 8000 > ../api.log 2>&1 &
+          for i in $(seq 1 40); do curl -sf http://127.0.0.1:8000/health/ready && break; sleep 1; done
+          curl -sf http://127.0.0.1:8000/health/ready
+      - name: Seed two clubs and two auctions
+        working-directory: backend
+        run: uv run python -m dev.e2e_seed "$E2E_SEED" --live
+      - name: Build web against the local API
+        working-directory: apps/boundary
+        run: |
+          npm ci
+          EXPO_PUBLIC_E2E=1 EXPO_PUBLIC_API_URL=http://localhost:8000 EXPO_PUBLIC_DEV_TOKEN=$(python3 -c "import json,os;print(json.load(open(os.environ['E2E_SEED']))['alice_token'])") npm run build:web
+      - working-directory: apps/boundary
+        run: npx playwright install --with-deps chromium
+      - working-directory: apps/boundary
+        run: npm run e2e:api
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: playwright-api-results, path: "apps/boundary/test-results\napi.log" }
   reference:
     runs-on: ubuntu-latest
     steps:

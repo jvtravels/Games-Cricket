@@ -1,0 +1,129 @@
+import type { CSSProperties, ReactNode } from "react";
+import { FrameCtx, Phone as AppPhone } from "../../../../apps/boundary/src/ui/kit";
+
+
+/* Boundary "Floodlight", third pass: ink black, electric cobalt, amber, coral red, one seam motif.
+   Scoped under .bp so it cannot leak into neighbouring storyboards.
+   Class .serif is kept as a name only; it now means the condensed display face. */
+const CSS = `
+.bp{--paper:#0B0C12;--card:#14161F;--ink:#F2F4FA;--muted:#9AA1B8;--line:#262B40;--pitch:#3D63F5;--on-pitch:#FFFFFF;--pitch-t:#8FB0FF;--pitch-x:#B7CBFF;--pitch-d:#1B2557;--field:#1A1F33;--chip2:#232842;--ball:#D93A26;--ball-t:#FF8A78;--bail:#FFB020;--sky:#8FB0FF;
+ font-family:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:var(--paper);box-sizing:border-box;line-height:1.35}
+.bp *{box-sizing:border-box}
+.bp .serif{font-family:"Avenir Next Condensed","Roboto Condensed","Arial Narrow","Helvetica Neue",sans-serif;letter-spacing:0;font-stretch:condensed}
+.bp .num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
+.bp .card{background:var(--card);border:1px solid var(--line);border-radius:6px}
+.bp .raise{background:var(--card);border:1px solid var(--line);border-radius:6px;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.bp .glow{border-color:var(--pitch);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 0 1px var(--pitch),0 0 24px rgba(61,99,245,.35)}
+.bp .lbl{font-size:12px;color:var(--muted);font-weight:600}
+.bp .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:6px;font-weight:700;font-size:15px;border:1.5px solid transparent;cursor:pointer}
+.bp .btn.p{background:var(--pitch);color:var(--on-pitch)}
+.bp .btn.s{background:transparent;border-color:var(--line);color:var(--ink)}
+.bp .btn.g{background:transparent;color:var(--pitch-t);padding:0 10px}
+.bp .chip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:600;background:transparent;border:1px solid var(--line);color:var(--ink)}
+.bp .chip.live{background:var(--ball);border-color:var(--ball);color:#fff}
+.bp .chip.warn{border-color:var(--bail);color:var(--bail)}
+.bp .chip.gate{border-style:dashed;color:var(--muted)}
+.bp .row{display:flex;align-items:center}
+.bp .div{height:0;border-top:1.5px dashed var(--bail);opacity:.5}
+.bp table{border-collapse:collapse;width:100%}
+.bp th{font-size:12px;color:var(--muted);text-align:right;padding:8px 10px;font-weight:600}
+.bp td{padding:11px 10px;text-align:right;border-top:1px solid var(--line);font-size:14px}
+.bp th:first-child,.bp td:first-child,.bp th:nth-child(2),.bp td:nth-child(2){text-align:left}
+`;
+
+export function Bp({ children, style, className = "" }: { children: ReactNode; style?: CSSProperties; className?: string }) {
+  return (
+    <div className={`bp ${className}`} style={style}>
+      <style>{CSS}</style>
+      {children}
+    </div>
+  );
+}
+
+export const Logo = ({ light = false }: { light?: boolean }) => (
+  <div className="row serif" style={{ gap: 8, fontWeight: 800, fontSize: 22, color: light ? "var(--ink)" : "var(--ink)" }}>
+    <svg width="26" height="26" viewBox="0 0 26 26" aria-hidden><circle cx="13" cy="13" r="12" fill="var(--ball)" /><path d="M4 8c6 3 12 3 18 0M4 18c6-3 12-3 18 0" stroke="#fff" strokeWidth="1.5" fill="none" strokeDasharray="2 2.5" /></svg>
+    Boundary
+  </div>
+);
+
+// Currency marks: CR is a cobalt milled coin with a stamped C, amounts use Indian grouping (square family), Coins is an amber round coin with a stamped C.
+// Flat lit mini versions of Credit3 and Coin3 so the chip and the 3D object read as the same thing.
+export const GemMark = ({ s = 18 }: { s?: number }) => (
+  <svg width={s} height={s} viewBox="0 0 24 24" aria-hidden style={{ flex: "none" }}>
+    <circle cx="12" cy="12" r="11" fill="#2C47B8" />
+    <circle cx="12" cy="12" r="11" fill="none" stroke="#8FB0FF" strokeWidth="1" strokeDasharray="1.400 1.600" />
+    <circle cx="12" cy="12" r="8.200" fill="#3D63F5" stroke="#B7CBFF" strokeOpacity=".7" strokeWidth="1" />
+    <path d="M14.800 9.200a3.600 3.600 0 100 5.600" fill="none" stroke="#F2F4FA" strokeWidth="1.900" strokeLinecap="round" />
+    <path d="M5.500 8.500A8 8 0 0112 4" fill="none" stroke="#fff" strokeOpacity=".5" strokeWidth="1.200" strokeLinecap="round" />
+  </svg>
+);
+export const CoinMark = ({ s = 18 }: { s?: number }) => (
+  <svg width={s} height={s} viewBox="0 0 24 24" aria-hidden style={{ flex: "none" }}>
+    <defs><radialGradient id="cm1" cx="32%" cy="26%" r="85%"><stop offset="0" stopColor="#FFF0B8" /><stop offset=".45" stopColor="#FFB020" /><stop offset="1" stopColor="#8A5600" /></radialGradient></defs>
+    <circle cx="12" cy="12" r="11" fill="url(#cm1)" /><circle cx="12" cy="12" r="8" fill="none" stroke="#8A5600" strokeOpacity=".6" strokeWidth="1.200" />
+    <path d="M14.800 9.200a3.600 3.600 0 100 5.600" fill="none" stroke="#6A4000" strokeWidth="1.800" strokeLinecap="round" />
+  </svg>
+);
+const inr = (v: string | number) => { const n = typeof v === "number" ? v : /^[\d,]+$/.test(v) ? Number(v.replace(/,/g, "")) : NaN; return Number.isFinite(n) ? n.toLocaleString("en-IN") : String(v); };
+export const Cr = ({ v, big }: { v: string | number; big?: boolean }) => (
+  <span className="chip num" style={{ background: "transparent", border: "1px solid var(--line)", height: big ? 34 : 28, fontSize: big ? 14 : 12, gap: 6, paddingLeft: 6, whiteSpace: "nowrap", flex: "none" }} aria-label={`${v} credits`}>
+    <GemMark s={big ? 22 : 18} />CR {inr(v)}
+  </span>
+);
+export const Coins = ({ v, big }: { v: string | number; big?: boolean }) => (
+  <span className="chip num" style={{ background: "transparent", border: "1px solid var(--line)", color: "var(--bail)", height: big ? 34 : 28, fontSize: big ? 14 : 12, gap: 6, paddingLeft: 6, whiteSpace: "nowrap", flex: "none" }} aria-label={`${v} club coins`}>
+    <CoinMark s={big ? 22 : 18} />Coins {v}
+  </span>
+);
+
+export const TABS = ["Home", "Market", "Squad", "Leagues", "Club"] as const;
+const ICON: Record<string, string> = {
+  Home: "M3 11l9-7 9 7v9a1 1 0 01-1 1h-5v-6H9v6H4a1 1 0 01-1-1z",
+  Market: "M4 7h16l-1 12H5zM8 7a4 4 0 018 0",
+  Squad: "M8 11a3 3 0 100-6 3 3 0 000 6zm8 0a3 3 0 100-6 3 3 0 000 6zM2 20c0-3 3-5 6-5s6 2 6 5M14 15c3 0 8 1 8 5",
+  Leagues: "M7 4h10v5a5 5 0 01-10 0zM12 14v4M8 20h8",
+  Club: "M12 3l8 3v6c0 5-4 8-8 9-4-1-8-4-8-9V6z",
+};
+export const Icon = ({ n, c = "currentColor" }: { n: string; c?: string }) => (
+  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="1.8" strokeLinejoin="round" strokeLinecap="round" aria-hidden><path d={ICON[n]} /></svg>
+);
+
+export function DeskNav({ active }: { active: (typeof TABS)[number] | "" }) {
+  return (
+    <header className="row" style={{ height: 68, padding: "0 40px", background: "var(--card)", borderBottom: "1px solid var(--line)", gap: 40 }}>
+      <Logo />
+      <nav className="row" style={{ gap: 4, flex: 1 }} aria-label="Primary">
+        {TABS.map((t) => (
+          <span key={t} className="row" style={{ gap: 8, height: 68, padding: "0 16px", fontWeight: 700, fontSize: 15, color: t === active ? "var(--pitch-t)" : "var(--muted)", borderBottom: t === active ? "3px solid var(--pitch)" : "3px solid transparent" }}>
+            <Icon n={t} />{t}
+          </span>
+        ))}
+      </nav>
+      <div className="row" style={{ gap: 8 }}><Cr v="400" big /><Coins v="250" big /></div>
+      <div style={{ width: 38, height: 38, borderRadius: 38, background: "var(--pitch)", color: "var(--on-pitch)", display: "grid", placeItems: "center", fontWeight: 800 }} aria-label="Manager profile">HK</div>
+    </header>
+  );
+}
+
+// Design-only boards use the production phone shell (header, title row, tab bar), so they cannot drift from the app.
+export function Phone({ active, title, children, noTabs, sub, header }: { header?: ReactNode; active: (typeof TABS)[number] | ""; title?: string; sub?: string; children: ReactNode; noTabs?: boolean }) {
+  return (
+    <FrameCtx.Provider value={FRAME}>
+      <div style={{ width: 390, height: 844, overflow: "hidden", position: "relative", background: "#0B0C12", border: "1px solid #2A2D3A" }}>
+        <AppPhone active={active} title={title} sub={sub} noTabs={noTabs} header={header}>{children}</AppPhone>
+      </div>
+    </FrameCtx.Provider>
+  );
+}
+const FRAME = { w: 390, h: 844 };
+
+export const Meter = ({ v, max = 100, color = "var(--pitch)" }: { v: number; max?: number; color?: string }) => (
+  <div style={{ height: 6, borderRadius: 6, background: "var(--field)", overflow: "hidden" }}><div style={{ width: `${(v / max) * 100}%`, height: "100%", background: color }} /></div>
+);
+export const Stat = ({ l, v, s }: { l: string; v: ReactNode; s?: string }) => (
+  <div><div className="lbl">{l}</div><div className="serif num" style={{ fontSize: 28, fontWeight: 800 }}>{v}</div>{s && <div style={{ fontSize: 12, color: "var(--muted)" }}>{s}</div>}</div>
+);
+export const Avatar = ({ n, s = 40 }: { n: string; s?: number }) => (
+  <div style={{ width: s, height: s, borderRadius: s, background: "var(--field)", color: "var(--pitch-x)", display: "grid", placeItems: "center", fontWeight: 800, fontSize: s * 0.36, flex: "none" }} aria-hidden>{n.split(" ").map((x) => x[0]).join("")}</div>
+);

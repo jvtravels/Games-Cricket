@@ -1,0 +1,85 @@
+test_id,requirement,level,check,status
+T93,GX-02,e2e,"New account completes: read max-bid/escrow explainer, compare a target, preview a league fee; no payment screen or login-streak gate appears in the flow.",defined-not-run
+T94,GX-04,auto,Weekly eligibility uses server clock; skipping 3 weeks yields the same eligibility as 1 week (no compounding); client time skew of +/-1 day changes nothing.,defined-not-run
+T95,GX-05,auto,Seasonal targets can be set and cleared; an inactive club earns no penalty and the objective never alters any engine input (golden match hash unchanged).,defined-not-run
+T96,GX-09,sim,"Across youth, veteran, budget and specialist archetypes, no archetype wins >60% head-to-head and no single attribute explains >50% of win variance in the sim report.",defined-not-run
+T97,R-01,auto,Club creation grants exactly 400 CR and 250 Coins as two balanced ledger entries and an 18-player starter; replaying the same creation key grants nothing twice.,defined-not-run
+T98,R-02,auto,"Starter generator over 10,000 seeds: role mix is exactly 2/1/1/1/2/3/5/3, rating 64-80, age 18-34, potential=min(99,rating+2..16), retirement 35-41.",defined-not-run
+T99,R-03,auto,"API rejects rosters outside 16-22, an XI with duplicates, <1 keeper or <5 usable bowlers, and Impact nominees inside the XI; academy cover cannot be listed.",defined-not-run
+T100,R-04,auto,"Peer auction ends at 2h, system lot at 24h; reserve <10 or >1000 CR rejected for peer, <40 CR rejected for feeder.",defined-not-run
+T101,R-09,auto,Release pays 0 CR; releasing a listed/locked player or one that breaks minimum roster/legal XI returns 409; released player ID is never reused.,defined-not-run
+T102,R-13,sim,"Supply quota over 52 cycles stays within fraction .15-.65, <=60% of available slots, min 1 when eligible; integer rounding never exceeds free slots.",defined-not-run
+T103,R-14,auto,"Engine golden: 120 legal balls, 10 wickets, chase stops at target, 6 legal balls/over, bowler <=24 balls, no consecutive overs, phases 1-6/7-15/16-20.",defined-not-run
+T104,R-15,auto,Two commands in one over window: latest valid revision before the deadline applies; a late command is stored as a saved plan; Impact allowed once per team.,defined-not-run
+T105,R-17,auto,"Playoff brackets: 4 teams top2 final; 6/8/10 top4 with 1v4, 2v3, final; knockout tie triggers bounded Super Over then replay fallback; league ties share points.",defined-not-run
+T106,R-18,auto,"Fee pilot values accepted only from {5,10,15}; default 10 only when the affordability flag is approved; no prize pool is created; fee never purchasable.",defined-not-run
+T107,R-19,auto,Win/loss/tie pays 30/15/20 Coins once per fixture per club; 3rd reward inside 24h and 11th inside 7d pay 0; windows are rolling.,defined-not-run
+T108,R-20,auto,Rank reward tables for 4/6/8/10 leagues pay exactly the listed Coins; champion then runner-up then table order; capped total per policy version.,defined-not-run
+T109,R-21,auto,Catalogue prices equal 250/200/400/500/800 and quarter drops 350/650; duplicate purchase rejected; no item alters engine input.,defined-not-run
+T110,R-22,auto,"With the starter-resale flag on, listing a starter player inside 28 days returns a reason code; legal release stays allowed; flag off allows listing.",defined-not-run
+T111,R-23,sim,"Report compares 364d vs 8-12 week game-year on development, retirement and supply; flag stays off until the report is approved.",defined-not-run
+T112,R-24,auto,"Auto toss: spin pitch winner bats first, other pitches field first; player-choice toss requires a new engine version and does not alter V3 replay.",defined-not-run
+T113,ID-04,e2e,"Signup captures consent, age gate, language and timezone; underage path blocked; public profile payload contains no email, precise location or balances.",defined-not-run
+T114,ID-05,auto,Owner GET returns account and wallet; visitor GET returns public fields only; contract test fails if a private field appears.,defined-not-run
+T115,ID-08,gated,Milestone XP and 28-day recurring achievements grant once per period; levels never affect engine input; no purchase path grants XP.,defined-not-run
+T116,MK-02,e2e,"Market dashboard shows closing-soon, watched, role-fit and trends from real data; no paid placement field exists; empty/loading/stale states render.",defined-not-run
+T117,MK-03,e2e,Auction detail renders every listed field; closed auction becomes read-only; own max bid never present in payload.,defined-not-run
+T118,MK-04,e2e,Compare 2-3 players plus an own replacement on identical scales; selecting a 4th is blocked with a message.,defined-not-run
+T119,MK-05,auto,Squad-fit returns the role gap first and 2-3 reasons including one limitation; never suggests a sold or invalid player.,defined-not-run
+T120,MK-07,auto,Price history returns real prior sales only; player with none shows unavailable; historical snapshot unchanged after later training or retirement.,defined-not-run
+T121,MK-15,auto,Transfer receipt has immutable ID and snapshot; gross-fee=net; buyer debit and reservation release reconcile to ledger with zero difference.,defined-not-run
+T122,MK-16,auto,"Transfer review reports cost, days held, attribute delta, appearances; no profit figure unless the player was actually sold.",defined-not-run
+T123,MK-18,e2e,Activity strip shows only public price/time events; low-motion mode removes animation; payload scan finds no private max or strategy.,defined-not-run
+T124,SQ-01,e2e,"Squad shows role counts, availability reason, skills, age, growth; filter and sort by role, age, rating, development work.",defined-not-run
+T125,SQ-02,auto,"Squad health flags missing keeper, thin bowling depth and nearing retirement with a market link; recommendation is dismissable.",defined-not-run
+T126,SQ-04,e2e,Reorder XI via drag and via up/down buttons; unsaved badge shows; duplicate ID rejected on save.,defined-not-run
+T127,SQ-06,auto,"Recommended XI is always legal, excludes sold/retired players, lists trade-offs and is editable before save.",defined-not-run
+T128,SQ-07,gated,Captain/vice and keeper selection validate; no engine effect until the calibrated engine version is flagged on; golden hash unchanged while off.,defined-not-run
+T129,SQ-08,auto,Bowling plan preview rejects plans exceeding 24 balls/bowler or needing consecutive overs; death reserve quota is respected.,defined-not-run
+T130,SQ-09,auto,Availability state machine covers owned/listed/pending/retired/emergency/locked; each state returns one reason; no duplicate IDs.,defined-not-run
+T131,PC-04,sim,Report compares 364d/84d/56d ageing cadences on retirement and market availability; decision recorded before any change.,defined-not-run
+T132,PC-08,gated,Mentoring pairs one veteran and one youth per cycle; growth never exceeds the global cap; non-owned or retired players rejected.,defined-not-run
+T133,MT-02,auto,"With the 60s prep flag on, lineup edits are accepted until lock and rejected after; invalid or missing lineup falls back to a legal one with reason.",defined-not-run
+T134,MT-04,e2e,"Match centre shows score, overs, target, rates, batters, bowler, last balls, phase and server deadline; no ad slot renders during decisions.",defined-not-run
+T135,MT-08,auto,Innings break window is 20s server-timed; a second-innings plan after expiry is ignored and default is used.,defined-not-run
+T136,MT-14,e2e,"Result screen shows margin, winner or tie, reward eligibility and replay link; tie and no-result states render.",defined-not-run
+T137,MT-16,gated,"Matchup and form effects are off by default; enabling needs a new engine version, golden tests and a balance report.",defined-not-run
+T138,TP-01,auto,Four presets normalise to legal engine intents; adaptive baseline produces the unchanged V3 golden result.,defined-not-run
+T139,TP-02,auto,Per-phase batting/bowling defaults and chase/defend strategies save and load; simple mode needs no conditions.,defined-not-run
+T140,TP-08,auto,Preview uses labelled sample situations; response contains no real future ball or seed; shows which rule fired.,defined-not-run
+T141,TP-09,sim,Paired-seed live vs offline test shows no statistically supported advantage beyond the agreed margin; failing report blocks release.,defined-not-run
+T142,TP-10,auto,Playbook selection persists across devices; selling a referenced player flags the plan and applies a role-based fallback.,defined-not-run
+T143,MI-08,gated,Analytics returns trends with explicit denominators; no-data state shown instead of zero.,defined-not-run
+T144,MI-09,auto,Season averages exclude tutorial and practice matches; transfer review counts only matches during ownership.,defined-not-run
+T145,LG-02,auto,"League creation validates 2-50 char moderated name, capacity 4/6/8/10, 1/2/3/7 rounds per week; fee shown before commit; commissioner cannot set arbitrary fee.",defined-not-run
+T146,LG-03,e2e,"Discover filters capacity, frequency, fee, friends; private league invisible without code; join previews rules and wallet impact.",defined-not-run
+T147,LG-09,auto,League starts only when full and all fee holds settle; every pair created exactly once with a distinct fixture ID; rule edits after start rejected.,defined-not-run
+T148,LG-10,e2e,League tabs render; table P/W/L/T/NRR/Pts with tiebreak legend; own row highlighted with non-colour marker.,defined-not-run
+T149,LG-15,e2e,"Calendar groups overlaps, localises across a DST change, shows reschedule reasons; cancelled fixture shows no active CTA.",defined-not-run
+T150,LG-16,auto,"Member lists page by cursor; search and sort work at 10,000 members; no per-account participation limit; rate limit only on abuse thresholds.",defined-not-run
+T151,LG-17,auto,"Friendly lobby needs mutual consent, expires, shows declined/blocked state, and awards no ranked or reward value.",defined-not-run
+T152,EC-01,sim,"Fee simulation at 5/10/15 CR is reported against the guardrails before the flag is enabled; fee burned, no pool, no purchase path.",defined-not-run
+T153,EC-08,auto,System lots burn CR; supply respects R-13; peer fee integer rounding reconciles; no fake bidders exist.,defined-not-run
+T154,EC-11,gated,Reward order is event timestamp then stable ID; same-purpose caps apply; transfers or memberships do not reset caps.,defined-not-run
+T155,EC-13,auto,Dormant assets are reported separately and never seized; deleted-account tombstone applies only after the approved retention period.,defined-not-run
+T156,EC-14,auto,Nightly reconciliation finds zero ledger/hold mismatch; refund posts a compensating entry; uncertain charge freezes the mutation until recovery.,defined-not-run
+T157,MN-01,e2e,"Complete the competitive loop with zero purchases; no ad renders during bid, decision, checkout or confirmation.",defined-not-run
+T158,MN-05,gated,"Sponsored cosmetics are labelled, reportable, disabled by default and carry no engine effect.",defined-not-run
+T159,MN-06,gated,"Promotion screen returns unavailable while the flag is off; no real-value reward is tied to participation, fees or purchases.",defined-not-run
+T160,MN-07,rev,"Business validation review lists infra cost, opt-in rates, payer/non-payer parity and support burden; contains no revenue projection from synthetic agents.",defined-not-run
+T161,CL-01,e2e,"Club hub shows crest, profile, achievements, wallet, records, trophies, shop and settings; visitors see no owner-only controls.",defined-not-run
+T162,CL-05,auto,Win% = wins/(wins+losses+ties); zero denominator renders a dash; practice and cancelled matches excluded.,defined-not-run
+T163,CL-06,auto,Records: biggest win by runs and by wickets separate; a tie breaks a win streak; equal records keep the earliest.,defined-not-run
+T164,CL-07,auto,Timeline lists each real event once in order; financial detail only for the owner.,defined-not-run
+T165,CL-10,e2e,Settings persist across reload; reduced motion and large text apply; delete-account requires re-authentication.,defined-not-run
+T166,CL-11,gated,Reputation and level unlock only cosmetics or titles; engine golden hash unchanged.,defined-not-run
+T167,SO-02,auto,Invite token is scoped and expiring; blocked users cannot be targeted; share card excludes private opponent data.,defined-not-run
+T168,SO-03,gated,Head-to-head counts official W/L/T only; no rival is shown without a real match history.,defined-not-run
+T169,SO-04,gated,"Challenge needs mutual consent, expires, respects blocks and is rate-limited.",defined-not-run
+T170,SO-05,e2e,"Activity feed is owner-scoped, filterable, read-state persists; expired resource deep link opens the historical receipt.",defined-not-run
+T171,SO-09,gated,"Chat stays disabled until age controls, mute/block/report, rate limits and moderation exist; auction flow works without it.",defined-not-run
+T172,EXP-01,gated,Supporter tiers derive only from earned milestones; no purchase path; no invented follower counts.,defined-not-run
+T173,EXP-02,gated,Stadium tiers are cosmetic and equippable; every club has a default; engine hash unchanged.,defined-not-run
+T174,EXP-03,gated,Pitch selection stays within competition rules; ranked uses neutral or symmetric pitch; both sides see conditions together.,defined-not-run
+T175,EXP-04,gated,Academy intake is capped per period; role-fit scouting shown; no unlimited supply.,defined-not-run
+T176,NF-12,rev,"Signed checklist for accessibility, privacy, age, content and asset licensing exists before purchases or ads are enabled; no compliance claim without it.",defined-not-run
