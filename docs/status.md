@@ -1682,6 +1682,8 @@ Founder: "do it please" (content moderation: filter offensive names, report user
   - ruff clean; mypy: no issues in 115 files; OpenAPI check exit 0;
   - web: tsc exit 0, 47 unit tests passed, expo lint 0 errors, colour check passed.
   - Local browser check (local API and web): created a playbook (became the default), duplicated it, no console errors. The live and result panels were not seen in the browser; they are covered by API tests.
+  - Follow-up (branch `feat/playbooks-e2e`): two API tests for kick-off selection (opponent over league over default, and default alone); playbook and golden tests 42 passed. New dev-only seed option `dev.e2e_seed --live --playbook` (turns the flag on in that local database only). Local browser check of a real live match: the live "Your playbook" card listed rule 2 firing in overs 4, 7 and 8; after the match the result "Playbook actions" panel listed every action with rule, over and bowler. No console errors.
+  - Copy fix: the first matching rule decides each choice (batting approach, bowling approach, bowler, Impact) separately, so one over can show two actions. The editor now says so.
 - Risks:
   - "cautious" at −4.2 pp sits near the gate;
   - the Impact rules (−3.7) inherit the v7 automatic-swap cost noted under overseas;
