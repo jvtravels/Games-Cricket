@@ -69,6 +69,7 @@ export const S: Record<string, Entry> = {
   s44: { name: "Earn Coins", C: S44Earn, group: "Club" },
   s45: { name: "Offers", C: S45Promotions, group: "Club" },
   s46: { name: "Claim voucher", C: S46Claim, group: "Club" },
+  notifications: { name: "Notifications", C: () => null, group: "Home" },
   s07: { name: "Activity", C: S07Activity, group: "Club" },
   s39: { name: "Club history", C: S39ClubHistory, group: "Club" },
   // Server only (no prototype screen): without a backend the route shows "Not available yet".
@@ -100,7 +101,7 @@ const RULES: [RegExp, string | ((cur: string) => string | null)][] = [
   [/Table|Standings/i, "s27"], [/Calendar|Fixtures/i, "s26"], [/Bracket|Playoffs?/i, "s28"], [/Season/i, "s25"],
   [/Wallet|Balance/i, "s41"], [/Shop|Cosmetics/i, "s42"], [/Buy (credits|CR)|Credit packs/i, "s43"], [/Earn/i, "s44"],
   [/Offers|Promotions/i, "s45"], [/Claim/i, "s46"], [/Settings/i, "s47"], [/Support|Help/i, "s48"],
-  [/Activity|Notifications|Inbox/i, "s07"], [/History|Trophies/i, "s39"],
+  [/Notifications|Inbox/i, "notifications"], [/Activity/i, "s07"], [/History|Trophies/i, "s39"],
   [/CR \d+/, (c) => (c === "market" ? "s09" : null)],
   [/(Karlsen|Salgado|Nandal|Vela|Okonjo|Okafor|Brandt|Reyes)/, (c) => (c === "market" || c === "s14" ? "s09" : c === "squad" || c === "s18" || c === "s19" ? "s16" : null)],
 ];

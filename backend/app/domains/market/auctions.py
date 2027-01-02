@@ -264,7 +264,7 @@ def place_bid(conn: Connection, club_id: UUID, auction_id: UUID, max_lakh: int,
                         "bid_count": upd.bid_count, "revision": upd.revision})
     if prior is not None and prior != leader:
         outbox_add(conn, topic=f"club:{prior}", kind="bid.outbid", resource_id=str(auction_id),
-                   payload={"auction_id": str(auction_id)})
+                   payload={"auction_id": str(auction_id), "end_at": upd.end_at.isoformat()})
     if leader == club_id and prior != club_id and price_override is None:
         notify(conn, [club_id], "bid.leading", auction_id, price_lakh=price)
     if upd.extended:  # anti-snipe moved the deadline: tell everyone following except the bidder

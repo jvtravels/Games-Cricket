@@ -8,7 +8,7 @@ import { useGame, lineupIssues } from "../store";
 import { navigate } from "../nav";
 
 const KITS = ["cobalt", "sky", "ivory", "slate", "amber", "teal"];
-const go = { onWallet: () => navigate("s41"), onActivity: () => navigate("s07") };
+const go = { onWallet: () => navigate("s41"), onActivity: () => navigate("notifications") };
 
 /** The shared mobile header, fed by the server when an API is configured and by the local game otherwise. */
 export function PhoneHeader({ level1 = false }: { level1?: boolean }) {
