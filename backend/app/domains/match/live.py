@@ -25,6 +25,7 @@ from app.domains.leagues.season_run import (
     _no_contest,
     _team,
     advance_season,
+    impact_off,
     record_result,
 )
 from app.domains.match import conditions, policy
@@ -54,7 +55,9 @@ def start_live(conn: Connection, f: Any) -> str:
     plans = [plan_for_engine(conn, f["home_club_id"]), plan_for_engine(conn, f["away_club_id"])]
     seed = secrets.token_hex(16)
     version = new_match_version(conn)
-    origin = {"home": home, "away": away, "plans": plans, "pitch": f.get("pitch")}
+    origin: dict[str, Any] = {"home": home, "away": away, "plans": plans, "pitch": f.get("pitch")}
+    if impact_off(conn, f["season_id"], version):
+        origin["impact"] = False
     try:
         _build(origin, str(f["id"]), seed, f["stage"] != "league", version=version)
     except ValueError:

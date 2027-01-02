@@ -184,3 +184,45 @@ def test_v7_auto_impact_evidence_keeps_the_flag_off() -> None:
     assert w / d < 0.50, f"auto impact now wins {w}/{d} vs no swap: re-run the evidence before enabling the flag"
     w, d = _wins({**adaptive, "impact": "auto"}, {**adaptive, "impact": "auto"}, e7)
     assert 0.45 <= w / d <= 0.55, f"auto vs auto side symmetry {w}/{d}"
+
+
+def test_v8_keeps_the_balance_gates() -> None:
+    """v8 (spec 16: adaptive bowling that reads the match, part-timers, captaincy, spin all-rounders, refitted
+    wickets). Same gates as v7, plus the stronger squad still usually wins but not always."""
+    from app.engine.v8 import engine as e8
+    adaptive = {"bat": "adaptive", "bowl": "adaptive"}
+    w, d = _wins(adaptive, adaptive, e8)
+    assert 0.45 <= w / d <= 0.55, f"v8 side symmetry {w}/{d}"
+    for name, plan in {"always_attack": {"bat": "attack", "bowl": "attack"},
+                       "always_safe": {"bat": "safe", "bowl": "defend"},
+                       "balanced": {"bat": "balanced", "bowl": "balanced"},
+                       "defend_only": {"bat": "adaptive", "bowl": "defend"}}.items():
+        w, d = _wins(plan, adaptive, e8)
+        assert w / d < 0.56, f"v8 {name} wins {w}/{d} vs adaptive"
+    w, d = _phase_script_wins(e8)
+    assert w / d < 0.56, f"v8 phase script wins {w}/{d}"
+    w = d = 0
+    for seed in range(N):
+        for swap in (False, True):
+            strong = {"id": "A", "name": "A", "players": _boost(e8.squad("A", seed), 5)}
+            weak = {"id": "B", "name": "B", "players": e8.squad("B", seed)}
+            order = (weak, strong) if swap else (strong, weak)
+            m = e8.new_match(f"q{seed}{swap}", order[0], order[1], 20_000 + seed)
+            e8.play(m)
+            if m["winner"] is None:
+                continue
+            d += 1
+            w += order[m["winner"]]["id"] == "A"
+    assert 0.58 <= w / d <= 0.90, f"v8 stronger squad won {w}/{d}"
+
+
+def test_v8_auto_impact_helps_the_club_that_uses_it() -> None:
+    """v8 moves the automatic swap to the second innings (measured 2027-01-02, 500 seed pairs, sides swapped):
+      auto swap vs never swapping: 500/984 = 50.8% (v7: 45.3%)   auto vs auto: 495/987 = 50.2%
+    So on v8 the saved 'auto' choice may reach matches. Fails if the swap ever hurts its user again."""
+    from app.engine.v8 import engine as e8
+    adaptive = {"bat": "adaptive", "bowl": "adaptive"}
+    w, d = _wins({**adaptive, "impact": "auto"}, {**adaptive, "impact": "manual"}, e8)
+    assert w / d >= 0.50, f"v8 auto impact wins only {w}/{d} vs no swap"
+    w, d = _wins({**adaptive, "impact": "auto"}, {**adaptive, "impact": "auto"}, e8)
+    assert 0.45 <= w / d <= 0.55, f"v8 auto vs auto side symmetry {w}/{d}"

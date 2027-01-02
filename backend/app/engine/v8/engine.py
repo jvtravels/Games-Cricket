@@ -3,7 +3,8 @@ effect can be measured alone (dev/engine_v8_evidence.py); all switches are on in
 - SPIN_BY_TYPE: a spin-bowling all-rounder bowls as a spinner (shot handling, spin pitch, auto choice). v7 used the role.
 - FREE_HIT_RUN_OUTS: on a free hit a batter can still be run out (v7 removed every wicket, including run outs).
 - CAPTAINCY: the captain (or vice-captain when the captain is not playing) steadies the XI under pressure: a bounded
-  composure nudge from the leader's own composure, fixed at kick-off (the rule in app/engine/captaincy.py).
+  composure nudge from the leader's own composure, fixed at kick-off (same rule as app/engine/captaincy.py, copied
+  here so the engine imports only the standard library).
 - PART_TIMERS: a batter with bowling 30+ may bowl (same 4-over cap). The XI still needs five frontline bowlers, and
   the automatic choice only turns to a part-timer when its score says so (in practice almost never).
 - ADAPTIVE_BOWLING: "adaptive" bowling now reads the match (new ball, death overs, the chase rate).
@@ -17,7 +18,8 @@ effect can be measured alone (dev/engine_v8_evidence.py); all switches are on in
   manager's saved Super Over picks (three batters and a bowler) when they are still legal, and records every ball
   as an event for the scorecard.
 - Calibration: WICKET_FACTOR .79 -> .77, TAIL_FACTOR .62 -> .40 (wicket weight once seven are down), SCORE_OFFSET .015 -> -.10.
-  600 matches: all out 16.0% (v7) -> about 9% (real 6.4%), first-innings mean 193.8 -> about 186 (real 186.5).
+  600 matches: all out 16.0% (v7) -> 7.5% (real 6.4%), first-innings mean 193.8 -> 188.2 (real 186.5).
+  Automatic Impact swap vs never swapping: 45.3% (v7) -> 50.8% (dev/engine_v8_evidence.py, 2027-01-02).
 
 Engine v7 (candidate): v6 plus player specialisations (spec section 7). v3 to v6 stay frozen.
 Change: players with the same rating now help in different situations. Each player gets up to two batting and two
