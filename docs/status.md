@@ -1735,6 +1735,8 @@ Branch `feat/engine-integrity` (based on `feat/global-standards`, because its mi
 - Rerun after merging the renumbered migrations and the overseas rule (2027-01-02): full backend suite 881 passed, 2 skipped (12m59s); alembic single head 0055 (now 0056 after playbooks took 0054); ruff clean; mypy no issues in 118 files; OpenAPI drift exit 0.
 - Risks: none to live matches (flag off; engines unchanged). The new property tests add about 3 minutes to the backend suite.
 - Rerun after merging playbooks (0054) and the region migration (2027-01-02): full backend suite 921 passed, 2 skipped (12m28s); ruff and mypy clean; OpenAPI unchanged. Then renumbered to 0057 after ad integrity took 0055.
+- CI fix (2027-01-02): two old tests failed by chance on GitHub (the same commit passed on the other run). `test_specialisations` measured the labelled share on one random 18-man squad (fails about 1.5% of the time; now squad plus 200 free agents). `test_staff_console` rate limit: a burst crossing a clock-minute boundary was not blocked (now sends a second burst). Both files: 9 passed.
+- CI fix 2 (2027-01-02): `tests/race/test_outbox_sequence_atomic_and_at_least_once` drained at most 50 batches of 20; with over 1000 events from earlier tests in the shared test database, its first event was reached only on the second drain and never retried (reproduced locally, same assertion). It now drains until empty in batches of 100. The CI e2e seed (`backend/dev/e2e_seed.py`) always listed the two weakest players and failed when a sale would unbalance the squad (ROSTER_INVALID); it now skips those. Seed run 6 times against a local test API: 6 seeded.
 - Rollback: revert the PR; `alembic downgrade 0056` removes the flag row.
 
 ## Match engine v8, spec 16 Phase B (2027-01-02)

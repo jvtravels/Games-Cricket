@@ -152,9 +152,9 @@ def test_outbox_sequence_atomic_and_at_least_once(engine: Engine) -> None:
             raise ConnectionError("down")
         got.append(ev.id)
 
-    def drain() -> None:  # the DB is shared across tests: other topics may fill a batch
-        for _ in range(50):
-            if outbox_dispatch(engine, flaky) == 0:
+    def drain() -> None:  # the DB is shared across tests: other topics may fill many batches (over 1000 events
+        for _ in range(2000):  # once the full live-match tests have run), so drain until a batch sends nothing
+            if outbox_dispatch(engine, flaky, limit=100) == 0:
                 break
 
     drain()  # first event fails, others sent

@@ -65,6 +65,9 @@ def test_denied_attempts_are_audited_and_rate_limited(client: TestClient, engine
     _setup(engine, None, flag=True)  # flag on, but this account is not staff
     codes = [client.get("/staff/v1/overview", headers=auth(tok)).status_code for _ in range(READS_PER_MINUTE + 1)]
     assert codes[:3] == [404, 404, 404]
+    # the limit is a fixed clock-minute window: if the burst crossed a minute boundary, the next burst fills one
+    if codes[-1] != 429:
+        codes += [client.get("/staff/v1/overview", headers=auth(tok)).status_code for _ in range(READS_PER_MINUTE + 1)]
     assert codes[-1] == 429
     with engine.begin() as c:
         denied = c.execute(text("select count(*) from staff_audit where account_id=:a and action='denied'"),
