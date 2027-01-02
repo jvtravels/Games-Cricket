@@ -4,6 +4,7 @@ import { api, ApiError, onWaking, setTokenProvider, type Me, type Roster, type W
 import { accessToken, signOut } from "../auth";
 import { forgetAgeConfirmation, settleAge } from "./age";
 import { useGame } from "../store";
+import { activeCurrency, setSavedRegion } from "../money";
 
 setTokenProvider(accessToken);
 
@@ -18,7 +19,8 @@ interface ServerState {
   refreshSquad: () => Promise<string | null>;
   refreshHome: () => Promise<string | null>;
   load: () => Promise<void>;
-  createClub: (name: string, city: string) => Promise<string | null>;
+  createClub: (name: string, city: string, country: string) => Promise<string | null>;
+  setRegion: (country: string, currency: string) => Promise<string | null>;
   clear: () => void;
 }
 
@@ -46,13 +48,26 @@ export const useServer = create<ServerState>((set, get) => ({
       set({ me, wallet, roster, status: "ready" });
     } catch (e) { set({ status: "error", error: msg(e) }); }
   },
-  createClub: async (name, city) => {
-    try { await api.createClub(name.trim(), city.trim()); await get().load(); return null; }
+  createClub: async (name, city, country) => {
+    try { await api.createClub(name.trim(), city.trim(), country); await get().load(); return null; }
     catch (e) { return msg(e); }
+  },
+  setRegion: async (country, currency) => {
+    try {
+      const r = await api.setRegion(country, currency);
+      const me = get().me;
+      if (me) set({ me: { ...me, country: r.country, currency: r.currency } });
+      return null;
+    } catch (e) { return msg(e); }
   },
 }));
 
 onWaking((waking) => useServer.setState({ waking }));
+// Money formatting follows the player's saved country and currency (region-v1).
+useServer.subscribe((s, prev) => { if (s.me !== prev.me) setSavedRegion(s.me); });
+
+/** The player's display currency; components using it redraw when the player changes it. */
+export const useCurrency = (): string => useServer((s) => activeCurrency(s.me));
 
 /** Sign out and forget this account on the device: server state, the offline copy, pending write intents and
  *  the signed-in flags. The next boot then starts at sign-in instead of calling the API without a session. */

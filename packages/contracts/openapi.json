@@ -1755,6 +1755,18 @@
             "title": "City",
             "type": "string"
           },
+          "country": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Z]{2}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
           "name": {
             "maxLength": 32,
             "minLength": 2,
@@ -4774,6 +4786,28 @@
               }
             ]
           },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
           "guest_notice": {
             "anyOf": [
               {
@@ -5687,7 +5721,7 @@
         "additionalProperties": false,
         "properties": {
           "timezone": {
-            "default": "Asia/Kolkata",
+            "default": "UTC",
             "title": "Timezone",
             "type": "string"
           }
@@ -6751,6 +6785,47 @@
           "expected_version"
         ],
         "title": "PutTactics",
+        "type": "object"
+      },
+      "RegionIn": {
+        "additionalProperties": false,
+        "description": "Country and display currency (region-v1). Display only: no amount changes, no exchange rates.",
+        "properties": {
+          "country": {
+            "pattern": "^[A-Z]{2}$",
+            "title": "Country",
+            "type": "string"
+          },
+          "currency": {
+            "pattern": "^[A-Z]{3}$",
+            "title": "Currency",
+            "type": "string"
+          }
+        },
+        "required": [
+          "country",
+          "currency"
+        ],
+        "title": "RegionIn",
+        "type": "object"
+      },
+      "RegionOut": {
+        "additionalProperties": false,
+        "properties": {
+          "country": {
+            "title": "Country",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          }
+        },
+        "required": [
+          "country",
+          "currency"
+        ],
+        "title": "RegionOut",
         "type": "object"
       },
       "ReleaseOut": {
@@ -13638,6 +13713,45 @@
           }
         },
         "summary": "Me Listings"
+      }
+    },
+    "/v1/me/region": {
+      "put": {
+        "description": "Set the player's country and display currency (region-v1). Setting the same value twice is harmless, so no\nIdempotency-Key is needed. Display only: it never touches the purse, the ledger or any other club.",
+        "operationId": "put_region_v1_me_region_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Region"
       }
     },
     "/v1/me/saved-searches": {

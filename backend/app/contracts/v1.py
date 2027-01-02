@@ -13,6 +13,8 @@ class Strict(BaseModel):
 class CreateClub(Strict):
     name: str = Field(min_length=2, max_length=32)
     city: str = Field(min_length=2, max_length=32)
+    # ISO 3166-1 alpha-2 (region-v1). Optional so an older web build keeps working; checked against the list.
+    country: str | None = Field(default=None, pattern=r"^[A-Z]{2}$")
 
 
 class NameCheck(Strict):
@@ -52,6 +54,8 @@ class Me(Strict):
     club: ClubOut | None
     guest_notice: GuestNotice | None = None
     age_confirmed: bool
+    country: str | None = None  # ISO 3166-1 alpha-2; null until the player picks one
+    currency: str | None = None  # ISO 4217, display only; the purse is the same number for everyone
 
 
 class AgeConfirmationIn(Strict):
@@ -59,6 +63,18 @@ class AgeConfirmationIn(Strict):
     model_config = ConfigDict(extra="forbid", strict=True)
     minimum_age: Literal[13]
     confirmed: Literal[True]
+
+
+class RegionIn(Strict):
+    """Country and display currency (region-v1). Display only: no amount changes, no exchange rates."""
+    model_config = ConfigDict(extra="forbid", strict=True)
+    country: str = Field(pattern=r"^[A-Z]{2}$")
+    currency: str = Field(pattern=r"^[A-Z]{3}$")
+
+
+class RegionOut(Strict):
+    country: str
+    currency: str
 
 
 class AgeConfirmationOut(Strict):
@@ -357,7 +373,7 @@ class SeasonOut(Strict):
 
 
 class PlayNow(Strict):
-    timezone: str = "Asia/Kolkata"
+    timezone: str = "UTC"
 
 
 class SeasonMember(Strict):

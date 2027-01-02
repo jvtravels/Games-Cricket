@@ -63,7 +63,7 @@ function SupportReports() {
         <p style={{ margin: 0, fontSize: 15 }}>{err}</p>
         <button type="button" onClick={() => setRound((n) => n + 1)} style={{ ...btn, marginTop: 8 }}>Try again</button>
       </div>}
-      {list && <p style={{ margin: 0, fontSize: 14, color: C.muted, ...num }}>{list.open_total === 0 ? "No open reports." : `${list.open_total.toLocaleString("en-IN")} open${list.open_total > list.items.length ? `, showing the oldest ${list.items.length}` : ""}.`}</p>}
+      {list && <p style={{ margin: 0, fontSize: 14, color: C.muted, ...num }}>{list.open_total === 0 ? "No open reports." : `${list.open_total.toLocaleString()} open${list.open_total > list.items.length ? `, showing the oldest ${list.items.length}` : ""}.`}</p>}
       {list && list.items.length > 0 && <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 8 }}>
         {list.items.map((r) => (
           <li key={r.id} style={{ background: C.panel, borderRadius: 6, padding: 12, display: "grid", gap: 6, boxShadow: "inset 0 1px 0 rgba(255,255,255,0.06)" }}>
@@ -254,16 +254,16 @@ function Console() {
           <>
             <Section title="Population">
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 8 }}>
-                <Stat label="Accounts" value={data.accounts.toLocaleString("en-IN")} />
-                <Stat label="Clubs" value={data.clubs.toLocaleString("en-IN")} />
-                <Stat label="Leagues" value={data.leagues.toLocaleString("en-IN")} />
+                <Stat label="Accounts" value={data.accounts.toLocaleString()} />
+                <Stat label="Clubs" value={data.clubs.toLocaleString()} />
+                <Stat label="Leagues" value={data.leagues.toLocaleString()} />
               </div>
             </Section>
 
             <Section title="Worker and delivery">
               <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit, minmax(140px, 1fr))", gap: 8 }}>
-                <Stat label="Last worker heartbeat" value={beat == null ? "None" : `${beat.toLocaleString("en-IN")} s ago`} warn={beatStale} />
-                <Stat label="Outbox not yet sent" value={data.outbox_pending.toLocaleString("en-IN")} />
+                <Stat label="Last worker heartbeat" value={beat == null ? "None" : `${beat.toLocaleString()} s ago`} warn={beatStale} />
+                <Stat label="Outbox not yet sent" value={data.outbox_pending.toLocaleString()} />
               </div>
               {beatStale && <p role="alert" style={{ margin: 0, fontSize: 14, color: C.text }}>No heartbeat in the last {STALE_BEAT_S} seconds. Check the worker service.</p>}
             </Section>
@@ -273,7 +273,7 @@ function Console() {
                 <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 15 }}>
                   <thead><tr><th scope="col" style={{ textAlign: "left", color: C.muted, fontWeight: 500, padding: "6px 0" }}>Status</th><th scope="col" style={{ textAlign: "right", color: C.muted, fontWeight: 500 }}>Jobs</th></tr></thead>
                   <tbody>{jobs.map(([s, n]) => (
-                    <tr key={s} style={{ borderTop: `1px dashed ${C.seam}` }}><td style={{ padding: "8px 0" }}>{s}</td><td style={{ textAlign: "right", ...num }}>{n.toLocaleString("en-IN")}</td></tr>
+                    <tr key={s} style={{ borderTop: `1px dashed ${C.seam}` }}><td style={{ padding: "8px 0" }}>{s}</td><td style={{ textAlign: "right", ...num }}>{n.toLocaleString()}</td></tr>
                   ))}</tbody>
                 </table>
               )}

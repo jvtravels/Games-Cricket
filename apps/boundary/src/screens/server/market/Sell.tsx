@@ -6,10 +6,9 @@ import { navigate } from "../../../nav";
 import { api } from "../../../api/client";
 import { useServer } from "../../../api/server";
 import { FieldNote } from "../../../ui/field";
-import { checkLakh } from "../../../validate";
+import { checkMoney, moneyUnit } from "../../../money";
 import { BackBtn, State, errMsg, lakh, useFetched } from "./shared";
 
-const num = (s: string) => Math.floor(Number(s.replace(/[^0-9]/g, "")) || 0);
 
 export function ServerSell() {
   const roster = useServer((s) => s.roster);
@@ -24,9 +23,11 @@ export function ServerSell() {
   const typical = useFetched(() => (pid ? api.typicalPrice(pid) : Promise.resolve(null)), [pid]);
   const players = [...(roster?.players ?? [])].sort((a, b) => b.rating - a.rating);
   const p = players.find((x) => x.id === pid);
+  const u = moneyUnit();
+  const num = (t: string) => u.parse(t) || 0;
   const reserveN = num(reserve), buyN = num(buyNow);
-  const reserveProblem = reserve ? checkLakh(reserveN, 10, 10000, "Starting price") : null;
-  const buyProblem = buyNow ? (buyN <= reserveN ? "Buy now must be higher than the starting price." : checkLakh(buyN, 11, 20000, "Buy now price")) : null;
+  const reserveProblem = reserve ? checkMoney(reserveN, 10, 10000, "Starting price") : null;
+  const buyProblem = buyNow ? (buyN <= reserveN ? "Buy now must be higher than the starting price." : checkMoney(buyN, 11, 20000, "Buy now price")) : null;
   const valid = reserveN >= 10 && !reserveProblem && !buyProblem;
   const typ = typical.data?.typical_lakh ?? null;
 
@@ -68,16 +69,16 @@ export function ServerSell() {
         <div className="card" style={{ padding: "6px 14px" }}>
           <PriceGuide playerId={p.id} />
         </div>
-        <label className="lbl" htmlFor="rsv">Starting price (₹ lakh, 10 to 10000)</label>
-        <input id="rsv" className="card num" inputMode="numeric" maxLength={5} aria-invalid={!!reserveProblem} aria-describedby="rsv-note" value={reserve} onChange={(e) => setReserve(e.target.value.replace(/[^0-9]/g, ""))} style={{ height: 48, padding: "0 12px", fontSize: 20, color: "var(--ink)" }} />
-        <FieldNote id="rsv-note" problem={reserveProblem} hint={reserve ? `That is ${lakh(reserveN)}.` : "Whole lakh only. 100 lakh = 1 crore."} />
-        {typ !== null && reserveN !== typ && <button type="button" className="btn s" style={{ justifySelf: "start", minHeight: 44 }} onClick={() => setReserve(String(Math.min(10000, Math.max(10, typ))))}>Use the typical price, {lakh(typ)}</button>}
+        <label className="lbl" htmlFor="rsv">Starting price ({u.symbol} {u.name}, {lakh(10)} to {lakh(10000)})</label>
+        <input id="rsv" className="card num" inputMode={u.inputMode} maxLength={7} aria-invalid={!!reserveProblem} aria-describedby="rsv-note" value={reserve} onChange={(e) => setReserve(u.clean(e.target.value))} style={{ height: 48, padding: "0 12px", fontSize: 20, color: "var(--ink)" }} />
+        <FieldNote id="rsv-note" problem={reserveProblem} hint={reserve ? `That is ${lakh(reserveN)}.` : u.short === "L" ? "Whole lakh only. 100 lakh = 1 crore." : "In millions, up to one decimal. 1.5 is 1.5 million."} />
+        {typ !== null && reserveN !== typ && <button type="button" className="btn s" style={{ justifySelf: "start", minHeight: 44 }} onClick={() => setReserve(u.text(Math.min(10000, Math.max(10, typ))))}>Use the typical price, {lakh(typ)}</button>}
         <div className="lbl">Duration</div>
         <div className="row" style={{ gap: 8 }} role="group" aria-label="Duration">
           {[2, 12, 24].map((h) => <button type="button" key={h} aria-pressed={hours === h} className={hours === h ? "btn p" : "btn s"} style={{ flex: 1 }} onClick={() => setHours(h)}>{h} hours</button>)}
         </div>
-        <label className="lbl" htmlFor="bn">Buy now price (optional, ₹ lakh)</label>
-        <input id="bn" className="card num" inputMode="numeric" maxLength={5} aria-invalid={!!buyProblem} aria-describedby="bn-note" value={buyNow} onChange={(e) => setBuyNow(e.target.value.replace(/[^0-9]/g, ""))} style={{ height: 48, padding: "0 12px", fontSize: 20, color: "var(--ink)" }} />
+        <label className="lbl" htmlFor="bn">Buy now price (optional, {u.symbol} {u.name})</label>
+        <input id="bn" className="card num" inputMode={u.inputMode} maxLength={7} aria-invalid={!!buyProblem} aria-describedby="bn-note" value={buyNow} onChange={(e) => setBuyNow(u.clean(e.target.value))} style={{ height: 48, padding: "0 12px", fontSize: 20, color: "var(--ink)" }} />
         <FieldNote id="bn-note" problem={buyProblem} hint="Leave empty for no instant-buy price." />
         {valid && reserveN > 0 && <div style={{ fontSize: 13, color: "var(--muted)" }}>Starts at {lakh(reserveN)}{buyN > 0 ? `, buy now ${lakh(buyN)}` : ""}, open for {hours} hours.</div>}
         {err && <State tone="err" icon="lock" label="Not done" title={err} />}

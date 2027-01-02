@@ -3,8 +3,10 @@ import { ApiError } from "../../../api/client";
 import { adsApi, type AdsStatus, type RewardCurrency } from "../../../api/ads";
 import { getAdProvider } from "../../../ads/provider";
 import { useServer } from "../../../api/server";
+import { formatMoney } from "../../../money";
 
-const lakh = (n: number) => (n >= 100 ? `₹${(n / 100).toFixed(n % 100 ? 2 : 0)} Cr` : `₹${n} L`);
+/** A purse amount in the player's chosen currency (display only; see src/money.ts). */
+const lakh = (n: number) => formatMoney(n);
 const label = (c: RewardCurrency, n: number) => (c === "purse" ? lakh(n) : `${n} Coins`);
 // The wait countdown runs from when the status arrived, so the time is taken with the response, outside render.
 const fetchStatus = async () => { const s = await adsApi.status(); return { s, at: Date.now() }; };

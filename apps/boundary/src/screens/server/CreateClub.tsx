@@ -5,6 +5,9 @@ import { navigate } from "../../nav";
 import { api, type NameCheck } from "../../api/client";
 import { useServer } from "../../api/server";
 import { CITIES, matchCities } from "../../data/cities";
+import { CITY_HINTS } from "../../data/countries";
+import { countryName, currencyOf, deviceCountry, formatMoney } from "../../money";
+import { CountrySelect } from "../../ui/RegionSelect";
 import { checkName, tidy as tidyText } from "../../validate";
 import { GuestReleaseNotice } from "./GuestReleaseNotice";
 
@@ -18,6 +21,7 @@ export function CreateClub() {
   const createClub = useServer((s) => s.createClub);
   const notice = useServer((s) => s.me?.guest_notice);
   const [name, setName] = useState(""); const [city, setCity] = useState("");
+  const [country, setCountry] = useState(() => deviceCountry() ?? "");
   const [busy, setBusy] = useState(false); const [err, setErr] = useState("");
   const [answer, setAnswer] = useState<Answer | null>(null);
   const [cityOpen, setCityOpen] = useState(false);
@@ -43,18 +47,20 @@ export function CreateClub() {
   }, [tidy, checkable, key]);
   const check: Check = !checkable ? { state: "idle" } : answer?.key === key ? answer : { state: "checking" };
 
-  // The city must be one from the list (no free text); the list gives the canonical spelling.
-  const picked = CITIES.find((c) => c.toLowerCase() === tidyText(city).toLowerCase()) ?? null;
+  // Any city can be typed (the server checks it); the country's list only suggests and gives the usual spelling.
+  const hints = country === "IN" ? CITIES : CITY_HINTS[country] ?? [];
+  const picked = hints.find((c) => c.toLowerCase() === tidyText(city).toLowerCase()) ?? null;
   const cityTidy = picked ?? tidyText(city);
-  const cityOk = picked !== null;
+  const cityProblem = checkName(city, 2, 32);
+  const cityOk = cityTidy.length >= 2 && cityProblem === null;
   const nameOk = tidy.length >= 2 && !localBad && (check.state === "unsure" || (check.state === "done" && check.result?.available === true));
-  const ok = nameOk && cityOk;
-  const matches = matchCities(city);
+  const ok = nameOk && cityOk && country !== "";
+  const matches = hints.length ? matchCities(city, 6, hints) : [];
 
   const submit = async () => {
     if (!ok || busy) return;
     setBusy(true); setErr("");
-    const e = await createClub(tidy, cityTidy); setBusy(false);
+    const e = await createClub(tidy, cityTidy, country); setBusy(false);
     if (e) { setErr(e); setConfirming(false); setNonce((n) => n + 1); } else navigate("s04");
   };
 
@@ -65,6 +71,7 @@ export function CreateClub() {
     : r ? { tone: r.available ? "ok" : "bad", text: r.available ? `“${tidy}” is available.` : r.message } : null;
   const color = status?.tone === "ok" ? "var(--pitch-t)" : status?.tone === "bad" ? "var(--ink)" : "var(--muted)";
   const cityBad = !cityOk && cityTidy.length >= 2 && !cityOpen;
+  const selectStyle = { ...input, appearance: "auto" as const };
 
   return (
     <Phone active="" noTabs>
@@ -80,20 +87,24 @@ export function CreateClub() {
           {r.suggestions.map((s) => <button key={s} type="button" className="btn s" style={{ minHeight: 44 }} onClick={() => setName(s)}>{s}</button>)}
         </div>
       )}
+      <div style={{ display: "grid", gap: 6 }}>
+        <label htmlFor="country" className="lbl">Country</label>
+        <CountrySelect id="country" value={country} onChange={(c) => { setCountry(c); setCityOpen(false); }} style={selectStyle} />
+        <FieldNote id="country-note" hint={country ? `Money will show in ${currencyOf(country)}, for example ${formatMoney(4000, currencyOf(country))}. You can change this later in Settings.` : "We use it for your money and local style. You can change it later."} style={{ fontSize: 12 }} />
+      </div>
       <div style={{ display: "grid", gap: 6, position: "relative" }}>
         <label htmlFor="city" className="lbl">Home city</label>
-        <input id="city" role="combobox" aria-expanded={cityOpen} aria-controls="city-list" aria-autocomplete="list" maxLength={32} autoComplete="off" value={city} placeholder="Search and pick your city"
+        <input id="city" role="combobox" aria-expanded={cityOpen} aria-controls="city-list" aria-autocomplete="list" maxLength={32} autoComplete="off" value={city} placeholder="Type your city"
           onFocus={() => setCityOpen(true)} onBlur={() => setTimeout(() => setCityOpen(false), 120)}
           onChange={(e) => { setCity(e.target.value); setCityOpen(true); }} onKeyDown={(e) => { if (e.key === "Escape") setCityOpen(false); if (e.key === "Enter" && ok) setConfirming(true); }} style={input} />
-        {cityOpen && (
+        {cityOpen && matches.length > 0 && (
           <div id="city-list" role="listbox" aria-label="Cities" style={{ display: "grid", border: "1px solid var(--line)", borderRadius: 6, background: "var(--card)", overflow: "hidden" }}>
             {matches.map((c) => <button key={c} type="button" role="option" aria-selected={c === cityTidy} onMouseDown={(e) => e.preventDefault()} onClick={() => { setCity(c); setCityOpen(false); }}
               style={{ all: "unset", cursor: "pointer", padding: "0 14px", minHeight: 44, display: "flex", alignItems: "center", fontSize: 16, borderTop: "1px dashed var(--line)" }}>{c}</button>)}
-            {matches.length === 0 && <div style={{ padding: "12px 14px", fontSize: 14, color: "var(--muted)" }}>No city matches “{cityTidy}”. Check the spelling.</div>}
           </div>
         )}
       </div>
-      <FieldNote id="city-note" role="status" problem={cityBad ? "Pick a city from the list." : null} hint="Club name: 2 to 32 characters. Home city: pick from the list." style={{ fontSize: 12 }} />
+      <FieldNote id="city-note" role="status" problem={cityBad ? cityProblem : null} hint="Club name and city: 2 to 32 characters each." style={{ fontSize: 12 }} />
       {err && !confirming && <ErrText size={14}>{err}</ErrText>}
       <div style={{ flex: 1 }} />
       <button className="btn p" disabled={busy || !ok} onClick={() => setConfirming(true)} style={{ minHeight: 56, fontSize: 17, opacity: busy || !ok ? 0.6 : 1 }}>Continue</button>
@@ -101,8 +112,8 @@ export function CreateClub() {
         <div role="dialog" aria-modal="true" aria-label="Confirm your club" style={{ position: "absolute", inset: 0, background: "var(--scrim)", display: "grid", alignItems: "end", zIndex: 20 }}>
           <div className="raise" style={{ padding: 18, display: "grid", gap: 12, borderRadius: "6px 6px 0 0" }}>
             <div className="serif" style={{ fontSize: 24, fontWeight: 800 }}>Create {tidy}?</div>
-            <div style={{ fontSize: 15 }}>Home city: <b>{cityTidy}</b></div>
-            <div style={{ fontSize: 14, color: "var(--muted)" }}>The name and city are permanent. Other players will see them, and every result stays attached to this club.</div>
+            <div style={{ fontSize: 15 }}>Home city: <b>{cityTidy}</b>, {countryName(country)}</div>
+            <div style={{ fontSize: 14, color: "var(--muted)" }}>The name and city are permanent (your country and money can be changed later). Other players will see them, and every result stays attached to this club.</div>
             {err && <ErrText size={14}>{err}</ErrText>}
             <button className="btn p" disabled={busy} onClick={submit} style={{ minHeight: 54, fontSize: 16 }}>{busy ? "Creating…" : "Yes, create my club"}</button>
             <button className="btn g" disabled={busy} onClick={() => setConfirming(false)} style={{ minHeight: 44 }}>Go back and edit</button>

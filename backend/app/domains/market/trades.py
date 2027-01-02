@@ -68,7 +68,7 @@ def create_offer(conn: Connection, proposer: UUID, recipient: UUID, give: list[U
     if not get or len(give) > MAX_PER_SIDE or len(get) > MAX_PER_SIDE:
         raise ApiError(422, Reason.INVALID, "A trade needs 1-2 players you want, and offers up to 2.")
     if not 0 <= topup <= MAX_TOPUP_LAKH:
-        raise ApiError(422, Reason.INVALID, "Top-up must be between 0 and 15 Cr.")
+        raise ApiError(422, Reason.INVALID, "Money added is outside the allowed range shown on the form.")
     if not give and topup == 0:
         raise ApiError(422, Reason.INVALID, "A trade needs a player or a payment from you.")
     accts = _lock_all(conn, [*give, *get], [proposer, recipient])

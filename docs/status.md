@@ -1593,3 +1593,28 @@ Founder: "fix all" (the two open items from the scouting go-live check).
 - Not tested locally: linking a real authenticator app (needs the real sign-in service and the founder's phone). That is the human check after deploy.
 - Risks: a staff member can see that the console exists before the second step (non-staff cannot). Losing the phone locks the staff member out until the factor is removed in the Supabase dashboard.
 - Rollback: revert this PR; or turn `staff_console` off.
+
+## Global standards: country and currency (2027-01-02)
+
+Founder: "make the game for global standards please. also currency based on the country selection while onboarding and they can change later".
+
+- Club creation now asks for the country. The app guesses it from the device (time zone, then language) and the player can change it. The home city is free text (2 to 32 characters, same server check as before), with suggestions for India and the main cricket countries.
+- Money shows in the player's currency: India, Pakistan, Bangladesh and Nepal keep lakh/crore ("₹40 Cr", "Rs 40 Cr"); everyone else sees thousands and millions ("£400M", "$400M", "€400M"). Display only: the purse stays one integer unit for every player (1 unit = 1 lakh = 100,000, ADR 0003) and there are no exchange rates, so rivals bidding on the same player always compare the same number. Money fields are typed in whole lakh, or in millions with one decimal.
+- Settings has a new "Country and money" section: country and currency can be changed any time (any listed currency with any country). New `PUT /v1/me/region` (validated against the ISO list, rate limited, writes only the account row, never the ledger). `/v1/me` returns `country` and `currency`; `POST /v1/clubs` takes an optional `country` (older web builds still work without it).
+- Private: country and currency are in the player's own data export and cleared on account purge; never on public profiles (test).
+- Counts use the device's number style (was fixed to Indian grouping). Staff console counts too.
+- One weekly reset for everyone: scouting and ad-reward weeks now start Monday 00:00 UTC (was Asia/Kolkata), and Scout shows the reset in the player's local time. Scouting policy is now `scout-v3`; only the week boundary changed, so the scout-v2 simulation report still applies (same fee, same once-a-week limit). "Play now" falls back to UTC when the device gives no time zone. `accounts.timezone` defaults to UTC for new accounts.
+- Server messages that quoted lakh ("must be 10 to 10000 lakh") now point to the range shown on the form, which is in the player's money.
+- Migration 0052 (additive): `accounts.country` (ISO 3166 alpha-2, checked), `accounts.currency` (ISO 4217, checked), timezone default 'UTC'.
+- Changed files: backend/alembic/versions/0052_account_region.py, backend/app/core/regions.py, backend/app/contracts/v1.py, backend/app/api/v1.py, backend/app/domains/clubs/service.py, backend/app/domains/accounts/privacy.py, backend/app/domains/scouting/service.py, backend/app/domains/ads/rewards.py, backend/app/domains/market/auctions.py, backend/app/domains/market/trades.py, backend/tests/api/test_region.py, backend/tests/test_regions.py, backend/tests/api/test_scouting.py, packages/contracts/openapi.json, apps/boundary/src/money.ts, apps/boundary/src/data/countries.ts, apps/boundary/src/data/cities.ts, apps/boundary/src/ui/RegionSelect.tsx, apps/boundary/src/screens/server/account/Region.tsx, apps/boundary/src/screens/server/account/Settings.tsx, apps/boundary/src/screens/server/CreateClub.tsx, apps/boundary/src/api/client.ts, apps/boundary/src/api/server.ts, apps/boundary/src/ui/kit.tsx, apps/boundary/src/ui/AppHeader.tsx, apps/boundary/src/validate.ts, money display and inputs in screens/server (GrantCard, Scout, Wallet, WalletHistory, ads/RewardCard, market/shared, market/Bid, market/Sell, market/Filters, squad/shared, squad/Home, trades/Trades, account/Support), screens/desktop/Bid.tsx, app/staff/operations.tsx, apps/boundary/unit/money.spec.ts, docs/status.md.
+- Evidence (executed 2027-01-02, local Postgres, branch feat/global-standards):
+  - Full backend suite: 722 passed, 2 skipped, 1 failed (`test_scout_copy_matches_the_scouting_policy`, the economy
+    simulator's copy still said scout-v2). Fixed in `backend/dev/economy_sim.py`; rerun of economy sim, scouting,
+    region and countries tests: 56 passed.
+  - ruff: clean after 1 import-order fix. mypy app: no issues in 112 files. OpenAPI drift check: exit 0.
+  - Web: `tsc --noEmit` clean; eslint on changed files 0 errors (warnings pre-existing); Floodlight colour check
+    passed (185 files, no green); web unit tests 46 passed (6 new in unit/money.spec.ts).
+  - Not yet done: staging migration 0052, deploy, and the human check on boundary-web.pages.dev (needs founder approval).
+- Known limits: city and club names are still Latin letters only (server rule unchanged), so "São Paulo" is typed "Sao Paulo". The offline prototype screens (not the live game) still use "CR" credits. Currency names come from the browser, so very old browsers may show the code (e.g. "GBP") instead of the name.
+- Risks: deploying on a Sunday between 18:30 and 24:00 UTC lets a player who already scouted that Kolkata week start a new UTC week early (at most one extra trip, once). Deploy on another day. Players who never pick a country see the device's guess, which can be wrong until they set it in Settings.
+- Rollback: revert the PR; `alembic downgrade 0051` drops the two columns and restores the old timezone default (saved choices are lost and the app goes back to guessing). The old web build ignores the new fields.

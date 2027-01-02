@@ -8,8 +8,12 @@ import { useFocus } from "../../prefs";
 import { navigate } from "../../nav";
 import { Phone } from "../../ui/kit";
 import { BackBtn } from "./market/shared";
+import { formatMoney } from "../../money";
 
-export const lakh = (n: number) => (n >= 100 ? `₹${(n / 100).toFixed(n % 100 ? 2 : 0)} Cr` : `₹${n} L`);
+/** A purse amount in the player's chosen currency (display only; see src/money.ts). */
+export const lakh = (n: number) => formatMoney(n);
+/** When the weekly reset happens, in the player's own time: "Monday 05:30". */
+const resetAt = (secs: number) => new Date(Date.now() + secs * 1000).toLocaleString([], { weekday: "long", hour: "2-digit", minute: "2-digit" });
 export const days = (s: number) => (s >= 86400 ? `${Math.ceil(s / 86400)} days` : `${Math.max(1, Math.ceil(s / 3600))} hours`);
 const field = { minHeight: 44, width: "100%", padding: "0 10px", borderRadius: 6, border: "1px solid var(--line)", background: "var(--field)", color: "var(--ink)", fontSize: 15 } as const;
 const blank = { role: "", region: "", batting_hand: "", bowling_style: "", focus: "" };
@@ -161,7 +165,7 @@ export function ServerScout() {
       <div className="raise" style={{ padding: 12, display: "grid", gridTemplateColumns: "1fr 1fr 1fr", gap: 8, textAlign: "center" }}>
         <div><div className="lbl">Weekly trip</div><div className="serif" style={{ fontSize: 20 }}>{st.weekly_trip_available ? "Ready" : "Used"}</div></div>
         <div><div className="lbl">Your Coins</div><div className="serif num" style={{ fontSize: 20, color: "var(--bail)" }}>{coins ?? "…"}</div></div>
-        <div><div className="lbl">Week resets</div><div className="serif num" style={{ fontSize: 20 }}>{days(st.week_ends_in_seconds)}</div></div>
+        <div><div className="lbl">Week resets</div><div className="serif num" style={{ fontSize: 20 }}>{days(st.week_ends_in_seconds)}</div><div style={{ fontSize: 12, color: "var(--muted)" }}>{resetAt(st.week_ends_in_seconds)}</div></div>
       </div>
 
       <section className="card" aria-labelledby="scout-where" style={{ padding: 14, display: "grid", gap: 10 }}>
@@ -211,7 +215,7 @@ export function ServerScout() {
       <section aria-labelledby="scout-how" style={{ display: "grid", gap: 6, padding: "0 2px" }}>
         <h2 id="scout-how" className="serif" style={{ ...h2, fontSize: 17 }}>How scouting works</h2>
         <ul style={{ margin: 0, paddingLeft: 18, fontSize: 13, color: "var(--muted)", display: "grid", gap: 4 }}>
-          <li>One trip a week costs {st.fee_coins} Coins. The week starts on Monday.</li>
+          <li>One trip a week costs {st.fee_coins} Coins. The week is the same for every player worldwide: it starts Monday 00:00 UTC, which is {resetAt(st.week_ends_in_seconds)} where you are.</li>
           <li>You can sign one player from each trip, for {lakh(st.sign_price_lakh)} from your Purse. You need a free squad place.</li>
           <li>Skills shown are exact. How good a player becomes is an estimate, not a promise.</li>
           <li>Players you do not sign move on when the week ends.</li>

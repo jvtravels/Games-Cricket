@@ -4,8 +4,10 @@ import { Ico } from "../../../ui/art";
 import { back } from "../../../nav";
 import { plainDuration } from "../../../validate";
 import { useDepsKey, useLatest } from "../../../hooks";
+import { formatMoney } from "../../../money";
 
-export const lakh = (n: number) => (n >= 100 ? `₹${(n / 100).toFixed(n % 100 ? 2 : 0)} Cr` : `₹${n} L`);
+/** A purse amount in the player's chosen currency (display only; see src/money.ts). */
+export const lakh = (n: number) => formatMoney(n);
 export const errMsg = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong. Try again.");
 /** Bid stepper size, mirrors the server minimum increment (the server still validates every bid). */
 export const stepFor = (price: number) => (price < 100 ? 5 : price < 500 ? 10 : 25);
