@@ -17,9 +17,11 @@ from app.db import make_engine
 from dev.devkeys import make_token
 
 
-def _live_fixture(eng: Engine, call: Callable[..., httpx.Response], alice: str, run: str) -> str:
+def _live_fixture(eng: Engine, call: Callable[..., httpx.Response], alice: str, run: str,
+                  playbook: bool = False) -> str:
     """Start a 4-club season with alice in it and put one of her fixtures live. Local/test only: it turns the
-    live_matches and pitch_reports flags on in THIS database; the code defaults stay off."""
+    live_matches and pitch_reports flags on in THIS database; the code defaults stay off. With `playbook`,
+    the playbooks flag is also turned on here and alice saves a default playbook before kick-off."""
     from app.domains.leagues.schedule import start_due
     from app.domains.leagues.season_run import play_due
 
@@ -33,6 +35,13 @@ def _live_fixture(eng: Engine, call: Callable[..., httpx.Response], alice: str, 
         t = make_token(f"e2e-peer-{i}-{run}")
         assert call(t, "POST", "/clubs", json={"name": f"E2E Peer {i} {run}", "city": "Pune"}).status_code == 201
         assert call(t, "POST", f"/seasons/{sid}/join").status_code == 200
+    if playbook:
+        with eng.begin() as c:
+            c.execute(text("update feature_flags set enabled=true where name='playbooks'"))
+        r = call(alice, "POST", "/club/playbooks", json={"name": "E2E house style", "rules": [
+            {"when": "powerplay", "do": "bat_attack"}, {"when": "scoring_fast", "at": 9, "do": "bowl_defend"},
+            {"when": "weak_vs_spin", "do": "bowl_spin"}, {"when": "early_wickets", "at": 3, "do": "bat_safe"}]})
+        assert r.status_code == 201, r.text
     with eng.begin() as c:
         c.execute(text("update seasons set starts_at = now() - interval '1 second' where id=:s"), {"s": sid})
     assert start_due(eng) >= 1
@@ -106,7 +115,8 @@ def main() -> None:
             c.execute(text("update feature_flags set enabled=true where name='scouting'"))
         seed["scouting"] = True
     if "--live" in sys.argv:
-        seed["live_fixture"] = _live_fixture(eng, call, alice, run)
+        seed["live_fixture"] = _live_fixture(eng, call, alice, run, playbook="--playbook" in sys.argv)
+        seed["playbook"] = "--playbook" in sys.argv
     with open(out, "w") as f:
         json.dump(seed, f)
     print("seeded", run)

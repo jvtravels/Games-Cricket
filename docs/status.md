@@ -1670,6 +1670,8 @@ Founder: "do it please" (content moderation: filter offensive names, report user
   - ruff clean; mypy: no issues in 115 files; OpenAPI check exit 0;
   - web: tsc exit 0, 47 unit tests passed, expo lint 0 errors, colour check passed.
   - Local browser check (local API and web): created a playbook (became the default), duplicated it, no console errors. The live and result panels were not seen in the browser; they are covered by API tests.
+  - Follow-up (branch `feat/playbooks-e2e`): two API tests for kick-off selection (opponent over league over default, and default alone); playbook and golden tests 42 passed. New dev-only seed option `dev.e2e_seed --live --playbook` (turns the flag on in that local database only). Local browser check of a real live match: the live "Your playbook" card listed rule 2 firing in overs 4, 7 and 8; after the match the result "Playbook actions" panel listed every action with rule, over and bowler. No console errors.
+  - Copy fix: the first matching rule decides each choice (batting approach, bowling approach, bowler, Impact) separately, so one over can show two actions. The editor now says so.
 - Risks:
   - "cautious" at −4.2 pp sits near the gate;
   - the Impact rules (−3.7) inherit the v7 automatic-swap cost noted under overseas;
@@ -1761,6 +1763,7 @@ Branch `feat/engine-integrity` (based on `feat/global-standards`, because its mi
 - Rerun after merging playbooks (0054) and the region migration (2027-01-02): full backend suite 921 passed, 2 skipped (12m28s); ruff and mypy clean; OpenAPI unchanged. Then renumbered to 0057 after ad integrity took 0055.
 - CI fix (2027-01-02): two old tests failed by chance on GitHub (the same commit passed on the other run). `test_specialisations` measured the labelled share on one random 18-man squad (fails about 1.5% of the time; now squad plus 200 free agents). `test_staff_console` rate limit: a burst crossing a clock-minute boundary was not blocked (now sends a second burst). Both files: 9 passed.
 - CI fix 2 (2027-01-02): `tests/race/test_outbox_sequence_atomic_and_at_least_once` drained at most 50 batches of 20; with over 1000 events from earlier tests in the shared test database, its first event was reached only on the second drain and never retried (reproduced locally, same assertion). It now drains until empty in batches of 100. The CI e2e seed (`backend/dev/e2e_seed.py`) always listed the two weakest players and failed when a sale would unbalance the squad (ROSTER_INVALID); it now skips those. Seed run 6 times against a local test API: 6 seeded.
+- Merged playbooks (#41), which fixed the same outbox test its own way; kept that version (2027-01-02).
 - Renumbered to 0058 after privacy and consent took 0057 (2027-01-02).
 - Rollback: revert the PR; `alembic downgrade 0057` removes the flag row.
 
@@ -1790,4 +1793,5 @@ Branch `feat/engine-v8` (on top of `feat/engine-integrity`, PR #35). Everything 
 - Risks: v8 changes results (that is the point), so turning the flag on should happen between seasons or at a quiet time; matches already live finish on v7. The property tests add about 4 minutes to the backend suite.
 - Rollback: turn `engine_v8` off (new matches go back to v7 immediately). Full rollback: revert the PR and `alembic downgrade 0058` (drops the flag, `leagues.impact_player`, `matches.origin`, `club_tactics.super_over`; saved Super Over picks are lost).
 - Renumbered to 0059 after auto Impact took 0058 (2027-01-02).
+- Full backend suite after renumbering to 0059 (executed 2027-01-02, fresh DB): 992 passed, 2 skipped, 0 failed (27m44s). After merging the base with #35 and #41: targeted outbox, migration chain, v8 wiring and playbook tests 35 passed.
 - Not yet done: staging migration 0059, deploy, human check, and the founder's approval to turn `engine_v8` on.
