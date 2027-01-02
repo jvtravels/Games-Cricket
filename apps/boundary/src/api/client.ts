@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { deviceTimeZone } from "./timezone";
 import { cacheable, loadRead, markStale, saveRead } from "./offline";
 import { friendlyMessage } from "./friendly";
 import { intentKey, settleIntent } from "./intent";
@@ -313,7 +314,7 @@ export type Scorecard = z.infer<typeof Scorecard>;
 export const leagueApi = {
   scorecard: (fixtureId: string) => call(Scorecard, "GET", `/fixtures/${fixtureId}/scorecard`),
   createLeague: (b: { name: string; visibility: "public" | "private"; capacity: number; frequency: number; timezone: string; start_minute: number }) => call(Season, "POST", "/leagues", b, true),
-  playNow: () => call(Season, "POST", "/leagues/play-now", { timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || "Asia/Kolkata" }, true),
+  playNow: () => call(Season, "POST", "/leagues/play-now", { timezone: deviceTimeZone("Asia/Kolkata") }, true),
   joinInvite: (token: string) => call(Season, "POST", "/seasons/join-invite", { token: token.trim() }, true),
   members: (id: string) => call(z.array(SeasonMember), "GET", `/seasons/${id}/members`),
   bracket: (id: string) => call(z.array(BracketItem), "GET", `/seasons/${id}/bracket`),

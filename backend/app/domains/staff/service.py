@@ -13,12 +13,20 @@ def _deny() -> ApiError:
     return ApiError(404, Reason.NOT_FOUND, "Not found.")
 
 
-def require_staff(conn: Connection, account: UUID, aal: str | None, *, need_mfa: bool) -> None:
+def require_staff(conn: Connection, account: UUID, aal: str | None, *, need_mfa: bool) -> str:
+    """The member's role, or the neutral 404. With need_mfa the session must also be aal2 (second step done)."""
     on = conn.execute(text("select coalesce((select enabled from feature_flags where name='staff_console'),false)")
                       ).scalar_one()
-    member = conn.execute(text("select 1 from staff_members where account_id=:a"), {"a": account}).first()
-    if not on or member is None or (need_mfa and aal != "aal2"):
+    role = conn.execute(text("select role from staff_members where account_id=:a"), {"a": account}).scalar()
+    if not on or role is None or (need_mfa and aal != "aal2"):
         raise _deny()
+    return str(role)
+
+
+def access(conn: Connection, account: UUID, role: str, second_step_done: bool) -> dict[str, Any]:
+    """For a staff member only: whether this session still needs the second sign-in step. Audited."""
+    conn.execute(text("insert into staff_audit (account_id, action) values (:a,'access')"), {"a": account})
+    return {"role": role, "second_step_done": second_step_done}
 
 
 def record_denied(engine: Engine, account: UUID) -> None:

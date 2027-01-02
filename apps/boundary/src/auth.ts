@@ -82,3 +82,33 @@ export async function accessToken(): Promise<string | null> {
   if (__DEV__ || process.env.EXPO_PUBLIC_E2E === "1") return process.env.EXPO_PUBLIC_DEV_TOKEN ?? null;
   return null;
 }
+
+// Second sign-in step (authenticator app codes, TOTP) for the staff console. The server requires it (aal2)
+// before any staff data; players never see it. No secret or code is stored or logged by the app.
+export type StaffSetup = { factorId: string; qr: string; secret: string };
+const mfaError = (m?: string) => m && /invalid|expired/i.test(m) ? "That code didn't work. Check the 6 digits in your app and try again." : "Couldn't check the code. Try again.";
+
+/** The verified authenticator to ask a code for, or null when none is set up yet. */
+export async function staffFactor(): Promise<string | null> {
+  if (!sb) return null;
+  const { data } = await sb.auth.mfa.listFactors();
+  return data?.totp[0]?.id ?? null;
+}
+
+/** Start linking an authenticator app: a QR code to scan and the same key to type in by hand. */
+export async function startStaffSetup(): Promise<{ ok: true; setup: StaffSetup } | { ok: false; error: string }> {
+  if (!sb) return { ok: false, error: "Sign-in is not configured." };
+  // An earlier setup that was never finished would block a new one; remove it first.
+  const { data: list } = await sb.auth.mfa.listFactors();
+  for (const f of list?.all ?? []) if (f.factor_type === "totp" && f.status === "unverified") await sb.auth.mfa.unenroll({ factorId: f.id });
+  const { data, error } = await sb.auth.mfa.enroll({ factorType: "totp", friendlyName: "Boundary staff" });
+  if (error || !data) return { ok: false, error: "Couldn't start the setup. Try again." };
+  return { ok: true, setup: { factorId: data.id, qr: data.totp.qr_code, secret: data.totp.secret } };
+}
+
+/** Check a 6-digit code. On success the session is upgraded to the second step (aal2). */
+export async function confirmStaffCode(factorId: string, code: string): Promise<{ ok: true } | { ok: false; error: string }> {
+  if (!sb) return { ok: false, error: "Sign-in is not configured." };
+  const { error } = await sb.auth.mfa.challengeAndVerify({ factorId, code: code.trim() });
+  return error ? { ok: false, error: mfaError(error.message) } : { ok: true };
+}

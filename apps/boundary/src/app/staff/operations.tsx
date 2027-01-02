@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { Platform } from "react-native";
 import { router } from "expo-router";
 import { ApiError } from "../../api/client";
-import { staffOverview, staffResolveReport, staffSupportReports, type StaffOverview, type StaffSupportList } from "../../api/staff";
+import { staffAccess, staffOverview, staffResolveReport, staffSupportReports, type StaffOverview, type StaffSupportList } from "../../api/staff";
+import { confirmStaffCode, staffFactor, startStaffSetup, type StaffSetup } from "../../auth";
 
 // Screen 50, /staff/operations (docs/SCREEN_MATRIX.md). Reached only by typing the address: nothing in the
 // app links here. The server decides access (flag, staff role, MFA) and audits every read; this page only
@@ -86,7 +87,115 @@ function SupportReports() {
   );
 }
 
+function NotFound() {
+  return (
+    <main style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 24, background: C.ink, color: C.text, textAlign: "center", fontFamily: "Inter, system-ui, sans-serif" }}>
+      <div style={{ maxWidth: 360 }}>
+        <h1 style={{ fontSize: 28, margin: "0 0 8px", fontWeight: 800 }}>Page not found</h1>
+        <p style={{ fontSize: 15, opacity: 0.8, margin: "0 0 20px" }}>That link does not lead anywhere in Boundary.</p>
+        <button type="button" onClick={() => router.replace("/home" as never)} style={{ minHeight: 48, padding: "0 24px", borderRadius: 6, border: 0, background: C.cobalt, color: "#fff", fontWeight: 700, fontSize: 16, cursor: "pointer" }}>Back to Home</button>
+      </div>
+    </main>
+  );
+}
+
+// Second sign-in step, shown only to a staff member whose session hasn't done it (the server says so).
+// First time: link an authenticator app by QR code or key. After that: just the 6-digit code.
+function SecondStep({ onDone }: { onDone: () => void }) {
+  const [factor, setFactor] = useState<string | null | undefined>(undefined);
+  const [setup, setSetup] = useState<StaffSetup | null>(null);
+  const [code, setCode] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { let live = true; staffFactor().then((f) => { if (live) setFactor(f); }, () => { if (live) setFactor(null); }); return () => { live = false; }; }, []);
+  const begin = async () => {
+    setBusy(true); setErr(null);
+    const r = await startStaffSetup();
+    setBusy(false);
+    if (r.ok) setSetup(r.setup); else setErr(r.error);
+  };
+  const id = setup?.factorId ?? factor ?? null;
+  const confirm = async () => {
+    if (!id) return;
+    setBusy(true); setErr(null);
+    const r = await confirmStaffCode(id, code);
+    setBusy(false);
+    if (r.ok) onDone(); else { setErr(r.error); setCode(""); }
+  };
+  const ready = /^\d{6}$/.test(code.trim());
+  const codeForm = id && (
+    <form onSubmit={(e) => { e.preventDefault(); if (ready && !busy) void confirm(); }} style={{ display: "grid", gap: 8 }}>
+      <label htmlFor="staff-code" style={{ fontSize: 15, fontWeight: 600 }}>6-digit code from your authenticator app</label>
+      <input id="staff-code" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} inputMode="numeric" autoComplete="one-time-code" autoFocus
+        aria-describedby={err ? "staff-code-err" : undefined}
+        style={{ minHeight: 48, padding: "0 12px", borderRadius: 6, border: `1px solid ${C.seam}`, background: C.ink, color: C.text, fontSize: 24, letterSpacing: 6, ...num, maxWidth: 220 }} />
+      {err && <p id="staff-code-err" role="alert" style={{ margin: 0, fontSize: 15 }}>{err}</p>}
+      <button type="submit" disabled={!ready || busy} style={{ ...btn, justifySelf: "start", opacity: !ready || busy ? 0.6 : 1, cursor: !ready || busy ? "default" : "pointer" }}>{busy ? "Checking" : "Confirm"}</button>
+    </form>
+  );
+  return (
+    <main style={{ minHeight: "100vh", background: C.ink, color: C.text, fontFamily: "Inter, system-ui, sans-serif", padding: "24px 16px" }}>
+      <div style={{ maxWidth: 480, margin: "0 auto", display: "grid", gap: 16 }}>
+        <h1 style={{ ...head, fontSize: 32, margin: 0 }}>Second sign-in step</h1>
+        <p style={{ margin: 0, fontSize: 15, color: C.muted, lineHeight: 1.45 }}>Staff pages need a code from an authenticator app on your phone, as well as your normal sign-in.</p>
+        {factor === undefined && <div role="status" style={{ color: C.muted }}>Loading</div>}
+        {factor === null && !setup && (
+          <div style={{ background: C.panel, borderRadius: 6, padding: 16, display: "grid", gap: 10, boxShadow: "inset 0 1px 0 rgba(255,255,255,0.06)" }}>
+            <p style={{ margin: 0, fontSize: 15, lineHeight: 1.45 }}>You haven’t linked an authenticator app yet. Any app that shows 6-digit codes works, for example Google Authenticator, Microsoft Authenticator or 1Password.</p>
+            {err && <p role="alert" style={{ margin: 0, fontSize: 15 }}>{err}</p>}
+            <button type="button" onClick={() => void begin()} disabled={busy} style={{ ...btn, justifySelf: "start", opacity: busy ? 0.6 : 1 }}>{busy ? "Starting" : "Link an authenticator app"}</button>
+          </div>
+        )}
+        {setup && (
+          <div style={{ background: C.panel, borderRadius: 6, padding: 16, display: "grid", gap: 12, boxShadow: "inset 0 1px 0 rgba(255,255,255,0.06)" }}>
+            <p style={{ margin: 0, fontSize: 15, lineHeight: 1.45 }}>1. In your authenticator app, add an account and scan this code.</p>
+            <img src={setup.qr} alt="QR code to link your authenticator app" width={180} height={180} style={{ background: "#fff", borderRadius: 6, padding: 8 }} />
+            <p style={{ margin: 0, fontSize: 14, color: C.muted, lineHeight: 1.45 }}>Can’t scan? Type this key into the app instead:</p>
+            <code style={{ fontFamily: "ui-monospace, monospace", fontSize: 15, overflowWrap: "anywhere", userSelect: "all" }}>{setup.secret}</code>
+            <p style={{ margin: 0, fontSize: 15, lineHeight: 1.45, paddingTop: 8, borderTop: `1px dashed ${C.seam}` }}>2. Type the 6-digit code the app shows.</p>
+            {codeForm}
+          </div>
+        )}
+        {factor && !setup && <div style={{ background: C.panel, borderRadius: 6, padding: 16, boxShadow: "inset 0 1px 0 rgba(255,255,255,0.06)" }}>{codeForm}</div>}
+      </div>
+    </main>
+  );
+}
+
+// The server decides: 404 for anyone who isn't staff (an ordinary not-found page), the second step for staff
+// who haven't done it, then the console. The data routes check the second step again on every read.
 export default function StaffOperations() {
+  const [gate, setGate] = useState<"checking" | "hidden" | "step" | "open" | "error">("checking");
+  const [round, setRound] = useState(0);
+  useEffect(() => {
+    let live = true;
+    staffAccess().then(
+      (a) => { if (live) setGate(a.second_step_done ? "open" : "step"); },
+      (e: unknown) => { if (live) setGate(e instanceof ApiError && (e.status === 404 || e.status === 401) ? "hidden" : "error"); });
+    return () => { live = false; };
+  }, [round]);
+  useEffect(() => {
+    if (Platform.OS !== "web") return;
+    const m = document.createElement("meta"); m.name = "robots"; m.content = "noindex, nofollow";
+    document.head.appendChild(m);
+    return () => { m.remove(); };
+  }, []);
+  if (gate === "hidden") return <NotFound />;
+  if (gate === "step") return <SecondStep onDone={() => { setGate("checking"); setRound((n) => n + 1); }} />;
+  if (gate === "open") return <Console />;
+  return (
+    <main style={{ minHeight: "100vh", background: C.ink, color: C.text, fontFamily: "Inter, system-ui, sans-serif", padding: "24px 16px" }}>
+      {gate === "checking" ? <div role="status" style={{ color: C.muted }}>Loading</div> : (
+        <div role="alert" style={{ maxWidth: 480, margin: "0 auto", background: C.panel, borderRadius: 6, padding: 16 }}>
+          <p style={{ margin: 0, fontSize: 15 }}>Can’t reach the server.</p>
+          <button type="button" onClick={() => { setGate("checking"); setRound((n) => n + 1); }} style={{ ...btn, marginTop: 8 }}>Try again</button>
+        </div>
+      )}
+    </main>
+  );
+}
+
+function Console() {
   const [data, setData] = useState<StaffOverview | null>(null);
   const [err, setErr] = useState<{ hidden: boolean; msg: string } | null>(null);
   const [loading, setLoading] = useState(true);
@@ -107,25 +216,11 @@ export default function StaffOperations() {
       });
     return () => { live = false; };
   }, [round]);
-  useEffect(() => {
-    if (Platform.OS !== "web") return;
-    const m = document.createElement("meta"); m.name = "robots"; m.content = "noindex, nofollow";
-    document.head.appendChild(m);
-    return () => { m.remove(); };
-  }, []);
-
   // Title and heading appear only once the server has granted access, so a denied visitor sees an ordinary
   // not-found page and learns nothing about the console.
   useEffect(() => { if (Platform.OS === "web" && data) document.title = "Operations"; }, [data]);
-  if (err?.hidden) return (
-    <main style={{ minHeight: "100vh", display: "grid", placeItems: "center", padding: 24, background: C.ink, color: C.text, textAlign: "center", fontFamily: "Inter, system-ui, sans-serif" }}>
-      <div style={{ maxWidth: 360 }}>
-        <h1 style={{ fontSize: 28, margin: "0 0 8px", fontWeight: 800 }}>Page not found</h1>
-        <p style={{ fontSize: 15, opacity: 0.8, margin: "0 0 20px" }}>That link does not lead anywhere in Boundary.</p>
-        <button type="button" onClick={() => router.replace("/home" as never)} style={{ minHeight: 48, padding: "0 24px", borderRadius: 6, border: 0, background: C.cobalt, color: "#fff", fontWeight: 700, fontSize: 16, cursor: "pointer" }}>Back to Home</button>
-      </div>
-    </main>
-  );
+  if (err?.hidden) return <NotFound />;
+
 
   const beat = data?.worker_heartbeat_age_seconds;
   const beatStale = beat == null || beat > STALE_BEAT_S;

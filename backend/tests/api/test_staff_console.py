@@ -93,3 +93,28 @@ def test_operator_grant_and_revoke_need_a_reason_and_are_audited(client: TestCli
         acts = [r[0] for r in c.execute(text("select action from staff_audit where account_id=:a order by id"), {"a": acc})]
     assert acts == ["granted viewer: on-call rota", "overview", "revoked: left the rota", "denied"]
     _setup(engine, None, flag=False)
+
+
+def test_access_check_tells_staff_about_the_second_step_and_hides_from_others(client: TestClient, engine: Engine, token) -> None:  # type: ignore[no-untyped-def]
+    sub = uuid.uuid4().hex
+    tok_mfa, tok_plain = token(sub, aal="aal2"), token(sub)
+    acc = _account(client, engine, tok_plain)
+    with engine.begin() as c:
+        c.execute(text("delete from staff_members where account_id=:a"), {"a": acc})
+    _setup(engine, None, flag=True)
+    assert client.get("/staff/v1/access", headers=auth(tok_plain)).status_code == 404  # not a member
+    assert client.get("/staff/v1/access").status_code == 401
+    _setup(engine, acc, flag=False)
+    assert client.get("/staff/v1/access", headers=auth(tok_plain)).status_code == 404  # flag off
+    _setup(engine, acc, flag=True)
+    r = client.get("/staff/v1/access", headers=auth(tok_plain))
+    assert r.status_code == 200, r.text
+    assert r.json() == {"role": "viewer", "second_step_done": False}
+    assert client.get("/staff/v1/overview", headers=auth(tok_plain)).status_code == 404  # data still needs MFA
+    r = client.get("/staff/v1/access", headers=auth(tok_mfa))
+    assert r.json() == {"role": "viewer", "second_step_done": True}
+    with engine.begin() as c:
+        acts = [x for (x,) in c.execute(text("select action from staff_audit where account_id=:a order by at"),
+                                        {"a": acc})]
+    assert acts.count("access") == 2 and "denied" in acts
+    _setup(engine, acc, flag=False)
