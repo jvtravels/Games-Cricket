@@ -25,6 +25,7 @@ from sqlalchemy import Connection, text
 
 from app.core.errors import ApiError, Reason
 from app.db import lock_resources
+from app.domains.accounts import consent
 from app.domains.ads import integrity
 from app.domains.wallet.ledger import Entry, ensure_club_accounts, post, system_account
 
@@ -113,13 +114,13 @@ def _gap_left(conn: Connection, club_id: UUID) -> int:
 def status(conn: Connection, club_id: UUID) -> dict[str, Any]:
     require_enabled(conn)
     gap = _gap_left(conn, club_id)
-    reason, _account = integrity.eligibility(conn, club_id)
+    reason, account = integrity.eligibility(conn, club_id)
     paused = any(integrity.ceiling_reached(conn, cur, _cp(cur).amount) for cur in ("purse", "coins"))
     out: dict[str, Any] = {"policy_version": POLICY.version, "wait_seconds": gap,
                            "integrity_version": integrity.POLICY.version, "mode": integrity.mode(),
                            "eligible": reason is None, "ineligible_reason": reason,
                            "ineligible_message": integrity.MESSAGES.get(reason) if reason else None,
-                           "paused": paused}
+                           "paused": paused, "personalized": consent.ads_personalized(conn, account)}
     for cur in ("purse", "coins"):
         cp = _cp(cur)
         d, c = _counts(conn, club_id, cur)
@@ -178,7 +179,8 @@ def create_offer(conn: Connection, club_id: UUID, currency: str, placement: str,
          "ttl": POLICY.offer_ttl_seconds, "h": net_hash, "t": ad_mode == "test",
          "iv": integrity.POLICY.version}).one()
     return {"offer_id": str(row.id), "currency": currency, "amount": cp.amount,
-            "expires_at": row.expires_at.isoformat(), "mode": ad_mode}
+            "expires_at": row.expires_at.isoformat(), "mode": ad_mode,
+            "personalized": consent.ads_personalized(conn, account)}
 
 
 def sign(secret: str, offer_id: str, provider_txn: str) -> str:

@@ -3,7 +3,8 @@ import { saveRead } from "./offline";
 
 // Minimum age 13+ (RELEASE_GATES decision 4). The "I am 13 or older" tick on the start screen is remembered for
 // this tab only (sessionStorage, so it survives the Google redirect) and sent to the server once signed in.
-// Nothing personal is stored: only that the box was ticked.
+// Nothing personal is stored: only that the box was ticked. The same tick accepts the current Terms of Play and Privacy
+// Notice (consent-v1), so the server records both together.
 const KEY = "boundary.age-confirmed";
 
 const store = (): Storage | undefined => (globalThis as { sessionStorage?: Storage }).sessionStorage;
@@ -16,7 +17,7 @@ export function forgetAgeConfirmation() { try { store()?.removeItem(KEY); } catc
 export async function confirmAgeNow(me: Me): Promise<Me> {
   await api.confirmAge();
   forgetAgeConfirmation();
-  const next = { ...me, age_confirmed: true };
+  const next = { ...me, age_confirmed: true, legal_accepted: true };
   saveRead("/me", next);
   return next;
 }

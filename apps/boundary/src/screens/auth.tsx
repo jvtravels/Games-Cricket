@@ -116,10 +116,10 @@ export function Welcome() {
       {step === "start" ? (
         <div style={{ display: "grid", gap: 12 }}>
           <label style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 44, fontSize: 16, fontWeight: 600, cursor: "pointer" }}>
-            <input type="checkbox" aria-label="I am 13 or older" aria-describedby="age-note" checked={ageOk} onChange={(e) => setAgeOk(e.target.checked)} style={{ width: 22, height: 22, flex: "none", accentColor: "var(--pitch)" }} />
-            I am 13 or older
+            <input type="checkbox" aria-label="I am 13 or older and accept the Terms of Play and Privacy Notice" aria-describedby="age-note" checked={ageOk} onChange={(e) => setAgeOk(e.target.checked)} style={{ width: 22, height: 22, flex: "none", accentColor: "var(--pitch)" }} />
+            <span>I am 13 or older and accept the <a href="/terms" target="_blank" rel="noopener" style={{ color: "var(--pitch-t)" }}>Terms of Play</a> and <a href="/privacy" target="_blank" rel="noopener" style={{ color: "var(--pitch-t)" }}>Privacy Notice</a></span>
           </label>
-          {!ageOk && <div id="age-note" style={{ fontSize: 13, color: "var(--muted)", marginTop: -8 }}>You must be 13 or older to play Boundary.</div>}
+          {!ageOk && <div id="age-note" style={{ fontSize: 13, color: "var(--muted)", marginTop: -8 }}>You must be 13 or older to play Boundary. <a href="/cookies" target="_blank" rel="noopener" style={{ color: "var(--pitch-t)" }}>Cookies and ads</a> explains what is kept on this device.</div>}
           {hasGoogle && (<>
           <button className="btn" disabled={busy || !ageOk} onClick={google} aria-label="Continue with Google" style={{ minHeight: 54, fontSize: 16, fontWeight: 700, background: "var(--on-pitch)", color: "var(--paper)", border: "none", borderRadius: 6, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 10, opacity: busy || !ageOk ? 0.6 : 1 }}>
             <span style={{ width: 22, height: 22, borderRadius: 22, background: "var(--paper)", color: "var(--on-pitch)", fontWeight: 800, fontSize: 13, display: "grid", placeItems: "center" }}>G</span>Continue with Google

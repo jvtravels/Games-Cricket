@@ -1,5 +1,8 @@
 # Boundary Privacy Notice (DRAFT for counsel review, not in force)
 
+> The text players see is `apps/boundary/src/legal/content.ts` (shown at /privacy, version `legal-2027-01-02`, ADR 0012). Keep both in step; change the version id when the in-app text changes.
+
+
 Effective date: [to be set]. Operator: [company name, address]. Contact for privacy and complaints: [grievance officer name and email].
 
 ## Who can use Boundary

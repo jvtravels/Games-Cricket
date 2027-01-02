@@ -24,7 +24,7 @@ def _integrity_relaxed(monkeypatch: pytest.MonkeyPatch) -> None:
     """These tests cover the caps and ledger rules of ads-v1 (and scouting); the integrity rules (adint-v1: account
     age, a played match, minimum watch time) have their own tests in test_ad_integrity.py."""
     monkeypatch.setattr(integrity, "POLICY", dataclasses.replace(
-        integrity.POLICY, min_account_age_hours=0, min_played_matches=0, min_watch_seconds=0))
+        integrity.POLICY, adult_only=False, min_account_age_hours=0, min_played_matches=0, min_watch_seconds=0))
 
 @pytest.fixture
 def flag(engine: Engine):  # type: ignore[no-untyped-def]

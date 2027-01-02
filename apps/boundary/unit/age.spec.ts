@@ -3,6 +3,7 @@ import { api, setTokenProvider } from "../src/api/client";
 import { forgetAgeConfirmation, needsAgeGate, pendingAgeConfirmation, rememberAgeConfirmed, settleAge } from "../src/api/age";
 import { clearOffline, loadRead, saveRead } from "../src/api/offline";
 import { MemoryStorage, installStorage, scriptFetch } from "./fakes";
+import { LEGAL_VERSION } from "../src/legal/content";
 
 const me = (age_confirmed?: boolean) => ({ account_id: "acct-a", status: "active", club: null, ...(age_confirmed === undefined ? {} : { age_confirmed }) });
 const record = { age_confirmed_at: "2027-01-01T00:00:00Z", age_policy: "min-age-13-v1" };
@@ -17,7 +18,7 @@ test.beforeEach(() => {
 test("confirmAge posts exactly the strict contract body, no idempotency key", async () => {
   const seen = scriptFetch([[200, record]]);
   expect(await api.confirmAge()).toEqual(record);
-  expect(seen[0]).toMatchObject({ method: "POST", url: "http://api.test/v1/me/age-confirmation", body: { minimum_age: 13, confirmed: true } });
+  expect(seen[0]).toMatchObject({ method: "POST", url: "http://api.test/v1/me/age-confirmation", body: { minimum_age: 13, confirmed: true, legal_version: LEGAL_VERSION } });
   expect(seen[0].headers["Idempotency-Key"]).toBeUndefined();
 });
 
