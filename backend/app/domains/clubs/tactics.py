@@ -107,17 +107,25 @@ def put_tactics(conn: Connection, club: UUID, *, expected_version: int, captain_
     return get_tactics(conn, club)
 
 
-def plan_for_engine(conn: Connection, club: UUID) -> dict[str, Any]:
-    """The saved plan merged into the engine team's `plan` at kick-off (and stored in the match origin)."""
+def plan_for_engine(conn: Connection, club: UUID, opponent: UUID | None = None,
+                    season_id: UUID | None = None) -> dict[str, Any]:
+    """The saved plan merged into the engine team's `plan` at kick-off (and stored in the match origin).
+    With `opponent`, the club's tactical playbook for this match is included while the `playbooks` flag is on."""
+    from app.domains.clubs.playbooks import for_match  # local: playbooks imports the match policy
+
     r = conn.execute(text("select bat_plan, bowl_plan, impact_plan, bowl_phases from club_tactics where club_id=:c"),
                      {"c": club}).one_or_none()
-    if r is None:
-        return {}
-    out: dict[str, Any] = {"bat": r.bat_plan, "bowl": r.bowl_plan}
-    phases = {k: v for k, v in _phases(r.bowl_phases).items() if v}
-    if phases and bowling_plans_enabled(conn):
-        out["bowl_phases"] = phases
-        out["bowl_plan_rule"] = TOP_TWO
-    if auto_impact_enabled(conn):
-        out["impact"] = r.impact_plan
+    out: dict[str, Any] = {}
+    if r is not None:
+        out = {"bat": r.bat_plan, "bowl": r.bowl_plan}
+        phases = {k: v for k, v in _phases(r.bowl_phases).items() if v}
+        if phases and bowling_plans_enabled(conn):
+            out["bowl_phases"] = phases
+            out["bowl_plan_rule"] = TOP_TWO
+        if auto_impact_enabled(conn):
+            out["impact"] = r.impact_plan
+    if opponent is not None:
+        pb = for_match(conn, club, opponent, season_id)
+        if pb is not None:
+            out["playbook"] = pb
     return out
