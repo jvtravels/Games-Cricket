@@ -166,6 +166,39 @@ def _play(client: TestClient, mk, engine: Engine) -> tuple[str, Mgr, Mgr, Mgr]: 
     return str(f.id), by[str(f.h)], by[str(f.a)], outsider
 
 
+def test_kickoff_takes_opponent_then_league_then_default(client: TestClient, mk, engine: Engine,  # type: ignore[no-untyped-def]
+                                                         pb_flag) -> None:
+    sid, ms = _started(client, mk, engine, 4)
+    f = _fixture(engine, sid)
+    by = {str(m.cid): m for m in ms}
+    home, away = by[str(f.h)], by[str(f.a)]
+    other = next(m for m in ms if str(m.cid) not in (str(f.h), str(f.a)))
+    with engine.begin() as c:
+        league = str(c.execute(text("select league_id from seasons where id=:s"), {"s": sid}).scalar_one())
+    # home has all three: the one for this opponent wins
+    assert _new(home, "Home default").status_code == 201
+    assert _new(home, "Home league", scope="league", scope_id=league).status_code == 201
+    assert _new(home, "Home vs away", scope="opponent", scope_id=str(away.cid)).status_code == 201
+    # away has a default, a league one and one for a club it is not playing: the league one wins
+    assert _new(away, "Away default").status_code == 201
+    assert _new(away, "Away league", scope="league", scope_id=league).status_code == 201
+    assert _new(away, "Away vs other", scope="opponent", scope_id=str(other.cid)).status_code == 201
+    play_due(engine)
+    fid = str(f.id)
+    assert _get(home, f"/v1/fixtures/{fid}/playbook")["playbook"] == "Home vs away"
+    assert _get(away, f"/v1/fixtures/{fid}/playbook")["playbook"] == "Away league"
+
+
+def test_default_is_used_when_nothing_more_specific(client: TestClient, mk, engine: Engine,  # type: ignore[no-untyped-def]
+                                                    pb_flag) -> None:
+    sid, ms = _started(client, mk, engine, 4)
+    f = _fixture(engine, sid)
+    home = next(m for m in ms if str(m.cid) == str(f.h))
+    assert _new(home, "Only default").status_code == 201
+    play_due(engine)
+    assert _get(home, f"/v1/fixtures/{f.id}/playbook")["playbook"] == "Only default"
+
+
 def test_flag_off_matches_ignore_playbooks(client: TestClient, mk, engine: Engine) -> None:  # type: ignore[no-untyped-def]
     fid, home, _, _ = _play(client, mk, engine)
     with engine.begin() as c:
