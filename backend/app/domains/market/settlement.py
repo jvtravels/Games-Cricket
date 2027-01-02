@@ -11,17 +11,16 @@ from sqlalchemy import Connection, Engine, text
 from app.core.money import fee_lakh
 from app.db import lock_resources, run_in_transaction
 from app.domains.market.auctions import followers, notify, over_pair_cap
-from app.domains.players.starter import MAX_ROSTER, roster_for_engine, roster_legal_without
+from app.domains.players.starter import MAX_ROSTER, best_lineup_for, roster_legal_without
+from app.domains.squad import overseas
 from app.domains.wallet.ledger import Entry, ensure_club_accounts, post, system_account
-from app.engine.v3 import engine as v3
 from app.workers import sweep
 from app.workers.queue import Job, enqueue, outbox_add
 
 
 def _recompute_lineup(conn: Connection, club_id: UUID) -> None:
     """Rebuild the saved lineup with the frozen engine's default after the squad changed."""
-    roster = roster_for_engine(conn, club_id)
-    xi, bench = v3.default_lineup(roster)  # type: ignore[no-untyped-call]
+    xi, bench = best_lineup_for(conn, club_id)
     conn.execute(text("delete from lineup_members where club_id=:c"), {"c": club_id})
     for kind, ids in (("XI", xi), ("bench", bench)):
         for i, pid in enumerate(ids, start=1):
@@ -69,6 +68,7 @@ def settle_auction(conn: Connection, auction_id: UUID) -> str:
     ledger = [("ledger", str(v)) for m in accts.values() for v in m.values()] + [("ledger", str(burn))]
     lock_resources(conn, [("player", str(a["player_id"])), *clubs, *ledger])
 
+    overseas.stamp(conn, [a["player_id"]])  # a player without a nationality takes their fixed one now
     player = conn.execute(text("select club_id, status from players where id=:p"),
                           {"p": a["player_id"]}).one()
     owned_by_buyer = conn.execute(text("select count(*) from players where club_id=:c and "
@@ -78,6 +78,8 @@ def settle_auction(conn: Connection, auction_id: UUID) -> str:
         bad = "player_unavailable"
     elif owned_by_buyer + 1 > MAX_ROSTER:
         bad = "buyer_squad_full"
+    elif overseas.would_exceed(conn, buyer, [a["player_id"]]):
+        bad = "buyer_overseas_full"
     elif seller is not None and not roster_legal_without(conn, seller, {str(a["player_id"])}):
         bad = "seller_squad_invalid"
     elif seller is not None and over_pair_cap(conn, buyer, seller, a["current_price_lakh"]):

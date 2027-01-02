@@ -4,6 +4,7 @@ import { navigate } from "../../../nav";
 import { useFetched } from "../market/shared";
 import { BackBtn, Btn } from "../../squad/common";
 import { Status } from "./shared";
+import { countryName } from "../../../ui/overseas";
 
 // Describes the squad; never picks the XI (founder decision 2027-01-01: make the game competitive, not easy).
 const SEV: Record<Weakness["severity"], { label: string; color: string }> = {
@@ -42,6 +43,15 @@ export function ServerAnalysis() {
           </div>
           <div className="num" style={{ fontSize: 14 }}><b>{a.capacity.count}</b> players. {a.capacity.can_sell ? "You can sell or release." : "At the minimum: you can't sell or release."} {a.capacity.can_buy ? "Room to sign more." : "Full: sell before you bid."}</div>
         </Section>
+
+        {a.overseas && (
+          <Section title="Overseas players" sub={`Not from ${countryName(a.overseas.country)}`}>
+            <div className="num" style={{ fontSize: 14 }}>
+              <b>{a.overseas.xi}</b> of {a.overseas.xi_cap} in your XI. <b>{a.overseas.squad}</b> of {a.overseas.squad_cap} in your squad.
+              {a.overseas.squad >= a.overseas.squad_cap ? " Full: you can only sign players from your country." : ""}
+            </div>
+          </Section>
+        )}
 
         <Section title="Balance" sub="Whole squad, and how many play in your XI">
           <div style={{ display: "grid", gridTemplateColumns: "repeat(4, minmax(0,1fr))", gap: 8 }}>

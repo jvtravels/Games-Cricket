@@ -13,6 +13,22 @@ class Strict(BaseModel):
 class CreateClub(Strict):
     name: str = Field(min_length=2, max_length=32)
     city: str = Field(min_length=2, max_length=32)
+    # ISO 3166-1 alpha-2 home country (overseas rule). Optional: a club can pick it later, once.
+    country: str | None = Field(default=None, pattern=r"^[A-Z]{2}$")
+
+
+class CountryIn(Strict):
+    country: str = Field(pattern=r"^[A-Z]{2}$")
+
+
+class CountryOut(Strict):
+    country: str
+    version: int
+
+
+class CountryItem(Strict):
+    code: str
+    name: str
 
 
 class NameCheck(Strict):
@@ -27,6 +43,7 @@ class ClubOut(Strict):
     name: str
     city: str
     version: int
+    country: str | None = None  # null until the manager picks one (no overseas rule until then)
 
 
 class Wallet(Strict):
@@ -82,6 +99,7 @@ class PlayerOut(Strict):
     accuracy: int
     composure: int
     tradable: bool  # false while starter-locked or non-tradable; no retire_age, seed or lock date
+    nationality: str | None = None  # ISO alpha-2; null until the owning club picks its country
 
 
 class Roster(Strict):
@@ -169,6 +187,7 @@ class ListedPlayer(Strict):
     accuracy: int
     composure: int
     bat_hand: Literal["left", "right"]
+    nationality: str | None = None  # ISO alpha-2 (overseas rule); null only for a player never assigned one
     # None for specialist batters and keepers, who do not bowl regularly. Display only: no engine reads it.
     bowl_style: Literal["right_arm_fast", "left_arm_fast", "right_arm_medium", "off_spin", "leg_spin",
                         "left_arm_orthodox", "left_arm_wrist"] | None
@@ -1364,6 +1383,7 @@ class PlayerProfileOut(Strict):
     batting_hand: Literal["Right", "Left"]
     bowling_style: str | None
     region: str
+    nationality: str | None = None  # ISO alpha-2 (overseas rule); region above is fictional flavour
     identity_note: str
     rating: int
     potential: int | None

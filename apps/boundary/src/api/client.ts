@@ -85,7 +85,8 @@ export async function call<T>(schema: z.ZodType<T>, method: string, path: string
   return out;
 }
 
-const Club = z.object({ id: z.string(), name: z.string(), city: z.string(), version: z.number() });
+// country: ISO alpha-2 home country (overseas-v1), null until the manager picks it; optional for older saved copies.
+const Club = z.object({ id: z.string(), name: z.string(), city: z.string(), version: z.number(), country: z.string().nullable().optional() });
 // Guest inactivity release (guest-release-v1): the release date for a returning guest, or that the club was released.
 export const GuestNotice = z.object({ state: z.enum(["warning", "released"]), message: z.string(), club_name: z.string(), release_at: z.string().nullable(), released_at: z.string().nullable() });
 // age_confirmed is optional so an offline copy saved by an older build (or an older server) still parses.
@@ -96,6 +97,7 @@ const Player = z.object({
   id: z.string(), name: z.string(), role: z.string(), age: z.number(), rating: z.number(), potential: z.number(),
   batting: z.number(), bowling: z.number(), fielding: z.number(), pace_handling: z.number(), spin_handling: z.number(),
   power: z.number(), accuracy: z.number(), composure: z.number(), tradable: z.boolean(),
+  nationality: z.string().nullable().optional(),
 });
 export const Roster = z.object({ roster_version: z.number(), players: z.array(Player) });
 export const Lineup = z.object({ roster_version: z.number(), xi: z.array(z.string()), bench: z.array(z.string()) });
@@ -110,7 +112,7 @@ export const SPEC_CODES = ["opener", "powerplay_aggressor", "anchor", "middle_or
 export type SpecCode = (typeof SPEC_CODES)[number];
 const Listed = z.object({ id: z.string(), name: z.string(), role: z.string(), age: z.number(), rating: z.number(), potential: z.number(), batting: z.number(), bowling: z.number(), fielding: z.number(), pace_handling: z.number(), spin_handling: z.number(), power: z.number(), accuracy: z.number(), composure: z.number(),
   bat_hand: z.enum(["left", "right"]), bowl_style: z.enum(BOWL_STYLES).nullable(),
-  specialisations: z.array(z.enum(SPEC_CODES)) });
+  specialisations: z.array(z.enum(SPEC_CODES)), nationality: z.string().nullable().optional() });
 export const Auction = z.object({
   id: z.string(), status: z.string(), kind: z.string(), reserve_lakh: z.number(), current_price_lakh: z.number(), min_next_bid_lakh: z.number(),
   end_at: z.string(), server_time: z.string(), bid_count: z.number(), revision: z.number(), i_am_seller: z.boolean(), i_am_leading: z.boolean(),
@@ -227,7 +229,11 @@ export const api = {
   /** Minimum age 13+: records the sign-up tick once on the server (repeats return the first record). */
   confirmAge: () => call(AgeConfirmation, "POST", "/me/age-confirmation", { minimum_age: 13, confirmed: true }),
   nameCheck: (name: string) => call(NameCheck, "GET", `/clubs/name-check${q({ name })}`),
-  createClub: (name: string, city: string) => call(Club, "POST", "/clubs", { name, city }, true),
+  createClub: (name: string, city: string, country?: string | null) => call(Club, "POST", "/clubs", country ? { name, city, country } : { name, city }, true),
+  /** Every country a club can call home (ISO 3166-1 alpha-2). */
+  countries: () => call(z.array(z.object({ code: z.string(), name: z.string() })), "GET", "/countries"),
+  /** Pick the club's home country once (permanent). */
+  putCountry: (country: string) => call(z.object({ country: z.string(), version: z.string() }), "PUT", "/club/country", { country }, true),
   wallet: () => call(Wallet, "GET", "/wallet"),
   roster: () => call(Roster, "GET", "/club/roster"),
   lineup: () => call(Lineup, "GET", "/club/lineup"),
