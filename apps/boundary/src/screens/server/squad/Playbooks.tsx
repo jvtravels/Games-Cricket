@@ -109,7 +109,7 @@ function Editor({ data, pb, me, onDone }: { data: Playbooks; pb: Playbook | null
       </div>
       <section aria-label="Instructions" style={{ display: "grid", gap: 8 }}>
         <div className="row" style={{ justifyContent: "space-between" }}>
-          <div className="lbl">Instructions, first match wins</div>
+          <div className="lbl">Instructions, first match wins for each choice</div>
           <span className="num" style={{ fontSize: 12, color: "var(--muted)" }}>{d.rules.length} of {data.max_rules}</span>
         </div>
         {d.rules.length === 0 && <div style={{ fontSize: 13, color: "var(--muted)" }}>No instructions yet. Without any, the match engine decides as before.</div>}
@@ -176,7 +176,7 @@ export function ServerPlaybooks() {
       {!data && !error && <div role="status" style={{ color: "var(--muted)" }}>Loading your playbooks…</div>}
       {data && (<>
         {data.active
-          ? <Notice icon="info" tone="info" title="Used in matches" body="In every over you don't decide, including when you're offline, the first instruction that fits the situation is followed. A choice you make live always wins. Bowling and Impact rules still apply." />
+          ? <Notice icon="info" tone="info" title="Used in matches" body="In every over you don't decide, including when you're offline, the first instruction that fits makes each choice: batting approach, bowling approach, bowler and Impact. So one over can follow two instructions. A choice you make live always wins. Bowling and Impact rules still apply." />
           : <Notice icon="info" tone="info" title="Saved, not used yet" body="Playbooks are being balance-tested. Build them now; they start working in matches when the feature is switched on." />}
         <div style={{ fontSize: 12, color: "var(--muted)" }}>At kick-off your team takes the playbook for that opponent, else the one for that league, else your default.</div>
         {data.playbooks.length === 0 && (
