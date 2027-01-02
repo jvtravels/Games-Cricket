@@ -47,7 +47,6 @@ function Needs({ note, lead, onOpen }: { note: Note; lead: boolean; onOpen: (d: 
         <span className="lbl" style={{ color: URGENT.has(labelFor(note.kind)) ? "var(--bail)" : COBALT_TEXT, letterSpacing: 1, textTransform: "uppercase" }}>{labelFor(note.kind)}</span>
         <b className="serif" style={{ fontSize: 19, lineHeight: 1.15 }}>{note.title}</b>
         <span style={{ fontSize: 14 }}>{detail(note)}</span>
-        <span className="num" style={{ fontSize: 13, color: "var(--muted)" }}>{ago(note.created_at)}</span>
         {to && <span aria-hidden className="btn p" style={{ minHeight: 40, fontSize: 16, padding: "0 14px", marginTop: 6, justifySelf: "end", whiteSpace: "nowrap" }}>{ctaFor(note.kind)}</span>}
       </span>
     </>
