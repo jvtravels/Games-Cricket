@@ -206,7 +206,9 @@ export const Live = z.object({
   winner_club_id: z.string().nullable().optional(), reason: z.string().nullable().optional(), super_overs: z.number().optional(),
   impact_player: z.boolean().default(true),
 });
-export const Inbox = z.object({ unread: z.number(), last_read_seq: z.number(), items: z.array(z.object({ seq: z.number(), kind: z.string(), title: z.string(), body: z.string(), resource_id: z.string().nullable().optional(), data: z.record(z.string(), z.unknown()), created_at: z.string() })) });
+export const Inbox = z.object({ unread: z.number(), last_read_seq: z.number(), items: z.array(z.object({ seq: z.number(), kind: z.string(), title: z.string(), body: z.string(), group: z.enum(["needs_you", "news"]).default("news"), category: z.string().nullable().optional(), resource_id: z.string().nullable().optional(), data: z.record(z.string(), z.unknown()), created_at: z.string() })) });
+export const NotificationPrefs = z.object({ match_reminder: z.boolean(), match_result: z.boolean(), support_reply: z.boolean(), social: z.boolean(), lineup: z.boolean() });
+export type NotificationPrefs = z.infer<typeof NotificationPrefs>;
 
 export const NameCheck = z.object({ available: z.boolean(), reason: z.enum(["ok", "taken", "invalid"]), message: z.string(), suggestions: z.array(z.string()) });
 export type NameCheck = z.infer<typeof NameCheck>;

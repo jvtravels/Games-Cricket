@@ -23,8 +23,11 @@ const CSS = `
 .bp *{box-sizing:border-box}
 .bp .serif{font-family:"Barlow Condensed","Inter Ext","Avenir Next Condensed","Roboto Condensed","Arial Narrow",sans-serif;letter-spacing:.01em;font-weight:700}
 .bp .num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
-.bp .card{background:var(--card);border:1px solid var(--line);border-radius:6px}
-.bp .raise{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E"),linear-gradient(180deg,#1A1D2B,#14161F);border:1px solid var(--line);border-radius:6px;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+/* Countdown numerals: red gradient text with a restrained drop shadow. Text only, no box. Size comes from --timer-size (default 36px). */
+.bp .boundary-timer{font-family:"Barlow Condensed","Inter Ext","Avenir Next Condensed","Roboto Condensed","Arial Narrow",sans-serif;font-weight:900;font-style:italic;font-size:var(--timer-size,36px);line-height:1;letter-spacing:.5px;font-variant-numeric:tabular-nums;font-feature-settings:"tnum";white-space:nowrap;color:#FF6662;background:linear-gradient(180deg,#FF8A7C 0%,#FF6662 45%,#FC4949 100%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;filter:drop-shadow(0 2px 1px rgba(0,0,0,.35))}
+@media (forced-colors:active){.bp .boundary-timer{background:none;-webkit-text-fill-color:currentColor;color:CanvasText;filter:none}}
+.bp .card,.bp .raise{position:relative;isolation:isolate;box-sizing:border-box;border-radius:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .03 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E"),linear-gradient(110deg,#0A2636 0%,#07202C 35%,#051A25 65%,#04151F 100%);border:1px solid #5F8398;border-top-color:#7396AA;border-left-color:#688CA1;border-bottom-color:#4B6C7F;border-right-color:#53778B;box-shadow:inset 0 1px 0 rgba(190,225,245,.15),inset 0 0 0 1px rgba(100,155,190,.08),inset 0 -2px 5px rgba(0,0,0,.15),0 3px 8px rgba(0,0,0,.22)}
+.bp .card::before,.bp .raise::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(125deg,transparent 8%,rgba(16,84,119,.25) 8%,rgba(16,84,119,.25) 17%,rgba(23,97,138,.12) 17%,rgba(23,97,138,.12) 24%,transparent 24%),radial-gradient(120% 90% at 0% 0%,rgba(60,130,180,.14),transparent 60%);-webkit-mask-image:linear-gradient(to right,#000 0%,transparent 35%);mask-image:linear-gradient(to right,#000 0%,transparent 35%)}
 .bp .glow{border-color:var(--pitch);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 0 1px var(--pitch),0 0 24px rgba(61,99,245,.35)}
 .bp.appphone{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.02'/%3E%3C/svg%3E"),linear-gradient(180deg,#030D16 0%,#07080D 50%,#020B12 100%),var(--paper)}
 @keyframes bpRise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
@@ -34,7 +37,17 @@ const CSS = `
 .appphone .btn:active{transform:scale(.97)}
 .bp .lbl{font-size:12px;color:var(--muted);font-weight:600}
 .bp .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius:6px;font-weight:700;font-size:15px;border:1.5px solid transparent;cursor:pointer}
-.bp .btn.p{background:var(--pitch);color:var(--on-pitch)}
+/* Primary button (owner direction 2027-01-02): straight yellow championship key, italic condensed caps, chevron. */
+.bp .btn.p{min-height:52px;padding:0 22px;gap:14px;border-radius:0;border:1px solid #E9C13A;color:#061722;font-family:"Barlow Condensed","Inter Ext","Avenir Next Condensed","Roboto Condensed","Arial Narrow",sans-serif;font-weight:800;font-style:italic;text-transform:uppercase;letter-spacing:.3px;font-size:22px;line-height:1.1;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E"),linear-gradient(180deg,#FFE15B 0%,#FFD52E 18%,#FFD32D 75%,#F4C421 100%);background-blend-mode:soft-light,normal;box-shadow:inset 0 1px 0 rgba(255,255,220,.65),inset 0 -2px 0 rgba(156,109,0,.25),0 3px 0 #9C790D,0 5px 10px rgba(0,0,0,.30);margin-bottom:3px}
+.bp .btn.p::after{content:"";flex:none;width:22px;height:22px;background:#061722;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.5' stroke-linecap='square' stroke-linejoin='miter'%3E%3Cpath d='M9 4l8 8-8 8'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.5' stroke-linecap='square' stroke-linejoin='miter'%3E%3Cpath d='M9 4l8 8-8 8'/%3E%3C/svg%3E") center/contain no-repeat}
+.bp .btn.p:hover{filter:brightness(1.07)}
+.bp .btn.p:active{transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(255,255,220,.65),inset 0 -2px 0 rgba(156,109,0,.25),0 1px 0 #9C790D,0 2px 4px rgba(0,0,0,.30)}
+.bp .raise:focus-visible{outline:2px solid #22D3EE;outline-offset:2px}
+.bp .btn.p:focus-visible{outline:2px solid #22D3EE!important;outline-offset:3px}
+.bp .btn.p:disabled,.bp .btn.p[aria-disabled="true"]{filter:saturate(.45) brightness(.8);color:rgba(6,23,34,.7);box-shadow:inset 0 1px 0 rgba(255,255,220,.3);transform:none;cursor:not-allowed}
+.bp .btn.p[aria-busy="true"]{pointer-events:none}
+.bp .btn.p[aria-busy="true"]::after{background:none;-webkit-mask:none;mask:none;width:18px;height:18px;border:3px solid rgba(6,23,34,.3);border-top-color:#061722;border-radius:50%;animation:bpSpin .8s linear infinite}
+@keyframes bpSpin{to{transform:rotate(360deg)}}
 .bp .btn.s{background:transparent;border-color:var(--line);color:var(--ink)}
 .bp .btn.g{background:transparent;color:var(--pitch-t);padding:0 10px}
 .bp .chip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:600;background:transparent;border:1px solid var(--line);color:var(--ink)}
@@ -56,6 +69,11 @@ export function Bp({ children, style, className = "" }: { children: ReactNode; s
       {children}
     </div>
   );
+}
+
+/* Base card: the one surface treatment (straight navy panel, silver-blue edge, diagonal bands). No layout of its own. */
+export function Card({ children, className = "", style, ...rest }: { children?: ReactNode; className?: string; style?: CSSProperties } & Omit<React.HTMLAttributes<HTMLDivElement>, "className" | "style">) {
+  return <div className={`card ${className}`.trim()} style={style} {...rest}>{children}</div>;
 }
 
 export const Logo = ({ light = false }: { light?: boolean }) => (
@@ -148,7 +166,7 @@ export const sectionHeading: CSSProperties = {
   filter: "drop-shadow(0 -0.5px 0 rgba(255,255,255,0.35)) drop-shadow(0 1px 0 rgba(3,8,24,0.85)) drop-shadow(0 1px 1px rgba(5,12,40,0.6))",
 };
 
-export function Phone({ active, title, children, noTabs, sub, wideMax = 960, header }: { header?: ReactNode; active: (typeof TABS)[number] | ""; title?: string; sub?: string; children: ReactNode; noTabs?: boolean; wideMax?: number }) {
+export function Phone({ active, title, children, noTabs, sub, wideMax = 960, header, bare }: { bare?: boolean; header?: ReactNode; active: (typeof TABS)[number] | ""; title?: string; sub?: string; children: ReactNode; noTabs?: boolean; wideMax?: number }) {
   const localCr = useGame((s) => s.cr);
   const purse = useServer((s) => s.wallet?.purse_available);
   const currency = useCurrency();
@@ -156,7 +174,7 @@ export function Phone({ active, title, children, noTabs, sub, wideMax = 960, hea
   const frame = useContext(FrameCtx);
   const staleAt = useStaleAt();
   const waking = useServer((s) => s.waking);
-  const auto = !wide && !header && ((!noTabs && !!active) || (noTabs && !!title));
+  const auto = !wide && !header && !bare && ((!noTabs && !!active) || (noTabs && !!title));
   const chip = API_ENABLED ? (purse === undefined ? null : <Cr v={formatMoney(purse, currency)} />) : <Cr v={localCr} />;
   return (
     <Bp className="appphone" style={{ width: "100%", maxWidth: wide ? undefined : 480, height: frame ? frame.h : "calc(100dvh / var(--zoom, 1))", margin: "0 auto", display: "flex", flexDirection: "column", overflow: "hidden", position: "relative" }}>
@@ -166,14 +184,14 @@ export function Phone({ active, title, children, noTabs, sub, wideMax = 960, hea
         <div style={{ width: "100%", maxWidth: wide ? wideMax : undefined, margin: "0 auto", boxSizing: "border-box" }}>
           <div className="row" style={{ padding: wide ? "24px 24px 8px" : auto ? "14px 20px 0" : "calc(env(safe-area-inset-top) + 16px) 20px 8px", justifyContent: "space-between" }}>
             <div><h1 className="serif" style={{ fontSize: 26, margin: 0, ...sectionHeading }}>{title}</h1>{sub && <div style={{ fontSize: 13, color: "var(--muted)" }}>{sub}</div>}</div>
-            {!wide && !auto && !header && <div className="row" style={{ gap: 6 }}>{chip}</div>}
+            {!wide && !auto && !header && !bare && <div className="row" style={{ gap: 6 }}>{chip}</div>}
           </div>
         </div>
       )}
       {API_ENABLED && waking && <div role="status" aria-live="polite" style={{ padding: "8px 20px", fontSize: 13, background: "var(--panel2)", borderBottom: "1px dashed var(--seam)" }}>Waking the server. This can take up to a minute the first time. Nothing is lost, we will keep trying.</div>}
       {API_ENABLED && staleAt !== null && <div role="status" style={{ padding: "8px 20px", fontSize: 13, background: "var(--panel2)", borderBottom: "1px dashed var(--seam)" }}>Offline. Showing data saved {new Date(staleAt).toLocaleString([], { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" })}. Actions need a connection.</div>}
       <div className="appscroll" style={{ flex: 1, overflowY: "auto", overflowX: "hidden" }}>
-        <div style={{ width: "100%", maxWidth: wide ? wideMax : undefined, margin: "0 auto", boxSizing: "border-box", padding: header && !wide ? "12px 20px 16px" : auto && !title ? "12px 20px 16px" : title ? (wide ? "4px 24px 24px" : "4px 20px 16px") : wide ? "24px 32px 32px" : "calc(env(safe-area-inset-top) + 8px) 20px 16px", display: "flex", flexDirection: "column", gap: 12 }}><Fragment key={currency}>{children}</Fragment></div>
+        <div style={{ width: "100%", maxWidth: wide ? wideMax : undefined, margin: "0 auto", boxSizing: "border-box", padding: header && !wide ? "12px 20px 16px" : auto && !title ? "12px 20px 16px" : title ? (wide ? "4px 24px 24px" : "4px 20px 16px") : wide ? "24px 32px 32px" : bare ? "calc(env(safe-area-inset-top) + 8px) 16px 16px" : "calc(env(safe-area-inset-top) + 8px) 20px 16px", display: "flex", flexDirection: "column", gap: 12 }}><Fragment key={currency}>{children}</Fragment></div>
       </div>
       {!noTabs && !wide && <TabBar active={active} tabs={TABS} onSelect={(t) => navigate(t.toLowerCase())} />}
     </Bp>

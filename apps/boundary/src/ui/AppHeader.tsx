@@ -168,7 +168,7 @@ export function AppHeader({ clubName, purse, coins, unread, crest, onWallet, onA
             <span style={{ display: "flex", alignItems: "center", gap: 5 }}><GoldCoin /><span style={numStyle}>{coins}</span><span style={sr}> coins</span></span>
           </button>
           <span style={{ marginLeft: 10, display: "flex" }}><Divider h={15} /></span>
-          <button type="button" onClick={onActivity} aria-label={unread ? "Activity, new items" : "Activity"} style={{ ...reset, position: "relative", width: 44, height: 52, display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <button type="button" onClick={onActivity} aria-label={unread ? "Notifications, new items" : "Notifications"} style={{ ...reset, position: "relative", width: 44, height: 52, display: "flex", alignItems: "center", justifyContent: "center" }}>
             <BellIcon />
             {unread ? <span aria-hidden style={{ position: "absolute", top: 16, right: 11, width: 6, height: 6, borderRadius: 3, background: "#FF4855" }} /> : null}
           </button>

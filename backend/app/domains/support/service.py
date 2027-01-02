@@ -10,6 +10,7 @@ from sqlalchemy import Connection, text
 
 from app.core.errors import ApiError, Reason
 from app.db import lock_resources
+from app.workers.queue import outbox_add
 
 PER_HOUR = 5
 PER_DAY = 20
@@ -102,8 +103,10 @@ def staff_open(c: Connection, staff: UUID) -> dict[str, Any]:
 
 def staff_resolve(c: Connection, staff: UUID, report: UUID) -> dict[str, Any]:
     """Resolving twice is a no-op that returns the report as it is, so a retried click is safe."""
-    c.execute(text("update support_reports set status='resolved', resolved_at=now(), resolved_by=:s "
-                   "where id=:r and status='open'"), {"s": staff, "r": report})
+    changed = c.execute(text("update support_reports set status='resolved', resolved_at=now(), resolved_by=:s "
+                             "where id=:r and status='open' returning club_id"), {"s": staff, "r": report}).one_or_none()
+    if changed is not None and changed.club_id is not None:  # only the first resolve notifies the reporter
+        outbox_add(c, topic=f"club:{changed.club_id}", kind="support.resolved", resource_id=str(report), payload={})
     row = c.execute(text(
         f"{_STAFF_SEL} where r.id=:r"), {"r": report}).one_or_none()
     if row is None:

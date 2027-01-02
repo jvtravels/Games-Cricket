@@ -30,7 +30,7 @@ test("demo sign-in reaches club setup", async ({ page }) => {
   await page.getByLabel("Email address").fill("smoke@example.test");
   await page.getByRole("checkbox", { name: /I am 13 or older/i }).check();
   await page.getByRole("button", { name: /Email me a code/i }).click();
-  await page.locator("input:visible").first().fill("123456");
+  await page.getByLabel("6-digit code").fill("123456");
   await page.getByRole("button", { name: /Verify and continue/i }).click();
   await expect(page.getByText(/club/i).first()).toBeVisible();
 });

@@ -79,7 +79,17 @@ def _no_contest(conn: Connection, fid: UUID, why: str) -> str:
     conn.execute(text("insert into matches (fixture_id, engine_version, seed, mode, outcome, reason) "
                       "values (:f,:v,'none','auto','no_contest',:r)"), {"f": fid, "v": ENGINE_VERSION, "r": why})
     conn.execute(text("update fixtures set status='no_contest' where id=:f"), {"f": fid})
+    f = conn.execute(text("select season_id, home_club_id, away_club_id from fixtures where id=:f"), {"f": fid}).one()
+    _notify_result(conn, fid, f.season_id, (f.home_club_id, f.away_club_id), {})
     return "no_contest"
+
+
+def _notify_result(conn: Connection, fid: UUID, season: UUID, clubs: tuple[UUID, UUID],
+                   result: dict[UUID, str]) -> None:
+    """One `match.result` per club. Only the outcome, never scores, seed or tactics, leaves the server."""
+    for c in clubs:
+        outbox_add(conn, topic=f"club:{c}", kind="match.result", resource_id=str(fid),
+                   payload={"fixture_id": str(fid), "season_id": str(season), "result": result.get(c, "no_contest")})
 
 
 def record_result(conn: Connection, f: Any, s: dict[str, Any], seed: str, mode: str, version: str = "v3",
@@ -102,6 +112,9 @@ def record_result(conn: Connection, f: Any, s: dict[str, Any], seed: str, mode: 
          "hb": 120 if ih["wickets"] == 10 else ih["balls"], "ar": ia["runs"], "aw": ia["wickets"],
          "ab": 120 if ia["wickets"] == 10 else ia["balls"]})
     conn.execute(text("update fixtures set status='completed' where id=:f"), {"f": f["id"]})
+    sides = (f["home_club_id"], f["away_club_id"])
+    _notify_result(conn, f["id"], f["season_id"], sides,
+                   {c: "tied" if winner is None else ("won" if c == winner else "lost") for c in sides})
     career.record_match(conn, f, s)  # per-player stats, careers, awards and milestones, same transaction
     splits.record(conn, f, s)  # team phase and pace/spin splits for opposition analysis, same transaction
     playbooks.record(conn, f, s)  # each club's own playbook actions (post-match history), same transaction

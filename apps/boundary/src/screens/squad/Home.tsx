@@ -33,7 +33,7 @@ export function HomeScreen() {
   const top = saved.xi.map((id) => squad.find((p) => p.id === id)).filter((p): p is NonNullable<typeof p> => !!p).sort((a, b) => b.ovr - a.ovr).slice(0, 6);
   return (
     <Phone active="Home" title={clubName} sub={`Harbour Premier, ${ord(pos)} of ${table.length}`}
-      header={<AppHeader clubName={clubName} purse={formatCredits(cr - reserved)} coins={coins} unread={issues.length > 0 || liveCount > 0} crest={<Crest n={clubName} size={36} tone={crestIx} />} onWallet={() => navigate("s41")} onActivity={() => navigate("s07")} />}>
+      header={<AppHeader clubName={clubName} purse={formatCredits(cr - reserved)} coins={coins} unread={issues.length > 0 || liveCount > 0} crest={<Crest n={clubName} size={36} tone={crestIx} />} onWallet={() => navigate("s41")} onActivity={() => navigate("notifications")} />}>
       <div className="card" style={{ padding: 16, background: "linear-gradient(160deg,var(--hero-hi),var(--hero) 60%,var(--hero-lo))", color: "var(--on-pitch)", border: 0, position: "relative", overflow: "hidden" }}>
         <svg aria-hidden width="100%" height="100%" viewBox="0 0 320 200" preserveAspectRatio="none" style={{ position: "absolute", inset: 0, pointerEvents: "none" }}>
           <polygon points="40,0 80,0 150,200 -30,200" fill="var(--pitch-t)" opacity=".07" /><polygon points="240,0 280,0 350,200 170,200" fill="var(--pitch-t)" opacity=".07" />
