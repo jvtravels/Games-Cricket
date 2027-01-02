@@ -744,6 +744,91 @@ class LivePlaybook(Strict):
     actions: list[LivePlaybookAction]
 
 
+class FeedInnings(Strict):
+    batting_club_id: UUID
+    runs: int
+    wickets: int
+    balls: int
+
+
+class FeedScoreboard(Strict):
+    innings: list[FeedInnings]
+    target: int | None
+    run_rate: float | None
+    runs_needed: int | None
+    balls_left: int | None
+    required_rate: float | None
+
+
+class FeedBatter(Strict):
+    id: str
+    name: str
+    on_strike: bool
+    runs: int
+    balls: int
+    fours: int
+    sixes: int
+
+
+class FeedPartnership(Strict):
+    runs: int
+    balls: int
+
+
+class FeedBowler(Strict):
+    id: str
+    name: str
+    overs: str
+    runs: int
+    wickets: int
+    economy: float | None
+
+
+class FeedOver(Strict):
+    innings: int
+    over: int
+    bowler: str
+    outcomes: list[str]
+    score: str
+
+
+class FeedBall(Strict):
+    seq: int
+    innings: int
+    over: str
+    kind: str
+    outcome: str
+    text: str
+    score: str
+
+
+class FeedEvent(Strict):
+    seq: int
+    innings: int
+    over: str
+    kind: str
+    club_id: UUID
+    text: str
+
+
+class MatchFeed(Strict):
+    """Public match feed: derived only from overs already played. Never an approach, plan, command or seed."""
+    scoreboard: FeedScoreboard
+    crease: list[FeedBatter]
+    partnership: FeedPartnership | None
+    bowler: FeedBowler | None
+    recent_overs: list[FeedOver]
+    commentary: list[FeedBall]
+    timeline: list[FeedEvent]
+    last_seq: int
+
+
+class LiveAlert(Strict):
+    kind: str
+    level: str
+    text: str
+
+
 class LiveView(Strict):
     fixture_id: UUID
     status: str
@@ -764,6 +849,31 @@ class LiveView(Strict):
     super_overs: int = 0
     impact_player: bool = True  # False when the competition plays without the Impact Player rule (engine v8)
     my_playbook: LivePlaybook | None = None
+    feed: MatchFeed | None = None
+    alerts: list[LiveAlert] = Field(default_factory=list)
+
+
+class WatchToss(Strict):
+    winner_club_id: UUID
+    pitch: str
+    choice: str | None
+
+
+class WatchView(Strict):
+    """What a spectator sees: public score and feed. No options, commands, plans or playbooks."""
+    fixture_id: UUID
+    status: str
+    over_no: int
+    window_ends_at: datetime
+    server_time: datetime
+    innings: int
+    home_club_id: UUID
+    away_club_id: UUID
+    toss: WatchToss
+    feed: MatchFeed
+    winner_club_id: UUID | None = None
+    reason: str | None = None
+    super_overs: int = 0
 
 
 class PlaybookRule(Strict):

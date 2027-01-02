@@ -285,3 +285,105 @@ def test_live_lists_carry_own_players_specialisations(client: TestClient, mk, en
     for b in bv["bowlers"]:
         assert b["specialisations"] == codes(rows[b["id"]])
     assert any(b["specialisations"] for b in bv["bowlers"])
+
+
+_TACTICS = ("intent", "attack", "defend", "balanced", "adaptive", "plan", "seed", "my_command", "bowlers",
+            "batters", "impact\"", "playbook")
+
+
+def _play_out(engine: Engine, fid: str) -> None:
+    for _ in range(80):
+        _due(engine, fid)
+        live.live_due(engine)
+        with engine.begin() as c:
+            if c.execute(text("select status from match_attempts where fixture_id=:f"),
+                         {"f": fid}).scalar_one() == "complete":
+                return
+    raise AssertionError("match did not finish")
+
+
+def test_participant_view_carries_the_public_feed_and_own_alerts(client: TestClient, mk, engine: Engine,  # type: ignore[no-untyped-def]
+                                                                flag) -> None:
+    fid, h, a, _, _ = _go_live(client, mk, engine)
+    for _ in range(3):
+        _due(engine, fid)
+        live.live_due(engine)
+    v = _get(h, f"/v1/fixtures/{fid}/live")
+    f = v["feed"]
+    assert v["over_no"] == 3 and f["scoreboard"]["innings"][0]["balls"] >= 18
+    assert len(f["commentary"]) >= 18 and f["last_seq"] == f["commentary"][-1]["seq"]
+    assert len(f["crease"]) == 2 and f["bowler"] is not None and len(f["recent_overs"]) == 3
+    assert isinstance(v["alerts"], list) and len(v["alerts"]) <= 3
+    tail = _get(h, f"/v1/fixtures/{fid}/live?since={f['last_seq']}")["feed"]["commentary"]
+    assert tail == []
+    assert h.c.get(f"/v1/fixtures/{fid}/live?since=-1", headers=auth(h.tok)).status_code == 422
+
+
+def test_spectators_watch_without_any_tactical_data(client: TestClient, mk, engine: Engine,  # type: ignore[no-untyped-def]
+                                                    flag) -> None:
+    fid, h, a, out1, _ = _go_live(client, mk, engine)
+    v = _get(h, f"/v1/fixtures/{fid}/live")
+    bowl = h if v["my_side"] == "bowl" else a
+    assert _cmd(bowl, fid, {"over_no": 0, "intent": "defend"}).status_code == 200
+    for _ in range(2):
+        _due(engine, fid)
+        live.live_due(engine)
+    # a manager in the same season who is not playing this match may watch
+    r = out1.c.get(f"/v1/fixtures/{fid}/watch", headers=auth(out1.tok))
+    assert r.status_code == 200, r.text
+    w = r.json()
+    assert w["status"] == "live" and w["over_no"] == 2
+    assert {w["home_club_id"], w["away_club_id"]} == {str(h.cid), str(a.cid)}
+    assert len(w["feed"]["commentary"]) >= 12
+    blob = r.text.lower()
+    for banned in _TACTICS:
+        assert banned not in blob, banned
+    # the participants' own view is unchanged by spectators, and watching never lets anyone command
+    assert _cmd(out1, fid, {"over_no": 2, "intent": "attack"}).status_code == 404
+    # a public league is watchable by any signed-in manager
+    stranger = mk()
+    assert stranger.c.get(f"/v1/fixtures/{fid}/watch", headers=auth(stranger.tok)).status_code == 200
+    # ...but a private league is not, and a missing fixture is a plain 404
+    with engine.begin() as c:
+        c.execute(text("update leagues set visibility='private' where id=(select s.league_id from seasons s "
+                       "join fixtures f on f.season_id=s.id where f.id=:f)"), {"f": fid})
+    assert stranger.c.get(f"/v1/fixtures/{fid}/watch", headers=auth(stranger.tok)).status_code == 404
+    assert out1.c.get(f"/v1/fixtures/{fid}/watch", headers=auth(out1.tok)).status_code == 200
+    assert out1.c.get(f"/v1/fixtures/{uuid.uuid4()}/watch", headers=auth(out1.tok)).status_code == 404
+
+
+def test_watch_is_off_with_the_live_flag(client: TestClient, mk, engine: Engine, flag) -> None:  # type: ignore[no-untyped-def]
+    fid, _, _, out1, _ = _go_live(client, mk, engine)
+    with engine.begin() as c:
+        c.execute(text("update feature_flags set enabled=false where name='live_matches'"))
+    assert out1.c.get(f"/v1/fixtures/{fid}/watch", headers=auth(out1.tok)).status_code == 404
+
+
+def test_toss_choice_stays_hidden_from_spectators_until_play(client: TestClient, mk, engine: Engine,  # type: ignore[no-untyped-def]
+                                                             flag) -> None:
+    fid, h, a, out1, _ = _go_live(client, mk, engine)
+    v = _get(h, f"/v1/fixtures/{fid}/live")
+    winner = h if v["toss"]["winner_club_id"] == str(h.cid) else a
+    r = winner.c.post(f"/v1/fixtures/{fid}/toss", json={"choice": "field"}, headers=auth(winner.tok, uuid.uuid4().hex))
+    assert r.status_code == 200, r.text
+    assert _get(out1, f"/v1/fixtures/{fid}/watch")["toss"]["choice"] is None
+    _due(engine, fid)
+    live.live_due(engine)
+    assert _get(out1, f"/v1/fixtures/{fid}/watch")["toss"]["choice"] == "field"
+
+
+def test_match_continues_and_finishes_with_nobody_at_the_controls(client: TestClient, mk, engine: Engine,  # type: ignore[no-untyped-def]
+                                                                  flag) -> None:
+    """Automatic continuation: neither manager opens the match or sends a command; saved plans play it out."""
+    fid, h, a, out1, _ = _go_live(client, mk, engine)
+    _play_out(engine, fid)
+    with engine.begin() as c:
+        assert c.execute(text("select count(*) from match_commands where fixture_id=:f"), {"f": fid}).scalar_one() == 0
+        assert c.execute(text("select count(*) from matches where fixture_id=:f"), {"f": fid}).scalar_one() == 1
+    w = _get(out1, f"/v1/fixtures/{fid}/watch")
+    assert w["status"] == "complete" and w["reason"]
+    assert w["feed"]["crease"] == [] and len(w["feed"]["scoreboard"]["innings"]) == 2
+    # a reconnecting participant resumes from the authoritative state, not from anything cached on the device
+    v = _get(h, f"/v1/fixtures/{fid}/live")
+    assert v["status"] == "complete" and v["feed"]["scoreboard"] == w["feed"]["scoreboard"]
+    assert v["feed"]["commentary"] == w["feed"]["commentary"]

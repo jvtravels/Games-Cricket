@@ -3860,6 +3860,343 @@
         "title": "FastForwardOut",
         "type": "object"
       },
+      "FeedBall": {
+        "additionalProperties": false,
+        "properties": {
+          "innings": {
+            "title": "Innings",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "outcome": {
+            "title": "Outcome",
+            "type": "string"
+          },
+          "over": {
+            "title": "Over",
+            "type": "string"
+          },
+          "score": {
+            "title": "Score",
+            "type": "string"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "seq",
+          "innings",
+          "over",
+          "kind",
+          "outcome",
+          "text",
+          "score"
+        ],
+        "title": "FeedBall",
+        "type": "object"
+      },
+      "FeedBatter": {
+        "additionalProperties": false,
+        "properties": {
+          "balls": {
+            "title": "Balls",
+            "type": "integer"
+          },
+          "fours": {
+            "title": "Fours",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "on_strike": {
+            "title": "On Strike",
+            "type": "boolean"
+          },
+          "runs": {
+            "title": "Runs",
+            "type": "integer"
+          },
+          "sixes": {
+            "title": "Sixes",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "on_strike",
+          "runs",
+          "balls",
+          "fours",
+          "sixes"
+        ],
+        "title": "FeedBatter",
+        "type": "object"
+      },
+      "FeedBowler": {
+        "additionalProperties": false,
+        "properties": {
+          "economy": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Economy"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "overs": {
+            "title": "Overs",
+            "type": "string"
+          },
+          "runs": {
+            "title": "Runs",
+            "type": "integer"
+          },
+          "wickets": {
+            "title": "Wickets",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "overs",
+          "runs",
+          "wickets",
+          "economy"
+        ],
+        "title": "FeedBowler",
+        "type": "object"
+      },
+      "FeedEvent": {
+        "additionalProperties": false,
+        "properties": {
+          "club_id": {
+            "format": "uuid",
+            "title": "Club Id",
+            "type": "string"
+          },
+          "innings": {
+            "title": "Innings",
+            "type": "integer"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "over": {
+            "title": "Over",
+            "type": "string"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "seq",
+          "innings",
+          "over",
+          "kind",
+          "club_id",
+          "text"
+        ],
+        "title": "FeedEvent",
+        "type": "object"
+      },
+      "FeedInnings": {
+        "additionalProperties": false,
+        "properties": {
+          "balls": {
+            "title": "Balls",
+            "type": "integer"
+          },
+          "batting_club_id": {
+            "format": "uuid",
+            "title": "Batting Club Id",
+            "type": "string"
+          },
+          "runs": {
+            "title": "Runs",
+            "type": "integer"
+          },
+          "wickets": {
+            "title": "Wickets",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "batting_club_id",
+          "runs",
+          "wickets",
+          "balls"
+        ],
+        "title": "FeedInnings",
+        "type": "object"
+      },
+      "FeedOver": {
+        "additionalProperties": false,
+        "properties": {
+          "bowler": {
+            "title": "Bowler",
+            "type": "string"
+          },
+          "innings": {
+            "title": "Innings",
+            "type": "integer"
+          },
+          "outcomes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Outcomes",
+            "type": "array"
+          },
+          "over": {
+            "title": "Over",
+            "type": "integer"
+          },
+          "score": {
+            "title": "Score",
+            "type": "string"
+          }
+        },
+        "required": [
+          "innings",
+          "over",
+          "bowler",
+          "outcomes",
+          "score"
+        ],
+        "title": "FeedOver",
+        "type": "object"
+      },
+      "FeedPartnership": {
+        "additionalProperties": false,
+        "properties": {
+          "balls": {
+            "title": "Balls",
+            "type": "integer"
+          },
+          "runs": {
+            "title": "Runs",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "runs",
+          "balls"
+        ],
+        "title": "FeedPartnership",
+        "type": "object"
+      },
+      "FeedScoreboard": {
+        "additionalProperties": false,
+        "properties": {
+          "balls_left": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Balls Left"
+          },
+          "innings": {
+            "items": {
+              "$ref": "#/components/schemas/FeedInnings"
+            },
+            "title": "Innings",
+            "type": "array"
+          },
+          "required_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Required Rate"
+          },
+          "run_rate": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Rate"
+          },
+          "runs_needed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Runs Needed"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target"
+          }
+        },
+        "required": [
+          "innings",
+          "target",
+          "run_rate",
+          "runs_needed",
+          "balls_left",
+          "required_rate"
+        ],
+        "title": "FeedScoreboard",
+        "type": "object"
+      },
       "FixtureOut": {
         "additionalProperties": false,
         "properties": {
@@ -5313,6 +5650,30 @@
         "title": "ListedPlayer",
         "type": "object"
       },
+      "LiveAlert": {
+        "additionalProperties": false,
+        "properties": {
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "level": {
+            "title": "Level",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "level",
+          "text"
+        ],
+        "title": "LiveAlert",
+        "type": "object"
+      },
       "LiveImpact": {
         "additionalProperties": false,
         "properties": {
@@ -5561,6 +5922,13 @@
       "LiveView": {
         "additionalProperties": false,
         "properties": {
+          "alerts": {
+            "items": {
+              "$ref": "#/components/schemas/LiveAlert"
+            },
+            "title": "Alerts",
+            "type": "array"
+          },
           "batters": {
             "items": {
               "$ref": "#/components/schemas/LivePlayer"
@@ -5574,6 +5942,16 @@
             },
             "title": "Bowlers",
             "type": "array"
+          },
+          "feed": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MatchFeed"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "fixture_id": {
             "format": "uuid",
@@ -6281,6 +6659,79 @@
           "revision"
         ],
         "title": "MatchCommandOut",
+        "type": "object"
+      },
+      "MatchFeed": {
+        "additionalProperties": false,
+        "description": "Public match feed: derived only from overs already played. Never an approach, plan, command or seed.",
+        "properties": {
+          "bowler": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FeedBowler"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "commentary": {
+            "items": {
+              "$ref": "#/components/schemas/FeedBall"
+            },
+            "title": "Commentary",
+            "type": "array"
+          },
+          "crease": {
+            "items": {
+              "$ref": "#/components/schemas/FeedBatter"
+            },
+            "title": "Crease",
+            "type": "array"
+          },
+          "last_seq": {
+            "title": "Last Seq",
+            "type": "integer"
+          },
+          "partnership": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FeedPartnership"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recent_overs": {
+            "items": {
+              "$ref": "#/components/schemas/FeedOver"
+            },
+            "title": "Recent Overs",
+            "type": "array"
+          },
+          "scoreboard": {
+            "$ref": "#/components/schemas/FeedScoreboard"
+          },
+          "timeline": {
+            "items": {
+              "$ref": "#/components/schemas/FeedEvent"
+            },
+            "title": "Timeline",
+            "type": "array"
+          }
+        },
+        "required": [
+          "scoreboard",
+          "crease",
+          "partnership",
+          "bowler",
+          "recent_overs",
+          "commentary",
+          "timeline",
+          "last_seq"
+        ],
+        "title": "MatchFeed",
         "type": "object"
       },
       "MatchHistoryItem": {
@@ -12789,6 +13240,129 @@
         "title": "WatchOut",
         "type": "object"
       },
+      "WatchToss": {
+        "additionalProperties": false,
+        "properties": {
+          "choice": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Choice"
+          },
+          "pitch": {
+            "title": "Pitch",
+            "type": "string"
+          },
+          "winner_club_id": {
+            "format": "uuid",
+            "title": "Winner Club Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "winner_club_id",
+          "pitch",
+          "choice"
+        ],
+        "title": "WatchToss",
+        "type": "object"
+      },
+      "WatchView": {
+        "additionalProperties": false,
+        "description": "What a spectator sees: public score and feed. No options, commands, plans or playbooks.",
+        "properties": {
+          "away_club_id": {
+            "format": "uuid",
+            "title": "Away Club Id",
+            "type": "string"
+          },
+          "feed": {
+            "$ref": "#/components/schemas/MatchFeed"
+          },
+          "fixture_id": {
+            "format": "uuid",
+            "title": "Fixture Id",
+            "type": "string"
+          },
+          "home_club_id": {
+            "format": "uuid",
+            "title": "Home Club Id",
+            "type": "string"
+          },
+          "innings": {
+            "title": "Innings",
+            "type": "integer"
+          },
+          "over_no": {
+            "title": "Over No",
+            "type": "integer"
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "server_time": {
+            "format": "date-time",
+            "title": "Server Time",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "super_overs": {
+            "default": 0,
+            "title": "Super Overs",
+            "type": "integer"
+          },
+          "toss": {
+            "$ref": "#/components/schemas/WatchToss"
+          },
+          "window_ends_at": {
+            "format": "date-time",
+            "title": "Window Ends At",
+            "type": "string"
+          },
+          "winner_club_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Winner Club Id"
+          }
+        },
+        "required": [
+          "fixture_id",
+          "status",
+          "over_no",
+          "window_ends_at",
+          "server_time",
+          "innings",
+          "home_club_id",
+          "away_club_id",
+          "toss",
+          "feed"
+        ],
+        "title": "WatchView",
+        "type": "object"
+      },
       "WatchedAuctionOut": {
         "additionalProperties": false,
         "properties": {
@@ -15512,6 +16086,17 @@
               "title": "Fixture Id",
               "type": "string"
             }
+          },
+          {
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Since",
+              "type": "integer"
+            }
           }
         ],
         "responses": {
@@ -15686,6 +16271,58 @@
           }
         },
         "summary": "Fixture Toss"
+      }
+    },
+    "/v1/fixtures/{fixture_id}/watch": {
+      "get": {
+        "description": "Spectator mode: anyone who can see the fixture's season may watch, without any tactical control.",
+        "operationId": "fixture_watch_v1_fixtures__fixture_id__watch_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "fixture_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Fixture Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "default": 0,
+              "minimum": 0,
+              "title": "Since",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Fixture Watch"
       }
     },
     "/v1/friends": {

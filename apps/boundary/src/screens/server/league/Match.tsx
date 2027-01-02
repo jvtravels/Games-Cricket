@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from "react";
 import { ErrText, Phone } from "../../../ui/kit";
 import { Crest } from "../../../ui/GroupSquad";
 import { navigate } from "../../../nav";
-import { api, leagueApi, type Fixture, type Live } from "../../../api/client";
+import { api, leagueApi, type FeedBall, type Fixture, type Live } from "../../../api/client";
+import { AlertBanner, FeedPanel, FeedTabs, LiveFeedStyles, ReconnectBanner, Scoreboard, useLiveStream, watchLink, type FeedTab, type TimelineItem } from "./LiveFeed";
 import { bestSpec } from "../Specialisations";
 import { PitchReport, pitchName } from "./PitchReport";
 import { playbookApi, response, situation } from "../../../api/playbooks";
@@ -168,18 +169,30 @@ export function Decision({ lv, fid, secs, reload }: { lv: Live; fid: string; sec
   );
 }
 
+/** Own playbook actions as "your call" rows in the timeline, placed before the over they changed. */
+function decisionItems(lv: Live, balls: FeedBall[]): TimelineItem[] {
+  const acts = lv.my_playbook?.actions ?? [];
+  return acts.flatMap((a, i) => {
+    const first = balls.find((b) => b.innings === a.innings && parseInt(b.over, 10) === a.over - 1);
+    if (!first) return [];
+    return [{ key: `d${i}`, innings: a.innings, over: `${a.over - 1}.0`, kind: "decision", order: first.seq - 0.25, text: `${lv.my_playbook!.name}: ${situation(a.when, null)}, ${response(a.do)}.` }];
+  });
+}
+
 export function ServerLive() {
   const { s } = usePageParams();
   const fx = useFixture();
   const me = useMyClubId();
   const fid = fx.data?.fixture.id ?? null;
-  const lvq = useLoad(async () => (fid ? api.live(fid) : null), [fid], 1000);
-  const lv = lvq.data; const f = fx.data?.fixture;
+  const st = useLiveStream<Live>(fid, (since) => api.live(fid!, since));
+  const lv = st.data; const f = fx.data?.fixture;
   const secs = useServerCountdown(lv?.server_time, lv?.window_ends_at);
   const done = !!lv && lv.status !== "live";
   const gone = useRef(false);
   useEffect(() => { if (done && fid && !gone.current) { gone.current = true; navigate(`s37?${fxLink(fid, f?.season_id ?? s ?? "")}`); } }, [done, fid, f?.season_id, s]);
   const [, bump] = useState(0);
+  const [tab, setTab] = useState<FeedTab>("live");
+  const [watchOnly, setWatchOnly] = useState(false);
 
   if (fx.loading && !f) return <Phone active="" noTabs><Loading what="the match" /></Phone>;
   if (fx.error) return <Phone active="" noTabs><ErrorBox message={fx.error} onRetry={fx.reload} /></Phone>;
@@ -188,30 +201,51 @@ export function ServerLive() {
     return (
       <Phone active="" noTabs>
         <BackLink label="Leagues" onClick={() => navigate("leagues")} />
-        {lvq.error ? <ErrorBox message={lvq.error} onRetry={lvq.reload} /> : lvq.loading ? <Loading what="the match" /> : null}
-        {!lvq.loading && !lvq.error && <Empty title="This match is not live" text={`${f.home_name} v ${f.away_name}, ${fixtureStatus(f.status).toLowerCase()}, ${when(f.scheduled_at)}.`}><Btn label="Fixture lobby" onClick={() => navigate(`s29?${fxLink(f.id, f.season_id)}`)}>Fixture lobby</Btn></Empty>}
+        {st.error && !st.lastOk ? <ErrorBox message={st.error} onRetry={() => void st.reload()} /> : <Loading what="the match" />}
+        {st.error && !st.lastOk && <Empty title="This match is not live" text={`${f.home_name} v ${f.away_name}, ${fixtureStatus(f.status).toLowerCase()}, ${when(f.scheduled_at)}.`}><Btn label="Fixture lobby" onClick={() => navigate(`s29?${fxLink(f.id, f.season_id)}`)}>Fixture lobby</Btn></Empty>}
       </Phone>
     );
   }
   if (done) return <Phone active="" noTabs><Loading what="the result" /></Phone>;
 
   const myName = me === f.home_club_id ? f.home_name : f.away_name;
+  const names = { [f.home_club_id]: f.home_name, [f.away_club_id]: f.away_name };
   const winnerName = lv.toss.winner_club_id === f.home_club_id ? f.home_name : f.away_name;
   const preToss = lv.over_no === 0 && lv.innings === 1 && lv.score.balls === 0;
   const tossPending = preToss && lv.toss.choice === null && lv.toss.winner_club_id === me;
   const isBreak = lv.innings === 2 && lv.score.balls === 0 && !ackedBreaks.has(f.id);
   const lo = lv.last_over;
+  const feed = st.feed;
+  const stale = st.fails > 0;
   return (
     <Phone active="" noTabs>
-      <Header lv={lv} fx={f} myName={myName} />
-      {lvq.error && <ErrorBox message={`Connection problem: ${lvq.error}`} />}
-      {preToss && <Toss lv={lv} fid={f.id} winnerName={winnerName} reload={lvq.reload} />}
+      <LiveFeedStyles />
+      {feed ? <Scoreboard feed={feed} names={names} status={lv.status} pitch={lv.toss.pitch} title={`${f.home_name} v ${f.away_name}`} /> : <Header lv={lv} fx={f} myName={myName} />}
+      <ReconnectBanner fails={st.fails} lastOk={st.lastOk} error={st.error} onRetry={() => void st.reload()} />
+      {preToss && <Toss lv={lv} fid={f.id} winnerName={winnerName} reload={() => void st.reload()} />}
       {isBreak && <BreakCard lv={lv} fx={f} onContinue={() => { ackedBreaks.add(f.id); bump((x) => x + 1); }} />}
-      {lo && <OverStrip label={`Over ${(lo.over_no % 20) + 1}, ${lo.score}`} items={lo.outcomes.map(outcomeSym)} />}
-      {!lo && !preToss && <div style={{ fontSize: 13, color: "var(--muted)" }}>No overs bowled yet.</div>}
-      {lv.my_playbook && <LivePlaybook pb={lv.my_playbook} />}
+      {!watchOnly && !stale && <AlertBanner alerts={lv.alerts} />}
+      {feed ? (
+        <>
+          <FeedTabs tab={tab} onTab={setTab} />
+          <FeedPanel tab={tab} feed={feed} names={names} extra={decisionItems(lv, feed.commentary)} />
+        </>
+      ) : (
+        <>
+          {lo && <OverStrip label={`Over ${(lo.over_no % 20) + 1}, ${lo.score}`} items={lo.outcomes.map(outcomeSym)} />}
+          {!lo && !preToss && <div style={{ fontSize: 13, color: "var(--muted)" }}>No overs bowled yet.</div>}
+        </>
+      )}
+      {lv.my_playbook && !watchOnly && <LivePlaybook pb={lv.my_playbook} />}
       <div style={{ flex: 1 }} />
-      {!isBreak && !tossPending && <Decision key={lv.over_no} lv={lv} fid={f.id} secs={secs} reload={lvq.reload} />}
+      <label className="row" style={{ gap: 10, minHeight: 44, fontSize: 14, cursor: "pointer" }}>
+        <input type="checkbox" checked={watchOnly} onChange={(e) => setWatchOnly(e.target.checked)} style={{ width: 20, height: 20, accentColor: "var(--pitch)" }} />
+        <span>Just watch <span style={{ color: "var(--muted)", fontSize: 12 }}>(your saved plan keeps playing)</span></span>
+      </label>
+      {/* Keyed by over so a poll never discards choices the manager has not locked in yet. Read-only while reconnecting. */}
+      {!watchOnly && !isBreak && !tossPending && (stale
+        ? <div className="card" style={{ padding: 12, fontSize: 13, color: "var(--muted)" }}>Decisions pause while reconnecting. If the window closes, your saved plan plays the over.</div>
+        : <Decision key={lv.over_no} lv={lv} fid={f.id} secs={secs} reload={() => void st.reload()} />)}
       <div className="row" style={{ gap: 8 }}>
         <Btn kind="g" grow label="Leagues" onClick={() => navigate("leagues")}>Leagues</Btn>
         <Btn kind="g" grow label="Table" onClick={() => navigate(`s27?s=${f.season_id}`)}>Table</Btn>
@@ -261,7 +295,9 @@ export function ServerLobby() {
             <div className="num" style={{ fontSize: 13, color: "var(--muted)", textAlign: "center" }}>T20, 20 overs a side. {home ? "Home" : "Away"} fixture. {cur.status === "scheduled" ? `Starts ${when(cur.scheduled_at)}.` : `${fixtureStatus(cur.status)}.`} Your decisions come at over boundaries.</div>
           </div>
           <PitchReport pitch={cur.pitch ?? null} status={cur.status} />
-          {cur.status === "live" && <Btn label="Open live match" onClick={() => navigate(`live?${fxLink(cur.id, cur.season_id)}`)}>Open live match</Btn>}
+          {cur.status === "live" && (cur.home_club_id === me || cur.away_club_id === me
+            ? <Btn label="Open live match" onClick={() => navigate(`live?${fxLink(cur.id, cur.season_id)}`)}>Open live match</Btn>
+            : <Btn label="Watch live" onClick={() => navigate(watchLink(cur.id, cur.season_id))}>Watch live</Btn>)}
           {cur.status === "scheduled" && <div className="card" style={{ padding: 12, fontSize: 13, color: "var(--muted)" }}>The server starts this match on schedule. Set your lineup and plan before then; they lock when it starts.</div>}
           {DONE.has(cur.status) && <Btn label="Open result" onClick={() => navigate(`s37?${fxLink(cur.id, cur.season_id)}`)}>Result</Btn>}
           <div className="row" style={{ gap: 8 }}>
