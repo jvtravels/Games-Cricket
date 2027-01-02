@@ -1625,3 +1625,7 @@ Founder: "build the complete feature frontend and backend both"; the Notificatio
 - DEPARTS FROM the Floodlight rules in CLAUDE.md, pending founder confirmation: cobalt is the primary fill (now yellow), amber is reserved for Coins and seams, no drop shadows (this has a base and soft shadow), 6px radius (now 0), and the focus ring is cobalt (now cyan). The colour check still passes because #FFD32D is not one of the guarded values. If not confirmed, revert the one CSS block.
 - Not covered: the few primary buttons with inline cobalt styles (for example the not-found page) and the italic face: no italic Barlow file is bundled, so the browser slants the 800 face.
 - Checks: typecheck clean, colour check passed; see the commit for the Playwright and unit results.
+
+## Tab navigation component (2027-01-02, owner direction, not deployed)
+- New reusable `apps/boundary/src/ui/TabNav.tsx`: equal-width text tabs, 1px separators, hairline baseline, one 4px straight cyan underline that slides in 200ms (off under reduced motion), arrow/Home/End keys, cyan focus ring. Used by Notifications (All, Unread (n), Action (n); counts are real inbox data; the selected tab is kept for the session). The section heading is now "Requires attention".
+- Departs from Floodlight, pending founder confirmation: cyan (#08D5EC) for active text and the underline, and #041923 is not used (the component is transparent on the app background). Revert by swapping the colours in the component's CSS string.

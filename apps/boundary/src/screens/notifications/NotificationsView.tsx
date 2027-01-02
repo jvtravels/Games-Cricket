@@ -5,6 +5,7 @@ import { State, lakh } from "../server/market/shared";
 import { Switch } from "../extra/parts";
 import { PREF_ROWS, ago, byDay, collapse, ctaFor, iconFor, labelFor, split, startsIn, targetFor, type Filter, type Note, type Prefs } from "./model";
 import { back } from "../../nav";
+import { TabNav } from "../../ui/TabNav";
 
 export type ViewProps = {
   items: Note[] | null; lastRead: number; unread: number; prefs: Prefs | null;
@@ -13,6 +14,8 @@ export type ViewProps = {
   onRetry?: () => void; onBack?: () => void;
 };
 
+// Remembered for the session, so coming back from a notification destination keeps the tab.
+let lastFilter: Filter = "all";
 const COBALT_TEXT = "#8FB0FF";
 const hair = "1px solid var(--line)";
 
@@ -89,7 +92,7 @@ const Gear = () => (
 );
 
 export function NotificationsView(p: ViewProps) {
-  const [filter, setFilter] = useState<Filter>("all");
+  const [filter, setFilter] = useState<Filter>(lastFilter);
   const [settings, setSettings] = useState(false);
   const s = p.items ? split(p.items, p.lastRead) : null;
   const needs = s?.needs ?? [];
@@ -98,9 +101,12 @@ export function NotificationsView(p: ViewProps) {
   const days = byDay(collapse(shown));
   const empty = p.items && p.items.length === 0;
   const nothingHere = p.items && !empty && needs.length === 0 && days.length === 0;
-  const tabs: { k: Filter; label: string }[] = [
-    { k: "all", label: "All" }, { k: "unread", label: p.unread ? `Unread (${p.unread})` : "Unread" }, { k: "needs", label: needs.length ? `Needs you (${needs.length})` : "Needs you" },
+  const tabs = [
+    { key: "all" as Filter, label: "All" },
+    { key: "unread" as Filter, label: "Unread", count: p.unread },
+    { key: "needs" as Filter, label: "Action", count: needs.length },
   ];
+  const pick = (k: Filter) => { lastFilter = k; setFilter(k); };
   return (
     <Phone active="" noTabs bare>
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
@@ -121,19 +127,15 @@ export function NotificationsView(p: ViewProps) {
           <div style={{ fontSize: 12, color: "var(--muted)" }}>Auction, trade and league alerts are always shown.</div>
         </section>
       )}
-      <div role="tablist" aria-label="Filter notifications" style={{ display: "flex", borderBottom: hair }}>
-        {tabs.map((t) => (
-          <button key={t.k} type="button" role="tab" aria-selected={filter === t.k} onClick={() => setFilter(t.k)} style={{ all: "unset", cursor: "pointer", flex: 1, textAlign: "center", minHeight: 44, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: 14, color: filter === t.k ? COBALT_TEXT : "var(--ink)", borderBottom: `3px solid ${filter === t.k ? "#3D63F5" : "transparent"}`, marginBottom: -1 }}>{t.label}</button>
-        ))}
-      </div>
+      <TabNav label="Filter notifications" tabs={tabs} value={filter} onChange={pick} />
       {p.offline && <State tone="warn" icon="lock" label="Read only" title="You are offline">Showing what was last loaded. Updates and settings need a connection.</State>}
       {p.loading && !p.items && <State icon="clock" label="Loading" title="Loading your notifications" />}
       {p.error && <State tone="err" icon="lock" label="Not loaded" title={p.error}>{p.onRetry && <button type="button" className="btn s" onClick={p.onRetry} style={{ minHeight: 48 }}>Try again</button>}</State>}
       {empty && <State icon="bell" label="Nothing yet" title="You are all caught up">Outbid alerts, trade offers, match results and league news appear here.</State>}
-      {nothingHere && <State icon="check" label={filter === "needs" ? "Nothing needs you" : "Nothing unread"} title="You are all caught up" />}
+      {nothingHere && <State icon="check" label={filter === "needs" ? "No action needed" : "Nothing unread"} title="You are all caught up" />}
       {needs.length > 0 ? (
         <section aria-label="Needs you" style={{ display: "grid", gap: 10 }}>
-          <Head label="Needs you" count={needs.length} />
+          <Head label="Requires attention" count={needs.length} />
           {needs.map((n, i) => <Needs key={n.seq} note={n} lead={i === 0} onOpen={p.onOpen} />)}
         </section>
       ) : null}
