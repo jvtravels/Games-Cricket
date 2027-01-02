@@ -37,3 +37,9 @@ test("readEnv: process env wins over files, later-priority files are ignored", (
   expect(env).toEqual({ apiUrl: "https://a.test", supabaseUrl: "https://s.supabase.co" });
   expect(readEnv((f: string) => (files as Record<string, string>)[f], { EXPO_PUBLIC_API_URL: "https://c.test" }).apiUrl).toBe("https://c.test");
 });
+
+test("zod never compiles parsers with eval, so the strict CSP (no 'unsafe-eval') holds", async () => {
+  const { z } = await import("zod");
+  await import("../src/api/client");
+  expect(z.config().jitless).toBe(true);
+});

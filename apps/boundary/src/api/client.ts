@@ -5,6 +5,9 @@ import { friendlyMessage } from "./friendly";
 import { intentKey, settleIntent } from "./intent";
 import { LEGAL_VERSION } from "../legal/content";
 
+// The web Content Security Policy forbids eval (scripts/csp.js); zod 4 would otherwise compile object parsers with new Function.
+z.config({ jitless: true });
+
 // Typed client for the Boundary API (backend/app/contracts/v1.py). The server is the only source of
 // competitive truth: balances, rosters, auctions and matches are read from it, never computed here.
 export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? "").replace(/\/$/, "");
