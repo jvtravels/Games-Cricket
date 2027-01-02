@@ -1629,3 +1629,12 @@ Founder: "build the complete feature frontend and backend both"; the Notificatio
 ## Tab navigation component (2027-01-02, owner direction, not deployed)
 - New reusable `apps/boundary/src/ui/TabNav.tsx`: equal-width text tabs, 1px separators, hairline baseline, one 4px straight cyan underline that slides in 200ms (off under reduced motion), arrow/Home/End keys, cyan focus ring. Used by Notifications (All, Unread (n), Action (n); counts are real inbox data; the selected tab is kept for the session). The section heading is now "Requires attention".
 - Departs from Floodlight, pending founder confirmation: cyan (#08D5EC) for active text and the underline, and #041923 is not used (the component is transparent on the app background). Revert by swapping the colours in the component's CSS string.
+
+## Card surface (2027-01-02, branch feat/notifications-standalone)
+
+Owner-directed restyle of `.bp .card` and `.bp .raise` in `apps/boundary/src/ui/kit.tsx`, plus a shared `Card` component. Applies app-wide (~350 usages).
+
+- Radius 0, navy gradient (110deg, #0C2D40 to #051923), 1px silver-blue border (brighter top/left, darker bottom/right), inner highlight, ~3% noise, diagonal blue bands at the left edge, and a soft `0 3px 8px` box shadow.
+- **Departures from Floodlight, pending founder confirmation:** 6px data-panel radius (now 0), silver-blue borders, diagonal graphics, and drop shadow on all cards. The cobalt glow on the single live item still overrides border and shadow.
+- Executed: typecheck clean; `check:colors` passed (188 files); unit 52 passed; Playwright 10 passed. Canvas screenshots checked: Notifications, S07 Activity, S25 League.
+- Risk: visual change across every screen; not yet deployed. Rollback: revert this commit.

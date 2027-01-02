@@ -22,8 +22,8 @@ const CSS = `
 .bp *{box-sizing:border-box}
 .bp .serif{font-family:"Barlow Condensed","Inter Ext","Avenir Next Condensed","Roboto Condensed","Arial Narrow",sans-serif;letter-spacing:.01em;font-weight:700}
 .bp .num{font-variant-numeric:tabular-nums;font-feature-settings:"tnum"}
-.bp .card{background:var(--card);border:1px solid var(--line);border-radius:6px}
-.bp .raise{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .05 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E"),linear-gradient(180deg,#1A1D2B,#14161F);border:1px solid var(--line);border-radius:6px;box-shadow:inset 0 1px 0 rgba(255,255,255,.06)}
+.bp .card,.bp .raise{position:relative;isolation:isolate;box-sizing:border-box;border-radius:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .03 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E"),linear-gradient(110deg,#0C2D40 0%,#08232F 35%,#061D29 65%,#051923 100%);border:1px solid #6D9BB5;border-top-color:#83AEC7;border-left-color:#759FB8;border-bottom-color:#4D788F;border-right-color:#567F96;box-shadow:inset 0 1px 0 rgba(190,225,245,.15),inset 0 0 0 1px rgba(100,155,190,.08),inset 0 -2px 5px rgba(0,0,0,.15),0 3px 8px rgba(0,0,0,.22)}
+.bp .card::before,.bp .raise::before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(125deg,transparent 8%,rgba(16,84,119,.25) 8%,rgba(16,84,119,.25) 17%,rgba(23,97,138,.12) 17%,rgba(23,97,138,.12) 24%,transparent 24%),radial-gradient(120% 90% at 0% 0%,rgba(60,130,180,.14),transparent 60%);-webkit-mask-image:linear-gradient(to right,#000 0%,transparent 35%);mask-image:linear-gradient(to right,#000 0%,transparent 35%)}
 .bp .glow{border-color:var(--pitch);box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 0 0 1px var(--pitch),0 0 24px rgba(61,99,245,.35)}
 .bp.appphone{background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 1 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='0.02'/%3E%3C/svg%3E"),linear-gradient(180deg,#030D16 0%,#07080D 50%,#020B12 100%),var(--paper)}
 @keyframes bpRise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
@@ -64,6 +64,11 @@ export function Bp({ children, style, className = "" }: { children: ReactNode; s
       {children}
     </div>
   );
+}
+
+/* Base card: the one surface treatment (straight navy panel, silver-blue edge, diagonal bands). No layout of its own. */
+export function Card({ children, className = "", style, ...rest }: { children?: ReactNode; className?: string; style?: CSSProperties } & Omit<React.HTMLAttributes<HTMLDivElement>, "className" | "style">) {
+  return <div className={`card ${className}`.trim()} style={style} {...rest}>{children}</div>;
 }
 
 export const Logo = ({ light = false }: { light?: boolean }) => (
