@@ -2022,3 +2022,12 @@ Branch `feat/match-intelligence` from the base at 337ceef. Founder spec 18 "Matc
 - Risks: the analysis replays the match on each read (cached offline on the device, not on the server); turning points can lean to the first innings in one-sided games; partners not recorded show as unnamed; older matches show totals only; the shared TabNav still uses the legacy cyan (existing Floodlight debt).
 - Rollback: revert the PR. Nothing in the database changes.
 - Not done: deploy (needs founder approval, the Render Manual Deploy, and a web build that keeps the onboarding work), then the signed-in human check on https://boundary-web.pages.dev.
+
+## Deploy record: spec 18 match analysis and live match web (2027-01-02)
+
+Founder: "deployed" (Render API and worker redeployed by the founder), then "do it" (publish the web).
+- API: the live API (boundary-api-staging-o7y9.onrender.com) serves `/v1/fixtures/{id}/analysis`, `/v1/me/matches` and `/v1/fixtures/{id}/watch` (checked in its openapi).
+- Web: production deployment 183a52c7 and staging 7f1dcd0b, both entry-104f1a63. Built in a clean detached worktree from base 8701ab9 (#51 live match, #54 match analysis) merged with origin/feat/notifications-standalone 6c6411a (onboarding), #53 (7c4f1dd), #56 (23db751) and #58 (88d6a06). The only conflict was docs/status.md (kept both sides). Build with `--clear`, then `web-postbuild.js`. Checks (executed): tsc clean, lint 0 errors on src and unit, colour check passed, unit 92 passed, dist secret scan ok (18 files), CSP enforced, API host present, live entry hash equals the local build.
+- Human check (Tempo browser, signed in as the RR club, 2027-01-02): match history lists the finished match (W, 181/7 v 178/6); match analysis Summary, Scorecard, Charts and Your side all load with real data; totals reconcile (their batters 163 + 15 extras = 178; our batting approaches 79 + 93 + 9 = 181 for 7; field approaches 170 + 8 = 178 for 6). The result screen shows "Match analysis"; the leagues hub shows "Match history"; the watch screen for the finished match loads without the crash fixed by #58.
+- Seen, not part of this change: this account still sees the Terms and home-country prompts on Home; the analysis back link says "Result" even when opened from history.
+- Rollback: redeploy the previous production deployment 2231a366 (entry-8d0071fa).
