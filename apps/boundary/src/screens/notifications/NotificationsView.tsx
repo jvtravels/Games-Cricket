@@ -75,8 +75,8 @@ function Left({ iso, done }: { iso: unknown; done: string }) {
 function Head({ label, count, onMarkAll }: { label: string; count?: number; onMarkAll?: () => void }) {
   return (
     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-      <h2 className="serif" style={{ margin: 0, fontSize: 17, whiteSpace: "nowrap", ...sectionHeading }}>{label}{count ? ` (${count})` : ""}</h2>
-      {onMarkAll && <button type="button" onClick={onMarkAll} style={{ all: "unset", cursor: "pointer", minHeight: 40, display: "flex", alignItems: "center", color: "#08D5EC", fontSize: 13, fontWeight: 600 }}>Mark all read</button>}
+      <h2 className="serif" style={{ margin: 0, fontSize: 17, lineHeight: 1, whiteSpace: "nowrap", ...sectionHeading }}>{label}{count ? ` (${count})` : ""}</h2>
+      {onMarkAll && <button type="button" onClick={onMarkAll} style={{ all: "unset", cursor: "pointer", padding: "12px 0", margin: "-12px 0", display: "flex", alignItems: "center", color: "#08D5EC", fontSize: 13, lineHeight: 1, fontWeight: 600 }}>Mark all read</button>}
     </div>
   );
 }
