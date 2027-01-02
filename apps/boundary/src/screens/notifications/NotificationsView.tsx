@@ -68,14 +68,14 @@ function Left({ iso, done }: { iso: unknown; done: string }) {
   // Live clock uses the shared countdown text style; the finished state stays plain and muted.
   return over
     ? <span className="num" style={{ color: "var(--muted)", fontSize: 13, fontWeight: 700, letterSpacing: 1, textTransform: "uppercase", whiteSpace: "nowrap" }}>{text}</span>
-    : <span className="boundary-timer" style={{ "--timer-size": "13px", textTransform: "uppercase" } as CSSProperties}>{text}</span>;
+    : <span className="boundary-timer" style={{ "--timer-size": "14px", textTransform: "uppercase" } as CSSProperties}>{text}</span>;
 }
 
 function Head({ label, count, onMarkAll }: { label: string; count?: number; onMarkAll?: () => void }) {
   return (
     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
-      <h2 className="serif" style={{ margin: 0, fontSize: 17, lineHeight: 1, whiteSpace: "nowrap", ...sectionHeading }}>{label}{count ? ` (${count})` : ""}</h2>
-      {onMarkAll && <button type="button" onClick={onMarkAll} style={{ all: "unset", cursor: "pointer", padding: "12px 0", margin: "-12px 0", display: "flex", alignItems: "center", color: "#08D5EC", fontSize: 13, lineHeight: 1, fontWeight: 600 }}>Mark all read</button>}
+      <h2 className="serif" style={{ margin: 0, fontSize: 17, lineHeight: 1, whiteSpace: "nowrap", ...sectionHeading, fontWeight: 800 }}>{label}{count ? ` (${count})` : ""}</h2>
+      {onMarkAll && <button type="button" onClick={onMarkAll} style={{ all: "unset", cursor: "pointer", padding: "14px 0", margin: "-14px 0", display: "flex", alignItems: "center", color: "#08D5EC", fontSize: 13, lineHeight: 1, fontWeight: 600 }}>Mark all read</button>}
     </div>
   );
 }
@@ -108,11 +108,11 @@ export function NotificationsView(p: ViewProps) {
   return (
     <Phone active="" noTabs bare>
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        <button type="button" aria-label="Back" onClick={p.onBack ?? back} style={{ all: "unset", marginLeft: -7, cursor: "pointer", boxSizing: "border-box", width: 40, minWidth: 40, height: 40, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", color: "var(--ink)" }}>
+        <button type="button" aria-label="Back" onClick={p.onBack ?? back} style={{ all: "unset", marginLeft: -9, cursor: "pointer", boxSizing: "border-box", width: 44, minWidth: 44, height: 44, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", color: "var(--ink)" }}>
           <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
         </button>
         <h1 className="serif" style={{ flex: 1, margin: 0, fontSize: 28, lineHeight: 1.1, ...sectionHeading, fontWeight: 700 }}>Notifications</h1>
-        <button type="button" aria-label="Notification settings" aria-expanded={settings} onClick={() => setSettings((v) => !v)} style={{ all: "unset", marginRight: -8, cursor: "pointer", boxSizing: "border-box", width: 40, minWidth: 40, height: 40, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", color: settings ? COBALT_TEXT : "var(--ink)" }}><Gear /></button>
+        <button type="button" aria-label="Notification settings" aria-expanded={settings} onClick={() => setSettings((v) => !v)} style={{ all: "unset", marginRight: -10, cursor: "pointer", boxSizing: "border-box", width: 44, minWidth: 44, height: 44, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", color: settings ? COBALT_TEXT : "var(--ink)" }}><Gear /></button>
       </div>
       {settings && (
         <section aria-label="What you hear about" className="raise" style={{ padding: 12, display: "grid", gap: 8 }}>

@@ -11,7 +11,7 @@ export const PREF_ROWS: { key: keyof Prefs; label: string; hint: string }[] = [
 ];
 
 const ICON: [RegExp, string][] = [
-  [/^(bid|auction)\./, "gavel"], [/^trade\./, "swap"], [/^(season|league)\./, "trophy"], [/^match\./, "ball"],
+  [/^auction\.won$/, "check"], [/^(bid|auction)\./, "gavel"], [/^trade\./, "swap"], [/^(season|league)\./, "trophy"], [/^match\./, "ball"],
   [/^fixture\./, "clock"], [/^friend\./, "user"], [/^lineup\./, "alert"], [/^support\./, "shield"],
 ];
 export const iconFor = (kind: string) => ICON.find(([re]) => re.test(kind))?.[1] ?? "bell";

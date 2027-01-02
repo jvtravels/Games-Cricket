@@ -24,6 +24,8 @@ test("deep links: auctions use the auction id, unknown kinds are plain text", ()
   expect(targetFor({ kind: "support.resolved", data: {} })?.dest).toBe("s48");
   expect(targetFor({ kind: "something.new", data: {} })).toBeNull();
   expect(iconFor("something.new")).toBe("bell");
+  expect(iconFor("auction.won")).toBe("check"); // a win no longer shares the outbid gavel
+  expect(iconFor("bid.outbid")).toBe("gavel");
 });
 
 test("kick-off countdown", () => {
