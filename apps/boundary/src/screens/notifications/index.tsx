@@ -52,7 +52,7 @@ const SAMPLE_PREFS: Prefs = { match_reminder: true, match_result: true, lineup: 
 /** Prototype screen (no backend): fixed sample items, so the design can be reviewed on the canvas. */
 export function OfflineNotifications() {
   const [prefs, setPrefs] = useState(SAMPLE_PREFS);
-  const [read, setRead] = useState(3);
+  const [read, setRead] = useState(5); // shows both unread and read cards on the canvas
   const unread = SAMPLE.filter((n) => n.seq > read).length;
   return (
     <NotificationsView items={SAMPLE} lastRead={read} unread={unread} prefs={prefs}

@@ -1654,3 +1654,4 @@ Silver icons, solid 1px icon/text divider, uppercase tags, amber tags (`var(--ba
 - Whole-card screen-reader label now includes new state, tag, title, body, clock and action. Visible focus ring on cards.
 - Card gradient set to a middle darkness (`#0A2636` to `#04151F`). Shared `.card/.raise` rule, so it applies app-wide. Departure from Floodlight, pending founder confirmation.
 - Removed unused `ago` and `ctaFor`. Not built: per-card dismiss, load more past 50.
+- (2027-01-02, later) Notification body text wraps without orphan words; "₹4.20 Cr" never splits. Chevron silver. Tag and countdown 13px. Canvas sample now includes read cards.

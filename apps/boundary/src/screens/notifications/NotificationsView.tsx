@@ -1,4 +1,4 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Phone, sectionHeading } from "../../ui/kit";
 import { Ico } from "../../ui/art";
 import { State, lakh } from "../server/market/shared";
@@ -24,13 +24,13 @@ const Divider = ({ inset }: { inset: number }) => <span aria-hidden style={{ wid
 
 function detail(note: Note) {
   const d = note.data;
-  const price = typeof d.price_lakh === "number" ? ` Price ${lakh(d.price_lakh)}.` : "";
-  const fee = typeof d.fee_lakh === "number" && d.fee_lakh > 0 ? ` Fee ${lakh(d.fee_lakh)}.` : "";
-  const reward = typeof d.reward_lakh === "number" && d.reward_lakh > 0 ? ` Reward ${lakh(d.reward_lakh)}.` : "";
+  const price = typeof d.price_lakh === "number" ? ` Price\u00a0${lakh(d.price_lakh).replace(/ /g, "\u00a0")}.` : "";
+  const fee = typeof d.fee_lakh === "number" && d.fee_lakh > 0 ? ` Fee\u00a0${lakh(d.fee_lakh).replace(/ /g, "\u00a0")}.` : "";
+  const reward = typeof d.reward_lakh === "number" && d.reward_lakh > 0 ? ` Reward\u00a0${lakh(d.reward_lakh).replace(/ /g, "\u00a0")}.` : "";
   return `${note.body}${price}${fee}${reward}`;
 }
 
-const Chevron = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ color: "var(--ink)", flexShrink: 0 }}><path d="M9 5l7 7-7 7" /></svg>;
+const Chevron = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ color: SILVER, flexShrink: 0 }}><path d="M9 5l7 7-7 7" /></svg>;
 
 /** One notification card. Attention cards and list cards share this layout: icon, divider, tag, title, body, chevron. */
 function NoteCard({ note, count = 1, unread, onOpen }: { note: Note; count?: number; unread: boolean; onOpen: (d: string) => void }) {
@@ -47,12 +47,12 @@ function NoteCard({ note, count = 1, unread, onOpen }: { note: Note; count?: num
       <span style={{ display: "grid", gap: 3, flex: 1, minWidth: 0, padding: "16px 0" }}>
         <span style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 7 }}>
           <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <span className="lbl" style={{ color: URGENT.has(label) ? "var(--bail)" : COBALT_TEXT, fontSize: 12, letterSpacing: 1, textTransform: "uppercase", whiteSpace: "nowrap" }}>{label}</span>
+            <span className="lbl" style={{ color: URGENT.has(label) ? "var(--bail)" : COBALT_TEXT, fontSize: 13, letterSpacing: 1, textTransform: "uppercase", whiteSpace: "nowrap" }}>{label}</span>
           </span>
           {clock && <Left iso={clock.iso} done={clock.done} />}
         </span>
         <b className="serif" style={{ fontSize: 18, lineHeight: 1.15, color: unread ? "var(--ink)" : "#B9C2D9" }}>{note.title}{count > 1 && <span className="num" style={{ marginLeft: 6, color: "var(--muted)" }}>×{count}</span>}</b>
-        <span style={{ fontSize: 14, lineHeight: 1.35 }}>{detail(note)}</span>
+        <span style={{ fontSize: 14, lineHeight: 1.35, textWrap: "pretty" } as CSSProperties}>{detail(note)}</span>
       </span>
       {to && <Chevron />}
     </>
@@ -69,7 +69,7 @@ function Left({ iso, done }: { iso: unknown; done: string }) {
   useEffect(() => { const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }, []);
   const text = countdown(iso, now, done);
   const over = text === done;
-  return text ? <span className="num" style={{ color: over ? "var(--muted)" : "var(--bail)", fontSize: 12, fontWeight: 700, letterSpacing: 1, textTransform: "uppercase", whiteSpace: "nowrap" }}>{text}</span> : null;
+  return text ? <span className="num" style={{ color: over ? "var(--muted)" : "var(--bail)", fontSize: 13, fontWeight: 700, letterSpacing: 1, textTransform: "uppercase", whiteSpace: "nowrap" }}>{text}</span> : null;
 }
 
 function Head({ label, count, onMarkAll }: { label: string; count?: number; onMarkAll?: () => void }) {
