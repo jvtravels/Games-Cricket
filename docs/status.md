@@ -1735,4 +1735,5 @@ Branch `feat/engine-integrity` (based on `feat/global-standards`, because its mi
 - Rerun after merging the renumbered migrations and the overseas rule (2027-01-02): full backend suite 881 passed, 2 skipped (12m59s); alembic single head 0055 (now 0056 after playbooks took 0054); ruff clean; mypy no issues in 118 files; OpenAPI drift exit 0.
 - Risks: none to live matches (flag off; engines unchanged). The new property tests add about 3 minutes to the backend suite.
 - Rerun after merging playbooks (0054) and the region migration (2027-01-02): full backend suite 921 passed, 2 skipped (12m28s); ruff and mypy clean; OpenAPI unchanged. Then renumbered to 0057 after ad integrity took 0055.
+- CI fix (2027-01-02): two old tests failed by chance on GitHub (the same commit passed on the other run). `test_specialisations` measured the labelled share on one random 18-man squad (fails about 1.5% of the time; now squad plus 200 free agents). `test_staff_console` rate limit: a burst crossing a clock-minute boundary was not blocked (now sends a second burst). Both files: 9 passed.
 - Rollback: revert the PR; `alembic downgrade 0056` removes the flag row.
