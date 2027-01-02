@@ -1937,6 +1937,7 @@ Branch `feat/live-match-experience`, PR #51. No migration, no engine or gameplay
 - Automatic continuation: the existing worker. A new test plays a match to the end with zero commands, and the reconnect view equals the spectator view.
 - Evidence (executed 2027-01-02, after merging engine v9):
   - `test_live_feed.py` + `test_live_match.py` + `test_live_snapshots.py`: 73 passed (golden feed tests on engines v3 to v9);
+  - full backend suite: 1055 passed, 2 skipped, 0 failed (17m37s);
   - ruff and mypy clean;
   - web: tsc clean, eslint 0 errors, colour check passed, unit 80 passed, build:web CSP enforce, check-dist-secrets ok.
 - Process note: the feed module and its tests were written in the same pass, not strictly tests first.
