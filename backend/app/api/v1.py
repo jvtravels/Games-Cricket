@@ -7,6 +7,7 @@ from fastapi.encoders import jsonable_encoder
 from sqlalchemy import Connection, text
 
 from app.config import settings
+from app.contracts.moderation import OwnRenameIn, OwnRenameOut
 from app.contracts.v1 import (
     AdCallback,
     AdOfferIn,
@@ -114,7 +115,7 @@ from app.domains.clubs import countries
 from app.domains.clubs.inbox import inbox as inbox_view
 from app.domains.clubs.inbox import mark_read as inbox_read
 from app.domains.clubs.public import public_profile
-from app.domains.clubs.service import create_club, name_check
+from app.domains.clubs.service import create_club, name_check, rename_after_moderation
 from app.domains.clubs.tactics import get_tactics, put_tactics
 from app.domains.friends import service as friends
 from app.domains.home.desk import desk as home_desk
@@ -147,9 +148,10 @@ IdemKey = Annotated[str | None, Header(alias="Idempotency-Key", min_length=8, ma
 
 
 def _club(conn: Any, account_id: Any) -> ClubOut | None:
-    r = conn.execute(text("select id,name,city,version,country from clubs where account_id=:a"),
+    r = conn.execute(text("select id,name,city,version,country,rename_allowed from clubs where account_id=:a"),
                      {"a": account_id}).one_or_none()
-    return ClubOut(id=r.id, name=r.name, city=r.city, version=r.version, country=r.country) if r else None
+    return ClubOut(id=r.id, name=r.name, city=r.city, version=r.version, country=r.country,
+                   rename_allowed=r.rename_allowed) if r else None
 
 
 @router.get("/me", response_model=Me)
@@ -207,6 +209,14 @@ def post_club(body: CreateClub, request: Request, response: Response, p: Current
     response.status_code = status
     response.headers["Idempotent-Replayed"] = str(replayed).lower()
     return payload
+
+
+@router.post("/clubs/me/name", response_model=OwnRenameOut)
+def post_own_club_name(body: OwnRenameIn, request: Request, response: Response, p: CurrentPrincipal,
+                       idempotency_key: IdemKey = None) -> Any:
+    """Choose a new club name once after a moderator renamed the club (409 otherwise). Same rules as sign-up."""
+    return _idem_write(request, response, p, idempotency_key, "POST /v1/clubs/me/name", body.model_dump(),
+                       lambda c, club: rename_after_moderation(c, club, body.name))
 
 
 @router.get("/wallet", response_model=Wallet)
@@ -405,7 +415,8 @@ SEARCH_LIMIT = 30  # directory searches per account per minute
 
 # Guests (anonymous sessions) may only do things that carry no value and affect nobody else. Everything
 # else is refused, so a new route is closed to guests until it is added here on purpose.
-GUEST_OPS = ("PUT /v1/club/tactics", "POST /v1/inbox/read", "PUT /v1/club/identity", "PUT /v1/club/country")
+GUEST_OPS = ("PUT /v1/club/tactics", "POST /v1/inbox/read", "PUT /v1/club/identity", "PUT /v1/club/country",
+             "POST /v1/clubs/me/name")
 
 
 def _guest_allowed(op: str) -> bool:

@@ -1,14 +1,18 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Platform } from "react-native";
 import { router } from "expo-router";
 import { ApiError } from "../../api/client";
-import { staffAccess, staffOverview, staffResolveReport, staffSupportReports, type StaffOverview, type StaffSupportList } from "../../api/staff";
+import {
+  staffAccess, staffModAction, staffModClubs, staffModLeagues, staffOverview, staffResolveReport, staffSupportReports,
+  type ModActionBody, type ModClubHit, type ModLeagueHit, type StaffOverview, type StaffSupportList, type StaffSupportReport,
+} from "../../api/staff";
 import { confirmStaffCode, staffFactor, startStaffSetup, type StaffSetup } from "../../auth";
 
 // Screen 50, /staff/operations (docs/SCREEN_MATRIX.md). Reached only by typing the address: nothing in the
 // app links here. The server decides access (flag, staff role, MFA) and audits every read; this page only
-// shows what it is given. No remedies and no currency edits: those need their own ADR. The one write is
-// marking a support report (screen 48) resolved, which the server audits.
+// shows what it is given. No remedies and no currency edits: those need their own ADR. The writes are
+// marking a support report (screen 48) resolved and, for moderators while the `moderation` flag is on,
+// renaming a club or league, unlisting a league and suspending an account. The server audits each one.
 const C = { ink: "#0B0C12", panel: "#14161F", text: "#F2F4FA", muted: "#A3A8B8", cobalt: "#3D63F5", cobaltT: "#8FB0FF", seam: "#2A2D3A" };
 const num = { fontVariantNumeric: "tabular-nums" as const };
 const head = { fontFamily: "'Barlow Condensed', system-ui, sans-serif", fontWeight: 800, letterSpacing: 0.2 };
@@ -32,11 +36,13 @@ const Section = ({ title, children }: { title: string; children: React.ReactNode
   </section>
 );
 
-const CATEGORY: Record<string, string> = { bug: "Bug", player_conduct: "Player conduct", account: "Account", payment_question: "Coins or rewards", other: "Other" };
+const CATEGORY: Record<string, string> = { bug: "Bug", player_conduct: "Player conduct", account: "Account", payment_question: "Coins or rewards", offensive_name: "Offensive name", other: "Other" };
 const btn = { minHeight: 44, padding: "0 18px", borderRadius: 6, border: 0, background: C.cobalt, color: "#fff", fontWeight: 700, fontSize: 15, cursor: "pointer" } as const;
 
 // Open support reports, oldest first. Message bodies are shown as text (never HTML) and never logged.
-function SupportReports() {
+type ModTarget = { kind: "clubs" | "leagues"; q: string; reportId: string; about: string };
+
+function SupportReports({ onModerate }: { onModerate?: (t: ModTarget) => void }) {
   const [list, setList] = useState<StaffSupportList | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
@@ -74,15 +80,164 @@ function SupportReports() {
             <p style={{ margin: 0, fontSize: 15, lineHeight: 1.45, whiteSpace: "pre-wrap", overflowWrap: "anywhere" }}>{r.message}</p>
             <div style={{ fontSize: 13, color: C.muted, overflowWrap: "anywhere" }}>
               {r.club_name ? `Club ${r.club_name}` : "No club"} · account <code>{r.account_id}</code>
-              {r.subject_club_id && <> · about club <code>{r.subject_club_id}</code></>}
+              {r.subject_club_id && <> · about club {r.subject_club_name ? <strong style={{ color: C.text }}>{r.subject_club_name}</strong> : <code>{r.subject_club_id}</code>}</>}
+              {r.subject_league_id && <> · about league {r.subject_league_name ? <strong style={{ color: C.text }}>{r.subject_league_name}</strong> : <code>{r.subject_league_id}</code>}</>}
               {r.fixture_id && <> · match <code>{r.fixture_id}</code></>}
             </div>
-            <div><button type="button" onClick={() => void resolve(r.id)} disabled={busy !== null} aria-label={`Resolve ${CATEGORY[r.category] ?? r.category} report from ${new Date(r.created_at).toLocaleString()}`}
-              style={{ ...btn, opacity: busy !== null ? 0.6 : 1, cursor: busy !== null ? "default" : "pointer" }}>{busy === r.id ? "Resolving" : "Resolve"}</button></div>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              {onModerate && subjectOf(r) && <button type="button" onClick={() => onModerate(subjectOf(r)!)}
+                aria-label={`Moderate ${subjectOf(r)!.about}`}
+                style={{ ...btn, background: "transparent", color: C.cobaltT, border: `1px solid ${C.seam}` }}>Moderate</button>}
+              <button type="button" onClick={() => void resolve(r.id)} disabled={busy !== null} aria-label={`Resolve ${CATEGORY[r.category] ?? r.category} report from ${new Date(r.created_at).toLocaleString()}`}
+              style={{ ...btn, opacity: busy !== null ? 0.6 : 1, cursor: busy !== null ? "default" : "pointer" }}>{busy === r.id ? "Resolving" : "Resolve"}</button>
+            </div>
           </li>
         ))}
       </ul>}
       {list && <button type="button" onClick={() => setRound((n) => n + 1)} style={{ ...btn, background: "transparent", color: C.cobaltT, border: `1px solid ${C.seam}`, justifySelf: "start" }}>Refresh reports</button>}
+    </Section>
+  );
+}
+
+function subjectOf(r: StaffSupportReport): ModTarget | null {
+  if (r.subject_league_id && r.subject_league_name) return { kind: "leagues", q: r.subject_league_name, reportId: r.id, about: `league ${r.subject_league_name}` };
+  if (r.subject_club_id && r.subject_club_name) return { kind: "clubs", q: r.subject_club_name, reportId: r.id, about: `club ${r.subject_club_name}` };
+  return null;
+}
+
+const field = { minHeight: 44, padding: "0 12px", borderRadius: 6, border: `1px solid ${C.seam}`, background: C.ink, color: C.text, fontSize: 15 } as const;
+const ghost = { ...btn, background: "transparent", color: C.cobaltT, border: `1px solid ${C.seam}` } as const;
+const STATUS: Record<string, string> = { active: "Active", onboarding: "Setting up", suspended: "Suspended", deleting: "Being deleted", deleted: "Deleted" };
+
+// Moderation (moderators only; the server refuses everyone else with a plain message). Every action needs a
+// written reason and is recorded for good. Renames count as strikes; suspension needs 3 in 90 days or a
+// severe case. A report picked with "Moderate" is resolved by the same action.
+function Moderation({ role, link, clearLink }: { role: string; link: ModTarget | null; clearLink: () => void }) {
+  const [kind, setKind] = useState<"clubs" | "leagues">("clubs");
+  const [q, setQ] = useState("");
+  const [clubs, setClubs] = useState<ModClubHit[] | null>(null);
+  const [leagues, setLeagues] = useState<ModLeagueHit[] | null>(null);
+  const [reason, setReason] = useState("");
+  const [severe, setSevere] = useState(false);
+  const [reportId, setReportId] = useState("");
+  const [about, setAbout] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+  // A retried click (same action, same reason) reuses its key, so the server replays instead of acting twice.
+  const keys = useRef(new Map<string, string>());
+
+  const search = async (k: "clubs" | "leagues", text: string) => {
+    const t = text.trim();
+    if (t.length < 2) { setErr("Type at least 2 letters to search."); return; }
+    setBusy(true); setErr(null);
+    try {
+      if (k === "clubs") { setClubs((await staffModClubs(t.slice(0, 40))).items); setLeagues(null); }
+      else { setLeagues((await staffModLeagues(t.slice(0, 40))).items); setClubs(null); }
+    } catch (e) { setErr(e instanceof ApiError ? e.message : "Something went wrong."); }
+    finally { setBusy(false); }
+  };
+
+  useEffect(() => {
+    if (!link) return;
+    let live = true;
+    Promise.resolve().then(() => {
+      if (!live) return;
+      setKind(link.kind); setQ(link.q); setReportId(link.reportId); setAbout(link.about); setDone(null);
+      void search(link.kind, link.q);
+      clearLink();
+    });
+    return () => { live = false; };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [link]);
+
+  const reasonOk = reason.trim().length >= 5;
+  const act = async (path: string, label: string, needsSevere = false) => {
+    if (!reasonOk) { setErr("Write a reason of at least 5 characters first."); return; }
+    if (Platform.OS === "web" && !window.confirm(`${label}?\n\nReason: ${reason.trim()}`)) return;
+    const body: ModActionBody = { reason: reason.trim() };
+    if (reportId) body.report_id = reportId;
+    if (needsSevere) body.severe = severe;
+    const sig = JSON.stringify([path, body]);
+    const key = keys.current.get(sig) ?? (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`);
+    keys.current.set(sig, key);
+    setBusy(true); setErr(null); setDone(null);
+    try {
+      const a = await staffModAction(path, body, key);
+      keys.current.delete(sig);
+      setDone(`${label}: done.${a.new_value && a.kind.endsWith("rename") ? ` New name ${a.new_value}.` : ""}${a.strike ? " Counted as a strike." : ""}${a.report_id ? " Report resolved." : ""}`);
+      setReason(""); setSevere(false); setReportId(""); setAbout("");
+      await search(kind, q);
+    } catch (e) { setErr(e instanceof ApiError ? e.message : "Something went wrong."); }
+    finally { setBusy(false); }
+  };
+
+  if (role !== "moderator") return (
+    <Section title="Moderation">
+      <p style={{ margin: 0, fontSize: 15, color: C.muted }}>Moderator role needed. Ask the owner to grant it from the server command line.</p>
+    </Section>
+  );
+
+  const owner = (account: string | null, status: string | null, strikes: number, name: string) => account && (
+    <>
+      <span style={{ fontSize: 13, color: C.muted, ...num }}>Owner {STATUS[status ?? ""] ?? status ?? "unknown"} · {strikes} {strikes === 1 ? "strike" : "strikes"} in 90 days</span>
+      <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        {status === "suspended"
+          ? <button type="button" disabled={busy} onClick={() => void act(`/accounts/${account}/unsuspend`, `Unsuspend the owner of ${name}`)} style={ghost}>Unsuspend owner</button>
+          : <button type="button" disabled={busy} onClick={() => void act(`/accounts/${account}/suspend`, `Suspend the owner of ${name}`, true)} style={ghost}>Suspend owner</button>}
+      </div>
+    </>
+  );
+  const row = { background: C.panel, borderRadius: 6, padding: 12, display: "grid", gap: 6, boxShadow: "inset 0 1px 0 rgba(255,255,255,0.06)" } as const;
+
+  return (
+    <Section title="Moderation">
+      <p style={{ margin: 0, fontSize: 14, color: C.muted, lineHeight: 1.45 }}>Renames give a neutral name and let the owner choose a new one once. Each rename is a strike. Suspension needs 3 strikes in 90 days, or tick severe for serious abuse. Every action is kept permanently with your reason.</p>
+      <div role="group" aria-label="Search for" style={{ display: "flex", gap: 8 }}>
+        {(["clubs", "leagues"] as const).map((k) => (
+          <button key={k} type="button" aria-pressed={kind === k} onClick={() => setKind(k)}
+            style={kind === k ? btn : ghost}>{k === "clubs" ? "Clubs" : "Leagues"}</button>
+        ))}
+      </div>
+      <form onSubmit={(e) => { e.preventDefault(); if (!busy) void search(kind, q); }} style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+        <label htmlFor="mod-q" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>{kind === "clubs" ? "Club name" : "League name"}</label>
+        <input id="mod-q" value={q} onChange={(e) => setQ(e.target.value)} maxLength={40} placeholder={kind === "clubs" ? "Club name" : "League name"} style={{ ...field, flex: "1 1 200px" }} />
+        <button type="submit" disabled={busy} style={{ ...btn, opacity: busy ? 0.6 : 1 }}>Search</button>
+      </form>
+      <label htmlFor="mod-reason" style={{ fontSize: 15, fontWeight: 600 }}>Reason (required, kept permanently)</label>
+      <textarea id="mod-reason" value={reason} onChange={(e) => setReason(e.target.value)} maxLength={500} rows={2}
+        style={{ ...field, padding: 10, fontFamily: "inherit", resize: "vertical" }} />
+      <label style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 44, fontSize: 15 }}>
+        <input type="checkbox" checked={severe} onChange={(e) => setSevere(e.target.checked)} style={{ width: 22, height: 22 }} />
+        Severe case (suspend without 3 strikes)
+      </label>
+      {reportId && <div style={{ display: "flex", gap: 8, alignItems: "center", flexWrap: "wrap", fontSize: 14 }}>
+        <span>Answers the report about {about}. It will be resolved by the action.</span>
+        <button type="button" onClick={() => { setReportId(""); setAbout(""); }} aria-label="Don't link the report" style={ghost}>Unlink</button>
+      </div>}
+      {err && <p role="alert" style={{ margin: 0, fontSize: 15 }}>{err}</p>}
+      {done && <p role="status" style={{ margin: 0, fontSize: 15, color: C.cobaltT }}>{done}</p>}
+      {clubs && (clubs.length === 0 ? <p style={{ margin: 0, color: C.muted }}>No clubs match.</p> : (
+        <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 8 }}>{clubs.map((c) => (
+          <li key={c.id} style={row}>
+            <strong style={{ fontSize: 16, overflowWrap: "anywhere" }}>{c.name}</strong>
+            <span style={{ fontSize: 13, color: C.muted }}>{c.city}{c.rename_allowed ? " · owner may choose a new name" : ""}{c.account_id ? "" : " · no owner"}</span>
+            <div><button type="button" disabled={busy} onClick={() => void act(`/clubs/${c.id}/rename`, `Rename club ${c.name}`)} style={btn}>Rename to neutral name</button></div>
+            {owner(c.account_id, c.account_status, c.strikes, c.name)}
+          </li>))}
+        </ul>))}
+      {leagues && (leagues.length === 0 ? <p style={{ margin: 0, color: C.muted }}>No leagues match.</p> : (
+        <ul style={{ listStyle: "none", margin: 0, padding: 0, display: "grid", gap: 8 }}>{leagues.map((l) => (
+          <li key={l.id} style={row}>
+            <strong style={{ fontSize: 16, overflowWrap: "anywhere" }}>{l.name}</strong>
+            <span style={{ fontSize: 13, color: C.muted }}>{l.visibility === "public" ? "Public" : "Private"} · run by {l.commissioner_club_name}</span>
+            <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+              <button type="button" disabled={busy} onClick={() => void act(`/leagues/${l.id}/rename`, `Rename league ${l.name}`)} style={btn}>Rename to neutral name</button>
+              {l.visibility === "public" && <button type="button" disabled={busy} onClick={() => void act(`/leagues/${l.id}/unlist`, `Make league ${l.name} private`)} style={ghost}>Remove from public list</button>}
+            </div>
+            {owner(l.commissioner_account_id, l.account_status, l.strikes, l.name)}
+          </li>))}
+        </ul>))}
     </Section>
   );
 }
@@ -166,11 +321,12 @@ function SecondStep({ onDone }: { onDone: () => void }) {
 // who haven't done it, then the console. The data routes check the second step again on every read.
 export default function StaffOperations() {
   const [gate, setGate] = useState<"checking" | "hidden" | "step" | "open" | "error">("checking");
+  const [role, setRole] = useState("viewer");
   const [round, setRound] = useState(0);
   useEffect(() => {
     let live = true;
     staffAccess().then(
-      (a) => { if (live) setGate(a.second_step_done ? "open" : "step"); },
+      (a) => { if (live) { setRole(a.role); setGate(a.second_step_done ? "open" : "step"); } },
       (e: unknown) => { if (live) setGate(e instanceof ApiError && (e.status === 404 || e.status === 401) ? "hidden" : "error"); });
     return () => { live = false; };
   }, [round]);
@@ -182,7 +338,7 @@ export default function StaffOperations() {
   }, []);
   if (gate === "hidden") return <NotFound />;
   if (gate === "step") return <SecondStep onDone={() => { setGate("checking"); setRound((n) => n + 1); }} />;
-  if (gate === "open") return <Console />;
+  if (gate === "open") return <Console role={role} />;
   return (
     <main style={{ minHeight: "100vh", background: C.ink, color: C.text, fontFamily: "Inter, system-ui, sans-serif", padding: "24px 16px" }}>
       {gate === "checking" ? <div role="status" style={{ color: C.muted }}>Loading</div> : (
@@ -195,7 +351,8 @@ export default function StaffOperations() {
   );
 }
 
-function Console() {
+function Console({ role }: { role: string }) {
+  const [link, setLink] = useState<ModTarget | null>(null);
   const [data, setData] = useState<StaffOverview | null>(null);
   const [err, setErr] = useState<{ hidden: boolean; msg: string } | null>(null);
   const [loading, setLoading] = useState(true);
@@ -233,7 +390,7 @@ function Console() {
         {data && <header style={{ display: "flex", justifyContent: "space-between", alignItems: "end", gap: 12, flexWrap: "wrap" }}>
           <div>
             <h1 style={{ ...head, fontSize: 32, margin: 0 }}>Operations</h1>
-            <p style={{ margin: "4px 0 0", fontSize: 14, color: C.muted }}>Read only, except resolving support reports. Every view and action is recorded in the staff audit log.</p>
+            <p style={{ margin: "4px 0 0", fontSize: 14, color: C.muted }}>Read only, except resolving support reports and moderation. Every view and action is recorded in the staff audit log.</p>
           </div>
           <button type="button" onClick={load} disabled={loading} style={{ minHeight: 44, padding: "0 18px", borderRadius: 6, border: 0, background: C.cobalt, color: "#fff", fontWeight: 700, fontSize: 15, cursor: loading ? "default" : "pointer", opacity: loading ? 0.6 : 1 }}>
               {loading ? "Loading" : "Refresh"}
@@ -291,7 +448,9 @@ function Console() {
               <p style={{ margin: 0, fontSize: 13, color: C.muted }}>Flags change only through a reviewed migration, never from this page.</p>
             </Section>
 
-            <SupportReports />
+            <SupportReports onModerate={data.flags.moderation && role === "moderator" ? (t) => setLink(t) : undefined} />
+
+            {data.flags.moderation && <Moderation role={role} link={link} clearLink={() => setLink(null)} />}
 
             {at && <p style={{ margin: 0, fontSize: 13, color: C.muted }}>Read at {at.toLocaleTimeString()}.</p>}
           </>

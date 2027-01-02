@@ -44,6 +44,7 @@ class ClubOut(Strict):
     city: str
     version: int
     country: str | None = None  # null until the manager picks one (no overseas rule until then)
+    rename_allowed: bool = False  # a moderator renamed the club; the owner may choose a new name once
 
 
 class Wallet(Strict):
