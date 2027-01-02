@@ -13,8 +13,8 @@ downgrade, any 'moderator' staff row and 'offensive_name' report must be changed
 fails (that failure is intended: it refuses to lose data silently)."""
 from alembic import op
 
-revision = "0052"
-down_revision = "0051"
+revision = "0053"
+down_revision = "0052"
 
 SQL_UP = r"""
 insert into feature_flags (name) values ('moderation') on conflict do nothing;

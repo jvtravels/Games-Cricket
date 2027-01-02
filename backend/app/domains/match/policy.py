@@ -81,9 +81,12 @@ def with_bowling_plan(eng: Any, s: dict[str, Any], step: dict[str, Any]) -> dict
 
 
 def play(eng: Any, s: dict[str, Any]) -> dict[str, Any]:
-    """`eng.play` with bowling plans. Identical to `eng.play` when neither team has one."""
-    if not any(t["plan"].get("bowl_phases") for t in s["teams"]):
+    """`eng.play` with bowling plans and the overseas Impact rule. Identical to `eng.play` when neither team has
+    a bowling plan and the state has no overseas lists (every match stored before overseas-v1)."""
+    from app.domains.squad.overseas import guard  # local: keeps this module free of DB imports
+
+    if not any(t["plan"].get("bowl_phases") for t in s["teams"]) and not s.get("overseas"):
         return eng.play(s)  # type: ignore[no-any-return]
     while s["phase"] == "live":
-        eng.step_over(s, with_bowling_plan(eng, s, {}))
+        eng.step_over(s, with_bowling_plan(eng, s, guard(eng, s, {})))
     return s

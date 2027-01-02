@@ -11,11 +11,13 @@ import { styleText } from "./Filters";
 import { SpecChips } from "../Specialisations";
 import { PriceGuide, TransferHistory } from "./PlayerHistory";
 import { BidIntel } from "./Intel";
-import { BackBtn, KV, State, errMsg, fetchAuction, lakh, spoken, stepFor, timeLeft, useFetched, useServerClock } from "./shared";
+import { natText } from "../../../ui/overseas";
+import { BackBtn, KV, State, endsAt, errMsg, fetchAuction, lakh, spoken, stepFor, timeLeft, useFetched, useServerClock } from "./shared";
 
 export function ServerBid() {
   const { l: id } = useParams<{ l: string }>();
   const wallet = useServer((s) => s.wallet);
+  const country = useServer((s) => s.me?.club?.country ?? null);
   const clock = useServerClock();
   const [text, setText] = useState<string | null>(null);
   const [askBuy, setAskBuy] = useState(false);
@@ -47,6 +49,7 @@ export function ServerBid() {
         <div className="serif" style={{ fontSize: 20, fontWeight: 800, lineHeight: 1.1 }}>{p.name}</div>
         <div style={{ fontSize: 12, color: "var(--muted)" }}>{p.role}, age {p.age}, rating {p.rating}, potential {p.potential}</div>
         <div style={{ fontSize: 12, color: "var(--muted)" }}>{styleText(p)}</div>
+        {p.nationality && <div style={{ fontSize: 12, color: "var(--muted)" }}>{natText(p.nationality, country)}</div>}
         <SpecChips codes={p.specialisations} />
         <div style={{ marginTop: 6 }}>{chip}</div>
       </div>
@@ -110,7 +113,17 @@ export function ServerBid() {
         <div className="div" />
         <div style={{ textAlign: "center" }}>
           <div className="lbl">Ends in</div>
-          <div className="serif num" aria-hidden style={{ fontSize: left >= 3_600_000 ? 32 : 56, fontWeight: 800, lineHeight: 1, color: final ? "var(--ball-t)" : "var(--ink)" }}>{timeLeft(left)}</div>
+          <div className="serif num" aria-hidden style={{ fontSize: left >= 86_400_000 ? 40 : left >= 3_600_000 ? 48 : 56, fontWeight: 800, lineHeight: 1, color: final ? "var(--ball-t)" : "var(--ink)" }}>{timeLeft(left)}</div>
+          {a.listed_at && (() => {
+            const total = Date.parse(a.end_at) - Date.parse(a.listed_at);
+            const gone = total > 0 ? Math.min(1, Math.max(0, 1 - left / total)) : 1;
+            return (
+              <div aria-hidden style={{ height: 6, borderRadius: 3, background: "var(--line)", margin: "10px 0 0", overflow: "hidden" }}>
+                <div style={{ height: "100%", width: `${gone * 100}%`, background: final ? "var(--ball-t)" : "#3D63F5" }} />
+              </div>
+            );
+          })()}
+          <div className="num" style={{ fontSize: 13, marginTop: 6 }}>Ends {endsAt(a.end_at, clock.now())}</div>
           <span role="timer" aria-live="off" style={{ position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)" }}>{spoken(left)} left</span>
           <div style={{ fontSize: 13, color: "var(--muted)", marginTop: 4 }}>Late bids extend the end time</div>
         </div>

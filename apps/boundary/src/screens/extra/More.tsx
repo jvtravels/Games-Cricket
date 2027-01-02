@@ -183,6 +183,7 @@ const IMPACT_RULES: [string, string][] = [
   ["Balance stays", "After the swap your XI must still have a wicketkeeper and 5 bowling options."],
   ["Only 11 bat", "If the player taken out has already batted, the Impact Player does not bat. Otherwise they take that batting slot."],
   ["Full quota", "The Impact Player can bowl their own 4 overs, however many the player taken out bowled."],
+  ["Overseas limit", "At most 4 overseas players may be in your XI. If your starting XI already has 4, the Impact Player must be from your country."],
 ];
 
 export function Impact() {

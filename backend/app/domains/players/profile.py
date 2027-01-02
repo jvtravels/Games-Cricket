@@ -77,7 +77,7 @@ def stage(age: int, rating: int, potential: int) -> str:
 
 def player_profile(conn: Connection, me: UUID, player_id: UUID) -> dict[str, Any]:
     p = conn.execute(text(
-        f"select p.id, p.name, p.role, p.age, p.rating, p.potential, p.status, p.club_id, p.bat_hand, p.bowl_style, "
+        f"select p.id, p.name, p.role, p.age, p.rating, p.potential, p.status, p.club_id, p.bat_hand, p.bowl_style, p.nationality, "
         f"(not p.nontradable and (p.starter_lock_until is null or p.starter_lock_until <= now())) as can_trade, {', '.join('p.' + a for a in ATTRS)}, c.name as club_name, c.is_platform, "
         "(select a.id from auctions a where a.player_id=p.id and a.status='open' limit 1) as auction_id "
         "from players p left join clubs c on c.id=p.club_id where p.id=:p"), {"p": player_id}).first()
@@ -102,7 +102,7 @@ def player_profile(conn: Connection, me: UUID, player_id: UUID) -> dict[str, Any
                     "xp_per_session": v3.training_points(p.age)}  # type: ignore[no-untyped-call]
     return {
         "id": p.id, "name": p.name, "age": p.age, "role": p.role, "secondary_role": secondary_role(p),
-        **identity(p), "identity_note": "Batting hand and region do not affect matches. Bowling type shapes "
+        **identity(p), "nationality": p.nationality, "identity_note": "Batting hand and region do not affect matches. Bowling type shapes "
         "specialisations.",
         "specialisations": spec.describe(p) if full else None, "specialisation_note": spec.note(conn),
         "rating": p.rating, "potential": p.potential if full else None,

@@ -36,5 +36,5 @@
 - Word filters have false positives and negatives ("Scunthorpe" is still refused). Staff can rename; there is no
   appeal flow yet, and a suspended player cannot file a support report. An appeal contact is needed before launch.
 - Private text (lineup preset names, saved search names) is not filtered because no one else sees it.
-- Rollback: turn `moderation` off (staff routes answer 404; reporting and the filter stay). Migration 0052 downgrades
+- Rollback: turn `moderation` off (staff routes answer 404; reporting and the filter stay). Migration 0053 downgrades
   cleanly if no `moderator` staff row or `offensive_name` report exists.

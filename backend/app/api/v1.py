@@ -24,6 +24,9 @@ from app.contracts.v1 import (
     CompareOut,
     ConditionsRules,
     CounterTrade,
+    CountryIn,
+    CountryItem,
+    CountryOut,
     CreateClub,
     DailyClaimOut,
     DailyStatus,
@@ -108,6 +111,7 @@ from app.domains.accounts.privacy import (
     request_deletion,
 )
 from app.domains.ads import rewards as ads
+from app.domains.clubs import countries
 from app.domains.clubs.inbox import inbox as inbox_view
 from app.domains.clubs.inbox import mark_read as inbox_read
 from app.domains.clubs.public import public_profile
@@ -134,6 +138,7 @@ from app.domains.players.training import train_player, training_state
 from app.domains.progress import service as progress
 from app.domains.scouting import service as scouting
 from app.domains.shop import service as shop
+from app.domains.squad import overseas
 from app.domains.wallet import daily, grants
 from app.domains.wallet import history as wallet_history
 from app.security import CurrentPrincipal, DeletingPrincipal
@@ -143,9 +148,9 @@ IdemKey = Annotated[str | None, Header(alias="Idempotency-Key", min_length=8, ma
 
 
 def _club(conn: Any, account_id: Any) -> ClubOut | None:
-    r = conn.execute(text("select id,name,city,version,rename_allowed from clubs where account_id=:a"),
+    r = conn.execute(text("select id,name,city,version,country,rename_allowed from clubs where account_id=:a"),
                      {"a": account_id}).one_or_none()
-    return ClubOut(id=r.id, name=r.name, city=r.city, version=r.version,
+    return ClubOut(id=r.id, name=r.name, city=r.city, version=r.version, country=r.country,
                    rename_allowed=r.rename_allowed) if r else None
 
 
@@ -195,9 +200,9 @@ def post_club(body: CreateClub, request: Request, response: Response, p: Current
     def work(c: Any) -> tuple[int, dict[str, Any], bool]:
         return run_idempotent(
             c, principal=p.account_id, operation="POST /v1/clubs", key=idempotency_key,
-            request=body.model_dump(),
+            request=body.model_dump(exclude_none=True),  # without a country: same hash as before it existed
             handler=lambda: (201, jsonable_encoder(
-                create_club(c, p.account_id, body.name, body.city))))
+                create_club(c, p.account_id, body.name, body.city, body.country))))
 
     status, payload, replayed = run_in_transaction(request.app.state.engine, work)
     raise_if_rejection(status, payload)
@@ -251,7 +256,7 @@ def roster(request: Request, p: CurrentPrincipal) -> Roster:
         club = _my_club_id(c, p.account_id)
         rows = c.execute(text(
             "select id,name,role,age,rating,potential,batting,bowling,fielding,pace_handling,"
-            "spin_handling,power,accuracy,composure, (not nontradable and (starter_lock_until is null "
+            "spin_handling,power,accuracy,composure,nationality, (not nontradable and (starter_lock_until is null "
             "or starter_lock_until <= now())) as tradable from players "
             "where club_id=:c and status='owned' order by rating desc, id"), {"c": club.id}).mappings().all()
         return Roster(roster_version=club.roster_version, players=[PlayerOut(**r) for r in rows])
@@ -410,7 +415,8 @@ SEARCH_LIMIT = 30  # directory searches per account per minute
 
 # Guests (anonymous sessions) may only do things that carry no value and affect nobody else. Everything
 # else is refused, so a new route is closed to guests until it is added here on purpose.
-GUEST_OPS = ("PUT /v1/club/tactics", "POST /v1/inbox/read", "PUT /v1/club/identity", "POST /v1/clubs/me/name")
+GUEST_OPS = ("PUT /v1/club/tactics", "POST /v1/inbox/read", "PUT /v1/club/identity", "PUT /v1/club/country",
+             "POST /v1/clubs/me/name")
 
 
 def _guest_allowed(op: str) -> bool:
@@ -559,7 +565,7 @@ def club_tradable_players(club_id: UUID, request: Request, p: CurrentPrincipal) 
             raise ApiError(404, Reason.NOT_FOUND, "Club not found.")
         rows = c.execute(text(
             "select id,name,role,age,rating,potential,batting,bowling,fielding,pace_handling,"
-            "spin_handling,power,accuracy,composure, true as tradable from players "
+            "spin_handling,power,accuracy,composure,nationality, true as tradable from players "
             "where club_id=:c and status='owned' and not nontradable and (starter_lock_until is null "
             "or starter_lock_until <= now()) order by rating desc, id"), {"c": club_id}).mappings().all()
         return [PlayerOut(**r) for r in rows]
@@ -993,6 +999,20 @@ def identity_put(body: IdentityIn, request: Request, response: Response, p: Curr
                  idempotency_key: IdemKey = None) -> Any:
     return _idem_write(request, response, p, idempotency_key, "PUT /v1/club/identity", body.model_dump(),
                        lambda c, club: identity.update(c, club, body.model_dump()))
+
+
+@router.get("/countries", response_model=list[CountryItem])
+def country_list(p: CurrentPrincipal) -> Any:
+    """Every country a club can pick (ISO 3166-1 alpha-2, English names), sorted by name."""
+    return [{"code": c, "name": n} for c, n in countries.COUNTRIES]
+
+
+@router.put("/club/country", response_model=CountryOut)
+def country_put(body: CountryIn, request: Request, response: Response, p: CurrentPrincipal,
+                idempotency_key: IdemKey = None) -> Any:
+    """Pick the club's home country, once (overseas rule). Players without a nationality get one now."""
+    return _idem_write(request, response, p, idempotency_key, "PUT /v1/club/country", body.model_dump(),
+                       lambda c, club: overseas.set_country(c, club, body.country))
 
 
 @router.get("/club/tutorial", response_model=TutorialOut)

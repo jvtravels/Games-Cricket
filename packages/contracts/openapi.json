@@ -1274,6 +1274,17 @@
             "title": "City",
             "type": "string"
           },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -1705,6 +1716,59 @@
         "title": "CounterTrade",
         "type": "object"
       },
+      "CountryIn": {
+        "additionalProperties": false,
+        "properties": {
+          "country": {
+            "pattern": "^[A-Z]{2}$",
+            "title": "Country",
+            "type": "string"
+          }
+        },
+        "required": [
+          "country"
+        ],
+        "title": "CountryIn",
+        "type": "object"
+      },
+      "CountryItem": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ],
+        "title": "CountryItem",
+        "type": "object"
+      },
+      "CountryOut": {
+        "additionalProperties": false,
+        "properties": {
+          "country": {
+            "title": "Country",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "country",
+          "version"
+        ],
+        "title": "CountryOut",
+        "type": "object"
+      },
       "Cover": {
         "additionalProperties": false,
         "properties": {
@@ -1759,6 +1823,18 @@
             "minLength": 2,
             "title": "City",
             "type": "string"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Z]{2}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
           },
           "name": {
             "maxLength": 32,
@@ -3767,6 +3843,17 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "nationality": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nationality"
           },
           "pace_handling": {
             "title": "Pace Handling",
@@ -5967,6 +6054,55 @@
         "title": "OppositionReportOut",
         "type": "object"
       },
+      "OverseasCount": {
+        "additionalProperties": false,
+        "description": "Overseas players (policy overseas-v1). Null on the analysis while the club has no country.",
+        "properties": {
+          "country": {
+            "title": "Country",
+            "type": "string"
+          },
+          "ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Ids",
+            "type": "array"
+          },
+          "policy": {
+            "title": "Policy",
+            "type": "string"
+          },
+          "squad": {
+            "title": "Squad",
+            "type": "integer"
+          },
+          "squad_cap": {
+            "title": "Squad Cap",
+            "type": "integer"
+          },
+          "xi": {
+            "title": "Xi",
+            "type": "integer"
+          },
+          "xi_cap": {
+            "title": "Xi Cap",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "country",
+          "policy",
+          "xi",
+          "squad",
+          "xi_cap",
+          "squad_cap",
+          "ids"
+        ],
+        "title": "OverseasCount",
+        "type": "object"
+      },
       "OwnRenameIn": {
         "additionalProperties": false,
         "properties": {
@@ -6332,6 +6468,17 @@
             "title": "Name",
             "type": "string"
           },
+          "nationality": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nationality"
+          },
           "pace_handling": {
             "title": "Pace Handling",
             "type": "integer"
@@ -6449,6 +6596,17 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "nationality": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nationality"
           },
           "potential": {
             "anyOf": [
@@ -8642,6 +8800,16 @@
           "lineup_valid": {
             "title": "Lineup Valid",
             "type": "boolean"
+          },
+          "overseas": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OverseasCount"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "problems": {
             "items": {
@@ -11100,6 +11268,65 @@
         "summary": "Ads Status"
       }
     },
+    "/v1/club/country": {
+      "put": {
+        "description": "Pick the club's home country, once (overseas rule). Players without a nationality get one now.",
+        "operationId": "country_put_v1_club_country_put",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CountryIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CountryOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Country Put"
+      }
+    },
     "/v1/club/form": {
       "get": {
         "operationId": "club_form_v1_club_form_get",
@@ -12141,6 +12368,29 @@
           }
         },
         "summary": "Club Public"
+      }
+    },
+    "/v1/countries": {
+      "get": {
+        "description": "Every country a club can pick (ISO 3166-1 alpha-2, English names), sorted by name.",
+        "operationId": "country_list_v1_countries_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CountryItem"
+                  },
+                  "title": "Response Country List V1 Countries Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Country List"
       }
     },
     "/v1/daily/claim": {

@@ -13,6 +13,7 @@ import { TutorialCard } from "../TutorialCard";
 import { GuestReleaseNotice } from "../GuestReleaseNotice";
 import { RenameNotice } from "../RenameNotice";
 import { PlayNowButton } from "../league/PlayNow";
+import { CountryPrompt } from "../CountryPrompt";
 
 export function ServerHome() {
   const me = useServer((s) => s.me);
@@ -44,6 +45,7 @@ export function ServerHome() {
       {error && desk && <ErrText size={12}>Couldn&apos;t refresh: {error}</ErrText>}
       <GuestReleaseNotice notice={me?.guest_notice} />
       {club?.rename_allowed && <RenameNotice onDone={() => void reload()} />}
+      {club && !club.country && <CountryPrompt />}
       {desk && (<>
         <NextMatchHero desk={desk} myName={club?.name ?? "Your club"} extra={<div style={{ display: "grid", gap: 8 }}><PlayNowButton /><button className="btn s" onClick={() => navigate("leagues")} style={{ width: "100%" }}>Find a league</button></div>} />
         <Attention items={desk.attention} />
