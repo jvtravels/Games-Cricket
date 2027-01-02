@@ -17,7 +17,6 @@ export type ViewProps = {
 // Remembered for the session, so coming back from a notification destination keeps the tab.
 let lastFilter: Filter = "all";
 const COBALT_TEXT = "#8FB0FF";
-const hair = "1px solid var(--line)";
 const SILVER = "#C9D6E2";
 /** Time-critical kinds get an amber tag, like the reference; everything else keeps cobalt text. */
 const URGENT = new Set(["Outbid", "Ending soon", "Match soon", "Line-up"]);
@@ -62,7 +61,7 @@ function Needs({ note, lead, onOpen }: { note: Note; lead: boolean; onOpen: (d: 
 }
 
 /** One row in a day panel. */
-function Row({ note, count, last, onOpen }: { note: Note; count: number; last: boolean; onOpen: (d: string) => void }) {
+function Row({ note, count, onOpen }: { note: Note; count: number; onOpen: (d: string) => void }) {
   const to = targetFor(note);
   const inner: ReactNode = (
     <>
@@ -76,10 +75,10 @@ function Row({ note, count, last, onOpen }: { note: Note; count: number; last: b
       {to && <Chevron />}
     </>
   );
-  const st = { display: "flex", alignItems: "center", gap: 10, padding: "0 12px 0 0", minHeight: 60, borderBottom: last ? "none" : hair, width: "100%", boxSizing: "border-box" } as const;
+  const st = { display: "flex", alignItems: "center", gap: 10, padding: "0 12px 0 0", minHeight: 64, width: "100%", boxSizing: "border-box" } as const;
   return to
-    ? <button type="button" aria-label={`${note.title}. ${to.label}`} onClick={() => onOpen(to.dest)} style={{ ...st, appearance: "none", background: "none", border: 0, borderBottom: st.borderBottom, font: "inherit", color: "inherit", textAlign: "left", cursor: "pointer" }}>{inner}</button>
-    : <div style={st}>{inner}</div>;
+    ? <button type="button" className="raise" aria-label={`${note.title}. ${to.label}`} onClick={() => onOpen(to.dest)} style={{ ...st, appearance: "none", font: "inherit", color: "inherit", textAlign: "left", cursor: "pointer" }}>{inner}</button>
+    : <div className="raise" style={st}>{inner}</div>;
 }
 
 function Head({ label, count }: { label: string; count?: number }) {
@@ -147,9 +146,7 @@ export function NotificationsView(p: ViewProps) {
       {days.map((g) => (
         <section key={g.label} aria-label={g.label} style={{ display: "grid", gap: 10 }}>
           <Head label={g.label} />
-          <div className="raise" style={{ padding: 0 }}>
-            {g.lines.map((l, i) => <Row key={l.note.seq} note={l.note} count={l.count} last={i === g.lines.length - 1} onOpen={p.onOpen} />)}
-          </div>
+          {g.lines.map((l) => <Row key={l.note.seq} note={l.note} count={l.count} onOpen={p.onOpen} />)}
         </section>
       ))}
       {p.items && p.items.length >= 50 && <div style={{ fontSize: 12, color: "var(--muted)" }}>Showing the latest 50.</div>}
