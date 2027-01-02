@@ -264,3 +264,25 @@ def test_worker_that_dies_mid_over_leaves_no_trace(client: TestClient, mk, engin
                          {"f": fid}).scalar_one() == before + 1
         s1, _ = live.replay(c, uuid.UUID(fid))
     assert len(s1["events"]) > len(s0["events"]) and s1["events"][:len(s0["events"])] == s0["events"]
+
+
+def test_live_v8_match_plays_to_the_end_with_a_super_over_list(client: TestClient, mk, engine: Engine, flag, v8) -> None:  # type: ignore[no-untyped-def]
+    """A whole live match on engine v8 finishes, and its scorecard carries the Super Over list (empty unless a
+    playoff tie needed one) without any seed."""
+    fid, h, _a, out1, _ = _go_live(client, mk, engine)
+    with engine.begin() as c:
+        assert c.execute(text("select engine_version from match_attempts where fixture_id=:f"),
+                         {"f": fid}).scalar_one() == "v8"
+    st = None
+    for _ in range(80):
+        _due(engine, fid)
+        live.live_due(engine)
+        with engine.begin() as c:
+            st = c.execute(text("select status from match_attempts where fixture_id=:f"), {"f": fid}).scalar_one()
+        if st == "complete":
+            break
+    assert st == "complete"
+    sc = h.c.get(f"/v1/fixtures/{fid}/scorecard", headers=auth(h.tok)).json()
+    assert len(sc["innings"]) >= 2 and isinstance(sc["super_overs"], list)
+    assert "seed" not in str(sc).lower()
+    assert out1.c.get(f"/v1/fixtures/{fid}/scorecard", headers=auth(out1.tok)).status_code == 404

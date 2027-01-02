@@ -140,7 +140,7 @@ export function Decision({ lv, fid, secs, reload }: { lv: Live; fid: string; sec
       {!batting && lv.bowlers.length > 0 && (
         <Select id="bowler" label="Bowler for this over" value={bowler} onChange={setBowler}>
           <option value="">Saved plan chooses</option>
-          {lv.bowlers.map((b) => <option key={b.id} value={b.id}>{b.name}{bestSpec(b.specialisations, true)}{b.overs_left != null ? `, ${b.overs_left} over${b.overs_left === 1 ? "" : "s"} left` : ""}</option>)}
+          {lv.bowlers.map((b) => <option key={b.id} value={b.id}>{b.name}{bestSpec(b.specialisations, true)}{b.part_time ? ", part-time" : ""}{b.overs_left != null ? `, ${b.overs_left} over${b.overs_left === 1 ? "" : "s"} left` : ""}</option>)}
         </Select>
       )}
       {batting && lv.batters.length > 0 && (
@@ -347,6 +347,21 @@ function Figures({ fid, home, homeName, awayName }: { fid: string; home: string;
           </div>
         </div>
       ))}
+      {(sc.data?.super_overs.length ?? 0) > 0 && (
+        <section className="raise" aria-label="Super Over" style={{ padding: 14, display: "grid", gap: 10 }}>
+          <h2 className="serif" style={{ margin: 0, fontSize: 18, fontWeight: 800 }}>Super Over</h2>
+          {sc.data!.super_overs.map((o, k) => (
+            <div key={k} style={{ display: "grid", gap: 6, borderTop: k ? "1px dashed var(--line)" : undefined, paddingTop: k ? 10 : 0 }}>
+              <div className="row num" style={{ justifyContent: "space-between" }}>
+                <span style={{ fontWeight: 700 }}>{o.batting_club_id === home ? homeName : awayName}{sc.data!.super_overs.some((x) => x.round > 1) ? <span style={{ color: "var(--muted)", fontWeight: 400 }}> round {o.round}</span> : null}</span>
+                <span className="serif" style={{ fontSize: 18, fontWeight: 800 }}>{o.runs}/{o.wickets} <span style={{ fontSize: 13, color: "var(--muted)" }}>({ovs(o.balls)} ov)</span></span>
+              </div>
+              <div style={{ fontSize: 13, color: "var(--muted)" }}>Batters: {o.batters.join(", ")}{o.bowler ? `. Bowler: ${o.bowler}` : ""}</div>
+              <OverStrip label={`${o.batting_club_id === home ? homeName : awayName}, Super Over balls`} items={o.outcomes.map(outcomeSym)} />
+            </div>
+          ))}
+        </section>
+      )}
     </>
   );
 }
