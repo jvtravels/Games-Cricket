@@ -108,3 +108,14 @@ Policy `overseas-v1`: each club picks a home country once (any ISO 3166-1 countr
 | 25, 26 | market list, auction detail | player nationality, ", overseas" when it differs from your country | bid refused with OVERSEAS_LIMIT (409) when the squad has 8 |
 | 34 | /impact | new rule: with 4 overseas in the starting XI the Impact Player must be from your country | live bench hides blocked nominees; engine guard does the same for auto swaps |
 
+
+## Addendum 2027-01-02: tactical playbooks (founder spec "15. Tactical Playbooks (P0)")
+Policy `playbook-v1`, behind flag `playbooks` (default off). A playbook is an ordered list of "when this happens, do that" rules that the server follows at each over boundary when the manager has not chosen. Conditions read only what has happened (no future balls). The manager's live choice for an over always wins. Limits: 10 playbooks per club, 12 rules each.
+| ID | Route / page | Change | Acceptance |
+|---|---|---|---|
+| 20 | /squad/plan | "Playbooks" button | opens the list |
+| 20b | /playbooks (new, Squad group, Squad tools) | list with default badge; Edit, Duplicate, Make default, Delete (inline confirm); notice when the flag is off ("saved, not used in matches yet") | 409 STALE_VERSION on a stale edit; limit 10 shown |
+| 20b | /playbooks editor | name, use for (every match, one league, one opponent), rules in priority order with up and down, add rule from the situations the server lists | server validates (422 with the reason); opponent can't be your own club; one playbook per scope |
+| 33 | /live | "Your playbook" card: name and the last actions | only your own playbook is ever shown |
+| 37 | result | "Playbook actions": rule, situation, response, bowler or Impact swap per over | own actions only; 404 for clubs not in the match |
+Which playbook runs: one for this opponent, else one for this league, else the default. It is copied into the match at kick-off; later edits don't change a started match.

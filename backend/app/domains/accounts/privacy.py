@@ -45,6 +45,8 @@ def export_data(c: Connection, account_id: UUID) -> dict[str, Any]:
                                   "where bidder_club_id=:c order by id", c=cid)
         out["listings"] = _rows(c, "select id, player_id, reserve_lakh, status, created_at from auctions "
                                    "where seller_club_id=:c order by created_at", c=cid)
+        out["playbooks"] = _rows(c, "select id, name, rules, scope, scope_id, is_default, created_at, updated_at "
+                                    "from club_playbooks where club_id=:c order by created_at", c=cid)
         out["trades"] = _rows(c, "select id, status, topup_lakh, fee_lakh, created_at from trade_offers "
                                  "where proposer_club_id=:c or recipient_club_id=:c order by created_at", c=cid)
         out["leagues"] = _rows(c, "select s.id as season_id, l.name as league_name, s.number, s.status "
@@ -119,6 +121,9 @@ def _purge_one(c: Connection, a: UUID) -> int:
         tag = str(club).replace("-", "")[:8]
         c.execute(text("update clubs set name=:n, name_normalized=:nn, name_skeleton=null, city='-', updated_at=now() "
                        "where id=:c"), {"n": f"Former club {tag}", "nn": f"formerclub{tag}", "c": club})
+        # playbook names are free text: drop the saved playbooks, keep match history under a neutral name
+        c.execute(text("delete from club_playbooks where club_id=:c"), {"c": club})
+        c.execute(text("update match_playbook_actions set playbook_name='Playbook' where club_id=:c"), {"c": club})
     c.execute(text("delete from request_receipts where principal=:a"), {"a": a})
     c.execute(text("delete from support_reports where account_id=:a"), {"a": a})  # free text, personal data
     # queue the login record for erasure at the identity provider, then drop it from the account
