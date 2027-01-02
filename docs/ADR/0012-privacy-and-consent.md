@@ -38,7 +38,7 @@
    before any analytics or ad network that sets cookies is added.
 
 ## Consequences
-- Migration 0056 (additive). Rollback: downgrade to 0055; `policy_version` values stay (columns predate it).
+- Migration 0057 (additive). Rollback: downgrade to 0056; `policy_version` values stay (columns predate it).
 - New players are asked nothing extra; adults who want bonus videos must confirm 18+ once.
 - Still needs the founder: lawyer review, operator name and contact, the ad network (and its privacy link), the
   India 18+ or parental-consent decision, a CSP, and a cookie banner if non-essential cookies are ever added.

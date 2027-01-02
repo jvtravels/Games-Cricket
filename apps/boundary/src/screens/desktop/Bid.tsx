@@ -3,6 +3,7 @@ import { useParams } from "../../nav";
 import { navigate } from "../../nav";
 import { api, ApiError } from "../../api/client";
 import { useServer } from "../../api/server";
+import { moneyUnit } from "../../money";
 import { Portrait, PlayerRow } from "../../ui/game";
 import { Ico } from "../../ui/art";
 import { BackBtn, KV, State, errMsg, fetchAuction, fmt, lakh, spoken, stepFor, useFetched, useServerClock } from "../server/market/shared";
@@ -40,8 +41,9 @@ export function DesktopBid() {
   const min = a.min_next_bid_lakh;
   const step = stepFor(a.current_price_lakh);
   const mine = a.my_max_lakh ?? 0;
-  const parsed = text === null ? Math.max(min, mine + step) : Math.floor(Number(text.replace(/[^0-9]/g, "")) || 0);
-  const set = (n: number) => { setText(String(Math.max(0, n))); setMsg(null); };
+  const u = moneyUnit();
+  const parsed = text === null ? Math.max(min, mine + step) : (u.parse(text) || 0);
+  const set = (n: number) => { setText(u.text(Math.max(0, n))); setMsg(null); };
   const final = left <= 60_000;
   const hasBid = a.my_max_lakh != null;
 
@@ -124,19 +126,19 @@ export function DesktopBid() {
                 <>
                   <Seam />
                   <div>
-                    <div className="row" style={{ justifyContent: "space-between" }}><label htmlFor="dmax" className="lbl">Your maximum, private (₹ lakh)</label><span className="row" style={{ gap: 4, fontSize: 12, color: "var(--muted)" }}><Ico n="lock" size={14} />Rivals never see it</span></div>
+                    <div className="row" style={{ justifyContent: "space-between" }}><label htmlFor="dmax" className="lbl">Your maximum, private ({u.symbol}, {u.name})</label><span className="row" style={{ gap: 4, fontSize: 12, color: "var(--muted)" }}><Ico n="lock" size={14} />Rivals never see it</span></div>
                     <div className="row" style={{ gap: 8, marginTop: 6 }}>
-                      <button type="button" className="btn s" aria-label={`Lower maximum by ${step} lakh`} style={{ width: 52, padding: 0 }} onClick={() => set(parsed - step)}>-</button>
+                      <button type="button" className="btn s" aria-label={`Lower maximum by ${lakh(step)}`} style={{ width: 52, padding: 0 }} onClick={() => set(parsed - step)}>-</button>
                       <div className="card row num" style={{ flex: 1, height: 64, padding: "0 16px", borderWidth: 2, borderColor: "var(--pitch)", gap: 6 }}>
-                        <span style={{ fontSize: 22, fontWeight: 800, color: "var(--muted)" }}>₹</span>
-                        <input id="dmax" inputMode="numeric" pattern="[0-9]*" value={text ?? String(parsed)} onChange={(e) => { setText(e.target.value.replace(/[^0-9]/g, "")); setMsg(null); }}
-                          onKeyDown={(e) => { if (e.key === "Enter" && !busy) void submit(); }} aria-label="Your private maximum in lakh"
+                        <span style={{ fontSize: 22, fontWeight: 800, color: "var(--muted)" }}>{u.symbol}</span>
+                        <input id="dmax" inputMode={u.inputMode} value={text ?? u.text(parsed)} onChange={(e) => { setText(u.clean(e.target.value)); setMsg(null); }}
+                          onKeyDown={(e) => { if (e.key === "Enter" && !busy) void submit(); }} aria-label={`Your private maximum in ${u.name}`}
                           style={{ all: "unset", flex: 1, minWidth: 0, fontSize: 30, fontWeight: 800, color: "var(--ink)", fontVariantNumeric: "tabular-nums" }} />
-                        <span style={{ fontSize: 14, color: "var(--muted)" }}>L</span>
+                        <span style={{ fontSize: 14, color: "var(--muted)" }}>{u.short}</span>
                       </div>
-                      <button type="button" className="btn s" aria-label={`Raise maximum by ${step} lakh`} style={{ width: 52, padding: 0 }} onClick={() => set(parsed + step)}>+</button>
+                      <button type="button" className="btn s" aria-label={`Raise maximum by ${lakh(step)}`} style={{ width: 52, padding: 0 }} onClick={() => set(parsed + step)}>+</button>
                     </div>
-                    <div className="row" style={{ gap: 8, marginTop: 8 }}>{[step, step * 2, step * 5].map((x) => <button type="button" key={x} className="btn s num" style={{ flex: 1, minHeight: 44 }} onClick={() => set(parsed + x)}>+{x} L</button>)}</div>
+                    <div className="row" style={{ gap: 8, marginTop: 8 }}>{[step, step * 2, step * 5].map((x) => <button type="button" key={x} className="btn s num" style={{ flex: 1, minHeight: 44 }} onClick={() => set(parsed + x)}>+{lakh(x)}</button>)}</div>
                   </div>
                   <div style={{ background: "var(--field)", borderRadius: 6, padding: 14, fontSize: 14 }}><b>How you pay:</b> one step above the runner-up, never above your maximum. The server holds your maximum until the auction ends.</div>
                   <div style={{ display: "grid", gap: 2 }}>

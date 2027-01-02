@@ -93,11 +93,21 @@ def test_off_by_default(s: S) -> None:
 def test_status_lists_choices_and_one_weekly_trip(s: S, flag) -> None:  # type: ignore[no-untyped-def]
     flag(True)
     b = s.status().json()
-    assert b["policy_version"] == "scout-v2" and b["fee_coins"] == 20 and b["sign_price_lakh"] == 100
+    assert b["policy_version"] == "scout-v3" and b["fee_coins"] == 20 and b["sign_price_lakh"] == 100
     assert b["weekly_trip_available"] is True and b["trips"] == []
     assert "Spinner" in b["options"]["roles"] and len(b["options"]["regions"]) == 12
     assert b["extra_trip"] == {"enabled": False, "used": False, "unlocked": False, "can_watch": False}
     assert 0 < b["week_ends_in_seconds"] <= 7 * 86400
+
+
+def test_week_is_the_same_for_everyone_and_ends_monday_utc(s: S, flag, engine: Engine) -> None:  # type: ignore[no-untyped-def]
+    """scout-v3: one worldwide week, Monday 00:00 UTC on the database clock (no country's local time)."""
+    flag(True)
+    with engine.begin() as c:
+        want = c.execute(text("select ceil(extract(epoch from (date_trunc('week', now() at time zone 'UTC') "
+                              "+ interval '7 days') at time zone 'UTC' - now()))::int")).scalar_one()
+    got = s.status().json()["week_ends_in_seconds"]
+    assert abs(got - want) <= 5, (got, want)
 
 
 def test_trip_charges_coins_and_finds_three_young_prospects(s: S, flag, engine: Engine) -> None:  # type: ignore[no-untyped-def]

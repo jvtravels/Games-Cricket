@@ -7,8 +7,10 @@ import { GrantCard } from "./GrantCard";
 import { ShopCard } from "./ShopCard";
 import { DailyCard } from "./DailyCard";
 import { WalletHistory } from "./WalletHistory";
+import { formatMoney } from "../../money";
 
-const lakh = (n: number) => (n >= 100 ? `₹${(n / 100).toFixed(n % 100 ? 2 : 0)} Cr` : `₹${n} L`);
+/** A purse amount in the player's chosen currency (display only; see src/money.ts). */
+const lakh = (n: number) => formatMoney(n);
 
 export function ServerWallet() {
   const w = useServer((s) => s.wallet);

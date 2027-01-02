@@ -10,12 +10,12 @@
 - `consent_events`: an append-only record of each choice (what, which version, when) so consent can be shown.
   Rows cannot be changed; they are deleted only with the account at the end of the deletion grace period.
 
-Additive only. Rollback: downgrade drops the table, the triggers, the checks and the two new columns; the values
+Additive only. Rollback: downgrade to 0056 drops the table, the triggers, the checks and the two new columns; the values
 written to policy_version and policy_accepted_at stay (the columns predate this migration)."""
 from alembic import op
 
-revision = "0056"
-down_revision = "0055"
+revision = "0057"
+down_revision = "0056"
 
 SQL_UP = """
 alter table accounts add constraint accounts_policy_pair

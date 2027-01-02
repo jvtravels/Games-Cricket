@@ -92,7 +92,8 @@ const Club = z.object({ id: z.string(), name: z.string(), city: z.string(), vers
 // Guest inactivity release (guest-release-v1): the release date for a returning guest, or that the club was released.
 export const GuestNotice = z.object({ state: z.enum(["warning", "released"]), message: z.string(), club_name: z.string(), release_at: z.string().nullable(), released_at: z.string().nullable() });
 // age_confirmed is optional so an offline copy saved by an older build (or an older server) still parses.
-export const Me = z.object({ account_id: z.string(), status: z.string(), club: Club.nullable(), guest_notice: GuestNotice.nullable().optional(), age_confirmed: z.boolean().optional(), legal_accepted: z.boolean().optional() });
+export const Me = z.object({ account_id: z.string(), status: z.string(), club: Club.nullable(), guest_notice: GuestNotice.nullable().optional(), age_confirmed: z.boolean().optional(), country: z.string().nullable().optional(), currency: z.string().nullable().optional(), legal_accepted: z.boolean().optional() });
+export const Region = z.object({ country: z.string(), currency: z.string() });
 export const AgeConfirmation = z.object({ age_confirmed_at: z.string(), age_policy: z.string() });
 export const Wallet = z.object({ purse_available: z.number(), purse_reserved: z.number(), coins_available: z.number(), coins_reserved: z.number(), server_time: z.string() });
 const Player = z.object({
@@ -234,6 +235,7 @@ export const api = {
   confirmAge: () => call(AgeConfirmation, "POST", "/me/age-confirmation", { minimum_age: 13, confirmed: true, legal_version: LEGAL_VERSION }),
   nameCheck: (name: string) => call(NameCheck, "GET", `/clubs/name-check${q({ name })}`),
   createClub: (name: string, city: string, country?: string | null) => call(Club, "POST", "/clubs", country ? { name, city, country } : { name, city }, true),
+  setRegion: (country: string, currency: string) => call(Region, "PUT", "/me/region", { country, currency }),
   /** Every country a club can call home (ISO 3166-1 alpha-2). */
   countries: () => call(z.array(z.object({ code: z.string(), name: z.string() })), "GET", "/countries"),
   /** Pick the club's home country once (permanent). */
@@ -321,7 +323,7 @@ export type Scorecard = z.infer<typeof Scorecard>;
 export const leagueApi = {
   scorecard: (fixtureId: string) => call(Scorecard, "GET", `/fixtures/${fixtureId}/scorecard`),
   createLeague: (b: { name: string; visibility: "public" | "private"; capacity: number; frequency: number; timezone: string; start_minute: number }) => call(Season, "POST", "/leagues", b, true),
-  playNow: () => call(Season, "POST", "/leagues/play-now", { timezone: deviceTimeZone("Asia/Kolkata") }, true),
+  playNow: () => call(Season, "POST", "/leagues/play-now", { timezone: deviceTimeZone("UTC") }, true),
   joinInvite: (token: string) => call(Season, "POST", "/seasons/join-invite", { token: token.trim() }, true),
   members: (id: string) => call(z.array(SeasonMember), "GET", `/seasons/${id}/members`),
   bracket: (id: string) => call(z.array(BracketItem), "GET", `/seasons/${id}/bracket`),

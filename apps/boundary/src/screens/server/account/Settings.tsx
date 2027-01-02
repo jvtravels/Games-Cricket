@@ -8,6 +8,7 @@ import { signOutAndForget } from "../../../api/server";
 import { BackBtn, State, errMsg } from "../market/shared";
 import { Btn } from "../../match/common";
 import { Row, Switch } from "../../extra/parts";
+import { RegionCard } from "./Region";
 
 const day = (iso: string) => { const t = Date.parse(iso); return Number.isNaN(t) ? iso : new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" }); };
 
@@ -93,12 +94,15 @@ export function ServerSettings() {
   const out = async () => { setBusy("out"); try { await signOutAndForget(); } finally { setBusy(""); navigate("s01"); } };
 
   return (
-    <Phone active="Club" title="Settings" sub="Preferences are saved on this device">
+    <Phone active="Club" title="Settings" sub="Country and money are saved to your account; the rest stays on this device">
       <BackBtn label="club" onClick={() => navigate("club")} />
       <Switch label="Sound" on={p.sound} set={(v) => p.set("sound", v)} hint="Match and auction sounds" />
       <Switch label="Reduce motion" on={p.reduceMotion} set={(v) => p.set("reduceMotion", v)} hint="Turns off animations" />
       <Switch label="Larger text" on={p.largeText} set={(v) => p.set("largeText", v)} hint="Scales the whole app on the web. Phones also follow system text size" />
       <div className="card" style={{ padding: 12, fontSize: 13, color: "var(--muted)" }}>Text size follows your device setting.</div>
+
+      <div className="lbl">Country and money</div>
+      <RegionCard />
 
       <PrivacyAndAds />
 

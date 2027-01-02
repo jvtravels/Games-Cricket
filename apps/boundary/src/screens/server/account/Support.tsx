@@ -18,7 +18,7 @@ const CATEGORY_LABEL: Record<SupportCategory, string> = {
   other: "Something else",
 };
 const when = (iso: string) => { const t = Date.parse(iso); return Number.isNaN(t) ? iso : new Date(t).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }); };
-const n = (v: number) => v.toLocaleString("en-IN");
+const n = (v: number) => v.toLocaleString();
 
 // navigator.onLine is a hint, not proof: a failed send still shows its own error.
 const subscribeOnline = (f: () => void) => {

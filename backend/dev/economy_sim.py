@@ -43,7 +43,7 @@ from app.engine.v3 import engine as v3
 # present; tests/unit/test_economy_sim.py checks the copy against app/domains/scouting when it exists.
 @dataclass(frozen=True)
 class ScoutCopy:
-    version: str = "scout-v2"
+    version: str = "scout-v3"  # v3 only moved the week boundary to Monday 00:00 UTC; fees and limits are unchanged
     fee_coins: int = 20          # per weekly trip (burned)
     sign_price_lakh: int = 100   # signing one of the trip's prospects (burned)
     prospects: int = 3
