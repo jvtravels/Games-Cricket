@@ -1622,6 +1622,60 @@ Founder: "do it please" (content moderation: filter offensive names, report user
 - Risks: see ADR 0010 (old names kept in the moderation record after a purge, needs lawyer review; suspended clubs keep playing fixtures; filter false positives; no appeal screen).
 - Rollback: turn `moderation` off, or revert this PR and downgrade 0053.
 
+## Deploy to staging: content moderation, live match check (2027-01-02)
+
+- Render stays on the free plan (founder, 2027-01-02). The API on Render is still the older build: moderation routes, the overseas routes and the tzdata fix need the founder's manual Render redeploy.
+- Live match check: the RR Quick League round-1 fixture was moved forward and played on staging on 1 Jan (won v Warangal Kestrels 181/7 to 178/6); the age route and pitch report checked live; PR #30 merged and the web republished.
+- Database: backup before migrating in `~/.cache/boundary-wt/backups/pre-0053-20270102-1040` (at 0051, 66 tables, 17,416 rows). `alembic upgrade head` took staging 0051 -> 0053; this also applied the overseas migration 0052 from PR #33 (additive; backfilled nationality on 100 unowned players). Flag `moderation` stays off; `moderation_actions` is empty.
+- Web publish incident: the first publish of ce8ce75 (deployment 47eb511f) was built from a worktree whose `node_modules` was a symlink to the main checkout. Metro followed the symlink and bundled the main checkout's `src` (another branch's unmerged work) instead of the merged tree. It was live on the staging web for under an hour; no data change. Found during the human check ("Report league" missing; bundle had no `offensive_name`). Fixed by building from a clean detached worktree at ce8ce75 with its own `npm ci` (deployment edc90f4e; entry `entry-f3e906cddd5de4b92ce49d16891ce6d6.js`; secret scan ok). Rule from now on: publish only from a clean worktree with a real `node_modules`, and grep `dist` for a string from the change before deploying.
+- Human check (https://boundary-web.pages.dev, club RR, nothing submitted because the older API would refuse the new category): Home loads (country prompt, next fixture, last result). Discover shows "Report league" on every season card (screen reader label "Report Jamshedpur Open League to the Boundary team"); tapping it opens Support with "About league Jamshedpur Open League" and "An offensive club or league name" selected. A player club profile (Harbour Hawks) shows "Report this club", which opens Support with "About club Harbour Hawks" and the same category. Own club history has no report button. `/staff/operations` shows the ordinary not-found page for a non-staff account.
+- Found, not caused by this change: History links to host-club opponents, whose public profile returns 404 by design, so the player lands on "Club not found. Try again". Follow-up: do not link host clubs there, or open their opposition report instead.
+- Founder actions: redeploy the Render API; grant a moderator (`python -m app.domains.staff.admin grant <account> --reason "..." --role moderator`); turn `moderation` on when ready; lawyer review of keeping old names in the moderation record.
+- Rollback: web: redeploy the previous Pages deployment; database: `alembic downgrade 0051` after a fresh backup (drops moderation and overseas additions).
+
+## Tactical playbooks `playbook-v1`, flag `playbooks` off (2027-01-02)
+
+- Founder ask: "now do this" with the spec "15. Tactical Playbooks (P0)".
+- Built:
+  - up to 10 playbooks per club, each with up to 12 rules in priority order (first match wins);
+  - create, edit, duplicate, delete and make default;
+  - scope of every match, one league or one opponent. At kick-off: opponent, else league, else default.
+- The chosen playbook is copied into the match origin at kick-off, so edits never touch a started match and replays use the stored copy.
+- Situations: powerplay, early wickets, partnership, required rate, lower order, weak against spin, scoring fast, death-overs reserve, Impact (batting and bowling).
+- A live choice for an over always wins. Rules are validated on save. At play time, bowler picks respect the over limit and the no-consecutive rule, and Impact respects the Impact rules and `overseas-v1`.
+- Action history is per fixture and own side only (404 for others). Opponent tactics are never exposed or logged.
+- Data export includes playbooks. Account purge deletes them and renames past actions to "Playbook".
+- Migration `0054_playbooks` (renumbered after moderation took 0053): tables `club_playbooks` and `match_playbook_actions`, plus flag `playbooks` (off).
+- API:
+  - `GET/POST /v1/club/playbooks`;
+  - `PUT/DELETE /v1/club/playbooks/{id}`;
+  - `POST …/{id}/duplicate` and `…/{id}/default`;
+  - `GET /v1/fixtures/{id}/playbook`;
+  - `my_playbook` on the live view.
+- Web:
+  - Squad > Playbooks list and editor;
+  - a link from Match plan;
+  - a "Your playbook" card on live;
+  - a "Playbook actions" panel on the result.
+  - SCREEN_MATRIX addendum added.
+- Balance check (engine v7, paired seeds, gate |shift| ≤ 5 pp):
+  - The first menu failed: "cautious" came out at −14.0 pp. Isolation tests (n=400) traced it to powerplay "balanced" (−10.2 pp), because v7's adaptive default already attacks in the powerplay, and to early "safe" at 2 wickets (−6.0 pp).
+  - So that no option is a trap, the menu was restricted:
+    - powerplay and partnership offer attack only;
+    - early wickets needs 3 or 4;
+    - lower order needs 7 or 8.
+  - Rerun, n=2000, base 49.6%: all out attack −1.2, cautious −4.2 (±1.2), spin squeeze −0.1, containment +0.5, sensible −2.0, early impact −3.7, aggressive bowling −3.9. **GATE PASS.** No sample gains an advantage.
+- Evidence (executed on the branch merged with the base):
+  - backend full suite on a fresh DB after merging moderation (#36): 879 passed, 2 skipped, 0 failed (6 min 22 s);
+  - ruff clean; mypy: no issues in 115 files; OpenAPI check exit 0;
+  - web: tsc exit 0, 47 unit tests passed, expo lint 0 errors, colour check passed.
+  - Local browser check (local API and web): created a playbook (became the default), duplicated it, no console errors. The live and result panels were not seen in the browser; they are covered by API tests.
+- Risks:
+  - "cautious" at −4.2 pp sits near the gate;
+  - the Impact rules (−3.7) inherit the v7 automatic-swap cost noted under overseas;
+  - nothing appears on staging until migrations 0053 and 0054 run and Render is redeployed.
+- Rollback: flag `playbooks` off, then `alembic downgrade 0053`.
+
 ## Global standards: country and currency (2027-01-02)
 
 Founder: "make the game for global standards please. also currency based on the country selection while onboarding and they can change later".
@@ -1633,8 +1687,8 @@ Founder: "make the game for global standards please. also currency based on the 
 - Counts use the device's number style (was fixed to Indian grouping). Staff console counts too.
 - One weekly reset for everyone: scouting and ad-reward weeks now start Monday 00:00 UTC (was Asia/Kolkata), and Scout shows the reset in the player's local time. Scouting policy is now `scout-v3`; only the week boundary changed, so the scout-v2 simulation report still applies (same fee, same once-a-week limit). "Play now" falls back to UTC when the device gives no time zone. `accounts.timezone` defaults to UTC for new accounts.
 - Server messages that quoted lakh ("must be 10 to 10000 lakh") now point to the range shown on the form, which is in the player's money.
-- Migration 0054 (additive; renumbered from 0052 after the overseas rule took 0052 and moderation took 0053): `accounts.country` (ISO 3166 alpha-2, checked), `accounts.currency` (ISO 4217, checked), timezone default 'UTC'.
-- Changed files: backend/alembic/versions/0054_account_region.py, backend/app/core/regions.py, backend/app/contracts/v1.py, backend/app/api/v1.py, backend/app/domains/clubs/service.py, backend/app/domains/accounts/privacy.py, backend/app/domains/scouting/service.py, backend/app/domains/ads/rewards.py, backend/app/domains/market/auctions.py, backend/app/domains/market/trades.py, backend/tests/api/test_region.py, backend/tests/test_regions.py, backend/tests/api/test_scouting.py, backend/dev/economy_sim.py, packages/contracts/openapi.json, apps/boundary/src/money.ts, apps/boundary/src/data/countries.ts, apps/boundary/src/data/cities.ts, apps/boundary/src/ui/RegionSelect.tsx, apps/boundary/src/screens/server/account/Region.tsx, apps/boundary/src/screens/server/account/Settings.tsx, apps/boundary/src/screens/server/CreateClub.tsx, apps/boundary/src/api/client.ts, apps/boundary/src/api/server.ts, apps/boundary/src/ui/kit.tsx, apps/boundary/src/ui/AppHeader.tsx, apps/boundary/src/validate.ts, money display and inputs in screens/server (GrantCard, Scout, Wallet, WalletHistory, ads/RewardCard, market/shared, market/Bid, market/Sell, market/Filters, squad/shared, squad/Home, trades/Trades, account/Support), screens/desktop/Bid.tsx, app/staff/operations.tsx, apps/boundary/unit/money.spec.ts, docs/status.md.
+- Migration 0055 (additive; renumbered from 0052 after the overseas rule took 0052, moderation 0053 and playbooks 0054): `accounts.country` (ISO 3166 alpha-2, checked), `accounts.currency` (ISO 4217, checked), timezone default 'UTC'.
+- Changed files: backend/alembic/versions/0055_account_region.py, backend/app/core/regions.py, backend/app/contracts/v1.py, backend/app/api/v1.py, backend/app/domains/clubs/service.py, backend/app/domains/accounts/privacy.py, backend/app/domains/scouting/service.py, backend/app/domains/ads/rewards.py, backend/app/domains/market/auctions.py, backend/app/domains/market/trades.py, backend/tests/api/test_region.py, backend/tests/test_regions.py, backend/tests/api/test_scouting.py, backend/dev/economy_sim.py, packages/contracts/openapi.json, apps/boundary/src/money.ts, apps/boundary/src/data/countries.ts, apps/boundary/src/data/cities.ts, apps/boundary/src/ui/RegionSelect.tsx, apps/boundary/src/screens/server/account/Region.tsx, apps/boundary/src/screens/server/account/Settings.tsx, apps/boundary/src/screens/server/CreateClub.tsx, apps/boundary/src/api/client.ts, apps/boundary/src/api/server.ts, apps/boundary/src/ui/kit.tsx, apps/boundary/src/ui/AppHeader.tsx, apps/boundary/src/validate.ts, money display and inputs in screens/server (GrantCard, Scout, Wallet, WalletHistory, ads/RewardCard, market/shared, market/Bid, market/Sell, market/Filters, squad/shared, squad/Home, trades/Trades, account/Support), screens/desktop/Bid.tsx, app/staff/operations.tsx, apps/boundary/unit/money.spec.ts, docs/status.md.
 - Evidence (executed 2027-01-02, local Postgres, branch feat/global-standards):
   - Full backend suite: 722 passed, 2 skipped, 1 failed (`test_scout_copy_matches_the_scouting_policy`, the economy
     simulator's copy still said scout-v2). Fixed in `backend/dev/economy_sim.py`; rerun of economy sim, scouting,
@@ -1642,15 +1696,15 @@ Founder: "make the game for global standards please. also currency based on the 
   - ruff: clean after 1 import-order fix. mypy app: no issues in 112 files. OpenAPI drift check: exit 0.
   - Web: `tsc --noEmit` clean; eslint on changed files 0 errors (warnings pre-existing); Floodlight colour check
     passed (185 files, no green); web unit tests 46 passed (6 new in unit/money.spec.ts).
-  - Not yet done: staging migrations 0052, 0053 and 0054, deploy, and the human check on boundary-web.pages.dev (needs founder approval).
+  - Not yet done: staging migrations 0052 to 0055, deploy, and the human check on boundary-web.pages.dev (needs founder approval).
 - Merged with the overseas rule (PR #33): one country choice at sign-up sets both the club's permanent home country (overseas rule) and the account's country and money (changeable in Settings). The city is free text with that country's suggestions, which closes the overseas rule's "cities are an Indian list" follow-up.
 - Known limits: city and club names are still Latin letters only (server rule unchanged), so "São Paulo" is typed "Sao Paulo". The offline prototype screens (not the live game) still use "CR" credits. Currency names come from the browser, so very old browsers may show the code (e.g. "GBP") instead of the name.
 - Risks: deploying on a Sunday between 18:30 and 24:00 UTC lets a player who already scouted that Kolkata week start a new UTC week early (at most one extra trip, once). Deploy on another day. Players who never pick a country see the device's guess, which can be wrong until they set it in Settings.
-- Rollback: revert the PR; `alembic downgrade 0053` drops the two columns and restores the old timezone default (saved choices are lost and the app goes back to guessing). The old web build ignores the new fields.
+- Rollback: revert the PR; `alembic downgrade 0054` drops the two columns and restores the old timezone default (saved choices are lost and the app goes back to guessing). The old web build ignores the new fields.
 
 ## Match engine integrity, spec 16 Phase A (2027-01-02)
 
-Branch `feat/engine-integrity` (based on `feat/global-standards`, because its migration 0055 follows the region migration 0054 and the moderation migration 0053; merge #34 first). No engine code changed: v3–v7 are untouched, and the live engine stays v7.
+Branch `feat/engine-integrity` (based on `feat/global-standards`, because its migration 0056 follows the region migration 0055, playbooks 0054 and moderation 0053; merge #34 first). No engine code changed: v3–v7 are untouched, and the live engine stays v7.
 
 - New tests on EVERY registered engine (v3–v7), `tests/properties/test_engine_rules.py`:
   - T20 rules on 120 matches each: two innings, at most 120 legal balls and 10 wickets, at most 4 overs per bowler, never the same bowler twice running, six legal balls per over, bat runs + extras = total, balls and wickets add up, bowlers not credited with run outs, the chase stops as soon as the target is passed, the result agrees with the scores.
@@ -1659,16 +1713,17 @@ Branch `feat/engine-integrity` (based on `feat/global-standards`, because its mi
   - Engine files import only the Python standard library: no database, clock, money, purchase or ad data can reach a result.
 - v7 balance gates (`tests/properties/test_balance.py`): side symmetry 0.45–0.55; no fixed plan beats adaptive by 56% or more; the phase script under 56%; a squad rated 5 points higher wins 58–90% (upsets still happen).
 - v7 realism (`tests/properties/test_engine_realism.py`), 600 matches vs the Cricsheet IPL calibration: first-innings mean 193.8 (real 186.5), sd 39.1 (34.8), wickets 7.06 (6.29), chase wins 50.8% (48.2%), sixes 18.2 (16.4), fours 33.4 (30.0), extras 16.3 (18.0). **Gap:** all-out first innings 16.0% vs 6.4% real. Recorded as a calibration item for a future engine; the test stops it getting worse.
-- **Bug found and fenced:** a club's saved Impact choice "auto" never reached the engine, so the swap the Plan screen promised never happened. It is now passed to new matches only while the new flag `auto_impact` is on (migration 0055, default OFF). Evidence says keep it off: on v7 the automatic swap wins only 447/986 = 45.3% against never swapping (auto vs auto 51.5%), because when bowling first it sends off an opener, anchor or keeper who has not batted yet. The Plan screen now says automatic swaps are switched off for now (`auto_impact_active` in GET /v1/club/tactics). Fixing the choice needs a new engine version.
+- **Bug found and fenced:** a club's saved Impact choice "auto" never reached the engine, so the swap the Plan screen promised never happened. It is now passed to new matches only while the new flag `auto_impact` is on (migration 0056, default OFF). Evidence says keep it off: on v7 the automatic swap wins only 447/986 = 45.3% against never swapping (auto vs auto 51.5%), because when bowling first it sends off an opener, anchor or keeper who has not batted yet. The Plan screen now says automatic swaps are switched off for now (`auto_impact_active` in GET /v1/club/tactics). Fixing the choice needs a new engine version.
 - Still open (need engine v8, founder approval, golden tests and balance evidence): Super Over uses no manager input and its balls are not in the scorecard; free hit also removes run-outs; spin-bowling all-rounders are treated as pace; captain has no effect; no part-time bowlers; "adaptive" bowling equals "balanced"; Impact Player cannot be switched off per competition; automatic Impact choice (above); all-out rate. Not engine code: auto-simulated matches store seed, version and pitch but not the team snapshot and plans; no test yet for a live match whose worker stalls.
-- Changed files: backend/tests/properties/test_engine_rules.py (new), backend/tests/properties/test_engine_realism.py (new), backend/tests/properties/test_balance.py, backend/tests/api/test_inbox_tactics_aging.py, backend/app/domains/clubs/tactics.py, backend/app/contracts/v1.py, backend/alembic/versions/0055_auto_impact.py (new), packages/contracts/openapi.json, apps/boundary/src/api/client.ts, apps/boundary/src/screens/server/squad/Plan.tsx, docs/status.md.
+- Changed files: backend/tests/properties/test_engine_rules.py (new), backend/tests/properties/test_engine_realism.py (new), backend/tests/properties/test_balance.py, backend/tests/api/test_inbox_tactics_aging.py, backend/app/domains/clubs/tactics.py, backend/app/contracts/v1.py, backend/alembic/versions/0056_auto_impact.py (new), packages/contracts/openapi.json, apps/boundary/src/api/client.ts, apps/boundary/src/screens/server/squad/Plan.tsx, docs/status.md.
 - Evidence (executed 2027-01-02, local Postgres): full backend suite 753 passed, 2 skipped (9m56s), including the 25 new rules tests, v7 balance gates (87s), the stronger-squad test, the realism test and the auto-Impact evidence test; new tactics test passed after first failing as expected; ruff clean; mypy no issues in 112 files; OpenAPI drift exit 0; web tsc clean, eslint 0 errors, Floodlight colour check passed.
+- Rerun after merging the renumbered migrations and the overseas rule (2027-01-02): full backend suite 881 passed, 2 skipped (12m59s); alembic single head 0055 (now 0056 after playbooks took 0054); ruff clean; mypy no issues in 118 files; OpenAPI drift exit 0.
 - Risks: none to live matches (flag off; engines unchanged). The new property tests add about 3 minutes to the backend suite.
-- Rollback: revert the PR; `alembic downgrade 0054` removes the flag row.
+- Rollback: revert the PR; `alembic downgrade 0055` removes the flag row.
 
 ## Match engine v8, spec 16 Phase B (2027-01-02)
 
-Branch `feat/engine-v8` (on top of `feat/engine-integrity`, PR #35). Everything new plays only while the new flag `engine_v8` is ON (migration 0056, default OFF). v3–v7 are unchanged and frozen; matches already started keep their engine, and replays use the engine stored with the match.
+Branch `feat/engine-v8` (on top of `feat/engine-integrity`, PR #35). Everything new plays only while the new flag `engine_v8` is ON (migration 0057, default OFF). v3–v7 are unchanged and frozen; matches already started keep their engine, and replays use the engine stored with the match.
 
 - Engine v8 (`backend/app/engine/v8/engine.py`, standard library only, each change behind its own frozen switch so its effect can be measured alone):
   - Super Over: uses the manager's saved picks (three batters and a bowler, new "Super Over picks" screen under Squad) when still legal, its own context (not the second innings' wickets), and records every ball; the scorecard has a new Super Over section.
@@ -1686,8 +1741,8 @@ Branch `feat/engine-v8` (on top of `feat/engine-integrity`, PR #35). Everything 
   - Balance on v8: side symmetry 49.0%; against adaptive: always attack 30.2%, always safe 11.5%, balanced 31.3%, defend only 51.4%, phase script 52.6% (gate: under 56%); squad rated 5 higher wins 59.7% (gate 58–90%).
   - Automatic Impact swap vs never swapping: 50.8% on v8 (v7: 45.3%); auto vs auto 50.2%.
   - Tests: v8 golden fixtures + T20 rules on v8 45 passed; new v8 balance, auto-Impact and realism gates 3 passed (225s); v8 wiring tests 11 passed; web tsc clean, eslint 0 errors (warnings pre-existing), Floodlight colour check passed (190 files), web unit 53 passed.
-- Changed files: backend/app/engine/v8/ (new: engine.py, __init__.py, cricket-baseline.json), backend/app/engine/registry.py, backend/pyproject.toml, backend/alembic/versions/0056_engine_v8.py (new), backend/app/contracts/v1.py, backend/app/api/v1.py, backend/app/domains/clubs/tactics.py, backend/app/domains/leagues/service.py, backend/app/domains/leagues/season_run.py, backend/app/domains/match/live.py, backend/dev/engine_v8_evidence.py (new), backend/tests/golden/test_v8_engine.py + fixtures/v8_golden.json (new), backend/tests/api/test_engine_v8_wiring.py (new), backend/tests/properties/test_balance.py, backend/tests/properties/test_engine_realism.py, packages/contracts/openapi.json, apps/boundary/src/api/client.ts, apps/boundary/src/screens/server/squad/SuperOver.tsx (new), apps/boundary/src/screens/server/squad/Plan.tsx, apps/boundary/src/screens/server/squad/index.ts, apps/boundary/src/screens/server/SquadList.tsx, apps/boundary/src/registry.ts, apps/boundary/src/screens/server/league/League.tsx, apps/boundary/src/screens/server/league/Match.tsx, docs/status.md.
+- Changed files: backend/app/engine/v8/ (new: engine.py, __init__.py, cricket-baseline.json), backend/app/engine/registry.py, backend/pyproject.toml, backend/alembic/versions/0057_engine_v8.py (new), backend/app/contracts/v1.py, backend/app/api/v1.py, backend/app/domains/clubs/tactics.py, backend/app/domains/leagues/service.py, backend/app/domains/leagues/season_run.py, backend/app/domains/match/live.py, backend/dev/engine_v8_evidence.py (new), backend/tests/golden/test_v8_engine.py + fixtures/v8_golden.json (new), backend/tests/api/test_engine_v8_wiring.py (new), backend/tests/properties/test_balance.py, backend/tests/properties/test_engine_realism.py, packages/contracts/openapi.json, apps/boundary/src/api/client.ts, apps/boundary/src/screens/server/squad/SuperOver.tsx (new), apps/boundary/src/screens/server/squad/Plan.tsx, apps/boundary/src/screens/server/squad/index.ts, apps/boundary/src/screens/server/SquadList.tsx, apps/boundary/src/registry.ts, apps/boundary/src/screens/server/league/League.tsx, apps/boundary/src/screens/server/league/Match.tsx, docs/status.md.
 - Known limits: if `engine_v8` is turned off later, leagues created without the Impact Player go back to allowing it (older engines always allow the swap). Super Overs happen only in knockout ties, so most players will rarely see the new section.
 - Risks: v8 changes results (that is the point), so turning the flag on should happen between seasons or at a quiet time; matches already live finish on v7. The property tests add about 4 minutes to the backend suite.
-- Rollback: turn `engine_v8` off (new matches go back to v7 immediately). Full rollback: revert the PR and `alembic downgrade 0055` (drops the flag, `leagues.impact_player`, `matches.origin`, `club_tactics.super_over`; saved Super Over picks are lost).
-- Not yet done: staging migration 0056, deploy, human check, and the founder's approval to turn `engine_v8` on.
+- Rollback: turn `engine_v8` off (new matches go back to v7 immediately). Full rollback: revert the PR and `alembic downgrade 0056` (drops the flag, `leagues.impact_player`, `matches.origin`, `club_tactics.super_over`; saved Super Over picks are lost).
+- Not yet done: staging migration 0057, deploy, human check, and the founder's approval to turn `engine_v8` on.

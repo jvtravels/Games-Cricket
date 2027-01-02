@@ -683,6 +683,19 @@ class Scorecard(Strict):
     super_overs: list[ScoreSuperOver] = []
 
 
+class LivePlaybookAction(Strict):
+    innings: int
+    over: int
+    when: str
+    do: str
+
+
+class LivePlaybook(Strict):
+    """The viewer's own playbook in this match and its latest actions. Never the opponent's."""
+    name: str
+    actions: list[LivePlaybookAction]
+
+
 class LiveView(Strict):
     fixture_id: UUID
     status: str
@@ -702,6 +715,77 @@ class LiveView(Strict):
     reason: str | None = None
     super_overs: int = 0
     impact_player: bool = True  # False when the competition plays without the Impact Player rule (engine v8)
+    my_playbook: LivePlaybook | None = None
+
+
+class PlaybookRule(Strict):
+    when: str
+    at: int | None = None
+    do: str
+
+
+class PlaybookOut(Strict):
+    id: UUID
+    name: str
+    rules: list[PlaybookRule]
+    scope: str
+    scope_id: UUID | None = None
+    scope_name: str | None = None
+    is_default: bool
+    version: int
+    updated_at: datetime
+
+
+class PlaybookTrigger(Strict):
+    when: str
+    side: str
+    at: list[int] | None = None
+    do: list[str]
+
+
+class PlaybooksOut(Strict):
+    playbooks: list[PlaybookOut]
+    active: bool  # false while the `playbooks` flag is off: saved but not yet used in matches
+    policy: str
+    max_playbooks: int
+    max_rules: int
+    triggers: list[PlaybookTrigger]
+    fields: dict[str, str]
+
+
+class CreatePlaybook(Strict):
+    name: str = Field(max_length=80)
+    rules: list[PlaybookRule] = Field(default_factory=list, max_length=50)
+    scope: str = "any"
+    scope_id: UUID | None = None
+    is_default: bool = False
+
+
+class UpdatePlaybook(Strict):
+    expected_version: int
+    name: str = Field(max_length=80)
+    rules: list[PlaybookRule] = Field(max_length=50)
+    scope: str = "any"
+    scope_id: UUID | None = None
+
+
+class PlaybookAction(Strict):
+    innings: int
+    over: int
+    rule: int
+    when: str
+    at: int | None = None
+    do: str
+    bowler: str | None = None
+    incoming: str | None = None
+    outgoing: str | None = None
+
+
+class PlaybookHistory(Strict):
+    fixture_id: UUID
+    status: str
+    playbook: str | None = None
+    actions: list[PlaybookAction]
 
 
 class GrantStatus(Strict):

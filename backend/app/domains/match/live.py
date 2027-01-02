@@ -52,7 +52,8 @@ def start_live(conn: Connection, f: Any) -> str:
     home, away = _team(conn, f["home_club_id"], f["season_id"]), _team(conn, f["away_club_id"], f["season_id"])
     if home is None or away is None:
         return _no_contest(conn, f["id"], "squad_incomplete")
-    plans = [plan_for_engine(conn, f["home_club_id"]), plan_for_engine(conn, f["away_club_id"])]
+    plans = [plan_for_engine(conn, f["home_club_id"], f["away_club_id"], f["season_id"]),
+             plan_for_engine(conn, f["away_club_id"], f["home_club_id"], f["season_id"])]
     seed = secrets.token_hex(16)
     version = new_match_version(conn)
     origin: dict[str, Any] = {"home": home, "away": away, "plans": plans, "pitch": f.get("pitch")}
@@ -149,10 +150,10 @@ def replay(conn: Connection, fid: UUID, upto: int | None = None) -> tuple[dict[s
 def _apply(s: dict[str, Any], step: dict[str, Any], version: str = "v3") -> None:
     eng = engine_for(version)
     try:
-        eng.step_over(s, policy.with_bowling_plan(eng, s, overseas.guard(eng, s, step)))
+        policy.advance(eng, s, step)
     except ValueError:
-        # a stored command that became illegal falls back to the plan
-        eng.step_over(s, policy.with_bowling_plan(eng, s, overseas.guard(eng, s, {})))
+        # a stored command that became illegal falls back to the standing plan and playbook
+        policy.advance(eng, s, {})
 
 
 def validate(s: dict[str, Any], side: int, cmd: dict[str, Any], version: str = "v3") -> None:
@@ -339,6 +340,12 @@ def view(conn: Connection, club: UUID, fid: UUID) -> dict[str, Any]:
                               "over_no=:o order by revision desc limit 1"),
                          {"f": fid, "c": club, "o": a.overs_done}).scalar()
         out["my_command"] = c
+    pb = s["teams"][side]["plan"].get("playbook")
+    if pb:  # the viewer's own playbook only
+        mine = [e for e in s.get("playbook_log") or [] if e["side"] == side]
+        out["my_playbook"] = {"name": pb.get("name") or "Playbook",
+                              "actions": [{"innings": e["innings"], "over": e["over"] + 1, "when": e["when"],
+                                           "do": e["do"]} for e in mine[-6:]]}
     lo = conn.execute(text("select over_no, innings, outcomes, score from match_overs where fixture_id=:f "
                            "order by over_no desc limit 1"), {"f": fid}).mappings().first()
     if lo:

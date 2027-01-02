@@ -18,6 +18,7 @@ from sqlalchemy import Connection, Engine, text
 
 from app.core.errors import ApiError, Reason
 from app.db import lock_resources, run_in_transaction
+from app.domains.clubs import playbooks
 from app.domains.clubs.tactics import plan_for_engine
 from app.domains.leagues.schedule import _place, matchdays
 from app.domains.match import conditions, policy
@@ -103,6 +104,7 @@ def record_result(conn: Connection, f: Any, s: dict[str, Any], seed: str, mode: 
     conn.execute(text("update fixtures set status='completed' where id=:f"), {"f": f["id"]})
     career.record_match(conn, f, s)  # per-player stats, careers, awards and milestones, same transaction
     splits.record(conn, f, s)  # team phase and pace/spin splits for opposition analysis, same transaction
+    playbooks.record(conn, f, s)  # each club's own playbook actions (post-match history), same transaction
 
 
 def play_fixture(conn: Connection, fixture_id: UUID) -> str:
@@ -132,7 +134,8 @@ def play_fixture(conn: Connection, fixture_id: UUID) -> str:
         seed = secrets.token_hex(16)
         version = new_match_version(conn)
         eng = engine_for(version)
-        plans = [plan_for_engine(conn, f["home_club_id"]), plan_for_engine(conn, f["away_club_id"])]
+        plans = [plan_for_engine(conn, f["home_club_id"], f["away_club_id"], f["season_id"]),
+                 plan_for_engine(conn, f["away_club_id"], f["home_club_id"], f["season_id"])]
         # Same shape as a live match's origin (match_attempts.origin), taken before the engine touches the teams.
         origin: dict[str, Any] = {"home": copy.deepcopy(home), "away": copy.deepcopy(away), "plans": plans,
                                   "pitch": f["pitch"]}
@@ -143,8 +146,8 @@ def play_fixture(conn: Connection, fixture_id: UUID) -> str:
             s = eng.new_match(str(fixture_id), home, away, seed, playoff, **extra)
             overseas.attach(s, home, away)
             conditions.apply_pitch(eng, s, f["pitch"])  # the published pitch; None keeps the engine's own draw
-            for side in (0, 1):
-                s["teams"][side]["plan"].update(plans[side])  # saved bat/bowl plans
+            for side in (0, 1):  # saved bat/bowl plans, bowling plan and playbook (also stored in the origin)
+                s["teams"][side]["plan"].update(plans[side])
             policy.play(eng, s)  # eng.play, plus each side's saved bowling plan if it has one
         except ValueError:
             return _no_contest(conn, fixture_id, "no_legal_xi")

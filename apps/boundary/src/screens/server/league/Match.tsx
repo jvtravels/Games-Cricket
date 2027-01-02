@@ -5,6 +5,7 @@ import { navigate } from "../../../nav";
 import { api, leagueApi, type Fixture, type Live } from "../../../api/client";
 import { bestSpec } from "../Specialisations";
 import { PitchReport, pitchName } from "./PitchReport";
+import { playbookApi, response, situation } from "../../../api/playbooks";
 import { BackLink, Btn, DONE, Empty, ErrorBox, Loading, errText, fixtureStatus, fxLink, overs, stageName, useFixture, useLoad, useMyClubId, usePageParams, useServerCountdown, when } from "./shared";
 
 const BAT_INTENTS = ["safe", "balanced", "attack", "adaptive"] as const;
@@ -208,6 +209,7 @@ export function ServerLive() {
       {isBreak && <BreakCard lv={lv} fx={f} onContinue={() => { ackedBreaks.add(f.id); bump((x) => x + 1); }} />}
       {lo && <OverStrip label={`Over ${(lo.over_no % 20) + 1}, ${lo.score}`} items={lo.outcomes.map(outcomeSym)} />}
       {!lo && !preToss && <div style={{ fontSize: 13, color: "var(--muted)" }}>No overs bowled yet.</div>}
+      {lv.my_playbook && <LivePlaybook pb={lv.my_playbook} />}
       <div style={{ flex: 1 }} />
       {!isBreak && !tossPending && <Decision key={lv.over_no} lv={lv} fid={f.id} secs={secs} reload={lvq.reload} />}
       <div className="row" style={{ gap: 8 }}>
@@ -274,6 +276,46 @@ export function ServerLobby() {
   );
 }
 
+function LivePlaybook({ pb }: { pb: NonNullable<Live["my_playbook"]> }) {
+  const last = pb.actions.slice(-3).reverse();
+  return (
+    <div className="card" style={{ padding: 12, display: "grid", gap: 6 }} aria-label={`Your playbook, ${pb.name}`}>
+      <div className="row" style={{ justifyContent: "space-between", gap: 8 }}>
+        <span className="lbl">Your playbook</span><span style={{ fontSize: 13, color: "var(--pitch-t)", fontWeight: 700 }}>{pb.name}</span>
+      </div>
+      {last.length === 0 && <div style={{ fontSize: 13, color: "var(--muted)" }}>No rule has fired yet. Your own choice each over always comes first.</div>}
+      {last.map((a, k) => (
+        <div key={k} className="num" style={{ fontSize: 13 }}><span style={{ color: "var(--muted)" }}>Over {a.over}: </span>{response(a.do)}</div>
+      ))}
+    </div>
+  );
+}
+
+function PlaybookHistoryPanel({ fid }: { fid: string }) {
+  const q = useLoad(() => playbookApi.history(fid), [fid]);
+  if (q.loading && !q.data) return null;
+  if (q.error || !q.data || q.data.actions.length === 0) return null;
+  const h = q.data;
+  return (
+    <div className="raise" style={{ padding: 14, display: "grid", gap: 8 }}>
+      <div className="row" style={{ justifyContent: "space-between", gap: 8 }}>
+        <span className="lbl">Playbook actions</span><span style={{ fontSize: 13, color: "var(--muted)" }}>{h.playbook}</span>
+      </div>
+      <div className="div" />
+      {h.actions.map((a, k) => (
+        <div key={k} style={{ display: "grid", gap: 2 }}>
+          <div className="row num" style={{ justifyContent: "space-between", gap: 8, fontSize: 14 }}>
+            <span style={{ fontWeight: 700 }}>{response(a.do, a.at)}</span><span style={{ color: "var(--muted)", fontSize: 12 }}>Inns {a.innings}, over {a.over}</span>
+          </div>
+          <div style={{ fontSize: 12, color: "var(--muted)" }}>
+            Rule {a.rule}: {situation(a.when, a.at)}{a.bowler ? `. Bowler: ${a.bowler}` : ""}{a.incoming ? `. ${a.incoming} on for ${a.outgoing}` : ""}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function useDone() {
   const fx = useFixture();
   const f = fx.data?.fixture;
@@ -303,6 +345,7 @@ export function ServerResult() {
             </div>}
             {lv?.reason && <div style={{ fontSize: 13, color: "var(--muted)" }}>{lv.reason}{lv.super_overs ? `, after ${lv.super_overs} super over${lv.super_overs === 1 ? "" : "s"}` : ""}</div>}
           </div>
+          <PlaybookHistoryPanel fid={f.id} />
           <Btn label="Scorecard" onClick={() => navigate(`s36?${fxLink(f.id, f.season_id)}`)}>Scorecard</Btn>
           <div className="row" style={{ gap: 8 }}>
             <Btn kind="s" grow label="League table" onClick={() => navigate(`s27?s=${f.season_id}`)}>Table</Btn>

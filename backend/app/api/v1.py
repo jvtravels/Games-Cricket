@@ -28,6 +28,7 @@ from app.contracts.v1 import (
     CountryItem,
     CountryOut,
     CreateClub,
+    CreatePlaybook,
     DailyClaimOut,
     DailyStatus,
     DeleteAccount,
@@ -64,6 +65,9 @@ from app.contracts.v1 import (
     NewTradeOffer,
     OppositionReportOut,
     PlaceBid,
+    PlaybookHistory,
+    PlaybookOut,
+    PlaybooksOut,
     PlayerCompareOut,
     PlayerHistoryOut,
     PlayerOut,
@@ -98,6 +102,7 @@ from app.contracts.v1 import (
     TransferReview,
     TutorialOut,
     TypicalPrice,
+    UpdatePlaybook,
     Wallet,
     WalletTxPage,
 )
@@ -115,6 +120,7 @@ from app.domains.accounts.privacy import (
 )
 from app.domains.ads import rewards as ads
 from app.domains.clubs import countries
+from app.domains.clubs import playbooks as pbk
 from app.domains.clubs.inbox import inbox as inbox_view
 from app.domains.clubs.inbox import mark_read as inbox_read
 from app.domains.clubs.public import public_profile
@@ -444,7 +450,8 @@ GUEST_OPS = ("PUT /v1/club/tactics", "POST /v1/inbox/read", "PUT /v1/club/identi
 
 
 def _guest_allowed(op: str) -> bool:
-    return op in GUEST_OPS
+    # Playbooks carry no value and affect nobody else, like tactics; their routes carry the playbook id.
+    return op in GUEST_OPS or op.split(" ", 1)[-1].startswith("/v1/club/playbooks")
 
 
 def _idem_write(request: Request, response: Response, p: Any, key: str | None, op: str,
@@ -780,6 +787,70 @@ def put_club_tactics(body: PutTactics, request: Request, response: Response, p: 
                            impact_plan=body.impact_plan, **extra)
     return _idem_write(request, response, p, idempotency_key, "PUT /v1/club/tactics",
                        body.model_dump(mode="json", exclude_unset=True), apply)
+
+
+PB_OP = "/v1/club/playbooks"
+
+
+@router.get("/club/playbooks", response_model=PlaybooksOut)
+def get_club_playbooks(request: Request, p: CurrentPrincipal) -> Any:
+    return _with_club(request, p, pbk.list_playbooks)
+
+
+@router.post("/club/playbooks", response_model=PlaybookOut, status_code=201)
+def post_club_playbook(body: CreatePlaybook, request: Request, response: Response, p: CurrentPrincipal,
+                       idempotency_key: IdemKey = None) -> Any:
+    def apply(c: Any, me: Any) -> Any:
+        lock_resources(c, [("club", str(me))])
+        return pbk.create(c, me, name=body.name, rules=[r.model_dump() for r in body.rules], scope=body.scope,
+                          scope_id=body.scope_id, is_default=body.is_default)
+    return _idem_write(request, response, p, idempotency_key, f"POST {PB_OP}", body.model_dump(mode="json"),
+                       apply, ok=201)
+
+
+@router.put("/club/playbooks/{playbook_id}", response_model=PlaybookOut)
+def put_club_playbook(playbook_id: UUID, body: UpdatePlaybook, request: Request, response: Response,
+                      p: CurrentPrincipal, idempotency_key: IdemKey = None) -> Any:
+    def apply(c: Any, me: Any) -> Any:
+        lock_resources(c, [("club", str(me))])
+        return pbk.update(c, me, playbook_id, expected_version=body.expected_version, name=body.name,
+                          rules=[r.model_dump() for r in body.rules], scope=body.scope, scope_id=body.scope_id)
+    return _idem_write(request, response, p, idempotency_key, f"PUT {PB_OP}/{playbook_id}",
+                       body.model_dump(mode="json"), apply)
+
+
+@router.post("/club/playbooks/{playbook_id}/duplicate", response_model=PlaybookOut, status_code=201)
+def post_duplicate_playbook(playbook_id: UUID, request: Request, response: Response, p: CurrentPrincipal,
+                            idempotency_key: IdemKey = None) -> Any:
+    def apply(c: Any, me: Any) -> Any:
+        lock_resources(c, [("club", str(me))])
+        return pbk.duplicate(c, me, playbook_id)
+    return _idem_write(request, response, p, idempotency_key, f"POST {PB_OP}/{playbook_id}/duplicate", {},
+                       apply, ok=201)
+
+
+@router.post("/club/playbooks/{playbook_id}/default", response_model=PlaybooksOut)
+def post_default_playbook(playbook_id: UUID, request: Request, response: Response, p: CurrentPrincipal,
+                          idempotency_key: IdemKey = None) -> Any:
+    def apply(c: Any, me: Any) -> Any:
+        lock_resources(c, [("club", str(me))])
+        return pbk.set_default(c, me, playbook_id)
+    return _idem_write(request, response, p, idempotency_key, f"POST {PB_OP}/{playbook_id}/default", {}, apply)
+
+
+@router.delete("/club/playbooks/{playbook_id}", response_model=PlaybooksOut)
+def delete_club_playbook(playbook_id: UUID, request: Request, response: Response, p: CurrentPrincipal,
+                         idempotency_key: IdemKey = None) -> Any:
+    def apply(c: Any, me: Any) -> Any:
+        lock_resources(c, [("club", str(me))])
+        return pbk.delete(c, me, playbook_id)
+    return _idem_write(request, response, p, idempotency_key, f"DELETE {PB_OP}/{playbook_id}", {}, apply)
+
+
+@router.get("/fixtures/{fixture_id}/playbook", response_model=PlaybookHistory)
+def fixture_playbook(fixture_id: UUID, request: Request, p: CurrentPrincipal) -> Any:
+    """The caller's own playbook actions in one match. The opponent's are never returned."""
+    return _with_club(request, p, lambda c, me: pbk.history(c, me, fixture_id))
 
 
 @router.get("/me/export")

@@ -256,7 +256,7 @@ def test_worker_that_dies_mid_over_leaves_no_trace(client: TestClient, mk, engin
         before = c.execute(text("select count(*) from match_overs where fixture_id=:f"), {"f": fid}).scalar_one()
     # The next worker applies that over exactly as the dead one would have.
     with engine.begin() as c:
-        s0, att = live.replay(c, uuid.UUID(fid))
+        s0, _att = live.replay(c, uuid.UUID(fid))
     live.live_due(engine)
     assert _overs(engine, fid) == n + 1
     with engine.begin() as c:

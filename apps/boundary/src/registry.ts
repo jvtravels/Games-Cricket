@@ -43,6 +43,7 @@ export const S: Record<string, Entry> = {
   lineups: { name: "Saved line-ups", C: S18Lineup, group: "Squad" },
   bowlplan: { name: "Bowlers by phase", C: S20Plan, group: "Squad" },
   superover: { name: "Super Over picks", C: S20Plan, group: "Squad" },
+  playbooks: { name: "Playbooks", C: S20Plan, group: "Squad" },
   s22: { name: "Discover leagues", C: S22Discover, group: "Leagues" },
   s23: { name: "Create league", C: S23Create, group: "Leagues" },
   s24: { name: "Invite clubs", C: S24Invite, group: "Leagues" },
