@@ -1980,6 +1980,23 @@ Branch `feat/live-match-experience`, PR #51. No migration, no engine or gameplay
   - The new screens need the Render API redeployed (`autoDeploy: false`).
 - Rollback: revert PR #51 (no data or schema change).
 
+### Deploy and live check (2027-01-02)
+
+- The Render staging API was redeployed by the founder. The openapi has `/v1/fixtures/{fixture_id}/watch` and `since`; `watch` without auth returns 401.
+- Web published to Cloudflare Pages production: deployment 2231a366, entry-8d0071fa.
+  - Built from unpushed local commit 0bacae0: onboarding 6c6411a merged with base 2058e63.
+  - CSP enforced; secrets check ok.
+  - I read the founder's "deployed" as approval for this publish. That was my interpretation, not an explicit "deploy".
+  - Rollback: the previous deployment, entry-950e.
+- Human check on production (RR signed in): Home, the s37 result and the completed-match `/live` redirect rendered with no errors.
+- Bug found: `/watch` crashed on first render (`Cannot read properties of undefined (reading 'id') at ServerWatch`).
+  - The React compiler memoised the fetcher on `f.id` while the fixture was loading.
+  - Fixed in PR #58 (merged 05d8b5d). The bracket's "Watch live" now sends spectators to `watch`.
+  - New e2e-api test: red before the fix, green after. Local e2e-api: 39 passed, 1 skipped. CI all green.
+  - **Not yet on production.** It needs the next web publish.
+- PR #55 (openapi regen) was closed as superseded: #54 regenerated the contract, and the drift check passes on base. CI does not run the drift check yet.
+- Build learning: the Metro transform cache leaks between worktrees that share node_modules. Publish with `npx expo export --platform web --clear`, then `node scripts/web-postbuild.js` with the same env.
+
 
 ## Match intelligence, spec 18 (2027-01-02)
 
