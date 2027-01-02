@@ -133,13 +133,13 @@ export function NotificationsView(p: ViewProps) {
       {empty && <State icon="bell" label="Nothing yet" title="You are all caught up">Outbid alerts, trade offers, match results and league news appear here.</State>}
       {nothingHere && <State icon="check" label={filter === "needs" ? "No action needed" : "Nothing unread"} title="You are all caught up" />}
       {needs.length > 0 ? (
-        <section aria-label="Needs you" style={{ display: "grid", gap: 10 }}>
+        <section aria-label="Needs you" style={{ display: "grid", gap: 10, marginTop: 4 }}>
           <Head label="Requires attention" count={needs.length} onMarkAll={p.unread > 0 ? p.onMarkAll : undefined} />
           {needs.map((n) => <NoteCard key={n.seq} note={n} unread onOpen={p.onOpen} />)}
         </section>
       ) : null}
       {days.map((g, i) => (
-        <section key={g.label} aria-label={g.label} style={{ display: "grid", gap: 10 }}>
+        <section key={g.label} aria-label={g.label} style={{ display: "grid", gap: 10, marginTop: 4 }}>
           <Head label={g.label} onMarkAll={i === 0 && needs.length === 0 && p.unread > 0 ? p.onMarkAll : undefined} />
           {g.lines.map((l) => <NoteCard key={l.note.seq} note={l.note} count={l.count} unread={l.note.seq > p.lastRead} onOpen={p.onOpen} />)}
         </section>
