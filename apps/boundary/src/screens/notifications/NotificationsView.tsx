@@ -49,7 +49,7 @@ function NoteCard({ note, count = 1, unread, onOpen }: { note: Note; count?: num
           <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
             <span className="lbl" style={{ color: URGENT.has(label) ? "var(--bail)" : COBALT_TEXT, fontSize: 13, letterSpacing: 1, textTransform: "uppercase", whiteSpace: "nowrap" }}>{label}</span>
           </span>
-          {clock && <Left iso={clock.iso} done={clock.done} />}
+          {clock && <span style={{ marginRight: to ? -36 : 0 }}><Left iso={clock.iso} done={clock.done} /></span>}
         </span>
         <b className="serif" style={{ fontSize: 18, lineHeight: 1.15, color: unread ? "var(--ink)" : "#B9C2D9", display: "flex", alignItems: "center", flexWrap: "wrap" }}><span>{note.title}</span>{count > 1 && <span className="num" style={{ marginLeft: 6, color: "var(--muted)" }}>×{count}</span>}{unread && <span aria-hidden style={{ display: "inline-block", width: 8, height: 8, borderRadius: "50%", background: "var(--ball)", marginLeft: 8, flexShrink: 0 }} />}</b>
         <span style={{ fontSize: 14, lineHeight: 1.35, textWrap: "pretty" } as CSSProperties}>{detail(note)}</span>
