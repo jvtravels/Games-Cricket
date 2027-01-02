@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { sessionLost } from "./api/session";
 
 // Real auth (Supabase) when EXPO_PUBLIC_SUPABASE_URL and EXPO_PUBLIC_SUPABASE_ANON_KEY are set.
 // Without them the app runs in clearly labelled DEMO mode: no email is sent and the code is fixed.
@@ -74,6 +75,19 @@ export async function confirmGuestEmail(email: string, code: string): Promise<{ 
 }
 export async function signOut() { await sb?.auth.signOut(); }
 
+/** True when this device has no sign-in session any more (expired, cleared or signed out elsewhere), though the
+ *  app may still hold its local "signed in" flag. Demo and dev-token builds never lose one. */
+export async function sessionGone(): Promise<boolean> {
+  if (!sb) return false;
+  const { data, error } = await sb.auth.getSession();
+  return sessionLost({ session: data.session, error });
+}
+/** Calls back when Supabase drops the session (sign-out, or a refresh token it no longer accepts). */
+export function onSessionGone(cb: () => void): () => void {
+  if (!sb) return () => {};
+  const { data } = sb.auth.onAuthStateChange((event) => { if (event === "SIGNED_OUT") cb(); });
+  return () => data.subscription.unsubscribe();
+}
 // Bearer token for the API. Real sessions come from Supabase. EXPO_PUBLIC_DEV_TOKEN is for a local API only
 // (the API rejects it anywhere that validates real JWKS), and is read only in a dev build or the CI e2e build
 // (EXPO_PUBLIC_E2E=1), so a release bundle never ships it. scripts/check-dist-secrets.mjs scans dist/ for tokens.

@@ -102,7 +102,7 @@ function Divider({ h, strong }: { h: number; strong?: boolean }) {
 const reset: CSSProperties = { all: "unset", cursor: "pointer", boxSizing: "border-box" };
 
 export function AppHeader({ clubName, purse, coins, unread, crest, onWallet, onActivity, level1 = true }: {
-  level1?: boolean; clubName: string; purse: string; coins: number; unread: boolean; crest: ReactNode; onWallet: () => void; onActivity: () => void;
+  level1?: boolean; clubName: string; purse: string; coins: number | string; unread: boolean; crest: ReactNode; onWallet: () => void; onActivity: () => void;
 }) {
   const id = useId();
   const ref = useRef<HTMLDivElement>(null);
