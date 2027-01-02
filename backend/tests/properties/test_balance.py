@@ -125,3 +125,62 @@ def test_v6_keeps_the_v5_balance_gates() -> None:
         assert w / d < 0.56, f"v6 {name} wins {w}/{d} vs adaptive"
     w, d = _phase_script_wins(e6)
     assert w / d < 0.56, f"v6 phase script wins {w}/{d}"
+
+
+def test_v7_keeps_the_balance_gates() -> None:
+    """v7 (the live engine) adds form, pitch reports, specialisations and bowling plans. Same gates as v6."""
+    from app.engine.v7 import engine as e7
+    adaptive = {"bat": "adaptive", "bowl": "adaptive"}
+    w, d = _wins(adaptive, adaptive, e7)
+    assert 0.45 <= w / d <= 0.55, f"v7 side symmetry {w}/{d}"
+    for name, plan in {"always_attack": {"bat": "attack", "bowl": "attack"},
+                       "always_safe": {"bat": "safe", "bowl": "defend"},
+                       "balanced": {"bat": "balanced", "bowl": "balanced"},
+                       "defend_only": {"bat": "adaptive", "bowl": "defend"}}.items():
+        w, d = _wins(plan, adaptive, e7)
+        assert w / d < 0.56, f"v7 {name} wins {w}/{d} vs adaptive"
+    w, d = _phase_script_wins(e7)
+    assert w / d < 0.56, f"v7 phase script wins {w}/{d}"
+
+
+def _boost(players: list[dict], by: int) -> list[dict]:  # type: ignore[type-arg]
+    out = []
+    for p in players:
+        q = dict(p)
+        for k in ("batting", "bowling", "rating"):
+            q[k] = min(99, q[k] + by)
+        out.append(q)
+    return out
+
+
+def test_v7_better_squads_win_more_but_not_always() -> None:
+    """Balanced randomness: a squad rated 5 points higher should usually win, but upsets must still happen."""
+    from app.engine.v7 import engine as e7
+    w = d = 0
+    for seed in range(N):
+        for swap in (False, True):
+            strong = {"id": "A", "name": "A", "players": _boost(e7.squad("A", seed), 5)}
+            weak = {"id": "B", "name": "B", "players": e7.squad("B", seed)}
+            order = (weak, strong) if swap else (strong, weak)
+            m = e7.new_match(f"q{seed}{swap}", order[0], order[1], 20_000 + seed)
+            e7.play(m)
+            if m["winner"] is None:
+                continue
+            d += 1
+            w += order[m["winner"]]["id"] == "A"
+    assert 0.58 <= w / d <= 0.90, f"stronger squad won {w}/{d}"
+
+
+def test_v7_auto_impact_evidence_keeps_the_flag_off() -> None:
+    """Evidence for the `auto_impact` flag (measured 2027-01-02, 500 seed pairs, sides swapped):
+      auto swap vs never swapping: 447/986 = 45.3%   auto vs auto: 507/985 = 51.5%
+    The v7 recommendation HURTS the club that uses it: when bowling first it swaps a bowler in for a top-order batter
+    or keeper who has not batted yet, weakening the chase. So `auto_impact` must stay off on v7; a fixed
+    recommendation belongs in a new engine version with its own evidence. This test fails if that changes, so the
+    decision is revisited with numbers."""
+    from app.engine.v7 import engine as e7
+    adaptive = {"bat": "adaptive", "bowl": "adaptive"}
+    w, d = _wins({**adaptive, "impact": "auto"}, {**adaptive, "impact": "manual"}, e7)
+    assert w / d < 0.50, f"auto impact now wins {w}/{d} vs no swap: re-run the evidence before enabling the flag"
+    w, d = _wins({**adaptive, "impact": "auto"}, {**adaptive, "impact": "auto"}, e7)
+    assert 0.45 <= w / d <= 0.55, f"auto vs auto side symmetry {w}/{d}"

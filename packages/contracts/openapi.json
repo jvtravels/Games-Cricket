@@ -9959,6 +9959,11 @@
       "TacticsOut": {
         "additionalProperties": false,
         "properties": {
+          "auto_impact_active": {
+            "default": false,
+            "title": "Auto Impact Active",
+            "type": "boolean"
+          },
           "bat_plan": {
             "title": "Bat Plan",
             "type": "string"
