@@ -51,7 +51,7 @@ function NoteCard({ note, count = 1, unread, onOpen }: { note: Note; count?: num
           </span>
           {clock && <Left iso={clock.iso} done={clock.done} />}
         </span>
-        <b className="serif" style={{ fontSize: 18, lineHeight: 1.15, color: unread ? "var(--ink)" : "#B9C2D9" }}>{note.title}{count > 1 && <span className="num" style={{ marginLeft: 6, color: "var(--muted)" }}>×{count}</span>}</b>
+        <b className="serif" style={{ fontSize: 18, lineHeight: 1.15, color: unread ? "var(--ink)" : "#B9C2D9" }}>{note.title}{count > 1 && <span className="num" style={{ marginLeft: 6, color: "var(--muted)" }}>×{count}</span>}{unread && <span aria-hidden style={{ display: "inline-block", width: 8, height: 8, borderRadius: "50%", background: "var(--ball)", marginLeft: 8, verticalAlign: "middle" }} />}</b>
         <span style={{ fontSize: 14, lineHeight: 1.35, textWrap: "pretty" } as CSSProperties}>{detail(note)}</span>
       </span>
       {to && <Chevron />}
