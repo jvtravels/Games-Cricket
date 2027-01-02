@@ -7,6 +7,8 @@ export default defineConfig({
   timeout: 45_000,
   workers: 1,
   retries: process.env.CI ? 1 : 0,
-  use: { baseURL: "http://localhost:4173", viewport: { width: 390, height: 844 } },
+  // The seeded clubs have no saved country, so money follows the device's guess. Pin an Indian device so the rupee
+  // checks are stable on any CI runner; other currencies are covered by unit/money.spec.ts.
+  use: { baseURL: "http://localhost:4173", viewport: { width: 390, height: 844 }, timezoneId: "Asia/Kolkata", locale: "en-IN" },
   webServer: { command: "npx serve -s dist -l 4173", url: "http://localhost:4173", reuseExistingServer: !process.env.CI, timeout: 60_000 },
 });
