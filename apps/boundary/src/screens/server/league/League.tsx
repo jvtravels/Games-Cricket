@@ -167,12 +167,15 @@ export function ServerCreateLeague() {
   const [capacity, setCap] = useState(8);
   const [frequency, setFreq] = useState(3);
   const [start, setStart] = useState(1200);
+  const [impact, setImpact] = useState<"on" | "off">("on");
+  // Playing without the Impact Player needs match engine v8; the server reports it through the tactics flags.
+  const v8 = useLoad(() => api.tactics(), []).data?.super_over_active ?? false;
   const tz = deviceTimeZone();
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const submit = async () => {
     setBusy(true); setMsg(null);
-    try { await leagueApi.createLeague({ name: name.trim(), visibility, capacity, frequency, timezone: tz, start_minute: start }); navigate("leagues"); }
+    try { await leagueApi.createLeague({ name: name.trim(), visibility, capacity, frequency, timezone: tz, start_minute: start, ...(v8 ? { impact_player: impact === "on" } : {}) }); navigate("leagues"); }
     catch (e) { setMsg(errText(e)); } finally { setBusy(false); }
   };
   return (
@@ -191,6 +194,12 @@ export function ServerCreateLeague() {
           <label className="lbl" htmlFor="league-start">Match start time ({tz})</label>
           <select id="league-start" value={start} onChange={(e) => setStart(Number(e.target.value))} style={fieldStyle}>{SLOTS.map((m) => <option key={m} value={m}>{slotText(m)}</option>)}</select>
         </div>
+        {v8 && (
+          <div style={{ display: "grid", gap: 6 }}>
+            <Segmented label="Impact Player" items={["on", "off"] as const} value={impact} set={setImpact} fmt={(v) => (v === "on" ? "On" : "Off")} />
+            <div style={{ fontSize: 12, color: "var(--muted)" }}>{impact === "on" ? "Each club may swap one player in each match." : "No substitutions: the starting XI plays the whole match."}</div>
+          </div>
+        )}
       </div>
       {msg && <ErrorBox message={msg} />}
       <Btn label="Create league" disabled={busy || name.trim().length < 2 || !!checkName(name, 2, 40)} onClick={submit}>{busy ? "Creating…" : "Create league"}</Btn>

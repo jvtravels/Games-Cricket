@@ -280,7 +280,7 @@ def guard(eng: Any, s: dict[str, Any], step: dict[str, Any]) -> dict[str, Any]:
             probe = copy.deepcopy(trial)
             probe["teams"][side]["bench"] = [b for b in probe["teams"][side]["bench"] if not blocked(s, side, b)]
             v = eng.recommend_impact(probe, side)
-            out[str(side)] = {"impact": v}
+            out[str(side)] = {"impact": v, "auto_impact": True}  # engines from v8 treat it as their own swap
         if v:
             try:
                 eng.impact(trial, side, v["incoming"], v["outgoing"])

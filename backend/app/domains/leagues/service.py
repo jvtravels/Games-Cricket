@@ -17,6 +17,7 @@ from app.config import settings
 from app.core.errors import ApiError, Reason
 from app.core.moderation import check_name
 from app.db import lock_resources, run_in_transaction
+from app.engine.registry import new_match_version
 from app.workers import sweep
 from app.workers.queue import outbox_add
 
@@ -51,7 +52,7 @@ def _live_count(conn: Connection, club: UUID) -> int:
         "where m.club_id=:c and s.status in ('recruiting','active','playoffs')"), {"c": club}).scalar_one())
 
 
-_SEL = ("select s.*, l.name as league_name, l.visibility, l.commissioner_club_id, "
+_SEL = ("select s.*, l.name as league_name, l.visibility, l.commissioner_club_id, l.impact_player, "
         "c.name as commissioner_name, "
         "(select coalesce(array_agg(x.name), '{}') from (select c2.name from season_members m2 "
         " join clubs c2 on c2.id=m2.club_id where m2.season_id=s.id order by m2.joined_at, c2.id limit 3) x) "
@@ -75,6 +76,7 @@ def _view(row: Any, me: UUID, token: str | None = None) -> dict[str, Any]:
         "invite_expires_at": row["invite_expires_at"] if mine else None,
         "invite_token": token if mine else None,
         "hosted": row["has_platform"], "joined_names": list(row["joined_names"]),
+        "impact_player": bool(row.get("impact_player", True)),
     }
 
 
@@ -98,7 +100,7 @@ def _new_invite(conn: Connection, season_id: UUID) -> str:
 
 
 def create_league(conn: Connection, club: UUID, name: str, visibility: str, capacity: int,
-                  frequency: int, tz: str, start_minute: int) -> dict[str, Any]:
+                  frequency: int, tz: str, start_minute: int, impact_player: bool = True) -> dict[str, Any]:
     name = " ".join(name.split())
     if not 2 <= len(name) <= 40:
         raise ApiError(422, Reason.INVALID, "League name must be 2-40 characters.")
@@ -106,12 +108,15 @@ def create_league(conn: Connection, club: UUID, name: str, visibility: str, capa
     if visibility not in ("public", "private"):
         raise ApiError(422, Reason.INVALID, "Visibility must be public or private.")
     _validate(capacity, frequency, tz, start_minute)
+    if not impact_player and new_match_version(conn) != "v8":
+        # older engines always allow the swap, so the option only exists while engine v8 starts new matches
+        raise ApiError(422, Reason.INVALID, "Leagues without the Impact Player are not available yet.")
     lock_resources(conn, [("club", str(club))])
     if _live_count(conn, club) >= settings.max_live_seasons:
         raise ApiError(409, Reason.SEASON_CAP, f"You can be in at most {settings.max_live_seasons} live seasons.")
-    lid = conn.execute(text("insert into leagues (name, commissioner_club_id, visibility) "
-                            "values (:n,:c,:v) returning id"),
-                       {"n": name, "c": club, "v": visibility}).scalar_one()
+    lid = conn.execute(text("insert into leagues (name, commissioner_club_id, visibility, impact_player) "
+                            "values (:n,:c,:v,:i) returning id"),
+                       {"n": name, "c": club, "v": visibility, "i": impact_player}).scalar_one()
     sid = conn.execute(text(
         "insert into seasons (league_id, number, capacity, frequency, timezone, start_minute, "
         "recruiting_deadline) values (:l,1,:cap,:f,:tz,:sm, now() + make_interval(days => :d)) "

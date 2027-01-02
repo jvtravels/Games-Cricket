@@ -652,7 +652,8 @@ def league_create(body: NewLeague, request: Request, response: Response, p: Curr
                   idempotency_key: IdemKey = None) -> Any:
     return _idem_write(request, response, p, idempotency_key, "POST /v1/leagues", body.model_dump(),
                        lambda c, me: lg.create_league(c, me, body.name, body.visibility, body.capacity,
-                                                      body.frequency, body.timezone, body.start_minute),
+                                                      body.frequency, body.timezone, body.start_minute,
+                                                      impact_player=body.impact_player),
                        ok=201)
 
 
@@ -804,6 +805,8 @@ def put_club_tactics(body: PutTactics, request: Request, response: Response, p: 
             extra["keeper_id"] = body.keeper_id
         if "bowl_phases" in sent:
             extra["bowl_phases"] = body.bowl_phases.model_dump() if body.bowl_phases else {}
+        if "super_over" in sent:
+            extra["super_over"] = body.super_over.model_dump() if body.super_over else {}
         return put_tactics(c, me, expected_version=body.expected_version, captain_id=body.captain_id,
                            vice_id=body.vice_id, bat_plan=body.bat_plan, bowl_plan=body.bowl_plan,
                            impact_plan=body.impact_plan, **extra)
