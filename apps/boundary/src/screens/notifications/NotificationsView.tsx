@@ -118,6 +118,7 @@ export function NotificationsView(p: ViewProps) {
       </div>
       {settings && (
         <section aria-label="What you hear about" className="raise" style={{ padding: 12, display: "grid", gap: 8 }}>
+          {p.unread > 0 && <button type="button" className="btn g" onClick={p.onMarkAll} style={{ minHeight: 44, justifySelf: "start" }}>Mark all as read</button>}
           <div className="lbl">What you hear about</div>
           {p.prefs
             ? PREF_ROWS.map((r) => <Switch key={r.key} label={r.label} hint={r.hint} on={p.prefs![r.key]} set={(v) => p.onPref(r.key, v)} />)
@@ -130,10 +131,6 @@ export function NotificationsView(p: ViewProps) {
         {tabs.map((t) => (
           <button key={t.k} type="button" role="tab" aria-selected={filter === t.k} onClick={() => setFilter(t.k)} style={{ all: "unset", cursor: "pointer", flex: 1, textAlign: "center", minHeight: 44, display: "flex", alignItems: "center", justifyContent: "center", fontWeight: 800, fontSize: 14, color: filter === t.k ? COBALT_TEXT : "var(--ink)", borderBottom: `3px solid ${filter === t.k ? "#3D63F5" : "transparent"}`, marginBottom: -1 }}>{t.label}</button>
         ))}
-      </div>
-      <div className="row" style={{ justifyContent: "space-between", alignItems: "center" }}>
-        <span style={{ fontSize: 13, color: "var(--muted)" }}>{p.items ? (p.unread ? `${p.unread} new` : "All caught up") : ""}</span>
-        {p.unread > 0 && <button type="button" className="btn g" onClick={p.onMarkAll} style={{ minHeight: 44 }}>Mark all as read</button>}
       </div>
       {p.offline && <State tone="warn" icon="lock" label="Read only" title="You are offline">Showing what was last loaded. Updates and settings need a connection.</State>}
       {p.loading && !p.items && <State icon="clock" label="Loading" title="Loading your notifications" />}
