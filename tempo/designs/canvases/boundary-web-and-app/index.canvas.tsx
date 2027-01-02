@@ -57,7 +57,7 @@ export default function BoundaryWebAndAppCanvas() {
       <Storyboard id="Objects3D" name="3D objects" component={Storyboard16} layout={{ x: 2400, y: -1111 }} />
       <Storyboard id="ElementsOne" name="Elements: type, buttons, inputs" component={Storyboard17} layout={{ x: 0, y: -2500 }} />
       <Storyboard id="ElementsTwo" name="Elements: cards, data, feedback" component={Storyboard18} layout={{ x: 1400, y: -2500 }} />
-      <Storyboard id="S01" name="S01 Welcome" component={live("s01")} layout={{ x: 0, y: 4500 }} />
+      <Storyboard id="S01" name="S01 Welcome" component={live("s01")} layout={{ x: 16, y: 4500 }} />
       <Storyboard id="S03" name="S03 Set up club" component={live("s03")} layout={{ x: 470, y: 4500 }} />
       <Storyboard id="S04" name="S04 Starting squad" component={live("s04")} layout={{ x: 940, y: 4500 }} />
       <Storyboard id="S07" name="S07 Activity (club log)" component={live("s07")} layout={{ x: 1410, y: 4500 }} />

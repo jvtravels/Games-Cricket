@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Phone, Cr, Coins } from "./kit";
+import { Phone, Cr, Coins, BackHeader } from "./kit";
 import { Ico } from "./art";
 import { Portrait, tierOf } from "./game";
 import { Ball3, Bat3, Stumps3, Trophy3, Helmet3 } from "./art3d";
@@ -7,12 +7,7 @@ import { Crest } from "./GroupSquad";
 
 /* Group: Start and account. S01, S03, S04, S07, S39, S47, S48. */
 
-const Back = ({ label }: { label: string }) => (
-  <div className="row" style={{ gap: 4, paddingTop: 14 }}>
-    <span className="btn g" style={{ padding: "0 8px 0 0" }} aria-label="Back">‹ Back</span>
-    <div className="serif" style={{ fontSize: 22, fontWeight: 800, marginLeft: 8 }}>{label}</div>
-  </div>
-);
+const Back = ({ label }: { label: string }) => <BackHeader title={label} />;
 
 const Field = ({ label, value, hint, focus }: { label: string; value: string; hint?: string; focus?: boolean }) => (
   <div>

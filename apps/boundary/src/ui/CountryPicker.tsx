@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { api, ApiError } from "../api/client";
-import { GlobeIcon, ChevronDown } from "../screens/franchise";
+import { GlobeIcon, ChevronDown, GameField } from "../screens/franchise";
 
 type Country = { code: string; name: string };
 const fold = (s: string) => s.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase();
@@ -31,14 +31,18 @@ export function CountryPicker({ value, onPick, id = "country", onMissing, label 
 
   return (
     <div style={{ display: "grid", gap: 6, position: "relative" }}>
-      <label htmlFor={id} className={decorated ? undefined : "lbl"} style={decorated ? { fontSize: 18, fontWeight: 700 } : undefined}>{label}</label>
-      <div style={{ position: "relative" }}>
-      {decorated && <GlobeIcon />}
+      {decorated
+        ? <GameField id={id} label={label} ok={value !== null} lead={<GlobeIcon />} trail={<ChevronDown />}>
+        <input id={id} role="combobox" aria-expanded={open} aria-controls={`${id}-list`} aria-autocomplete="list" maxLength={60} autoComplete="off" value={shown} placeholder="Search and pick your country"
+        onFocus={() => { setText(chosen?.name ?? text); setOpen(true); }} onBlur={() => setTimeout(() => setOpen(false), 120)}
+        onChange={(e) => { setText(e.target.value); setOpen(true); onPick(null); }} onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }} style={decorated ? undefined : input} />
+        </GameField>
+        : <>
+      <label htmlFor={id} className="lbl">{label}</label>
       <input id={id} role="combobox" aria-expanded={open} aria-controls={`${id}-list`} aria-autocomplete="list" maxLength={60} autoComplete="off" value={shown} placeholder="Search and pick your country"
         onFocus={() => { setText(chosen?.name ?? text); setOpen(true); }} onBlur={() => setTimeout(() => setOpen(false), 120)}
-        onChange={(e) => { setText(e.target.value); setOpen(true); onPick(null); }} onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }} style={decorated ? { ...input, height: 56, paddingLeft: 50, paddingRight: 40, borderRadius: 0, background: "transparent", border: "1px solid rgba(255,255,255,.55)" } : input} />
-      {decorated && <ChevronDown />}
-      </div>
+        onChange={(e) => { setText(e.target.value); setOpen(true); onPick(null); }} onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }} style={decorated ? undefined : input} />
+        </>}
       {open && list && (
         <div id={`${id}-list`} role="listbox" aria-label="Countries" style={{ display: "grid", border: "1px solid var(--line)", borderRadius: 6, background: "var(--card)", overflow: "hidden" }}>
           {matches.map((c) => <button key={c.code} type="button" role="option" aria-selected={c.code === value} onMouseDown={(e) => e.preventDefault()} onClick={() => { onPick(c.code); onName?.(c.name); setText(c.name); setOpen(false); }}

@@ -1,6 +1,6 @@
 import { useId, useState, type ReactNode } from "react";
 import { create } from "zustand";
-import { Phone, ErrText } from "../ui/kit";
+import { Phone, ErrText, BackHeader } from "../ui/kit";
 import { ClubBadge, KIT_HEX } from "../ui/ClubBadge";
 import { navigate } from "../nav";
 
@@ -35,16 +35,13 @@ export const useDraft = create<{ d: Draft; set: (p: Partial<Draft>) => void; cle
 /** An emoji flag from an ISO-2 code. Decorative only: the country name is always written beside it. */
 export const flagOf = (code: string | null) => code && /^[A-Z]{2}$/.test(code) ? String.fromCodePoint(...[...code].map((c) => 127397 + c.charCodeAt(0))) : "";
 
-export function StepHeader({ step, onBack }: { step: 1 | 2; onBack?: () => void }) {
+const TEAL_B = "#7396AA";
+
+export function StepHeader({ step, title, onBack }: { step: 1 | 2; title: string; onBack?: () => void }) {
   return (
     <div>
-      <div className="row" style={{ justifyContent: "space-between", alignItems: "center", minHeight: 44 }}>
-        <button type="button" aria-label="Back" onClick={onBack ?? (() => history.back())} style={{ all: "unset", cursor: "pointer", width: 44, height: 44, display: "grid", placeItems: "center", marginLeft: -10 }}>
-          <svg aria-hidden width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="var(--ink)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
-        </button>
-        <span style={{ fontSize: 17, fontWeight: 600 }}>Step {step} of 2</span>
-      </div>
-      <div role="progressbar" aria-label="Setup progress" aria-valuemin={1} aria-valuemax={2} aria-valuenow={step} style={{ display: "flex", gap: 12, marginTop: 4 }}>
+      <BackHeader title={title} onBack={onBack} right={<span className="num" aria-label={`Step ${step} of 2`} style={{ fontSize: 14, fontWeight: 600, color: "var(--muted)", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{step}/2</span>} />
+      <div role="progressbar" aria-label="Setup progress" aria-valuemin={1} aria-valuemax={2} aria-valuenow={step} style={{ display: "flex", gap: 12, marginTop: 6 }}>
         <span style={{ flex: 1, height: 4, background: CYAN }} />
         <span style={{ flex: 1, height: 4, background: step === 2 ? CYAN : "rgba(255,255,255,.22)" }} />
       </div>
@@ -76,7 +73,7 @@ export function Jersey({ primary, secondary, pattern, crest, size = 120, name }:
           {pattern === "halves" && <rect x="50" y="0" width="50" height="100" fill={b} />}
           <path d="M34 8Q50 26 66 8" fill="none" stroke={b} strokeWidth="3" />
         </g>
-        <path d={BODY} fill="none" stroke="rgba(255,255,255,.45)" strokeWidth="1" strokeLinejoin="round" />
+        <path d={BODY} fill="none" stroke="#5F8398" strokeWidth="1" strokeLinejoin="round" />
       </svg>
       <div style={{ position: "absolute", left: "55%", top: "26%", lineHeight: 0 }}><ClubBadge name={name} crest={crest} primary={primary} secondary={secondary} pattern="solid" size={size * 0.17} /></div>
     </div>
@@ -98,7 +95,8 @@ function Swatches({ label, value, onPick, disabled }: { label: string; value: st
           return (
             <button key={c.key} type="button" role="radio" aria-checked={on} aria-disabled={off} aria-label={`${c.label}${on ? ", selected" : off ? ", used by the other colour" : ""}`}
               onClick={() => !off && onPick(c.key)}
-              style={{ all: "unset", cursor: off ? "not-allowed" : "pointer", boxSizing: "border-box", height: 44, display: "grid", placeItems: "center", background: KIT_HEX[c.key], opacity: off ? 0.3 : 1, border: on ? `3px solid ${CYAN}` : "1px solid rgba(255,255,255,.28)" }}>
+              style={{ all: "unset", cursor: off ? "not-allowed" : "pointer", boxSizing: "border-box", height: 44, display: "grid", placeItems: "center", background: KIT_HEX[c.key], opacity: off ? 0.35 : 1, position: "relative", border: on ? `3px solid ${CYAN}` : `1px solid ${TEAL_B}` }}>
+              {off && <svg aria-hidden width="100%" height="100%" viewBox="0 0 10 10" preserveAspectRatio="none" style={{ position: "absolute", inset: 0 }}><path d="M0 10L10 0" stroke="#fff" strokeWidth="0.6" vectorEffect="non-scaling-stroke" /></svg>}
               {on && <svg aria-hidden width="20" height="20" viewBox="0 0 24 24" fill="none" stroke={dark ? "#0B0C12" : "#fff"} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.500l4.500 4.500L19 7" /></svg>}
             </button>
           );
@@ -111,21 +109,19 @@ function Swatches({ label, value, onPick, disabled }: { label: string; value: st
 /** Step 2. Pure view: the parent owns creation, so the canvas prototype and the real server screen share it. */
 export function CustomizeFranchise({ busy, err, onBack, onCreate }: { busy: boolean; err: string; onBack: () => void; onCreate: () => void }) {
   const d = useDraft((s) => s.d), set = useDraft((s) => s.set);
-  const [all, setAll] = useState(false);
   const [patternOpen, setPatternOpen] = useState(false);
-  const shown = all ? CRESTS : CRESTS.slice(0, 4);
+  const shown = CRESTS.slice(0, 4);
   const name = d.name || "Your franchise";
   const pickPrimary = (k: string) => set({ primary: k, secondary: d.secondary === k ? (k === "ivory" ? "cobalt" : "ivory") : d.secondary });
   const randomize = () => {
     const pick = <T,>(l: T[]) => l[Math.floor(Math.random() * l.length)];
     const primary = pick(KIT_COLOURS).key;
-    set({ crest: pick(CRESTS).key, primary, secondary: pick(KIT_COLOURS.filter((c) => c.key !== primary)).key, pattern: pick(PATTERNS).key });
+    set({ crest: pick(CRESTS.slice(0, 4)).key, primary, secondary: pick(KIT_COLOURS.filter((c) => c.key !== primary)).key, pattern: pick(PATTERNS).key });
   };
   return (
     <Phone active="" noTabs>
-      <StepHeader step={2} onBack={onBack} />
-      <Heading>Customize franchise</Heading>
-      <div style={{ border: "1px solid rgba(255,255,255,.55)", padding: "18px 12px 14px", display: "grid", justifyItems: "center", gap: 6 }}>
+      <StepHeader step={2} title="Customize franchise" onBack={onBack} />
+      <div style={{ border: "1px solid #5F8398", padding: "18px 12px 14px", display: "grid", justifyItems: "center", gap: 6 }}>
         <div className="row" style={{ gap: 18, alignItems: "center", justifyContent: "center" }}>
           <ClubBadge name={name} crest={d.crest} primary={d.primary} secondary={d.secondary} pattern={d.pattern} size={96} />
           <Jersey name={name} crest={d.crest} primary={d.primary} secondary={d.secondary} pattern={d.pattern} size={112} />
@@ -138,16 +134,15 @@ export function CustomizeFranchise({ busy, err, onBack, onCreate }: { busy: bool
       </div>
       <div className="row" style={{ justifyContent: "space-between", alignItems: "center" }}>
         <span id="crest-label" className="serif" style={{ fontStyle: "italic", textTransform: "uppercase", fontSize: 20, fontWeight: 800 }}>Franchise crest</span>
-        <button type="button" aria-expanded={all} onClick={() => setAll(!all)} style={{ all: "unset", cursor: "pointer", color: CYAN, fontSize: 16, fontWeight: 600, minHeight: 44, display: "inline-flex", alignItems: "center" }}>{all ? "Show fewer" : "View all"}<span aria-hidden style={{ marginLeft: 6 }}>{all ? "‹" : "›"}</span></button>
       </div>
       <div role="radiogroup" aria-labelledby="crest-label" style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8, marginTop: -6 }}>
         {shown.map((c) => {
           const on = c.key === d.crest;
           return (
             <button key={c.key} type="button" role="radio" aria-checked={on} aria-label={`${c.label} crest${on ? ", selected" : ""}`} onClick={() => set({ crest: c.key })}
-              style={{ all: "unset", cursor: "pointer", boxSizing: "border-box", minHeight: 92, display: "grid", placeItems: "center", alignContent: "center", gap: 4, border: on ? `3px solid ${CYAN}` : "1px solid rgba(255,255,255,.4)" }}>
+              style={{ all: "unset", cursor: "pointer", boxSizing: "border-box", position: "relative", minHeight: 72, display: "grid", placeItems: "center", border: on ? `3px solid ${CYAN}` : "1px solid #5F8398" }}>
+              {on && <svg aria-hidden width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={CYAN} strokeWidth="3.500" strokeLinecap="round" strokeLinejoin="round" style={{ position: "absolute", top: 4, right: 4 }}><path d="M5 12.500l4.500 4.500L19 7" /></svg>}
               <ClubBadge name={name} crest={c.key} primary={d.primary} secondary={d.secondary} pattern={d.pattern} size={44} />
-              <span style={{ fontSize: 14 }}>{c.label}</span>
             </button>
           );
         })}
@@ -155,9 +150,9 @@ export function CustomizeFranchise({ busy, err, onBack, onCreate }: { busy: bool
       <Swatches label="Primary color" value={d.primary} onPick={pickPrimary} />
       <Swatches label="Secondary color" value={d.secondary} onPick={(k) => set({ secondary: k })} disabled={d.primary} />
       <div>
-        <button type="button" aria-expanded={patternOpen} onClick={() => setPatternOpen(!patternOpen)} style={{ all: "unset", cursor: "pointer", boxSizing: "border-box", width: "100%", border: "1px solid rgba(255,255,255,.55)", minHeight: 56, display: "flex", alignItems: "center", gap: 14, padding: "0 14px" }}>
+        <button type="button" aria-expanded={patternOpen} onClick={() => setPatternOpen(!patternOpen)} style={{ all: "unset", cursor: "pointer", boxSizing: "border-box", width: "100%", border: "1px solid #5F8398", minHeight: 56, display: "flex", alignItems: "center", gap: 14, padding: "0 14px" }}>
           <Jersey name={name} crest={d.crest} primary={d.primary} secondary={d.secondary} pattern={d.pattern} size={40} />
-          <span aria-hidden style={{ width: 1, alignSelf: "stretch", margin: "10px 0", background: "rgba(255,255,255,.45)" }} />
+          <span aria-hidden style={{ width: 1, alignSelf: "stretch", margin: "10px 0", background: "#5F8398" }} />
           <span style={{ flex: 1, fontSize: 17 }}>Jersey pattern</span>
           <span style={{ fontSize: 17 }}>{labelOf(PATTERNS, d.pattern)}</span>
           <span aria-hidden style={{ fontSize: 22 }}>{patternOpen ? "⌄" : "›"}</span>
@@ -168,7 +163,7 @@ export function CustomizeFranchise({ busy, err, onBack, onCreate }: { busy: bool
               const on = p.key === d.pattern;
               return (
                 <button key={p.key} type="button" role="radio" aria-checked={on} aria-label={`${p.label}${on ? ", selected" : ""}`} onClick={() => set({ pattern: p.key })}
-                  style={{ all: "unset", cursor: "pointer", boxSizing: "border-box", minHeight: 84, display: "grid", placeItems: "center", alignContent: "center", border: on ? `3px solid ${CYAN}` : "1px solid rgba(255,255,255,.4)" }}>
+                  style={{ all: "unset", cursor: "pointer", boxSizing: "border-box", minHeight: 84, display: "grid", placeItems: "center", alignContent: "center", border: on ? `3px solid ${CYAN}` : "1px solid #5F8398" }}>
                   <Jersey name={name} crest={d.crest} primary={d.primary} secondary={d.secondary} pattern={p.key} size={48} />
                   <span style={{ fontSize: 13 }}>{p.label}</span>
                 </button>
@@ -177,34 +172,56 @@ export function CustomizeFranchise({ busy, err, onBack, onCreate }: { busy: bool
           </div>
         )}
       </div>
-      <div style={{ textAlign: "center", fontSize: 16 }}>You can change your design later.</div>
       {err && <ErrText size={14}>{err}</ErrText>}
-      <button className="btn p chev" disabled={busy} onClick={onCreate} style={{ minHeight: 56 }}>{busy ? "Creating…" : "Create franchise"}</button>
+      <StickyBar><button className="btn p" disabled={busy} onClick={onCreate} style={{ minHeight: 54, width: "100%", fontSize: 16 }}>{busy ? "Creating…" : "Create franchise"}</button></StickyBar>
     </Phone>
   );
 }
 
 export const goStep2 = () => navigate("s04");
 
-const boxBorder = (bad: boolean) => (bad ? "2px solid var(--err)" : "1px solid rgba(255,255,255,.55)");
-/** Step 1 text field in the reference style: label above, square outlined box, grey note below. */
+/** A game-style field: cut corners, a cobalt edge bar that turns cyan with a cobalt glow while active, a live counter and a check when valid. */
+/** Primary action pinned to the bottom of the scrolling screen, on a solid strip so content never shows through. */
+export const StickyBar = ({ children }: { children: ReactNode }) => (
+  <div style={{ position: "sticky", bottom: -16, marginTop: "auto", zIndex: 2, background: "var(--paper)", margin: "auto -20px -16px", padding: "10px 20px calc(env(safe-area-inset-bottom) + 16px)", boxShadow: "none", borderTop: "1px dashed var(--seam-soft)" }}>{children}</div>
+);
+
+export function GameField({ id, label, bad, ok, counter, lead, trail, children }: { id: string; label: string; bad?: boolean; ok?: boolean; counter?: string; lead?: ReactNode; trail?: ReactNode; children: ReactNode }) {
+  return (
+    <div style={{ display: "grid", gap: 8 }}>
+      <label htmlFor={id} className="gf-tag">{label}</label>
+      <div className={`gf${bad ? " bad" : ""}`}>
+        <div className="gf-o"><div className="gf-i">
+          {lead && <span style={{ position: "relative", width: 22, height: 22, marginLeft: 16, flex: "none", display: "grid", placeItems: "center" }}>{lead}</span>}
+          {children}
+          {counter && !ok && <span className="num" aria-hidden style={{ fontSize: 13, color: "var(--muted)", marginRight: 22 }}>{counter}</span>}
+          {ok && !bad && <svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="none" stroke={CYAN} strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" style={{ marginRight: 22, flex: "none" }}><path d="M5 12.500l4.500 4.500L19 7" /></svg>}
+          {trail}
+        </div></div>
+      </div>
+    </div>
+  );
+}
+
+/** Step 1 text field: GameField plus a note (or the problem) below. */
 export function TextField({ id, label, note, problem, value, onChange, onEnter, placeholder, autoFocus }: {
   id: string; label: string; note: string; problem?: string | null; value: string; onChange: (v: string) => void; onEnter?: () => void; placeholder?: string; autoFocus?: boolean;
 }) {
+  const ok = !problem && value.trim().length >= 2;
   return (
     <div style={{ display: "grid", gap: 8 }}>
-      <label htmlFor={id} style={{ fontSize: 18, fontWeight: 700 }}>{label}</label>
-      <input id={id} value={value} maxLength={32} autoComplete="off" autoCapitalize="words" spellCheck={false} placeholder={placeholder} autoFocus={autoFocus}
-        aria-invalid={!!problem} aria-describedby={`${id}-note`} onChange={(e) => onChange(e.target.value)} onKeyDown={(e) => e.key === "Enter" && onEnter?.()}
-        style={{ boxSizing: "border-box", width: "100%", height: 56, padding: "0 14px", fontSize: 18, fontWeight: 500, color: "var(--text)", background: "transparent", border: boxBorder(!!problem), borderRadius: 0, outline: "none" }} />
-      <div id={`${id}-note`} role={problem ? "alert" : undefined} style={{ fontSize: 14, color: problem ? "var(--err)" : "var(--muted)", fontWeight: problem ? 600 : 400 }}>{problem ?? note}</div>
+      <GameField id={id} label={label} bad={!!problem} ok={ok} counter={`${value.length}/32`}>
+        <input id={id} value={value} maxLength={32} autoComplete="off" autoCapitalize="words" spellCheck={false} placeholder={placeholder} autoFocus={autoFocus}
+          aria-invalid={!!problem} aria-describedby={`${id}-note`} onChange={(e) => onChange(e.target.value)} onKeyDown={(e) => e.key === "Enter" && onEnter?.()} />
+      </GameField>
+      <div id={`${id}-note`} role={problem ? "alert" : undefined} style={{ fontSize: 14, color: problem ? "var(--err)" : "var(--muted)", fontWeight: problem ? 600 : 400 }}>{problem && <span aria-hidden style={{ marginRight: 6 }}>⚠</span>}{problem ?? note}</div>
     </div>
   );
 }
 
 export const GlobeIcon = () => (
-  <svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" style={{ position: "absolute", left: 14, top: 17 }}><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" /></svg>
+  <svg aria-hidden width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" style={{ display: "block" }}><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" /></svg>
 );
 export const ChevronDown = () => (
-  <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--ink)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ position: "absolute", right: 14, top: 19, pointerEvents: "none" }}><path d="M5 9l7 7 7-7" /></svg>
+  <svg aria-hidden width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--ink)" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" style={{ display: "block", marginRight: 18, flex: "none", pointerEvents: "none" }}><path d="M5 9l7 7 7-7" /></svg>
 );

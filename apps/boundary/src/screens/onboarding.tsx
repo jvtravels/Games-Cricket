@@ -5,7 +5,7 @@ import { useGame } from "../store";
 import { COUNTRY_CURRENCY } from "../data/countries";
 import { countryName } from "../money";
 import { checkName, tidy } from "../validate";
-import { StepHeader, Heading, TextField, GlobeIcon, ChevronDown, CustomizeFranchise, useDraft, CRESTS } from "./franchise";
+import { StickyBar, StepHeader, Heading, TextField, GameField, GlobeIcon, ChevronDown, CustomizeFranchise, useDraft, CRESTS } from "./franchise";
 
 // Local prototype of onboarding (no server): the canvas shows these. The real screens are in server/CreateClub.tsx.
 const fold = (t: string) => t.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
@@ -42,8 +42,7 @@ export function SetupClub() {
   };
   return (
     <Phone active="" noTabs>
-      <StepHeader step={1} onBack={() => navigate("s01")} />
-      <Heading>Create your franchise</Heading>
+      <StepHeader step={1} title="Create franchise" onBack={() => navigate("s01")} />
       <div onBlur={() => setSeen((v) => ({ ...v, manager: true }))} style={{ display: "contents" }}>
         <TextField id="manager" label="Manager name" note="Your public name in the game." problem={managerProblem} value={manager} onChange={(v) => { setErr(""); setManager(v); }} placeholder="Enter your name" autoFocus />
       </div>
@@ -51,15 +50,11 @@ export function SetupClub() {
         <TextField id="franchise" label="Franchise name" note="2 to 32 characters: letters, numbers, spaces and . ' & - only." problem={nameProblem} value={name} onChange={(v) => { setErr(""); setName(v); }} onEnter={next} placeholder="Enter franchise name" />
       </div>
       <div style={{ display: "grid", gap: 8, position: "relative" }}>
-        <label htmlFor="country" style={{ fontSize: 18, fontWeight: 700 }}>Country</label>
-        <div style={{ position: "relative" }}>
-          <GlobeIcon />
+        <GameField id="country" label="Country" bad={countryProblem !== null} ok={countryOk} lead={<GlobeIcon />} trail={<ChevronDown />}>
           <input id="country" role="combobox" aria-expanded={open} aria-controls="country-list" aria-autocomplete="list" aria-invalid={countryProblem !== null} aria-describedby="country-note" value={text} maxLength={40} placeholder="Search and pick your country" autoComplete="off"
             onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => { setOpen(false); setSeen((v) => ({ ...v, country: true })); }, 120)}
-            onChange={(e) => { setText(e.target.value); setCode(null); setOpen(true); setErr(""); }} onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}
-            style={{ boxSizing: "border-box", width: "100%", height: 56, padding: "0 40px 0 50px", fontSize: 18, color: "var(--text)", background: "transparent", border: `${countryProblem ? 2 : 1}px solid ${countryProblem ? "var(--err)" : "rgba(255,255,255,.55)"}`, borderRadius: 0, outline: "none" }} />
-          <ChevronDown />
-        </div>
+            onChange={(e) => { setText(e.target.value); setCode(null); setOpen(true); setErr(""); }} onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }} />
+        </GameField>
         {open && !countryOk && (
           <div id="country-list" role="listbox" aria-label="Countries" style={{ display: "grid", border: "1px solid var(--line)", borderRadius: 6, background: "var(--card)", overflow: "hidden" }}>
             {matches.map((x) => <button key={x.code} type="button" role="option" aria-selected={false} onMouseDown={(e) => e.preventDefault()} onClick={() => { setText(x.name); setCode(x.code); setOpen(false); setErr(""); }} style={{ all: "unset", cursor: "pointer", padding: "0 14px", minHeight: 44, display: "flex", alignItems: "center", fontSize: 16, borderTop: "1px dashed var(--line)" }}>{x.name}</button>)}
@@ -68,10 +63,9 @@ export function SetupClub() {
         )}
         {countryProblem ? <ErrText size={14}>{countryProblem}</ErrText> : <div id="country-note" style={{ fontSize: 14, color: "var(--muted)" }}>The country you represent in the game.</div>}
       </div>
-      <div style={{ fontSize: 13, color: "var(--muted)" }}>The franchise name and country are permanent. Other players see them, and every result stays attached to this franchise.</div>
       {err && <ErrText size={14}>{err}</ErrText>}
       <div style={{ flex: 1 }} />
-      <button className="btn p chev" onClick={next} style={{ minHeight: 56 }}>Continue</button>
+      <StickyBar><button className="btn p" onClick={next} style={{ minHeight: 54, width: "100%", fontSize: 16 }}>Continue</button></StickyBar>
     </Phone>
   );
 }

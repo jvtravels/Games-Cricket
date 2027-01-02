@@ -1,5 +1,5 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
-import { Phone, sectionHeading } from "../../ui/kit";
+import { Phone, sectionHeading, BackHeader } from "../../ui/kit";
 import { Ico } from "../../ui/art";
 import { State, lakh } from "../server/market/shared";
 import { Switch } from "../extra/parts";
@@ -107,13 +107,9 @@ export function NotificationsView(p: ViewProps) {
   const pick = (k: Filter) => { lastFilter = k; setFilter(k); };
   return (
     <Phone active="" noTabs bare wideMax={640}>
-      <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        <button type="button" aria-label="Back" onClick={p.onBack ?? back} style={{ all: "unset", marginLeft: -9, cursor: "pointer", boxSizing: "border-box", width: 44, minWidth: 44, height: 44, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", color: "var(--ink)" }}>
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
-        </button>
-        <h1 className="serif" style={{ flex: 1, margin: 0, fontSize: "clamp(22px, 7vw, 28px)", lineHeight: 1.1, ...sectionHeading, fontWeight: 700 }}>Notifications</h1>
+      <BackHeader title="Notifications" onBack={p.onBack ?? back} right={
         <button type="button" aria-label="Notification settings" aria-expanded={settings} onClick={() => setSettings((v) => !v)} style={{ all: "unset", marginRight: -10, cursor: "pointer", boxSizing: "border-box", width: 44, minWidth: 44, height: 44, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", color: settings ? COBALT_TEXT : "var(--ink)" }}><Gear /></button>
-      </div>
+      } />
       {settings && (
         <section aria-label="What you hear about" className="raise" style={{ padding: 12, display: "grid", gap: 8 }}>
           {p.unread > 0 && <button type="button" className="btn g" onClick={p.onMarkAll} style={{ minHeight: 44, justifySelf: "start" }}>Mark all as read</button>}

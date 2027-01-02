@@ -1,4 +1,4 @@
-import { Phone, Cr } from "./kit";
+import { Phone, Cr, BackHeader } from "./kit";
 import { Portrait, Raise } from "./game";
 import { Credit3 } from "./art3d";
 import { Ico } from "./art";
@@ -8,7 +8,7 @@ import { lot } from "./data";
 export default function MobBid() {
   return (
     <Phone active="" noTabs>
-      <div className="row" style={{ gap: 8, paddingTop: 10, minHeight: 44 }}><span style={{ fontSize: 26, color: "var(--pitch-t)", lineHeight: 1 }} aria-label="Back">‹</span><div className="serif" style={{ fontSize: 22, fontWeight: 800 }}>Place a bid</div></div>
+      <BackHeader title="Place a bid" />
       <Raise glow style={{ padding: 12 }}>
         <div className="row" style={{ gap: 12 }}>
           <Portrait n={lot.name} size={64} />

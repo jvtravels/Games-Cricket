@@ -27,7 +27,7 @@ test("demo sign-in reaches club setup", async ({ page }) => {
   await page.getByRole("button", { name: /Continue with email/i }).click();
   await page.getByLabel("6-digit code").fill("123456");
   await page.getByRole("button", { name: /Verify and continue/i }).click();
-  await expect(page.getByText(/Create your franchise/i).first()).toBeVisible();
+  await expect(page.getByText(/Create franchise/i).first()).toBeVisible();
 });
 
 test("no horizontal overflow at 360px", async ({ page }) => {

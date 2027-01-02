@@ -123,7 +123,7 @@ export function Welcome() {
               style={{ ...input, paddingLeft: 50, background: "transparent", borderRadius: 0, border: "1px solid #9AA8BD", borderColor: problemBorder(touched && !!emailProblem) }} />
           </div>
           <FieldNote id="email-note" problem={touched ? emailProblem : null} style={{ marginTop: -6, minHeight: 0, fontWeight: touched && emailProblem ? 600 : 400 }} />
-          <button className="btn p chev" disabled={busy} onClick={send} style={{ minHeight: 54, fontSize: 16 }}>{busy ? "Sending…" : "Continue with email"}</button>
+          <button className="btn p" disabled={busy} onClick={send} style={{ minHeight: 54, fontSize: 16 }}>{busy ? "Sending…" : "Continue with email"}</button>
           {hasGoogle && (<>
           <div className="row" style={{ gap: 14, color: "var(--muted)", fontSize: 14, fontWeight: 600 }}><div style={{ flex: 1, borderTop: "1px solid #5F8398" }} />OR<div style={{ flex: 1, borderTop: "1px solid #5F8398" }} /></div>
           <button className="btn" disabled={busy} onClick={google} aria-label="Continue with Google" style={{ minHeight: 54, fontSize: 16, fontWeight: 700, background: "#FFFFFF", color: "#1F1F1F", border: "none", borderRadius: 0, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 12 }}>

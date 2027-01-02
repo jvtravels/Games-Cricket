@@ -12,7 +12,7 @@ import { GuestReleaseNotice } from "./GuestReleaseNotice";
 import { CountryPicker } from "../../ui/CountryPicker";
 import { OVERSEAS_SQUAD_CAP, OVERSEAS_XI_CAP } from "../../ui/overseas";
 import { identityApi } from "../../api/identity";
-import { StepHeader, Heading, TextField, CustomizeFranchise, useDraft } from "../franchise";
+import { StickyBar, StepHeader, Heading, TextField, CustomizeFranchise, useDraft } from "../franchise";
 import { useGame } from "../../store";
 
 const input = { height: 54, borderRadius: 6, padding: "0 14px", fontSize: 17, fontWeight: 600, background: "var(--card)", color: "var(--text)", border: "1px solid var(--line)", width: "100%", boxSizing: "border-box" as const, outline: "none" };
@@ -82,9 +82,8 @@ export function CreateClub() {
 
   return (
     <Phone active="" noTabs>
-      <StepHeader step={1} onBack={() => navigate("s01")} />
+      <StepHeader step={1} title="Create franchise" onBack={() => navigate("s01")} />
       {notice?.state === "released" && <GuestReleaseNotice notice={notice} />}
-      <Heading>Create your franchise</Heading>
       <TextField id="manager" label="Manager name" note="Your public name in the game." problem={managerProblem} value={manager} onChange={(v) => { setErr(""); setManager(v); }} placeholder="Enter your name" autoFocus />
       <TextField id="franchise" label="Franchise name" note={status?.tone === "ok" ? status.text : "2 to 32 characters: letters, numbers, spaces and . ' & - only."} problem={status?.tone === "bad" ? status.text : null} value={name} onChange={(v) => { setErr(""); setName(v); }} onEnter={next} placeholder="Enter franchise name" />
       {status?.tone === "muted" && <div role="status" style={{ fontSize: 13, color: "var(--muted)", marginTop: -10 }}>{status.text}</div>}
@@ -109,10 +108,9 @@ export function CreateClub() {
         )}
       </div>}
       {noCountries && <FieldNote id="city-note" role="status" problem={cityBad ? cityProblem : null} hint="Franchise name and city: 2 to 32 characters each." style={{ fontSize: 12 }} />}
-      <div style={{ fontSize: 13, color: "var(--muted)" }}>The franchise name and country are permanent. Other players see them, and every result stays attached to this franchise.</div>
       {err && <ErrText size={14}>{err}</ErrText>}
       <div style={{ flex: 1 }} />
-      <button className="btn p chev" disabled={busy} onClick={() => { if (!ok || !managerOk) { setErr(!managerOk ? "Enter your manager name (2 to 32 characters)." : !nameOk ? "Add an available franchise name to continue." : "Pick your country from the list to continue."); return; } next(); }} style={{ minHeight: 56 }}>Continue</button>
+      <StickyBar><button className="btn p" disabled={busy} onClick={() => { if (!ok || !managerOk) { setErr(!managerOk ? "Enter your manager name (2 to 32 characters)." : !nameOk ? "Add an available franchise name to continue." : "Pick your country from the list to continue."); return; } next(); }} style={{ minHeight: 54, width: "100%", fontSize: 16 }}>Continue</button></StickyBar>
     </Phone>
   );
 }

@@ -39,10 +39,10 @@ const CSS = `
 .bp .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius:6px;font-weight:700;font-size:15px;border:1.5px solid transparent;cursor:pointer}
 /* Primary button (owner direction 2027-01-02): straight yellow championship key, italic condensed caps (no chevron, owner 2027-01-02; the busy spinner still uses ::after). */
 .bp .btn.p{min-height:52px;padding:0 22px;gap:14px;border-radius:0;border:1px solid #E9C13A;color:#061722;font-family:"Barlow Condensed","Inter Ext","Avenir Next Condensed","Roboto Condensed","Arial Narrow",sans-serif;font-weight:800;font-style:italic;text-transform:uppercase;letter-spacing:.3px;font-size:22px;line-height:1.1;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E"),linear-gradient(180deg,#FFE15B 0%,#FFD52E 18%,#FFD32D 75%,#F4C421 100%);background-blend-mode:soft-light,normal;box-shadow:inset 0 1px 0 rgba(255,255,220,.65),inset 0 -2px 0 rgba(156,109,0,.25),0 3px 0 #9C790D,0 5px 10px rgba(0,0,0,.30);margin-bottom:3px}
-.bp .btn.p.chev::after{display:block}
 .bp .btn.p::after{display:none;content:"";flex:none;width:22px;height:22px;background:#061722;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.5' stroke-linecap='square' stroke-linejoin='miter'%3E%3Cpath d='M9 4l8 8-8 8'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.5' stroke-linecap='square' stroke-linejoin='miter'%3E%3Cpath d='M9 4l8 8-8 8'/%3E%3C/svg%3E") center/contain no-repeat}
 .bp .btn.p:hover{filter:brightness(1.07)}
 .bp .btn.p:active{transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(255,255,220,.65),inset 0 -2px 0 rgba(156,109,0,.25),0 1px 0 #9C790D,0 2px 4px rgba(0,0,0,.30)}
+.bp button:focus-visible,.bp [role=radio]:focus-visible,.bp [role=button]:focus-visible,.bp a:focus-visible{outline:2px solid #22D3EE!important;outline-offset:2px!important}
 .bp .raise:focus-visible{outline:2px solid #22D3EE;outline-offset:2px}
 .bp .btn.p:focus-visible{outline:2px solid #22D3EE!important;outline-offset:3px}
 .bp .btn.p:disabled,.bp .btn.p[aria-disabled="true"]{filter:saturate(.45) brightness(.8);color:rgba(6,23,34,.7);box-shadow:inset 0 1px 0 rgba(255,255,220,.3);transform:none;cursor:not-allowed}
@@ -51,6 +51,15 @@ const CSS = `
 @keyframes bpSpin{to{transform:rotate(360deg)}}
 .bp .btn.s{background:transparent;border-color:var(--line);color:var(--ink)}
 .bp .btn.g{background:transparent;color:var(--pitch-t);padding:0 10px}
+.bp .gf{position:relative}
+.bp .gf:focus-within{filter:drop-shadow(0 0 8px rgba(61,99,245,.55))}
+.bp .gf-o{display:block}
+.bp .gf-i{position:relative;display:flex;align-items:center;min-height:56px;box-sizing:border-box;border-radius:0;background:linear-gradient(110deg,#0A2636 0%,#07202C 35%,#051A25 65%,#04151F 100%);border:1px solid #5F8398;border-top-color:#7396AA;box-shadow:inset 0 1px 0 rgba(190,225,245,.15)}
+.bp .gf:focus-within .gf-i{border-color:#08D5EC}
+.bp .gf.bad .gf-i,.bp .gf.bad:focus-within .gf-i{border-color:var(--err)}
+.bp .gf-i input{flex:1;min-width:0;height:54px;padding:0 6px 0 18px;background:transparent;border:0;outline:none;color:var(--text);font-size:18px;font-weight:600;letter-spacing:.2px}
+.bp .gf-i input::placeholder{color:#7C879C;font-weight:500}
+.bp .gf-tag{font-family:"Barlow Condensed","Inter Ext","Avenir Next Condensed","Roboto Condensed","Arial Narrow",sans-serif;font-style:italic;font-weight:800;text-transform:uppercase;letter-spacing:.02em;font-size:18px;line-height:1.1;display:flex;align-items:center;gap:8px}
 .bp .chip{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 10px;border-radius:999px;font-size:12px;font-weight:600;background:transparent;border:1px solid var(--line);color:var(--ink)}
 .bp .chip.live{background:var(--ball);border-color:var(--ball);color:#fff}
 .bp .chip.warn{border-color:var(--pitch-t);color:var(--pitch-t);font-weight:700}
@@ -166,6 +175,19 @@ export const sectionHeading: CSSProperties = {
   backgroundClip: "text", WebkitBackgroundClip: "text", color: "transparent",
   filter: "drop-shadow(0 -0.5px 0 rgba(255,255,255,0.35)) drop-shadow(0 1px 0 rgba(3,8,24,0.85)) drop-shadow(0 1px 1px rgba(5,12,40,0.6))",
 };
+
+/** One back + title row for every pushed screen: 44px arrow, heading beside it, optional right slot. */
+export function BackHeader({ title, onBack, right }: { title: string; onBack?: () => void; right?: ReactNode }) {
+  return (
+    <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+      <button type="button" aria-label="Back" onClick={onBack ?? (() => history.back())} style={{ all: "unset", marginLeft: -9, cursor: "pointer", boxSizing: "border-box", width: 44, minWidth: 44, height: 44, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", color: "var(--ink)" }}>
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
+      </button>
+      <h1 className="serif" style={{ flex: 1, margin: 0, fontSize: "clamp(20px, 6vw, 24px)", lineHeight: 1.1, ...sectionHeading, fontWeight: 700 }}>{title}</h1>
+      {right}
+    </div>
+  );
+}
 
 export function Phone({ active, title, children, noTabs, sub, wideMax = 960, header, bare, backdrop }: { backdrop?: string; bare?: boolean; header?: ReactNode; active: (typeof TABS)[number] | ""; title?: string; sub?: string; children: ReactNode; noTabs?: boolean; wideMax?: number }) {
   const localCr = useGame((s) => s.cr);
