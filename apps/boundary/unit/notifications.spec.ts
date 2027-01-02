@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { Inbox, NotificationPrefs } from "../src/api/client";
-import { ago, byDay, collapse, countdown, ctaFor, dayLabel, iconFor, labelFor, split, startsIn, targetFor, type Note } from "../src/screens/notifications/model";
+import { byDay, collapse, countdown, dayLabel, expired, iconFor, labelFor, split, startsIn, targetFor, type Note } from "../src/screens/notifications/model";
 
 const n = (seq: number, kind: string, group: Note["group"] = "news", created_at = "2027-01-02T10:00:00Z", data: Note["data"] = {}): Note =>
   ({ seq, kind, title: kind, body: "", group, data, created_at });
@@ -26,11 +26,8 @@ test("deep links: auctions use the auction id, unknown kinds are plain text", ()
   expect(iconFor("something.new")).toBe("bell");
 });
 
-test("relative time and kick-off countdown", () => {
+test("kick-off countdown", () => {
   const now = Date.parse("2027-01-02T12:00:00Z");
-  expect(ago("2027-01-02T11:58:00Z", now)).toBe("2 min ago");
-  expect(ago("2027-01-02T09:00:00Z", now)).toBe("3 h ago");
-  expect(ago("garbage", now)).toBe("");
   expect(startsIn("2027-01-02T12:30:00Z", now)).toBe("Starts in 30 min.");
   expect(startsIn("2027-01-02T11:00:00Z", now)).toBe("");
 });
@@ -51,12 +48,10 @@ test("day labels and grouping use local days, newest first", () => {
   expect(g.map((x) => [x.label, x.lines.length])).toEqual([["Today", 2], ["Yesterday", 1], [dayLabel(at(3, 20), now), 1]]);
 });
 
-test("labels and button text per kind", () => {
+test("labels per kind", () => {
   expect(labelFor("bid.outbid")).toBe("Outbid");
   expect(labelFor("fixture.reminder")).toBe("Match soon");
   expect(labelFor("mystery.kind")).toBe("Update");
-  expect(ctaFor("bid.outbid")).toBe("View auction");
-  expect(ctaFor("trade.offered")).toBe("Review offer");
 });
 
 test("countdown reads mm:ss, hours, and ended", () => {
@@ -65,4 +60,23 @@ test("countdown reads mm:ss, hours, and ended", () => {
   expect(countdown("2027-01-02T12:10:30Z", now)).toBe("2 h 10 min left");
   expect(countdown("2027-01-02T09:59:59Z", now)).toBe("Ended");
   expect(countdown(undefined, now)).toBeNull();
+});
+
+test("countdown can use its own word when finished", () => {
+  const now = Date.parse("2027-01-02T10:00:00Z");
+  expect(countdown("2027-01-02T09:00:00Z", now, "Started")).toBe("Started");
+  expect(countdown("2027-01-02T10:10:00Z", now, "Started")).toBe("10:00 left");
+});
+
+test("an auction notice whose clock ran out leaves Needs you", () => {
+  const now = Date.parse("2027-01-02T10:00:00Z");
+  const live = { ...n(5, "bid.outbid", "needs_you"), data: { end_at: "2027-01-02T10:05:00Z" } };
+  const over = { ...n(4, "bid.outbid", "needs_you"), data: { end_at: "2027-01-02T09:59:00Z" } };
+  const trade = n(3, "trade.offered", "needs_you");
+  expect(expired(live, now)).toBe(false);
+  expect(expired(over, now)).toBe(true);
+  expect(expired(trade, now)).toBe(false);
+  const s = split([live, over, trade], 0, now);
+  expect(s.needs.map((x) => x.seq)).toEqual([5, 3]);
+  expect(s.news.map((x) => x.seq)).toEqual([4]);
 });

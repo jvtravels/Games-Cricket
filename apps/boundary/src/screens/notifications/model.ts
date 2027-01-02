@@ -30,10 +30,17 @@ export function targetFor(n: Pick<Note, "kind" | "data">): { dest: string; label
 
 export type Sections = { needs: Note[]; news: Note[]; earlier: Note[] };
 /** Unread items sit in Needs you or Club news. Once read, everything moves to Earlier, so a stale action never looks open. */
-export function split(items: Note[], lastRead: number): Sections {
+export function split(items: Note[], lastRead: number, now = Date.now()): Sections {
   const out: Sections = { needs: [], news: [], earlier: [] };
-  for (const n of items) (n.seq <= lastRead ? out.earlier : n.group === "needs_you" ? out.needs : out.news).push(n);
+  for (const n of items) (n.seq <= lastRead ? out.earlier : n.group === "needs_you" && !expired(n, now) ? out.needs : out.news).push(n);
   return out;
+}
+
+/** An outbid or ending-soon notice whose auction clock has run out. There is nothing left to act on. */
+export function expired(n: Pick<Note, "kind" | "data">, now = Date.now()): boolean {
+  if (n.kind !== "bid.outbid" && n.kind !== "auction.ending") return false;
+  const t = typeof n.data.end_at === "string" ? Date.parse(n.data.end_at) : NaN;
+  return !Number.isNaN(t) && t <= now;
 }
 
 export type Line = { note: Note; count: number };
@@ -48,16 +55,6 @@ export function collapse(items: Note[]): Line[] {
   return out;
 }
 
-export function ago(iso: string, now = Date.now()): string {
-  const t = Date.parse(iso);
-  if (Number.isNaN(t)) return "";
-  const m = Math.max(0, Math.round((now - t) / 60000));
-  if (m < 1) return "Just now";
-  if (m < 60) return `${m} min ago`;
-  if (m < 1440) return `${Math.floor(m / 60)} h ago`;
-  return new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short" });
-}
-
 export function startsIn(iso: unknown, now = Date.now()): string {
   const t = typeof iso === "string" ? Date.parse(iso) : NaN;
   if (Number.isNaN(t) || t <= now) return "";
@@ -66,11 +63,11 @@ export function startsIn(iso: unknown, now = Date.now()): string {
 }
 
 /** Time left until an auction closes, e.g. "04:32 left" or "2 h 10 min left". Null when there is no end time. */
-export function countdown(iso: unknown, now = Date.now()): string | null {
+export function countdown(iso: unknown, now = Date.now(), done = "Ended"): string | null {
   const t = typeof iso === "string" ? Date.parse(iso) : NaN;
   if (Number.isNaN(t)) return null;
   const s = Math.floor((t - now) / 1000);
-  if (s <= 0) return "Ended";
+  if (s <= 0) return done;
   if (s >= 3600) return `${Math.floor(s / 3600)} h ${Math.floor((s % 3600) / 60)} min left`;
   return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")} left`;
 }
@@ -82,9 +79,6 @@ const LABEL: [RegExp, string][] = [
 ];
 /** Short uppercase tag shown above a notification title. */
 export const labelFor = (kind: string) => LABEL.find(([re]) => re.test(kind))?.[1] ?? "Update";
-
-/** Button text for the main action of a needs-you card. */
-export const ctaFor = (kind: string) => /^(bid|auction)\./.test(kind) ? "View auction" : kind.startsWith("trade.") ? "Review offer" : kind.startsWith("lineup.") || kind === "fixture.reminder" ? "Open squad" : "Open";
 
 /** Today, Yesterday, or a short date, in the player's local time. */
 export function dayLabel(iso: string, now = Date.now()): string {

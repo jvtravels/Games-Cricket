@@ -3,7 +3,7 @@ import { Phone, sectionHeading } from "../../ui/kit";
 import { Ico } from "../../ui/art";
 import { State, lakh } from "../server/market/shared";
 import { Switch } from "../extra/parts";
-import { PREF_ROWS, byDay, collapse, countdown, iconFor, labelFor, split, startsIn, targetFor, type Filter, type Note, type Prefs } from "./model";
+import { PREF_ROWS, byDay, collapse, countdown, iconFor, labelFor, split, targetFor, type Filter, type Note, type Prefs } from "./model";
 import { back } from "../../nav";
 import { TabNav } from "../../ui/TabNav";
 
@@ -27,16 +27,17 @@ function detail(note: Note) {
   const price = typeof d.price_lakh === "number" ? ` Price ${lakh(d.price_lakh)}.` : "";
   const fee = typeof d.fee_lakh === "number" && d.fee_lakh > 0 ? ` Fee ${lakh(d.fee_lakh)}.` : "";
   const reward = typeof d.reward_lakh === "number" && d.reward_lakh > 0 ? ` Reward ${lakh(d.reward_lakh)}.` : "";
-  const soon = note.kind === "fixture.reminder" ? ` ${startsIn(d.starts_at)}` : "";
-  return `${note.body}${price}${fee}${reward}${soon}`;
+  return `${note.body}${price}${fee}${reward}`;
 }
 
 const Chevron = () => <span aria-hidden style={{ color: COBALT_TEXT, fontSize: 22, lineHeight: 1 }}>›</span>;
 
 /** One notification card. Attention cards and list cards share this layout: icon, divider, tag, title, body, chevron. */
-function NoteCard({ note, count = 1, onOpen }: { note: Note; count?: number; onOpen: (d: string) => void }) {
+function NoteCard({ note, count = 1, unread, onOpen }: { note: Note; count?: number; unread: boolean; onOpen: (d: string) => void }) {
   const to = targetFor(note);
   const label = labelFor(note.kind);
+  const clock = note.kind === "bid.outbid" || note.kind === "auction.ending" ? { iso: note.data.end_at, done: "Ended" } : note.kind === "fixture.reminder" ? { iso: note.data.starts_at, done: "Started" } : null;
+  const spoken = [unread ? "New" : "", label, note.title, detail(note), clock ? countdown(clock.iso, Date.now(), clock.done) ?? "" : "", to?.label ?? ""].filter(Boolean).join(". ");
   const inner: ReactNode = (
     <>
       <span aria-hidden style={{ width: 56, alignSelf: "stretch", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", color: SILVER }}>
@@ -44,34 +45,38 @@ function NoteCard({ note, count = 1, onOpen }: { note: Note; count?: number; onO
       </span>
       <Divider inset={14} />
       <span style={{ display: "grid", gap: 3, flex: 1, minWidth: 0, padding: "16px 0" }}>
-        <span style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8, marginBottom: 7 }}>
-          <span className="lbl" style={{ color: URGENT.has(label) ? "var(--bail)" : COBALT_TEXT, fontSize: 11, letterSpacing: 1, textTransform: "uppercase" }}>{label}</span>
-          {(note.kind === "bid.outbid" || note.kind === "auction.ending") && <Left iso={note.data.end_at} />}
+        <span style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 7 }}>
+          <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
+            <span className="lbl" style={{ color: URGENT.has(label) ? "var(--bail)" : COBALT_TEXT, fontSize: 12, letterSpacing: 1, textTransform: "uppercase", whiteSpace: "nowrap" }}>{label}</span>
+          </span>
+          {clock && <Left iso={clock.iso} done={clock.done} />}
         </span>
-        <b className="serif" style={{ fontSize: 18, lineHeight: 1.15 }}>{note.title}{count > 1 && <span className="num" style={{ marginLeft: 6, color: "var(--muted)" }}>×{count}</span>}</b>
-        <span style={{ fontSize: 13 }}>{detail(note)}</span>
+        <b className="serif" style={{ fontSize: 18, lineHeight: 1.15, color: unread ? "var(--ink)" : "#B9C2D9" }}>{note.title}{count > 1 && <span className="num" style={{ marginLeft: 6, color: "var(--muted)" }}>×{count}</span>}{unread && <span className="lbl" style={{ marginLeft: 8, verticalAlign: "middle", background: "#3D63F5", color: "#fff", fontSize: 11, letterSpacing: 1, padding: "1px 6px", borderRadius: 3, lineHeight: 1.3 }}>NEW</span>}</b>
+        <span style={{ fontSize: 14, lineHeight: 1.35 }}>{detail(note)}</span>
       </span>
       {to && <Chevron />}
     </>
   );
   const st = { display: "flex", alignItems: "center", gap: 16, padding: "0 16px 0 0", minHeight: 72, width: "100%", boxSizing: "border-box" } as const;
   return to
-    ? <button type="button" className="raise" aria-label={`${note.title}. ${to.label}`} onClick={() => onOpen(to.dest)} style={{ ...st, appearance: "none", font: "inherit", color: "inherit", textAlign: "left", cursor: "pointer" }}>{inner}</button>
+    ? <button type="button" className="raise" aria-label={spoken} onClick={() => onOpen(to.dest)} style={{ ...st, appearance: "none", font: "inherit", color: "inherit", textAlign: "left", cursor: "pointer" }}>{inner}</button>
     : <div className="raise" style={st}>{inner}</div>;
 }
 
 /** Ticks once a second, so the player sees the auction clock move. The server decides when it really closes. */
-function Left({ iso }: { iso: unknown }) {
+function Left({ iso, done }: { iso: unknown; done: string }) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => { const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }, []);
-  const text = countdown(iso, now);
-  return text ? <span className="num" style={{ color: "var(--bail)", fontSize: 11, fontWeight: 700, letterSpacing: 1, textTransform: "uppercase" }}>{text}</span> : null;
+  const text = countdown(iso, now, done);
+  const over = text === done;
+  return text ? <span className="num" style={{ color: over ? "var(--muted)" : "var(--bail)", fontSize: 12, fontWeight: 700, letterSpacing: 1, textTransform: "uppercase", whiteSpace: "nowrap" }}>{text}</span> : null;
 }
 
-function Head({ label, count }: { label: string; count?: number }) {
+function Head({ label, count, onMarkAll }: { label: string; count?: number; onMarkAll?: () => void }) {
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
       <h2 className="serif" style={{ margin: 0, fontSize: 17, whiteSpace: "nowrap", ...sectionHeading }}>{label}{count ? ` (${count})` : ""}</h2>
+      {onMarkAll && <button type="button" onClick={onMarkAll} style={{ all: "unset", cursor: "pointer", minHeight: 40, display: "flex", alignItems: "center", color: COBALT_TEXT, fontSize: 13, fontWeight: 600 }}>Mark all read</button>}
     </div>
   );
 }
@@ -86,7 +91,9 @@ const Gear = () => (
 export function NotificationsView(p: ViewProps) {
   const [filter, setFilter] = useState<Filter>(lastFilter);
   const [settings, setSettings] = useState(false);
-  const s = p.items ? split(p.items, p.lastRead) : null;
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => { const id = setInterval(() => setNow(Date.now()), 15000); return () => clearInterval(id); }, []);
+  const s = p.items ? split(p.items, p.lastRead, now) : null;
   const needs = s?.needs ?? [];
   const rest = s ? [...s.news, ...s.earlier].sort((a, b) => b.seq - a.seq) : [];
   const shown = filter === "unread" ? rest.filter((n) => n.seq > p.lastRead) : filter === "needs" ? [] : rest;
@@ -127,14 +134,14 @@ export function NotificationsView(p: ViewProps) {
       {nothingHere && <State icon="check" label={filter === "needs" ? "No action needed" : "Nothing unread"} title="You are all caught up" />}
       {needs.length > 0 ? (
         <section aria-label="Needs you" style={{ display: "grid", gap: 10 }}>
-          <Head label="Requires attention" count={needs.length} />
-          {needs.map((n) => <NoteCard key={n.seq} note={n} onOpen={p.onOpen} />)}
+          <Head label="Requires attention" count={needs.length} onMarkAll={p.unread > 0 ? p.onMarkAll : undefined} />
+          {needs.map((n) => <NoteCard key={n.seq} note={n} unread onOpen={p.onOpen} />)}
         </section>
       ) : null}
-      {days.map((g) => (
+      {days.map((g, i) => (
         <section key={g.label} aria-label={g.label} style={{ display: "grid", gap: 10 }}>
-          <Head label={g.label} />
-          {g.lines.map((l) => <NoteCard key={l.note.seq} note={l.note} count={l.count} onOpen={p.onOpen} />)}
+          <Head label={g.label} onMarkAll={i === 0 && needs.length === 0 && p.unread > 0 ? p.onMarkAll : undefined} />
+          {g.lines.map((l) => <NoteCard key={l.note.seq} note={l.note} count={l.count} unread={l.note.seq > p.lastRead} onOpen={p.onOpen} />)}
         </section>
       ))}
       {p.items && p.items.length >= 50 && <div style={{ fontSize: 12, color: "var(--muted)" }}>Showing the latest 50.</div>}

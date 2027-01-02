@@ -1646,3 +1646,11 @@ Silver icons, solid 1px icon/text divider, uppercase tags, amber tags (`var(--ba
 - Card border lightened app-wide (shared `.card/.raise` rule, base #8FB6CC). Departure from Floodlight, pending founder confirmation.
 - Tag row to title spacing is 10px on notification cards.
 - Lead-card cobalt glow removed; live countdown on Outbid / Ending-soon cards (backend payload `end_at`, needs API redeploy); card CTA buttons removed (whole card is the tap target).
+
+### Notifications audit pass (2027-01-02)
+- Unread cards carry a NEW chip and a bright title; read cards dim. "Mark all read" sits on the first section heading.
+- Ended auction notices leave "Requires attention"; the ended clock is muted, not amber.
+- Match-soon cards get a live countdown ("Started" when it passes). Eyebrow and countdown 12px, body 14px.
+- Whole-card screen-reader label now includes new state, tag, title, body, clock and action. Visible focus ring on cards.
+- Card gradient set to a middle darkness (`#0A2636` to `#04151F`). Shared `.card/.raise` rule, so it applies app-wide. Departure from Floodlight, pending founder confirmation.
+- Removed unused `ago` and `ctaFor`. Not built: per-card dismiss, load more past 50.
