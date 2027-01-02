@@ -1877,7 +1877,7 @@ Founder: "complete, deploy on production and retest on production".
 - NOT done, needs founder: staging DB backup and snapshot, `alembic upgrade head` (0052-0057), Render manual redeploy. Expect a 0057 number clash with the consent migration on another branch.
 - Rollback: redeploy the previous Pages build; no DB change was made.
 
-## Update 2027-01-02 (Welcome + franchise onboarding redesign, NOT deployed)
+## Update 2027-01-02 (Welcome + franchise onboarding redesign, deployed to production on founder request)
 - Owner references: S01 Welcome (stadium photo, email + Google), S03 "Create your franchise" (Step 1 of 2), S04 "Customize franchise" (Step 2 of 2). The starting-squad step is dropped (owner choice): the squad and purse are granted server-side with the franchise and show on the Squad tab.
 - Backend: migration 0060 adds nullable `clubs.manager_name` (2-32 chars, same name filter). `POST /v1/clubs` accepts optional `manager_name`; `ClubOut` returns it; privacy export includes it; account anonymisation clears it. Absent field keeps the old idempotency hash. OpenAPI re-exported. New tests in backend/tests/api/test_v1.py. MIGRATION: needs a staging DB backup, then `alembic upgrade head` by hand, then the founder's manual Render deploy. The web build that sends `manager_name` must not go live before the API accepts it (older API answers 422 to the unknown field).
 - Web: new src/screens/franchise.tsx (draft store, step header, Jersey art, swatches, Customize screen); canvas prototype (onboarding.tsx) and real server screens (CreateClub.tsx, CustomizeClub) share it. Kit colours offered: blue, red, yellow, purple, white, black (no green); secondary must differ from primary (DB check). Crest/pattern lists are the server's.
@@ -1903,3 +1903,12 @@ Founder: "complete all your tasks" (CSP was the open privacy-phase risk).
 - Human check (founder rule), signed in as a real club in the Tempo browser tab: Home (terms card, country card, next fixture), Auction (20+ auctions live, My bids (2 open)), Squad (18 of 22), Leagues (2 seasons), Club, Notifications (live inbox), Wallet, Settings (Privacy and ads section). 0 CSP violations, no page errors. Only HTTP errors: 404 from `/v1/shop` and `/v1/daily/status`, which are the expected "Not available" answers while the `shop` and `daily_reward` flags are off.
 - Not covered: live match over Supabase Realtime (wss origin is allowed), Google sign-in redirect. Watch for these on the next live match.
 - Rollback: redeploy the previous Pages deployment (74f152ed, report-only), or rebuild with `BOUNDARY_CSP_MODE=report-only`.
+
+### Franchise onboarding polish, deployed (2027-01-02)
+
+- Changes: S03 "Create franchise" / S04 "Customize franchise" with one shared back + title header (`BackHeader`, also used by Notifications, Place a bid, group start); "1/2" step counter; fields restyled to the app panel style (teal border, cyan focus, cobalt glow on the focused field only); four crests with no captions, selected crest gets a check; disabled swatch struck through; primary buttons have no chevron, 16px label, pinned to the bottom (`StickyBar`); keyboard `:focus-visible` outline on all buttons; error text carries a warning icon; the "permanent" note and "change your design later" line were removed on owner direction.
+- Checks run before the deploy (executed output): tsc exit 0; check:colors passed (205 files); unit 75 passed; Playwright 10 passed on a fresh non-staging build.
+- Not verified: keyboard/screen reader/large text by hand, real CreateClub/CustomizeClub against a live API, full backend suite (never finished a run).
+- Manager name: still NOT sent to the API (EXPO_PUBLIC_MANAGER_NAME off) until migration 0060 is deployed with founder approval.
+- Pending founder confirmation: cyan accent, the palette departures, age tick removal, photo licence, removal of the "permanent" warning copy.
+- Rollback: redeploy the previous Pages deployment, or revert this branch.
