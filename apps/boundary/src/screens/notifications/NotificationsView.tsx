@@ -18,8 +18,6 @@ export type ViewProps = {
 let lastFilter: Filter = "all";
 const COBALT_TEXT = "#08D5EC"; // tab cyan; name kept to limit the diff
 const SILVER = "#C9D6E2";
-/** Time-critical kinds get an amber tag, like the reference; everything else keeps cobalt text. */
-const URGENT = new Set(["Outbid", "Ending soon", "Match soon", "Line-up"]);
 const Divider = ({ inset }: { inset: number }) => <span aria-hidden style={{ width: 1, alignSelf: "stretch", margin: `${inset}px 0`, background: "rgba(109,155,181,.55)", flexShrink: 0 }} />;
 
 function detail(note: Note) {
@@ -45,13 +43,10 @@ function NoteCard({ note, count = 1, unread, onOpen }: { note: Note; count?: num
       </span>
       <Divider inset={14} />
       <span style={{ display: "grid", gap: 3, flex: 1, minWidth: 0, padding: "16px 0" }}>
-        <span style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginBottom: 7 }}>
-          <span style={{ display: "flex", alignItems: "center", gap: 8 }}>
-            <span className="lbl" style={{ color: URGENT.has(label) ? "var(--bail)" : COBALT_TEXT, fontSize: 13, letterSpacing: 1, textTransform: "uppercase", whiteSpace: "nowrap" }}>{label}</span>
-          </span>
-          {clock && <span style={{ marginRight: to ? -36 : 0 }}><Left iso={clock.iso} done={clock.done} /></span>}
+        <span style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
+        <b className="serif" style={{ flex: 1, minWidth: 0, fontSize: 18, lineHeight: 1.15, color: unread ? "var(--ink)" : "#B9C2D9", display: "flex", alignItems: "center" }}><span>{note.title}</span>{count > 1 && <span className="num" style={{ marginLeft: 6, color: "var(--muted)" }}>×{count}</span>}{unread && <span aria-hidden style={{ display: "inline-block", width: 8, height: 8, borderRadius: "50%", background: "var(--ball)", marginLeft: 8, flexShrink: 0 }} />}</b>
+          {clock && <span style={{ marginRight: to ? -36 : 0, flexShrink: 0 }}><Left iso={clock.iso} done={clock.done} /></span>}
         </span>
-        <b className="serif" style={{ fontSize: 18, lineHeight: 1.15, color: unread ? "var(--ink)" : "#B9C2D9", display: "flex", alignItems: "center", flexWrap: "wrap" }}><span>{note.title}</span>{count > 1 && <span className="num" style={{ marginLeft: 6, color: "var(--muted)" }}>×{count}</span>}{unread && <span aria-hidden style={{ display: "inline-block", width: 8, height: 8, borderRadius: "50%", background: "var(--ball)", marginLeft: 8, flexShrink: 0 }} />}</b>
         <span style={{ fontSize: 14, lineHeight: 1.35, textWrap: "pretty" } as CSSProperties}>{detail(note)}</span>
       </span>
       {to && <Chevron />}
@@ -73,7 +68,7 @@ function Left({ iso, done }: { iso: unknown; done: string }) {
   // Live clock uses the shared countdown text style; the finished state stays plain and muted.
   return over
     ? <span className="num" style={{ color: "var(--muted)", fontSize: 13, fontWeight: 700, letterSpacing: 1, textTransform: "uppercase", whiteSpace: "nowrap" }}>{text}</span>
-    : <span className="boundary-timer" style={{ "--timer-size": "15px", textTransform: "uppercase" } as CSSProperties}>{text}</span>;
+    : <span className="boundary-timer" style={{ "--timer-size": "13px", textTransform: "uppercase" } as CSSProperties}>{text}</span>;
 }
 
 function Head({ label, count, onMarkAll }: { label: string; count?: number; onMarkAll?: () => void }) {
