@@ -1658,3 +1658,5 @@ Silver icons, solid 1px icon/text divider, uppercase tags, amber tags (`var(--ba
 - (2027-01-02, later) Unread notifications show a small red dot after the title (owner request). Floodlight reserves coral for live state only; this file was added to the colour-guard allow-list. Pending founder confirmation.
 - (2027-01-02, later) Reusable `.boundary-timer` countdown text style in `ui/kit.tsx` (Barlow Condensed 900 italic, tabular numerals, red gradient #FF8A7C/#FF6662/#FC4949, soft drop shadow, text only). Used for live clocks on notification cards. Red gradient departs from Floodlight (amber for Coins/seams, coral live-only); pending founder confirmation.
 - (2027-01-02, later) Notification eyebrow tags removed (they repeated the title). Countdown now sits on the title line at the card's right edge, 13px.
+
+- Notifications: red unread dot removed at owner request (2027-01-02); unread is now shown only by the brighter title. Its colour-guard allow-list entry was removed too.

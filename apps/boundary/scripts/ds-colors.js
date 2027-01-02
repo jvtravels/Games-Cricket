@@ -35,7 +35,6 @@ const CORAL_TOKEN_ALLOW = {
   "screens/desktop/Bid.tsx": "live auction: final-minute countdown",
   "screens/desktop/Market.tsx": "live auction row: closes within a minute",
   "screens/market/Bid.tsx": "live auction: final-minute countdown (offline prototype)",
-  "screens/notifications/NotificationsView.tsx": "unread dot on a notification title (owner request 2027-01-02; departs from live-only coral, pending founder confirmation)",
   "screens/market/Market.tsx": "live auction row: closes within a minute (offline prototype)",
 };
 
