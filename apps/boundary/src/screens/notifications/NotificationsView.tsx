@@ -76,7 +76,7 @@ function Head({ label, count, onMarkAll }: { label: string; count?: number; onMa
   return (
     <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10 }}>
       <h2 className="serif" style={{ margin: 0, fontSize: 17, whiteSpace: "nowrap", ...sectionHeading }}>{label}{count ? ` (${count})` : ""}</h2>
-      {onMarkAll && <button type="button" onClick={onMarkAll} style={{ all: "unset", cursor: "pointer", minHeight: 40, display: "flex", alignItems: "center", color: COBALT_TEXT, fontSize: 13, fontWeight: 600 }}>Mark all read</button>}
+      {onMarkAll && <button type="button" onClick={onMarkAll} style={{ all: "unset", cursor: "pointer", minHeight: 40, display: "flex", alignItems: "center", color: "#08D5EC", fontSize: 13, fontWeight: 600 }}>Mark all read</button>}
     </div>
   );
 }
