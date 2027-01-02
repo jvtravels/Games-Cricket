@@ -17,9 +17,11 @@ from app.db import make_engine
 from dev.devkeys import make_token
 
 
-def _live_fixture(eng: Engine, call: Callable[..., httpx.Response], alice: str, run: str) -> str:
+def _live_fixture(eng: Engine, call: Callable[..., httpx.Response], alice: str, run: str,
+                  playbook: bool = False) -> str:
     """Start a 4-club season with alice in it and put one of her fixtures live. Local/test only: it turns the
-    live_matches and pitch_reports flags on in THIS database; the code defaults stay off."""
+    live_matches and pitch_reports flags on in THIS database; the code defaults stay off. With `playbook`,
+    the playbooks flag is also turned on here and alice saves a default playbook before kick-off."""
     from app.domains.leagues.schedule import start_due
     from app.domains.leagues.season_run import play_due
 
@@ -33,6 +35,13 @@ def _live_fixture(eng: Engine, call: Callable[..., httpx.Response], alice: str, 
         t = make_token(f"e2e-peer-{i}-{run}")
         assert call(t, "POST", "/clubs", json={"name": f"E2E Peer {i} {run}", "city": "Pune"}).status_code == 201
         assert call(t, "POST", f"/seasons/{sid}/join").status_code == 200
+    if playbook:
+        with eng.begin() as c:
+            c.execute(text("update feature_flags set enabled=true where name='playbooks'"))
+        r = call(alice, "POST", "/club/playbooks", json={"name": "E2E house style", "rules": [
+            {"when": "powerplay", "do": "bat_attack"}, {"when": "scoring_fast", "at": 9, "do": "bowl_defend"},
+            {"when": "weak_vs_spin", "do": "bowl_spin"}, {"when": "early_wickets", "at": 3, "do": "bat_safe"}]})
+        assert r.status_code == 201, r.text
     with eng.begin() as c:
         c.execute(text("update seasons set starts_at = now() - interval '1 second' where id=:s"), {"s": sid})
     assert start_due(eng) >= 1
@@ -67,28 +76,47 @@ def main() -> None:
                        "(select id from clubs where name like :n)"), {"n": f"E2E % {run}"})
     roster = call(bob, "GET", "/club/roster").json()["players"]
     ids: list[str] = []
-    for pl, extra in ((roster[-1], {}), (roster[-2], {"buy_now_lakh": 140})):
+    used: set[str] = set()
+    extras: list[dict[str, int]] = [{}, {"buy_now_lakh": 140}]
+    # weakest first; a player whose sale would leave the squad unbalanced (ROSTER_INVALID) is skipped
+    for pl in reversed(roster):
+        if len(ids) == len(extras):
+            break
         r = call(bob, "POST", "/market/auctions",
-                 json={"player_id": pl["id"], "reserve_lakh": 100, "duration_hours": 2, **extra})
+                 json={"player_id": pl["id"], "reserve_lakh": 100, "duration_hours": 2, **extras[len(ids)]})
+        if r.status_code == 409:
+            continue
         assert r.status_code == 201, r.text
         ids.append(r.json()["id"])
-    # An incoming trade offer for alice (bob gives his third-weakest, wants alice's weakest) and an open league.
+        used.add(pl["id"])
+    assert len(ids) == len(extras), "no two sellable players in the seeded squad"
+    # An incoming trade offer for alice (bob gives his weakest player still free, wants alice's weakest) and an open league.
     a_roster = call(alice, "GET", "/club/roster").json()["players"]
-    r = call(bob, "POST", "/trades", json={"to_club_id": club_ids[f"E2E Alice {run}"], "give_player_ids": [roster[-3]["id"]],
-                                           "get_player_ids": [a_roster[-1]["id"]], "topup_lakh": 0})
-    assert r.status_code == 201, r.text
+    give = None
+    for pl in reversed(roster):
+        if pl["id"] in used:
+            continue
+        r = call(bob, "POST", "/trades", json={"to_club_id": club_ids[f"E2E Alice {run}"], "give_player_ids": [pl["id"]],
+                                               "get_player_ids": [a_roster[-1]["id"]], "topup_lakh": 0})
+        if r.status_code == 409:
+            continue
+        assert r.status_code == 201, r.text
+        give = pl
+        break
+    assert give is not None, "no tradeable player in the seeded squad"
     r = call(bob, "POST", "/leagues", json={"name": f"E2E Open League {run}", "visibility": "public", "capacity": 4,
                                             "timezone": "Asia/Kolkata", "start_minute": 1200})
     assert r.status_code in (200, 201), r.text
     seed: dict[str, object] = {"alice_token": alice, "alice_club": f"E2E Alice {run}", "bid_auction": ids[0], "buy_auction": ids[1],
-                            "trade_give": roster[-3]["name"], "league_name": f"E2E Open League {run}",
+                            "trade_give": give["name"], "league_name": f"E2E Open League {run}",
                             "bob_club_id": club_ids[f"E2E Bob {run}"]}
     if "--scouting" in sys.argv:  # THIS local/test database only; the code default stays off
         with eng.begin() as c:
             c.execute(text("update feature_flags set enabled=true where name='scouting'"))
         seed["scouting"] = True
     if "--live" in sys.argv:
-        seed["live_fixture"] = _live_fixture(eng, call, alice, run)
+        seed["live_fixture"] = _live_fixture(eng, call, alice, run, playbook="--playbook" in sys.argv)
+        seed["playbook"] = "--playbook" in sys.argv
     with open(out, "w") as f:
         json.dump(seed, f)
     print("seeded", run)

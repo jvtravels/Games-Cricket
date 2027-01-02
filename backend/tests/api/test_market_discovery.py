@@ -1,5 +1,6 @@
 """Market discovery (spec 4.2-4.8, 4.14): filters, sorting, watchlist, saved searches, notices, My bids states."""
 import uuid
+from datetime import datetime
 from typing import Any
 
 import pytest
@@ -196,7 +197,9 @@ def test_notices_leading_outbid_extended_ending_and_result(client: TestClient, m
     assert r.status_code == 200 and r.json()["extended"] is True and r.json()["leading"] is True
     assert "bid.outbid" in _inbox_kinds(a)
     out = next(i for i in client.get("/v1/inbox?limit=50", headers=auth(a.tok)).json()["items"] if i["kind"] == "bid.outbid")
-    assert out["data"]["end_at"] == r.json()["end_at"] and "max_lakh" not in out["data"]  # clock yes, maxima never
+    def _t(v: str) -> datetime:  # same instant; the API writes "Z", the outbox "+00:00"
+        return datetime.fromisoformat(v)
+    assert _t(out["data"]["end_at"]) == _t(r.json()["end_at"]) and "max_lakh" not in out["data"]  # clock yes, maxima never
     assert "auction.extended" in _inbox_kinds(a) and "auction.extended" in _inbox_kinds(w)
     assert "auction.extended" not in _inbox_kinds(b)
     # Outcome: the winner gets won, the loser and watcher get ended.

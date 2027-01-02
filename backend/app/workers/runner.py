@@ -17,8 +17,8 @@ from app.core.ratelimit import purge
 from app.db import make_engine
 from app.domains.accounts.guest_release import release_due as guest_release_due
 from app.domains.accounts.privacy import erase_auth_users, purge_due
-from app.domains.leagues.reminders import notify_soon
 from app.domains.ads.integrity import retention as ad_retention
+from app.domains.leagues.reminders import notify_soon
 from app.domains.leagues.schedule import start_due
 from app.domains.leagues.season_run import play_due
 from app.domains.leagues.service import cancel_due

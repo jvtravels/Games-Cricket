@@ -131,7 +131,7 @@ export function Welcome() {
           </button>
           </>)}
           
-          <p style={{ margin: "0 auto", textAlign: "center", fontSize: 12, lineHeight: 1.5, color: "var(--muted)" }}>By continuing, you confirm you are 13+ and agree to our<br /><span style={{ color: "#08D5EC", textDecoration: "underline" }}>Terms of Service</span> and <span style={{ color: "#08D5EC", textDecoration: "underline" }}>Privacy Policy</span>.</p>
+          <p style={{ margin: "0 auto", textAlign: "center", fontSize: 12, lineHeight: 1.5, color: "var(--muted)" }}>By continuing, you confirm you are 13+ and agree to our<br /><a href="/terms" target="_blank" rel="noopener" style={{ color: "#08D5EC", textDecoration: "underline" }}>Terms of Service</a> and <a href="/privacy" target="_blank" rel="noopener" style={{ color: "#08D5EC", textDecoration: "underline" }}>Privacy Policy</a>.</p>
           {hasGuest && <button className="btn g" disabled={busy} onClick={guest} style={{ minHeight: 44 }}>Try it as a guest first</button>}
           {hasGuest && <div style={{ fontSize: 12, color: "var(--muted)", marginTop: -6 }}>Guests can build a team and look around. Add an email later to keep it and unlock auctions, trades and leagues.</div>}
         </div>

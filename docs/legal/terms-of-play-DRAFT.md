@@ -1,5 +1,8 @@
 # Boundary Terms of Play (DRAFT for counsel review, not in force)
 
+> The text players see is `apps/boundary/src/legal/content.ts` (shown at /terms, version `legal-2027-01-02`, ADR 0012). The app keeps the minimum age at 13, with 18+ features gated; counsel to confirm.
+
+
 Operator: [company name]. Version: [x]. Effective: [date].
 
 1. **Play money only.** Purse and Coins are in-game items with no cash value. They cannot be bought, sold, converted to each other, withdrawn, or exchanged for anything outside the game. We do not offer prizes or money.

@@ -14,9 +14,11 @@ export const AdsStatus = z.object({
   mode: z.enum(["test", "live"]).optional(), eligible: z.boolean().optional(),
   ineligible_reason: z.string().nullable().optional(), ineligible_message: z.string().nullable().optional(),
   paused: z.boolean().optional(),
+  // consent-v1: personalised only for a confirmed adult who opted in; the provider must ask for non-personalised ads otherwise
+  personalized: z.boolean().optional(),
 });
 export type AdsStatus = z.infer<typeof AdsStatus>;
-export const AdOffer = z.object({ offer_id: z.string(), currency: z.enum(["purse", "coins", "scout_trip"]), amount: z.number(), expires_at: z.string(), mode: z.enum(["test", "live"]).optional() });
+export const AdOffer = z.object({ offer_id: z.string(), currency: z.enum(["purse", "coins", "scout_trip"]), amount: z.number(), expires_at: z.string(), mode: z.enum(["test", "live"]).optional(), personalized: z.boolean().optional() });
 export type AdOffer = z.infer<typeof AdOffer>;
 export type RewardCurrency = "purse" | "coins";
 // "scout_trip" unlocks one extra scouting trip a week; it grants no money (placement "scout" only).

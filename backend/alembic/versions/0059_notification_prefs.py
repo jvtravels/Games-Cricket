@@ -6,8 +6,8 @@ what the club is shown and which optional reminders are written; the outbox stay
 `fixtures.reminder_sent_at` makes the once-per-fixture reminder sweep safe to run from any number of workers."""
 from alembic import op
 
-revision = "0057"
-down_revision = "0056"
+revision = "0059"
+down_revision = "0058"
 
 SQL_UP = r"""
 create table notification_prefs (

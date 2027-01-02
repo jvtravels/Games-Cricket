@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { back, navigate } from "../../nav";
 import { accountApi } from "../../api/account";
 import { useServer } from "../../api/server";
@@ -10,14 +10,14 @@ import type { Note, Prefs } from "./model";
 export function ServerNotifications() {
   const { data, error, loading, reload } = useFetched(accountApi.inbox, []);
   const { data: serverPrefs } = useFetched(accountApi.notificationPrefs, []);
-  const [prefs, setPrefs] = useState<Prefs | null>(null);
+  const [local, setPrefs] = useState<Prefs | null>(null);
   const [prefError, setPrefError] = useState<string | null>(null);
   const [seen, setSeen] = useState<number | null>(null);
   const marked = useRef(0);
   const lastRead = data?.last_read_seq ?? 0;
   const top = data?.items[0]?.seq ?? 0;
   if (data && seen === null) setSeen(lastRead);
-  useEffect(() => { if (serverPrefs) setPrefs(serverPrefs); }, [serverPrefs]);
+  const prefs = local ?? serverPrefs ?? null; // the player's change wins over the loaded copy
   const markAll = () => {
     if (top <= 0 || marked.current >= top) return;
     marked.current = top;

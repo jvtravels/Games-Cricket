@@ -15,6 +15,7 @@ import { GuestReleaseNotice } from "../GuestReleaseNotice";
 import { RenameNotice } from "../RenameNotice";
 import { PlayNowButton } from "../league/PlayNow";
 import { CountryPrompt } from "../CountryPrompt";
+import { LegalNotice } from "../LegalNotice";
 
 export function ServerHome() {
   const me = useServer((s) => s.me);
@@ -46,6 +47,7 @@ export function ServerHome() {
       <Status error={desk ? null : error} loading={loading && !desk} what="your club" onRetry={reload} />
       {error && desk && <ErrText size={12}>Couldn&apos;t refresh: {error}</ErrText>}
       <GuestReleaseNotice notice={me?.guest_notice} />
+      {me && me.legal_accepted === false && <LegalNotice onDone={() => void reload()} />}
       {club?.rename_allowed && <RenameNotice onDone={() => void reload()} />}
       {club && !club.country && <CountryPrompt />}
       {desk && (<>
