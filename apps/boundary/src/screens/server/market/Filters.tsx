@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import type { BowlStyle, MarketCriteria } from "../../../api/client";
 import { ErrText } from "../../../ui/kit";
+import { formatMoney, moneyUnit } from "../../../money";
 
 type Sort = NonNullable<MarketCriteria["sort"]>;
 type Status = NonNullable<MarketCriteria["status"]>;
@@ -30,7 +31,7 @@ export const styleText = (p: { bat_hand: "left" | "right"; bowl_style: BowlStyle
   `${p.bat_hand === "left" ? "Left" : "Right"}-handed bat${p.bowl_style ? `, ${BOWL_LABEL[p.bowl_style].toLowerCase()}` : ""}`;
 const bowlText = (s: NonNullable<MarketCriteria["bowl_style"]>) => s === "pace" ? "any pace bowling" : s === "spin" ? "any spin bowling" : BOWL_LABEL[s].toLowerCase();
 const RANGES: [keyof MarketCriteria, keyof MarketCriteria, string, number, number][] = [
-  ["rating_min", "rating_max", "Rating", 0, 99], ["potential_min", "potential_max", "Potential", 0, 99], ["price_min", "price_max", "Price, ₹ lakh", 0, 20000],
+  ["rating_min", "rating_max", "Rating", 0, 99], ["potential_min", "potential_max", "Potential", 0, 99], ["price_min", "price_max", "Price", 0, 20000],
 ];
 
 /** Drop empty and default values so the URL, saved searches and the "active filters" count stay honest. */
@@ -54,7 +55,8 @@ export function describe(c: MarketCriteria): string {
   if (c.age_min != null || c.age_max != null) p.push(age ? age[0].toLowerCase() : `age ${c.age_min ?? 15} to ${c.age_max ?? 50}`);
   for (const [lo, hi, label] of RANGES) {
     const a = c[lo] as number | undefined, b = c[hi] as number | undefined;
-    if (a != null || b != null) p.push(`${label.split(",")[0].toLowerCase()} ${a ?? "any"} to ${b ?? "any"}`);
+    const show = (v: number | undefined) => (v == null ? "any" : lo === "price_min" ? formatMoney(v) : String(v));
+    if (a != null || b != null) p.push(`${label.split(",")[0].toLowerCase()} ${show(a)} to ${show(b)}`);
   }
   if (c.bat_hand) p.push(`${c.bat_hand}-handed batting`);
   if (c.bowl_style) p.push(bowlText(c.bowl_style));
@@ -77,6 +79,17 @@ export function Filters({ id, value, onApply, onClose }: { id: string; value: Ma
   const [d, setD] = useState<MarketCriteria>(value);
   const [skills, setSkills] = useState(SKILLS.some(([k]) => value[k] != null));
   const set = (patch: Partial<MarketCriteria>) => setD((x) => ({ ...x, ...patch }));
+  // Prices are typed in the player's money (whole lakh, or millions with one decimal), so they keep their own text.
+  const u = moneyUnit();
+  const [priceText, setPriceText] = useState<Record<string, string>>({});
+  const money = (k: keyof MarketCriteria, lo: number, hi: number) => ({
+    inputMode: u.inputMode, value: priceText[k] ?? (d[k] == null ? "" : u.text(d[k] as number)),
+    onChange: (e: { target: { value: string } }) => {
+      const t = u.clean(e.target.value);
+      setPriceText((x) => ({ ...x, [k]: t }));
+      set({ [k]: t === "" ? undefined : Math.min(hi, Math.max(lo, u.parse(t) || 0)) } as Partial<MarketCriteria>);
+    },
+  });
   const num = (k: keyof MarketCriteria, lo: number, hi: number) => ({
     inputMode: "numeric" as const, value: d[k] == null ? "" : String(d[k]),
     onChange: (e: { target: { value: string } }) => { const t = e.target.value.replace(/[^0-9]/g, ""); set({ [k]: t === "" ? undefined : Math.min(hi, Math.max(lo, Number(t))) } as Partial<MarketCriteria>); },
@@ -115,10 +128,10 @@ export function Filters({ id, value, onApply, onClose }: { id: string; value: Ma
         <div style={{ fontSize: 12, color: "var(--muted)" }}>Specialist batters and keepers have no bowling type, so a bowling filter leaves them out.</div>
       </Group>
       {RANGES.map(([lo, hi, label, min, max]) => (
-        <Group key={label} label={label}>
+        <Group key={label} label={lo === "price_min" ? `${label}, ${u.symbol} ${u.name}` : label}>
           <div className="row" style={{ gap: 8 }}>
-            <label style={{ flex: 1 }}><span className="lbl" style={{ display: "block", marginBottom: 4 }}>From</span><input aria-label={`${label.split(",")[0]}, lowest`} placeholder={String(min)} style={fieldStyle} {...num(lo, min, max)} /></label>
-            <label style={{ flex: 1 }}><span className="lbl" style={{ display: "block", marginBottom: 4 }}>To</span><input aria-label={`${label.split(",")[0]}, highest`} placeholder={String(max)} style={fieldStyle} {...num(hi, min, max)} /></label>
+            <label style={{ flex: 1 }}><span className="lbl" style={{ display: "block", marginBottom: 4 }}>From</span><input aria-label={`${label.split(",")[0]}, lowest`} placeholder={lo === "price_min" ? u.text(min) : String(min)} style={fieldStyle} {...(lo === "price_min" ? money(lo, min, max) : num(lo, min, max))} /></label>
+            <label style={{ flex: 1 }}><span className="lbl" style={{ display: "block", marginBottom: 4 }}>To</span><input aria-label={`${label.split(",")[0]}, highest`} placeholder={lo === "price_min" ? u.text(max) : String(max)} style={fieldStyle} {...(lo === "price_min" ? money(hi, min, max) : num(hi, min, max))} /></label>
           </div>
         </Group>
       ))}

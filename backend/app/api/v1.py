@@ -76,6 +76,8 @@ from app.contracts.v1 import (
     ProfileOut,
     PutLineup,
     PutTactics,
+    RegionIn,
+    RegionOut,
     ReleaseOut,
     ReleasePlayer,
     Roster,
@@ -107,6 +109,7 @@ from app.contracts.v1 import (
 from app.core.errors import ApiError, Reason
 from app.core.idempotency import raise_if_rejection, run_idempotent
 from app.core.ratelimit import hit, hit_read
+from app.core.regions import is_country, is_currency
 from app.db import lock_resources, run_in_transaction
 from app.domains.accounts.guest_release import guest_notice
 from app.domains.accounts.privacy import (
@@ -164,11 +167,12 @@ def _club(conn: Any, account_id: Any) -> ClubOut | None:
 @router.get("/me", response_model=Me)
 def me(request: Request, p: CurrentPrincipal) -> Me:
     def work(c: Any) -> Me:
-        confirmed = c.execute(text("select age_confirmed_at is not null from accounts where id=:a"),
-                              {"a": p.account_id}).scalar_one()
+        a = c.execute(text("select age_confirmed_at is not null as confirmed, country, currency from accounts "
+                           "where id=:a"), {"a": p.account_id}).one()
         n = guest_notice(c, p.account_id)
         return Me(account_id=p.account_id, status=p.status, club=_club(c, p.account_id),
-                  guest_notice=GuestNotice(**n) if n else None, age_confirmed=bool(confirmed))
+                  guest_notice=GuestNotice(**n) if n else None, age_confirmed=bool(a.confirmed),
+                  country=a.country, currency=a.currency)
     return run_in_transaction(request.app.state.engine, work)
 
 
@@ -190,6 +194,24 @@ def post_age_confirmation(body: AgeConfirmationIn, request: Request, p: CurrentP
     return run_in_transaction(request.app.state.engine, work)
 
 
+@router.put("/me/region", response_model=RegionOut)
+def put_region(body: RegionIn, request: Request, p: CurrentPrincipal) -> Any:
+    """Set the player's country and display currency (region-v1). Setting the same value twice is harmless, so no
+    Idempotency-Key is needed. Display only: it never touches the purse, the ledger or any other club."""
+    if not is_country(body.country):
+        raise ApiError(422, Reason.INVALID, "Pick a country from the list.")
+    if not is_currency(body.currency):
+        raise ApiError(422, Reason.INVALID, "Pick a currency from the list.")
+    hit(request.app.state.engine, f"write:{p.account_id}", WRITE_LIMIT, 60)
+
+    def work(c: Any) -> RegionOut:
+        c.execute(text("update accounts set country=:co, currency=:cu, version=version+1, updated_at=now() "
+                       "where id=:a and (country is distinct from :co or currency is distinct from :cu)"),
+                  {"a": p.account_id, "co": body.country, "cu": body.currency})
+        return RegionOut(country=body.country, currency=body.currency)
+    return run_in_transaction(request.app.state.engine, work)
+
+
 @router.get("/clubs/name-check", response_model=NameCheck)
 def get_name_check(request: Request, p: CurrentPrincipal, name: Annotated[str, Query(min_length=1, max_length=64)]) -> Any:
     hit(request.app.state.engine, f"name_check:{p.account_id}", NAME_CHECK_LIMIT, 60)
@@ -201,6 +223,8 @@ def post_club(body: CreateClub, request: Request, response: Response, p: Current
               idempotency_key: IdemKey = None) -> Any:
     if not idempotency_key:
         raise ApiError(422, Reason.INVALID, "Idempotency-Key header is required.")
+    if body.country is not None and not is_country(body.country):
+        raise ApiError(422, Reason.INVALID, "Pick a country from the list.")
 
     hit(request.app.state.engine, f"club_create:{p.account_id}", CLUB_CREATE_LIMIT, 3600)
 
