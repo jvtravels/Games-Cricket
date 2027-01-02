@@ -42,7 +42,7 @@ function Needs({ note, lead, onOpen }: { note: Note; lead: boolean; onOpen: (d: 
         <span className="lbl" style={{ color: COBALT_TEXT, letterSpacing: 1 }}>{labelFor(note.kind)}</span>
         <b className="serif" style={{ fontSize: 19, lineHeight: 1.15 }}>{note.title}</b>
         <span style={{ fontSize: 14 }}>{detail(note)}</span>
-        <span className="num" style={{ fontSize: 12, color: "var(--muted)" }}>{ago(note.created_at)}</span>
+        <span className="num" style={{ fontSize: 13, color: "var(--muted)" }}>{ago(note.created_at)}</span>
         {to && <span aria-hidden className="btn p" style={{ minHeight: 48, fontSize: 19, padding: "0 16px", marginTop: 6, whiteSpace: "nowrap" }}>{ctaFor(note.kind)}</span>}
       </span>
     </>
@@ -110,11 +110,11 @@ export function NotificationsView(p: ViewProps) {
   return (
     <Phone active="" noTabs bare>
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-        <button type="button" aria-label="Back" onClick={p.onBack ?? back} style={{ all: "unset", cursor: "pointer", boxSizing: "border-box", width: 40, minWidth: 40, height: 40, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", color: "var(--ink)" }}>
+        <button type="button" aria-label="Back" onClick={p.onBack ?? back} style={{ all: "unset", marginLeft: -7, cursor: "pointer", boxSizing: "border-box", width: 40, minWidth: 40, height: 40, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", color: "var(--ink)" }}>
           <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
         </button>
         <h1 className="serif" style={{ flex: 1, margin: 0, fontSize: 28, ...sectionHeading }}>Notifications</h1>
-        <button type="button" aria-label="Notification settings" aria-expanded={settings} onClick={() => setSettings((v) => !v)} style={{ all: "unset", cursor: "pointer", boxSizing: "border-box", width: 40, minWidth: 40, height: 40, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", color: settings ? COBALT_TEXT : "var(--ink)" }}><Gear /></button>
+        <button type="button" aria-label="Notification settings" aria-expanded={settings} onClick={() => setSettings((v) => !v)} style={{ all: "unset", marginRight: -8, cursor: "pointer", boxSizing: "border-box", width: 40, minWidth: 40, height: 40, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", color: settings ? COBALT_TEXT : "var(--ink)" }}><Gear /></button>
       </div>
       {settings && (
         <section aria-label="What you hear about" className="raise" style={{ padding: 12, display: "grid", gap: 8 }}>
