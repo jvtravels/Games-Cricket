@@ -4,6 +4,7 @@ import { ClubBadge } from "./ClubBadge";
 import { API_ENABLED } from "../api/client";
 import { useServer } from "../api/server";
 import { identityApi, type Identity } from "../api/identity";
+import { walletDisplay } from "../api/session";
 import { useGame, lineupIssues } from "../store";
 import { navigate } from "../nav";
 
@@ -22,8 +23,9 @@ function ServerHeader({ level1 }: { level1: boolean }) {
   const [id, setId] = useState<Identity | null>(null);
   useEffect(() => { let on = true; identityApi.get().then((i) => { if (on) setId(i); }).catch(() => {}); return () => { on = false; }; }, []);
   const name = me?.club?.name ?? "Your club";
+  const money = walletDisplay(wallet, formatPurse);
   return (
-    <AppHeader clubName={name} purse={formatPurse(wallet?.purse_available ?? 0)} coins={wallet?.coins_available ?? 0} unread={(inbox?.unread ?? 0) > 0} level1={level1} {...go}
+    <AppHeader clubName={name} purse={money.purse} coins={money.coins} unread={(inbox?.unread ?? 0) > 0} level1={level1} {...go}
       crest={<ClubBadge name={name} crest={id?.crest ?? "shield"} primary={id?.kit_primary ?? "cobalt"} secondary={id?.kit_secondary ?? "amber"} pattern={id?.kit_pattern ?? "none"} size={32} />} />
   );
 }
