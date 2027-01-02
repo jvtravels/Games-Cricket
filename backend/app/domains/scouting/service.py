@@ -35,6 +35,7 @@ from app.db import lock_resources
 from app.domains.ads import rewards as ads
 from app.domains.players.profile import BOWL_LABEL, REGIONS, _pick
 from app.domains.players.starter import ATTRS, MAX_ROSTER
+from app.domains.squad import overseas
 from app.domains.wallet.ledger import Entry, ensure_club_accounts, post, system_account
 from app.engine.v3 import engine as v3
 
@@ -307,10 +308,10 @@ def sign(conn: Connection, club_id: UUID, prospect_id: UUID) -> dict[str, Any]:
     p = row.prospect
     conn.execute(text(
         "insert into players (id,status,club_id,name,role,batting,bowling,fielding,pace_handling,spin_handling,"
-        "power,accuracy,composure,form,rating,potential,age,retire_age) values (:id,'owned',:club,:name,:role,"
-        ":batting,:bowling,:fielding,:pace_handling,:spin_handling,:power,:accuracy,:composure,:form,:rating,"
-        ":potential,:age,:retire_age)"),
-        {"id": prospect_id, "club": club_id, **{k: p[k] for k in ("name", "role", "form", "rating", "potential",
+        "power,accuracy,composure,form,rating,potential,age,retire_age,nationality) values (:id,'owned',:club,"
+        ":name,:role,:batting,:bowling,:fielding,:pace_handling,:spin_handling,:power,:accuracy,:composure,:form,"
+        ":rating,:potential,:age,:retire_age,:nat)"),
+        {"id": prospect_id, "club": club_id, "nat": overseas.club_country(conn, club_id), **{k: p[k] for k in ("name", "role", "form", "rating", "potential",
                                                                    "age", "retire_age", "composure", *ATTRS)}})
     conn.execute(text("insert into player_history (player_id,club_id,to_status,reason) "
                       "values (:p,:c,'owned','scout_sign')"), {"p": prospect_id, "c": club_id})

@@ -14,7 +14,7 @@ from uuid import UUID
 from sqlalchemy import Connection, text
 
 from app.domains.players.starter import ATTRS, MAX_ROSTER, MIN_ROSTER
-from app.domains.squad import rules
+from app.domains.squad import overseas, rules
 
 TEMPLATE = {"Opener": 2, "Anchor": 1, "Middle order": 1, "Finisher": 0, "Wicketkeeper": 1, "All-rounder": 2,
             "Fast bowler": 2, "Spinner": 2}  # the engine's default_lineup shape
@@ -58,8 +58,13 @@ def bench_cover(players: list[dict[str, Any]], xi: list[str]) -> list[dict[str, 
     return out
 
 
-def _weaknesses(players: list[dict[str, Any]], counts: dict[str, int], probs: list[str]) -> list[dict[str, str]]:
+def _weaknesses(players: list[dict[str, Any]], counts: dict[str, int], probs: list[str],
+                ov: dict[str, Any] | None = None) -> list[dict[str, str]]:
     w: list[dict[str, str]] = []
+    if ov is not None and ov["squad"] > ov["squad_cap"]:
+        w.append({"code": "overseas_over_cap", "severity": "high",
+                  "message": f"You have {ov['squad']} overseas players; squads can have {ov['squad_cap']}. You can't "
+                             "sign another overseas player until you sell or release some."})
     n = len(players)
     if probs:
         w.append({"code": "lineup_invalid", "severity": "high",
@@ -101,7 +106,13 @@ def _weaknesses(players: list[dict[str, Any]], counts: dict[str, int], probs: li
 def analysis(conn: Connection, club: UUID) -> dict[str, Any]:
     players = squad(conn, club)
     xi, bench = saved_lineup(players)
-    probs = rules.problems(players, xi, bench)
+    ov_ids = overseas.overseas_ids(conn, club)
+    probs = rules.problems(players, xi, bench, ov_ids)
+    ov = None
+    if ov_ids is not None:
+        ov = {"country": overseas.club_country(conn, club), "policy": overseas.POLICY.version,
+              "xi": overseas.count_in(xi, ov_ids), "squad": len(ov_ids), "xi_cap": overseas.POLICY.xi_cap,
+              "squad_cap": overseas.POLICY.squad_cap, "ids": sorted(ov_ids)}
     counts = {r: 0 for r in rules.ROLE_ORDER}
     in_xi = {r: 0 for r in rules.ROLE_ORDER}
     for p in players:
@@ -128,6 +139,7 @@ def analysis(conn: Connection, club: UUID) -> dict[str, Any]:
                      "fielding": avg([p["fielding"] for p in sel])},
         "lineup_valid": not probs,
         "problems": probs,
-        "weaknesses": _weaknesses(players, counts, probs),
+        "weaknesses": _weaknesses(players, counts, probs, ov),
         "bench": bench_cover(players, xi),
+        "overseas": ov,
     }
