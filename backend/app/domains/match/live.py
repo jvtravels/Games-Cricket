@@ -30,6 +30,7 @@ from app.domains.leagues.season_run import (
 from app.domains.match import conditions, policy
 from app.domains.match.snapshots import CACHE, SnapshotCache, chain_keys
 from app.domains.players.specialisations import match_codes
+from app.domains.squad import overseas
 from app.engine.registry import engine_for, new_match_version
 from app.engine.v3 import engine as v3
 from app.workers import sweep
@@ -75,6 +76,7 @@ def _build(origin: dict[str, Any], mid: str, seed: str, playoff: bool, toss_choi
     s: dict[str, Any] = eng.new_match(
         mid, copy.deepcopy(origin["home"]), copy.deepcopy(origin["away"]),
                                      seed, playoff)
+    overseas.attach(s, origin["home"], origin["away"])  # origins before overseas-v1 have no lists: no change
     # The pitch published before kick-off (origins from before pitch reports have none: the engine's own draw).
     conditions.apply_pitch(eng, s, origin.get("pitch"))
     if toss_choice is not None:
@@ -144,10 +146,10 @@ def replay(conn: Connection, fid: UUID, upto: int | None = None) -> tuple[dict[s
 def _apply(s: dict[str, Any], step: dict[str, Any], version: str = "v3") -> None:
     eng = engine_for(version)
     try:
-        eng.step_over(s, policy.with_bowling_plan(eng, s, step))
+        eng.step_over(s, policy.with_bowling_plan(eng, s, overseas.guard(eng, s, step)))
     except ValueError:
         # a stored command that became illegal falls back to the plan
-        eng.step_over(s, policy.with_bowling_plan(eng, s, {}))
+        eng.step_over(s, policy.with_bowling_plan(eng, s, overseas.guard(eng, s, {})))
 
 
 def validate(s: dict[str, Any], side: int, cmd: dict[str, Any]) -> None:
@@ -165,6 +167,9 @@ def validate(s: dict[str, Any], side: int, cmd: dict[str, Any]) -> None:
         raise ApiError(422, Reason.INVALID, "That batter cannot come in next.")
     imp = cmd.get("impact")
     if imp is not None:
+        if overseas.blocked(s, side, str(imp.get("incoming"))):
+            raise ApiError(422, Reason.INVALID, f"With {overseas.POLICY.xi_cap} overseas players in your starting "
+                                                "XI, the Impact Player must be domestic.")
         try:
             v3.impact(copy.deepcopy(s), side, imp["incoming"], imp["outgoing"])  # type: ignore[no-untyped-call]
         except (ValueError, KeyError):
@@ -317,7 +322,7 @@ def view(conn: Connection, club: UUID, fid: UUID) -> dict[str, Any]:
             out["batters"] = [nm(p) for p in inn["remaining"]]
         t = s["teams"][side]
         if not t["impact_used"] and inn["balls"] % 6 == 0:
-            out["impact"] = {"bench": [nm(p) for p in t["bench"]],
+            out["impact"] = {"bench": [nm(p) for p in t["bench"] if not overseas.blocked(s, side, p)],
                              "xi": [nm(p) for p in t["xi"] if p not in (inn["striker"], inn["non_striker"])]}
         c = conn.execute(text("select command from match_commands where fixture_id=:f and club_id=:c and "
                               "over_no=:o order by revision desc limit 1"),

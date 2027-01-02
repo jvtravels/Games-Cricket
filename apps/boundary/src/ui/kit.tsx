@@ -147,14 +147,14 @@ export const sectionHeading: CSSProperties = {
   filter: "drop-shadow(0 -0.5px 0 rgba(255,255,255,0.35)) drop-shadow(0 1px 0 rgba(3,8,24,0.85)) drop-shadow(0 1px 1px rgba(5,12,40,0.6))",
 };
 
-export function Phone({ active, title, children, noTabs, sub, wideMax = 960, header }: { header?: ReactNode; active: (typeof TABS)[number] | ""; title?: string; sub?: string; children: ReactNode; noTabs?: boolean; wideMax?: number }) {
+export function Phone({ active, title, children, noTabs, sub, wideMax = 960, header, bare }: { bare?: boolean; header?: ReactNode; active: (typeof TABS)[number] | ""; title?: string; sub?: string; children: ReactNode; noTabs?: boolean; wideMax?: number }) {
   const localCr = useGame((s) => s.cr);
   const purse = useServer((s) => s.wallet?.purse_available);
   const wide = useWide();
   const frame = useContext(FrameCtx);
   const staleAt = useStaleAt();
   const waking = useServer((s) => s.waking);
-  const auto = !wide && !header && ((!noTabs && !!active) || (noTabs && !!title));
+  const auto = !wide && !header && !bare && ((!noTabs && !!active) || (noTabs && !!title));
   const chip = API_ENABLED ? (purse === undefined ? null : <Cr v={purse >= 100 ? `₹${(purse / 100).toFixed(purse % 100 ? 2 : 0)} Cr` : `₹${purse} L`} />) : <Cr v={localCr} />;
   return (
     <Bp className="appphone" style={{ width: "100%", maxWidth: wide ? undefined : 480, height: frame ? frame.h : "calc(100dvh / var(--zoom, 1))", margin: "0 auto", display: "flex", flexDirection: "column", overflow: "hidden", position: "relative" }}>
@@ -164,7 +164,7 @@ export function Phone({ active, title, children, noTabs, sub, wideMax = 960, hea
         <div style={{ width: "100%", maxWidth: wide ? wideMax : undefined, margin: "0 auto", boxSizing: "border-box" }}>
           <div className="row" style={{ padding: wide ? "24px 24px 8px" : auto ? "14px 20px 0" : "calc(env(safe-area-inset-top) + 16px) 20px 8px", justifyContent: "space-between" }}>
             <div><h1 className="serif" style={{ fontSize: 26, margin: 0, ...sectionHeading }}>{title}</h1>{sub && <div style={{ fontSize: 13, color: "var(--muted)" }}>{sub}</div>}</div>
-            {!wide && !auto && !header && <div className="row" style={{ gap: 6 }}>{chip}</div>}
+            {!wide && !auto && !header && !bare && <div className="row" style={{ gap: 6 }}>{chip}</div>}
           </div>
         </div>
       )}

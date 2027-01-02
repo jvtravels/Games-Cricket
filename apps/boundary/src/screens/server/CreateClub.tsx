@@ -7,6 +7,8 @@ import { useServer } from "../../api/server";
 import { CITIES, matchCities } from "../../data/cities";
 import { checkName, tidy as tidyText } from "../../validate";
 import { GuestReleaseNotice } from "./GuestReleaseNotice";
+import { CountryPicker } from "../../ui/CountryPicker";
+import { countryName, OVERSEAS_SQUAD_CAP, OVERSEAS_XI_CAP } from "../../ui/overseas";
 
 const input = { height: 54, borderRadius: 6, padding: "0 14px", fontSize: 17, fontWeight: 600, background: "var(--card)", color: "var(--text)", border: "1px solid var(--line)", width: "100%", boxSizing: "border-box" as const, outline: "none" };
 
@@ -17,7 +19,7 @@ type Answer = { key: string; state: "done" | "unsure"; result?: NameCheck };
 export function CreateClub() {
   const createClub = useServer((s) => s.createClub);
   const notice = useServer((s) => s.me?.guest_notice);
-  const [name, setName] = useState(""); const [city, setCity] = useState("");
+  const [name, setName] = useState(""); const [city, setCity] = useState(""); const [country, setCountry] = useState<string | null>(null); const [noCountries, setNoCountries] = useState(false);
   const [busy, setBusy] = useState(false); const [err, setErr] = useState("");
   const [answer, setAnswer] = useState<Answer | null>(null);
   const [cityOpen, setCityOpen] = useState(false);
@@ -48,13 +50,13 @@ export function CreateClub() {
   const cityTidy = picked ?? tidyText(city);
   const cityOk = picked !== null;
   const nameOk = tidy.length >= 2 && !localBad && (check.state === "unsure" || (check.state === "done" && check.result?.available === true));
-  const ok = nameOk && cityOk;
+  const ok = nameOk && cityOk && (country !== null || noCountries);
   const matches = matchCities(city);
 
   const submit = async () => {
     if (!ok || busy) return;
     setBusy(true); setErr("");
-    const e = await createClub(tidy, cityTidy); setBusy(false);
+    const e = await createClub(tidy, cityTidy, country); setBusy(false);
     if (e) { setErr(e); setConfirming(false); setNonce((n) => n + 1); } else navigate("s04");
   };
 
@@ -94,6 +96,8 @@ export function CreateClub() {
         )}
       </div>
       <FieldNote id="city-note" role="status" problem={cityBad ? "Pick a city from the list." : null} hint="Club name: 2 to 32 characters. Home city: pick from the list." style={{ fontSize: 12 }} />
+      <CountryPicker value={country} onPick={(c) => { setErr(""); setCountry(c); }} onMissing={() => setNoCountries(true)} />
+      {!noCountries && <div style={{ fontSize: 12, color: "var(--muted)" }}>Players from other countries are overseas: at most {OVERSEAS_XI_CAP} in your starting XI and {OVERSEAS_SQUAD_CAP} in your squad.</div>}
       {err && !confirming && <ErrText size={14}>{err}</ErrText>}
       <div style={{ flex: 1 }} />
       <button className="btn p" disabled={busy || !ok} onClick={() => setConfirming(true)} style={{ minHeight: 56, fontSize: 17, opacity: busy || !ok ? 0.6 : 1 }}>Continue</button>
@@ -102,7 +106,8 @@ export function CreateClub() {
           <div className="raise" style={{ padding: 18, display: "grid", gap: 12, borderRadius: "6px 6px 0 0" }}>
             <div className="serif" style={{ fontSize: 24, fontWeight: 800 }}>Create {tidy}?</div>
             <div style={{ fontSize: 15 }}>Home city: <b>{cityTidy}</b></div>
-            <div style={{ fontSize: 14, color: "var(--muted)" }}>The name and city are permanent. Other players will see them, and every result stays attached to this club.</div>
+            {country && <div style={{ fontSize: 15 }}>Home country: <b>{countryName(country)}</b></div>}
+            <div style={{ fontSize: 14, color: "var(--muted)" }}>The name, city and country are permanent. Other players will see them, and every result stays attached to this club.</div>
             {err && <ErrText size={14}>{err}</ErrText>}
             <button className="btn p" disabled={busy} onClick={submit} style={{ minHeight: 54, fontSize: 16 }}>{busy ? "Creating…" : "Yes, create my club"}</button>
             <button className="btn g" disabled={busy} onClick={() => setConfirming(false)} style={{ minHeight: 44 }}>Go back and edit</button>

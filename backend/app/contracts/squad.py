@@ -61,6 +61,17 @@ class Cover(Strict):
     drop: int | None
 
 
+class OverseasCount(Strict):
+    """Overseas players (policy overseas-v1). Null on the analysis while the club has no country."""
+    country: str
+    policy: str
+    xi: int
+    squad: int
+    xi_cap: int
+    squad_cap: int
+    ids: list[UUID]
+
+
 class SquadAnalysis(Strict):
     capacity: Capacity
     roles: list[RoleCount]
@@ -70,6 +81,7 @@ class SquadAnalysis(Strict):
     problems: list[str]
     weaknesses: list[Weakness]
     bench: list[Cover]
+    overseas: OverseasCount | None = None
 
 
 class PresetLeague(Strict):

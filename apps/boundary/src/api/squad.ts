@@ -14,6 +14,8 @@ const Analysis = z.object({
   groups: z.object({ batting: z.number(), keeping: z.number(), all_rounder: z.number(), bowling: z.number() }),
   strength: z.object({ squad_rating: z.number().nullable(), xi_rating: z.number().nullable(), batting: z.number().nullable(), bowling: z.number().nullable(), fielding: z.number().nullable() }),
   lineup_valid: z.boolean(), problems: z.array(z.string()), weaknesses: z.array(Weakness), bench: z.array(Cover),
+  // Overseas rule (overseas-v1): null until the club picks a home country; optional for older API builds.
+  overseas: z.object({ country: z.string(), policy: z.string(), xi: z.number(), squad: z.number(), xi_cap: z.number(), squad_cap: z.number(), ids: z.array(z.string()) }).nullable().optional(),
 });
 // No recommended XI or form advice (founder decision 2027-01-01: make the game competitive, not easy). Extra
 // fields from an older API are ignored by zod.

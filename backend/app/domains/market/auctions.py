@@ -14,6 +14,7 @@ from app.core.money import min_increment
 from app.db import lock_resources
 from app.domains.players.specialisations import with_specialisations
 from app.domains.players.starter import MAX_ROSTER, roster_legal_without
+from app.domains.squad import overseas
 from app.domains.wallet.ledger import Entry, balance, ensure_club_accounts, post
 from app.workers.queue import enqueue, outbox_add
 
@@ -205,6 +206,7 @@ def place_bid(conn: Connection, club_id: UUID, auction_id: UUID, max_lakh: int,
                                 {"c": club_id, "a": auction_id}).scalar_one()
         if owned + reserved + 1 > MAX_ROSTER:
             raise ApiError(409, Reason.NO_SLOT, "Your squad is full (22 including leading bids).")
+        overseas.check_bid(conn, club_id, auction_id, a0.player_id)
 
     seq = conn.execute(text("select nextval('bid_seq')")).scalar_one()
     conn.execute(text(
@@ -281,7 +283,7 @@ select a.id, a.status, a.kind, a.reserve_lakh, a.current_price_lakh, a.end_at, a
        a.revision, a.buy_now_lakh, a.seller_club_id, a.leading_club_id, now() as server_time,
        p.id as pid, p.name, p.role, p.age, p.rating, p.potential, p.batting, p.bowling, p.fielding,
        p.pace_handling, p.spin_handling, p.power, p.accuracy, p.composure, p.bat_hand, p.bowl_style,
-       sc.name as seller_name, bm.max_lakh as my_max, a.created_at as listed_at,
+       p.nationality, sc.name as seller_name, bm.max_lakh as my_max, a.created_at as listed_at,
        (w.club_id is not null) as watched, (now() >= a.end_at) as past_end
 from auctions a join players p on p.id = a.player_id
 left join clubs sc on sc.id = a.seller_club_id
@@ -325,7 +327,8 @@ def _project(r: Any, me: UUID) -> dict[str, Any]:
             "potential": r.potential, "batting": r.batting, "bowling": r.bowling,
             "fielding": r.fielding, "pace_handling": r.pace_handling,
             "spin_handling": r.spin_handling, "power": r.power, "accuracy": r.accuracy,
-            "composure": r.composure, "bat_hand": r.bat_hand, "bowl_style": r.bowl_style}),
+            "composure": r.composure, "bat_hand": r.bat_hand, "bowl_style": r.bowl_style,
+            "nationality": r.nationality}),
     }
 
 

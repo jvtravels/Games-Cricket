@@ -9,6 +9,7 @@ from uuid import UUID
 
 from sqlalchemy import Connection, text
 
+from app.domains.squad import overseas
 from app.engine.v3 import engine as v3
 
 ATTRS = ("batting", "bowling", "fielding", "pace_handling", "spin_handling", "power", "accuracy",
@@ -44,27 +45,30 @@ def unique_names(players: list[dict[str, Any]], seed: int) -> list[dict[str, Any
     return players
 
 
-def create_starter_roster(conn: Connection, club_id: UUID) -> None:
+def create_starter_roster(conn: Connection, club_id: UUID, country: str | None = None) -> None:
     seed = secrets.randbits(63)
     conn.execute(text("insert into club_secrets (club_id, starter_seed) values (:c,:s)"),
                  {"c": club_id, "s": seed})
     players = unique_names(generate(club_id, seed), seed)
+    nat = overseas.starter_nationalities(conn, players, country, seed) if country else {}
     engine_to_db: dict[str, UUID] = {}
     for p in players:
         pid = conn.execute(
             text("insert into players (club_id,name,role,batting,bowling,fielding,pace_handling,"
                  "spin_handling,power,accuracy,composure,form,rating,potential,age,retire_age,"
-                 "starter_lock_until) values (:c,:name,:role,:batting,:bowling,:fielding,"
+                 "starter_lock_until,nationality) values (:c,:name,:role,:batting,:bowling,:fielding,"
                  ":pace_handling,:spin_handling,:power,:accuracy,:composure,:form,:rating,"
-                 ":potential,:age,:retire_age, now() + make_interval(days => :lock)) returning id"),
-            {"c": club_id, "lock": STARTER_LOCK_DAYS,
+                 ":potential,:age,:retire_age, now() + make_interval(days => :lock),:nat) returning id"),
+            {"c": club_id, "lock": STARTER_LOCK_DAYS, "nat": nat.get(p["id"]),
              **{k: p[k] for k in ("name", "role", "form", "rating", "potential", "age", "retire_age",
                                   *ATTRS)}},
         ).scalar_one()
         engine_to_db[p["id"]] = pid
         conn.execute(text("insert into player_history (player_id,club_id,to_status,reason,to_club_id) "
                           "values (:p,:c,'owned','starter',:c)"), {"p": pid, "c": club_id})
-    xi, bench = v3.default_lineup(players)  # type: ignore[no-untyped-call]
+    ov = {p["id"] for p in players if nat.get(p["id"], country) != country} if country else None
+    picked = overseas.best_lineup(players, ov)
+    xi, bench = picked if picked is not None else v3.default_lineup(players)  # type: ignore[no-untyped-call]
     for kind, ids in (("XI", xi), ("bench", bench)):
         for i, eid in enumerate(ids, start=1):
             conn.execute(text("insert into lineup_members (club_id,player_id,kind,ordinal) "
@@ -86,7 +90,7 @@ def set_lineup(conn: Connection, club_id: UUID, xi: list[UUID], bench: list[UUID
     from app.domains.squad.rules import problems
 
     roster = roster_for_engine(conn, club_id)
-    probs = problems(roster, [str(i) for i in xi], [str(i) for i in bench])
+    probs = problems(roster, [str(i) for i in xi], [str(i) for i in bench], overseas.overseas_ids(conn, club_id))
     if probs:  # empty exactly when the frozen engine's valid_xi accepts the selection
         raise ApiError(422, Reason.INVALID, " ".join(probs), details={"problems": probs})
     conn.execute(text("delete from lineup_members where club_id=:c"), {"c": club_id})
@@ -102,9 +106,16 @@ MAX_ROSTER = 22
 
 def roster_legal_without(conn: Connection, club_id: UUID, exclude: set[str]) -> bool:
     """True if the owned players left after removing `exclude` still make a legal squad:
-    at least 16, and the frozen engine can build a valid XI + 5 bench from them."""
+    at least 16, and the frozen engine can build a valid XI + 5 bench from them (at most 4 overseas in the XI
+    when the club has a country)."""
     rest = [p for p in roster_for_engine(conn, club_id) if p["id"] not in exclude]
     if len(rest) < MIN_ROSTER:
         return False
-    xi, bench = v3.default_lineup(rest)  # type: ignore[no-untyped-call]
-    return bool(v3.valid_xi(rest, xi, bench))  # type: ignore[no-untyped-call]
+    return overseas.best_lineup(rest, overseas.overseas_ids(conn, club_id)) is not None
+
+
+def best_lineup_for(conn: Connection, club_id: UUID) -> tuple[list[str], list[str]]:
+    """The engine's best legal XI + bench for the owned squad, respecting the overseas rule when it applies."""
+    roster = roster_for_engine(conn, club_id)
+    picked = overseas.best_lineup(roster, overseas.overseas_ids(conn, club_id))
+    return picked if picked is not None else v3.default_lineup(roster)  # type: ignore[no-untyped-call]

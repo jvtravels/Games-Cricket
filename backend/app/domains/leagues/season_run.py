@@ -21,6 +21,7 @@ from app.domains.leagues.schedule import _place, matchdays
 from app.domains.match import conditions, policy
 from app.domains.opposition import splits
 from app.domains.players import career, form
+from app.domains.squad import overseas
 from app.domains.wallet.ledger import Entry, ensure_club_accounts, post, system_account
 from app.engine.registry import engine_for, new_match_version
 from app.workers import sweep
@@ -47,6 +48,9 @@ def _team(conn: Connection, club: UUID, season_id: UUID | None = None) -> dict[s
         return None
     xi, bench = lineup_for_match(conn, club, season_id, players)
     team: dict[str, Any] = {"id": str(club), "name": name, "players": players, "xi": xi, "bench": bench}
+    ov = overseas.origin_info(conn, club)
+    if ov is not None:  # stored in the origin (live) so the Impact rule replays exactly; the engine ignores it
+        team["overseas"] = ov
     if form.effects_enabled(conn):
         # Off by default (founder approval). Bounded nudge to batting/bowling, fixed here before kick-off,
         # so a live match stores these numbers in its origin and replays exactly. Flag off: no change at all.
@@ -124,6 +128,7 @@ def play_fixture(conn: Connection, fixture_id: UUID) -> str:
         eng = engine_for(version)
         try:
             s = eng.new_match(str(fixture_id), home, away, seed, playoff)
+            overseas.attach(s, home, away)
             conditions.apply_pitch(eng, s, f["pitch"])  # the published pitch; None keeps the engine's own draw
             for side, club in enumerate((f["home_club_id"], f["away_club_id"])):
                 s["teams"][side]["plan"].update(plan_for_engine(conn, club))  # saved bat/bowl plans

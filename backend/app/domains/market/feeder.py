@@ -19,6 +19,7 @@ from sqlalchemy import Connection, text
 from app.db import lock_resources
 from app.domains.players.starter import ATTRS, MAX_ROSTER
 from app.domains.players.training import current_week
+from app.domains.squad import overseas
 from app.engine.v3 import engine as v3
 from app.workers.queue import Job, enqueue
 
@@ -75,10 +76,11 @@ def _take_player(conn: Connection, role: str) -> UUID:
     p = v3.make_player(f"sys-{secrets.token_hex(8)}", role, seed)  # type: ignore[no-untyped-call]
     new = conn.execute(text(
         "insert into players (status,name,role,batting,bowling,fielding,pace_handling,spin_handling,"
-        "power,accuracy,composure,form,rating,potential,age,retire_age) values ('system_pool',:name,"
+        "power,accuracy,composure,form,rating,potential,age,retire_age,nationality) values ('system_pool',:name,"
         ":role,:batting,:bowling,:fielding,:pace_handling,:spin_handling,:power,:accuracy,:composure,"
-        ":form,:rating,:potential,:age,:retire_age) returning id"),
-        {k: p[k] for k in ("name", "role", "form", "rating", "potential", "age", "retire_age", *ATTRS)}
+        ":form,:rating,:potential,:age,:retire_age,:nat) returning id"),
+        {"nat": overseas.pool_nationality(conn, secrets.randbelow(2**53) / 2**53),
+         **{k: p[k] for k in ("name", "role", "form", "rating", "potential", "age", "retire_age", *ATTRS)}}
     ).scalar_one()
     conn.execute(text("insert into player_history (player_id,club_id,to_status,reason) "
                       "values (:p,null,'system_pool','system_mint')"), {"p": new})

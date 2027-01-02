@@ -22,6 +22,7 @@ from app.domains.market.settlement import _recompute_lineup
 from app.domains.players.calendar import AGING, sql_params, year_sql
 from app.domains.players.development import record_ageing
 from app.domains.players.starter import ATTRS, MAX_ROSTER, roster_legal_without
+from app.domains.squad import overseas
 from app.engine.v3 import engine as v3
 from app.workers import sweep
 
@@ -43,10 +44,10 @@ def _add_cover(conn: Connection, club: UUID, role: str) -> None:
     p = v3.make_player(f"cover-{secrets.token_hex(8)}", role, secrets.randbits(63))  # type: ignore[no-untyped-call]
     pid = conn.execute(text(
         "insert into players (club_id,name,role,batting,bowling,fielding,pace_handling,spin_handling,"
-        "power,accuracy,composure,form,rating,potential,age,retire_age,nontradable) values (:c,:name,"
+        "power,accuracy,composure,form,rating,potential,age,retire_age,nontradable,nationality) values (:c,:name,"
         ":role,:batting,:bowling,:fielding,:pace_handling,:spin_handling,:power,:accuracy,:composure,"
-        ":form,:rating,:potential,:age,:retire_age,true) returning id"),
-        {"c": club, **{k: p[k] for k in ("name", "role", "form", "rating", "potential", "age",
+        ":form,:rating,:potential,:age,:retire_age,true,:nat) returning id"),
+        {"c": club, "nat": overseas.club_country(conn, club), **{k: p[k] for k in ("name", "role", "form", "rating", "potential", "age",
                                          "retire_age", *ATTRS)}}).scalar_one()
     conn.execute(text("insert into player_history (player_id,club_id,to_status,reason,to_club_id) "
                       "values (:p,:c,'owned','academy_cover',:c)"), {"p": pid, "c": club})
