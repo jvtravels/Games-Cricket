@@ -68,14 +68,16 @@ def _reset_flags(engine: Engine):  # type: ignore[no-untyped-def]
 # ---- the name filter ---------------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("bad", ["Fuuuuck XI", "Sh1t Kings", "sh!!!tt Strikers", "B.i.t.c.h Royals", "Nazi Riders",
-                                 "Behenchod XI", "Dick Royals"])
+                                 "Behenchod XI", "Dick Royals", "T1ts XI"])
 def test_filter_catches_stretched_and_disguised_words(bad: str) -> None:
     with pytest.raises(ApiError):
         check_name(bad, "name")
 
 
 @pytest.mark.parametrize("ok", ["Dickens Royals", "Peacocks XI", "Kolkata Knights", "Nigel United", "Passion Hitters",
-                                "Classic Hitters", "Bass Kings", "Assam Tigers"])
+                                "Classic Hitters", "Bass Kings", "Assam Tigers",
+                                # digits alone are not a word: "7175" must not read as a short blocked word
+                                "Club 671759660235", "Club 717584443093", "Kings 7175"])
 def test_filter_leaves_ordinary_names_alone(ok: str) -> None:
     check_name(ok, "name")
 

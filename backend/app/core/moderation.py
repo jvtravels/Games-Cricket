@@ -27,10 +27,20 @@ _WORD_ONLY = {"ipl", "icc", "wpl", "bbl", "psl", "cpl", "csk", "rcb", "kkr", "ls
               "official", "admin", "support", "bcci", "dick", "cock", "fag", "tits", "lund"}
 
 
-def _fold(value: str) -> str:
+def _plain(value: str) -> str:
     s = unicodedata.normalize("NFKD", value)
-    s = "".join(ch for ch in s if not unicodedata.combining(ch))
-    return s.casefold().translate(_LEET)
+    return "".join(ch for ch in s if not unicodedata.combining(ch)).casefold()
+
+
+def _fold(value: str) -> str:
+    return _plain(value).translate(_LEET)
+
+
+def _words(plain: str) -> list[str]:
+    # A token made only of digits and symbols is not a word: "Club 671759660235" must not read "7175" as "tits".
+    # A token with at least one real letter is folded as usual, so "T1ts" still counts.
+    return [w for tok in re.findall(r"[a-z0-9@$!|]+", plain) if re.search(r"[a-z]", tok)
+            for w in re.findall(r"[a-z]+", tok.translate(_LEET))]
 
 
 _TERMS = [(t, re.compile("".join(f"{re.escape(ch)}+" for ch in t))) for t in (*_IMPERSONATION, *_REAL_BRANDS,
@@ -38,12 +48,15 @@ _TERMS = [(t, re.compile("".join(f"{re.escape(ch)}+" for ch in t))) for t in (*_
 
 
 def check_name(value: str, field: str) -> None:
-    folded = _fold(value)
-    words = re.findall(r"[a-z]+", folded)
+    plain = _plain(value)
+    folded = plain.translate(_LEET)
+    words = _words(plain)
     squashed = re.sub(r"[^a-z]", "", folded)
+    has_letter = re.search(r"[a-z]", plain) is not None
     for term, stretched in _TERMS:
         if term in _WORD_ONLY:
-            hit = any(stretched.fullmatch(w) for w in words) or stretched.fullmatch(squashed) is not None
+            hit = any(stretched.fullmatch(w) for w in words) or (
+                has_letter and stretched.fullmatch(squashed) is not None)
         else:
             hit = stretched.search(squashed) is not None
         if hit:
