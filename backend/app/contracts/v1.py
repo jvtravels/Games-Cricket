@@ -551,6 +551,7 @@ class LivePlayer(Strict):
     id: str
     name: str
     overs_left: int | None = None
+    part_time: bool = False  # engine v8: a batter who may bowl (not one of the XI's five frontline bowlers)
     specialisations: list[SpecialisationCode] = []
 
 
@@ -632,11 +633,24 @@ class ScoreInnings(Strict):
     bowlers: list[ScoreBowler]
 
 
+class ScoreSuperOver(Strict):
+    """One side's over in a Super Over round (engine v8 records every ball; older engines only the totals)."""
+    round: int
+    batting_club_id: UUID
+    runs: int
+    wickets: int
+    balls: int
+    bowler: str | None
+    batters: list[str]
+    outcomes: list[Any]
+
+
 class Scorecard(Strict):
     fixture_id: UUID
     winner_club_id: UUID | None
     reason: str | None
     innings: list[ScoreInnings]
+    super_overs: list[ScoreSuperOver] = []
 
 
 class LiveView(Strict):
@@ -657,6 +671,7 @@ class LiveView(Strict):
     winner_club_id: UUID | None = None
     reason: str | None = None
     super_overs: int = 0
+    impact_player: bool = True  # False when the competition plays without the Impact Player rule (engine v8)
 
 
 class GrantStatus(Strict):
