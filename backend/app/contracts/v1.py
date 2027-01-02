@@ -1682,3 +1682,246 @@ class PlayerProfileOut(Strict):
     training: ProfileTraining | None
     specialisations: list[ProfileSpecialisation] | None  # None where the attribute sheet is hidden
     specialisation_note: str
+
+
+# --- Post-match analysis (spec 18, policy analysis-v1). Facts only; the viewer's own tactics only. ---
+
+class MatchHistoryItem(CalendarItem):
+    analysis: Literal["full", "totals", "none"]
+
+
+class AnBatter(Strict):
+    id: str
+    name: str
+    runs: int
+    balls: int
+    fours: int
+    sixes: int
+    strike_rate: float | None
+    out: bool
+    dismissal: str | None
+    bowler: str | None
+
+
+class AnBowler(Strict):
+    id: str
+    name: str
+    balls: int
+    overs: str
+    runs: int
+    wickets: int
+    economy: float | None
+    dots: int | None
+    wides: int | None
+    no_balls: int | None
+
+
+class AnExtras(Strict):
+    wides: int
+    no_balls: int
+    byes: int
+    leg_byes: int
+
+
+class AnPhase(Strict):
+    phase: Literal["powerplay", "middle", "death"]
+    runs: int
+    wickets: int
+    balls: int
+    boundaries: int
+    dots: int
+    run_rate: float | None
+
+
+class AnWicket(Strict):
+    wicket: int
+    runs: int
+    over: str
+    player: str
+    dismissal: str
+    bowler: str | None
+    phase: str
+    needed: int | None = None
+    balls_left: int | None = None
+
+
+class AnPartnership(Strict):
+    wicket: int
+    batters: list[str]
+    runs: int
+    balls: int
+    unbroken: bool
+
+
+class AnOver(Strict):
+    over: int
+    bowler: str
+    runs: int
+    wickets: int
+    total: int
+    total_wickets: int
+    run_rate: float | None
+    required_rate: float | None
+
+
+class AnInnings(Strict):
+    batting_club_id: UUID
+    runs: int
+    wickets: int
+    balls: int
+    overs: str
+    run_rate: float | None
+    target: int | None
+    extras: int
+    extras_detail: AnExtras | None
+    batters: list[AnBatter]
+    did_not_bat: list[str]
+    bowlers: list[AnBowler]
+    phases: list[AnPhase]
+    fall_of_wickets: list[AnWicket]
+    partnerships: list[AnPartnership]
+    progression: list[AnOver]
+
+
+class AnTurningPoint(Strict):
+    innings: int
+    over: int
+    batting: str
+    batting_club_id: UUID
+    bowler: str
+    runs: int
+    wickets: int
+    score: str
+    required_before: float | None
+    required_after: float | None
+
+
+class AnTacticOver(Strict):
+    innings: int
+    over: int
+    role: Literal["bat", "bowl"]
+    intent: str
+    bowler: str | None
+    runs: int
+    wickets: int
+
+
+class AnIntentGroup(Strict):
+    role: Literal["bat", "bowl"]
+    intent: str
+    overs: int
+    runs: int
+    wickets: int
+    runs_per_over: float
+
+
+class AnImpact(Strict):
+    incoming: str | None
+    outgoing: str | None
+
+
+class AnTactics(Strict):
+    """The viewer's own instructions as they were in effect, over by over. Never the opponent's."""
+    overs: list[AnTacticOver]
+    by_intent: list[AnIntentGroup]
+    impact: list[AnImpact]
+    playbook_actions: int
+
+
+class AnRecord(Strict):
+    matches: int
+    runs_per_innings: float | None
+    strike_rate: float | None
+    wickets_per_match: float
+    economy: float | None
+
+
+class AnPlayer(Strict):
+    id: str
+    name: str
+    role: str | None
+    batted: bool
+    runs: int
+    balls: int
+    strike_rate: float | None
+    out: bool
+    bowl_balls: int
+    bowl_overs: str
+    bowl_runs: int
+    wickets: int
+    economy: float | None
+    impact_score: int
+    potm: bool
+    before: AnRecord | None
+
+
+class AnEdge(Strict):
+    phase: str
+    you: dict[str, int]
+    them: dict[str, int]
+    run_margin: int
+    wicket_margin: int
+
+
+class AnTopBatter(Strict):
+    id: str
+    name: str
+    runs: int
+    balls: int
+
+
+class AnTopBowler(Strict):
+    id: str
+    name: str
+    wickets: int
+    runs: int
+    overs: str
+
+
+class AnDecisive(Strict):
+    club_id: UUID
+    name: str
+    top_batter: AnTopBatter | None
+    top_bowler: AnTopBowler | None
+
+
+class AnPotm(Strict):
+    id: str
+    name: str
+    club_id: UUID
+    score: int
+    rubric: str
+    rule: str
+
+
+class AnScore(Strict):
+    club_id: UUID
+    name: str
+    score: str
+    overs: str
+
+
+class AnSummary(Strict):
+    winner_club_id: UUID | None
+    outcome: str
+    result: str | None
+    scores: list[AnScore]
+    decisive: list[AnDecisive]
+    player_of_the_match: AnPotm | None
+
+
+class MatchAnalysis(Strict):
+    fixture_id: UUID
+    policy: str
+    detail: Literal["full", "totals"]
+    home_club_id: UUID
+    away_club_id: UUID
+    home_name: str
+    away_name: str
+    summary: AnSummary
+    innings: list[AnInnings]
+    turning_points: list[AnTurningPoint]
+    turning_rule: str
+    tactics: AnTactics
+    players: list[AnPlayer]
+    phase_edges: list[AnEdge]

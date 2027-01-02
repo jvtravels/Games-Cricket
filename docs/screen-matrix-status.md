@@ -54,3 +54,5 @@ Wired = mapped to a server-backed screen in API mode (from the screen registry; 
 | 50 | Missing | Not built: staff operations (MFA/role check, audit) |
 | 54 | Wired |  |
 | 55 | Wired |  |
+| mx | Real | Spec 18 match analysis (`GET /v1/fixtures/{id}/analysis`, analysis-v1, read-only). Browser-checked locally 2027-01-02; not deployed |
+| mh | Real | Spec 18 match history (`GET /v1/me/matches`, cursor). Browser-checked locally 2027-01-02; not deployed |

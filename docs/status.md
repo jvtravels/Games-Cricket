@@ -1970,3 +1970,29 @@ Branch `feat/live-match-experience`, PR #51. No migration, no engine or gameplay
   - The template commentary can repeat.
   - The new screens need the Render API redeployed (`autoDeploy: false`).
 - Rollback: revert PR #51 (no data or schema change).
+
+
+## Match intelligence, spec 18 (2027-01-02)
+
+Branch `feat/match-intelligence` from the base at 337ceef. Founder spec 18 "Match Intelligence and post-match analysis" (P0). Read-only: no migration, no flag, no engine change, and no change to any stored match.
+- Backend: `GET /v1/fixtures/{id}/analysis` (policy `analysis-v1`, `backend/app/domains/match/analysis.py`). Only the two clubs in the fixture can read it (404 for anyone else) and only after the match is finished (409 before). It replays the stored origin through the engine that played the match, so every figure matches the stored result. Matches without an origin (before v8) fall back to stored totals with `detail: "totals"`. Returns:
+  - summary with player of the match (awards-v1);
+  - batting and bowling cards with extras;
+  - phases, progression with run rate and required rate;
+  - fall of wickets with chase context, and partnerships;
+  - turning points (15+ runs or 2+ wickets in an over, top 6, in match order);
+  - your own instructions only, and your own players with an impact score and their prior record.
+  No seed, origin or opponent instructions leave the server.
+- `GET /v1/me/matches?limit&before`: the club's finished matches, newest first, keyset cursor on `scheduled_at`.
+- Web: new `mx` (analysis, four tabs: Summary, Scorecard, Charts, Your side) and `mh` (match history) screens. Links from result, scorecard (not for a no contest), club history and the leagues hub. Both reads are cached for offline reading. The Charts tab has a worm, a manhattan and run rate, all drawn in SVG with screen reader labels.
+- Spec rows: 1 to 13 and 15 built. Row 14 "Recommended next actions" conflicts with the founder decision of 2027-01-01 (no advice anywhere). It is built as facts plus neutral links (tactics, squad) only, and waits for a founder decision. Row 13 "Strengths and weaknesses" is shown as facts (phase edges), not advice.
+- Evidence (executed 2027-01-02):
+  - backend `tests/api/test_match_analysis.py` 5 passed; related match and fixture suites 33 passed; ruff and mypy clean;
+  - `packages/contracts/openapi.json` regenerated, `scripts/export_openapi.py --check` OK;
+  - web `tsc --noEmit` exit 0, eslint 0 errors on the new files, colour check passed, unit 80 passed (5 new in `unit/analysis.spec.ts`);
+  - local smoke run, then a browser check at 390 px against a local API (throwaway database): history chips, hero, all four tabs with no overflow, batting card runs reconcile (220 + 7 extras = 227), charts readable, "Your side" tables reconcile.
+  - full backend suite on this branch: 1029 passed, 2 skipped, 0 failed (17m25s; the known flaky `test_release_directory.py::test_release_rules` deselected).
+- Changed files: backend/app/domains/match/analysis.py (new), backend/app/api/v1.py, backend/app/contracts/v1.py, backend/tests/api/test_match_analysis.py (new), packages/contracts/openapi.json, apps/boundary/src/api/client.ts, apps/boundary/src/api/offline.ts, apps/boundary/src/registry.ts, apps/boundary/src/screens/server/league/Analysis.tsx (new), apps/boundary/src/screens/server/league/index.ts, apps/boundary/src/screens/server/league/Match.tsx, apps/boundary/src/screens/server/league/League.tsx, apps/boundary/src/screens/server/ClubHistory.tsx, apps/boundary/unit/analysis.spec.ts (new), apps/boundary/unit/fixtures/analysis-v1.json (new), docs/SCREEN_MATRIX.md, docs/screen-matrix-status.md, docs/status.md.
+- Risks: the analysis replays the match on each read (cached offline on the device, not on the server); turning points can lean to the first innings in one-sided games; partners not recorded show as unnamed; older matches show totals only; the shared TabNav still uses the legacy cyan (existing Floodlight debt).
+- Rollback: revert the PR. Nothing in the database changes.
+- Not done: deploy (needs founder approval, the Render Manual Deploy, and a web build that keeps the onboarding work), then the signed-in human check on https://boundary-web.pages.dev.
