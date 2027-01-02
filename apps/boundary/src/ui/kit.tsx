@@ -15,7 +15,7 @@ import { PhoneHeader } from "./PhoneHeader";
    Scoped under .bp so it cannot leak into neighbouring storyboards.
    Class .serif is kept as a name only; it now means the condensed display face. */
 const CSS = `
-.bp{--paper:#0B0C12;--card:#14161F;--ink:#F2F4FA;--muted:#9AA1B8;--line:#262B40;--pitch:#3D63F5;--on-pitch:#FFFFFF;--pitch-t:#8FB0FF;--pitch-x:#B7CBFF;--pitch-d:#1B2557;--field:#1A1F33;--chip2:#232842;--ball:#D93A26;--ball-t:#FF8A78;--bail:#FFB020;--sky:#8FB0FF;
+.bp{--paper:#0B0C12;--card:#14161F;--ink:#F2F4FA;--text:var(--ink);--muted:#9AA1B8;--line:#262B40;--pitch:#3D63F5;--on-pitch:#FFFFFF;--pitch-t:#8FB0FF;--pitch-x:#B7CBFF;--pitch-d:#1B2557;--field:#1A1F33;--chip2:#232842;--ball:#D93A26;--ball-t:#FF8A78;--bail:#FFB020;--sky:#8FB0FF;
  --err:#8FB0FF;--err-bg:rgba(143,176,255,.08);--seam:#FFB020;--seam-soft:rgba(255,176,32,.35);--on-bail:#0B0C12;
  --hero:#1B2557;--hero-hi:#243170;--hero-mid:#27377F;--hero-lo:#141B45;--hero-t:#D5DCF7;--panel2:#1E2130;--pitch-m:#2A3F9E;
  --hi:rgba(255,255,255,.15);--hi-soft:rgba(255,255,255,.12);--scrim:rgba(11,12,18,.86);--scrim-soft:rgba(11,12,18,.5);
@@ -38,14 +38,14 @@ const CSS = `
 .bp .lbl{font-size:12px;color:var(--muted);font-weight:600}
 .bp .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:0 20px;border-radius:6px;font-weight:700;font-size:15px;border:1.5px solid transparent;cursor:pointer}
 /* Primary button (owner direction 2027-01-02): straight yellow championship key, italic condensed caps (no chevron, owner 2027-01-02; the busy spinner still uses ::after). */
-.bp .btn.p{min-height:52px;padding:0 22px;gap:14px;border-radius:0;border:1px solid #E9C13A;color:#061722;font-family:"Barlow Condensed","Inter Ext","Avenir Next Condensed","Roboto Condensed","Arial Narrow",sans-serif;font-weight:800;font-style:italic;text-transform:uppercase;letter-spacing:.3px;font-size:22px;line-height:1.1;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E"),linear-gradient(180deg,#FFE15B 0%,#FFD52E 18%,#FFD32D 75%,#F4C421 100%);background-blend-mode:soft-light,normal;box-shadow:inset 0 1px 0 rgba(255,255,220,.65),inset 0 -2px 0 rgba(156,109,0,.25),0 3px 0 #9C790D,0 5px 10px rgba(0,0,0,.30);margin-bottom:3px}
+.bp .btn.p{min-height:52px;padding:0 22px;gap:14px;border-radius:0;border:0;color:#061722;font-family:"Barlow Condensed","Inter Ext","Avenir Next Condensed","Roboto Condensed","Arial Narrow",sans-serif;font-weight:800;font-style:italic;text-transform:uppercase;letter-spacing:.3px;font-size:22px;line-height:1.1;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .5 0'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)'/%3E%3C/svg%3E"),linear-gradient(180deg,#FFE15B 0%,#FFD52E 18%,#FFD32D 75%,#F4C421 100%);background-blend-mode:soft-light,normal;box-shadow:none;margin-bottom:3px}
 .bp .btn.p::after{display:none;content:"";flex:none;width:22px;height:22px;background:#061722;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.5' stroke-linecap='square' stroke-linejoin='miter'%3E%3Cpath d='M9 4l8 8-8 8'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='3.5' stroke-linecap='square' stroke-linejoin='miter'%3E%3Cpath d='M9 4l8 8-8 8'/%3E%3C/svg%3E") center/contain no-repeat}
 .bp .btn.p:hover{filter:brightness(1.07)}
-.bp .btn.p:active{transform:translateY(2px);box-shadow:inset 0 1px 0 rgba(255,255,220,.65),inset 0 -2px 0 rgba(156,109,0,.25),0 1px 0 #9C790D,0 2px 4px rgba(0,0,0,.30)}
+.bp .btn.p:active{transform:translateY(1px);filter:brightness(.95)}
 .bp button:focus-visible,.bp [role=radio]:focus-visible,.bp [role=button]:focus-visible,.bp a:focus-visible{outline:2px solid #22D3EE!important;outline-offset:2px!important}
 .bp .raise:focus-visible{outline:2px solid #22D3EE;outline-offset:2px}
 .bp .btn.p:focus-visible{outline:2px solid #22D3EE!important;outline-offset:3px}
-.bp .btn.p:disabled,.bp .btn.p[aria-disabled="true"]{filter:saturate(.45) brightness(.8);color:rgba(6,23,34,.7);box-shadow:inset 0 1px 0 rgba(255,255,220,.3);transform:none;cursor:not-allowed}
+.bp .btn.p:disabled,.bp .btn.p[aria-disabled="true"]{filter:saturate(.45) brightness(.8);color:rgba(6,23,34,.7);box-shadow:none;transform:none;cursor:not-allowed}
 .bp .btn.p[aria-busy="true"]{pointer-events:none}
 .bp .btn.p[aria-busy="true"]::after{display:block;background:none;-webkit-mask:none;mask:none;width:18px;height:18px;border:3px solid rgba(6,23,34,.3);border-top-color:#061722;border-radius:50%;animation:bpSpin .8s linear infinite}
 @keyframes bpSpin{to{transform:rotate(360deg)}}

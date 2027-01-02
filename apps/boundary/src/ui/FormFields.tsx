@@ -4,7 +4,7 @@ const CYAN = "#08D5EC";
 
 /** Primary action pinned to the bottom of the scrolling screen, on a solid strip so content never shows through. */
 export const StickyBar = ({ children }: { children: ReactNode }) => (
-  <div style={{ position: "sticky", bottom: -16, zIndex: 2, background: "var(--paper)", margin: "auto -20px -16px", padding: "10px 20px calc(env(safe-area-inset-bottom) + 16px)", borderTop: "1px dashed var(--seam-soft)" }}>{children}</div>
+  <div style={{ position: "sticky", bottom: -16, zIndex: 2, background: "var(--paper)", margin: "auto -20px -16px", padding: "10px 20px calc(env(safe-area-inset-bottom) + 16px)", borderTop: "1px solid rgba(255,255,255,.08)" }}>{children}</div>
 );
 
 /** The one field shell for the app: label tag above, panel with optional lead icon, counter and valid check. */
@@ -32,8 +32,8 @@ export function TextField({ id, label, note, problem, value, onChange, onEnter, 
 }) {
   const ok = !problem && value.trim().length >= minOk;
   return (
-    <div style={{ display: "grid", gap: 8, marginTop: 4 }}>
-      <GameField id={id} label={label} bad={!!problem} ok={ok} lead={lead} counter={showCounter ? `${value.length}/${maxLength}` : undefined}>
+    <div style={{ display: "grid", gap: 8, marginTop: 12 }}>
+      <GameField id={id} label={label} bad={!!problem} ok={ok} lead={lead} counter={showCounter && value.length >= maxLength - 8 ? `${value.length}/${maxLength}` : undefined}>
         <input id={id} type={type} inputMode={inputMode} value={value} maxLength={maxLength} autoComplete={autoComplete} autoCapitalize={autoCapitalize} autoCorrect="off" spellCheck={false} placeholder={placeholder} autoFocus={autoFocus} aria-label={ariaLabel}
           aria-invalid={!!problem} aria-describedby={problem || note ? `${id}-note` : undefined} onBlur={onBlur} onChange={(e) => onChange(e.target.value)} onKeyDown={(e) => e.key === "Enter" && onEnter?.()} />
       </GameField>

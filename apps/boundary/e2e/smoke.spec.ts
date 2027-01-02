@@ -47,3 +47,23 @@ test("service worker takes control and the shell loads offline", async ({ page, 
   await off.goto("/");
   await expect(off.getByText(/Build your team/i).first()).toBeVisible({ timeout: 15_000 });
 });
+
+test("franchise steps: crest on step 1, colours and open patterns on step 2", async ({ page }) => {
+  await page.goto("/");
+  await page.getByLabel("Email address").fill("smoke@example.test");
+  await page.getByRole("button", { name: /Continue with email/i }).click();
+  await page.getByLabel("6-digit code").fill("123456");
+  await page.getByRole("button", { name: /Verify and continue/i }).click();
+  await page.getByLabel("Manager name").fill("Alex Morgan");
+  await page.getByLabel("Franchise name").fill("Harbour Hawks");
+  await page.getByRole("combobox", { name: /Country/i }).fill("India");
+  await page.getByRole("option", { name: /India/i }).first().click();
+  await expect(page.getByRole("radiogroup", { name: /Franchise crest/i })).toBeVisible();
+  await page.getByRole("radio", { name: /Royal crest/i }).first().click();
+  await page.getByRole("button", { name: /^Continue$/i }).click();
+  await expect(page.getByText(/Customize franchise/i).first()).toBeVisible();
+  await expect(page.getByRole("radiogroup", { name: /Jersey pattern/i })).toBeVisible();
+  await page.getByRole("radio", { name: /Hoops/i }).click();
+  await expect(page.getByRole("radio", { name: /Hoops, selected/i })).toBeVisible();
+  await expect(page.getByRole("radiogroup", { name: /Franchise crest/i })).toHaveCount(0);
+});

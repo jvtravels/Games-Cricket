@@ -84,8 +84,8 @@ export function CreateClub() {
     <Phone active="" noTabs>
       <StepHeader step={1} title="Create franchise" onBack={() => navigate("s01")} />
       {notice?.state === "released" && <GuestReleaseNotice notice={notice} />}
-      <TextField id="manager" label="Manager name" problem={managerProblem} value={manager} onChange={(v) => { setErr(""); setManager(v); }} placeholder="Enter your name" autoFocus />
-      <TextField id="franchise" label="Franchise name" note={status?.tone === "ok" ? status.text : undefined} problem={status?.tone === "bad" ? status.text : null} value={name} onChange={(v) => { setErr(""); setName(v); }} onEnter={next} placeholder="Enter franchise name" />
+      <TextField id="manager" label="Manager name" problem={managerProblem} value={manager} onChange={(v) => { setErr(""); setManager(v); }} placeholder="e.g. Alex Morgan" autoFocus />
+      <TextField id="franchise" label="Franchise name" note={status?.tone === "ok" ? status.text : undefined} problem={status?.tone === "bad" ? status.text : null} value={name} onChange={(v) => { setErr(""); setName(v); }} onEnter={next} placeholder="e.g. Harbour Hawks" />
       {status?.tone === "muted" && <div role="status" style={{ fontSize: 13, color: "var(--muted)", marginTop: -10 }}>{status.text}</div>}
       {r && !r.available && r.suggestions.length > 0 && (
         <div className="row" style={{ gap: 8, flexWrap: "wrap" }} aria-label="Name suggestions">

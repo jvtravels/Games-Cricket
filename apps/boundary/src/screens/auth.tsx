@@ -52,6 +52,8 @@ export function Welcome() {
   };
   // The start buttons always look ready (like the reference); a tap that is missing something says what.
   const google = async () => {
+    // The button is always shown; until the project switches Google on, say so plainly instead of a provider error.
+    if (!hasGoogle) { setErr("Google sign-in is coming soon. Please continue with email for now."); return; }
     setBusy(true); setErr(""); rememberAgeConfirmed(); // kept for this tab across the Google redirect
     const r = await googleSignIn();
     setBusy(false);
@@ -117,7 +119,7 @@ export function Welcome() {
           <TextField id="welcome-email" label="Email address" type="email" inputMode="email" autoComplete="email" autoCapitalize="off" maxLength={254} minOk={5} showCounter={false} lead={<MailIcon />} placeholder="you@example.com" value={email}
             onChange={(v) => { setEmail(v); setErr(""); }} onEnter={() => !busy && send()} onBlur={() => setTouched(true)} problem={touched ? emailProblem : null} />
           <button className="btn p" disabled={busy} onClick={send} style={{ minHeight: 54, fontSize: 16 }}>{busy ? "Sending…" : "Continue with email"}</button>
-          {hasGoogle && (<>
+          {(<>
           <div className="row" style={{ gap: 14, color: "var(--muted)", fontSize: 14, fontWeight: 600 }}><div style={{ flex: 1, borderTop: "1px solid #5F8398" }} />OR<div style={{ flex: 1, borderTop: "1px solid #5F8398" }} /></div>
           <button className="btn" disabled={busy} onClick={google} aria-label="Continue with Google" style={{ minHeight: 54, fontSize: 16, fontWeight: 700, background: "#FFFFFF", color: "#1F1F1F", border: "none", borderRadius: 0, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 12 }}>
             <GoogleMark />Continue with Google

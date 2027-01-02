@@ -40,11 +40,11 @@ const TEAL_B = "#7396AA";
 
 export function StepHeader({ step, title, onBack }: { step: 1 | 2; title: string; onBack?: () => void }) {
   return (
-    <div style={{ marginBottom: 10 }}>
+    <div style={{ marginBottom: 2 }}>
       <BackHeader title={title} onBack={onBack} right={<span className="num" aria-label={`Step ${step} of 2`} style={{ fontSize: 14, fontWeight: 600, color: "var(--muted)", whiteSpace: "nowrap", fontVariantNumeric: "tabular-nums" }}>{step}/2</span>} />
       <div role="progressbar" aria-label="Setup progress" aria-valuemin={1} aria-valuemax={2} aria-valuenow={step} style={{ display: "flex", gap: 12, marginTop: 6 }}>
         <span style={{ flex: 1, height: 4, background: CYAN }} />
-        <span style={{ flex: 1, height: 4, background: step === 2 ? CYAN : "rgba(255,255,255,.22)" }} />
+        <span style={{ flex: 1, height: 4, background: step === 2 ? CYAN : "rgba(255,255,255,.45)" }} />
       </div>
     </div>
   );
@@ -76,7 +76,7 @@ export function Jersey({ primary, secondary, pattern, crest, size = 120, name }:
         </g>
         <path d={BODY} fill="none" stroke="#5F8398" strokeWidth="1" strokeLinejoin="round" />
       </svg>
-      <div style={{ position: "absolute", left: "55%", top: "26%", lineHeight: 0 }}><ClubBadge name={name} crest={crest} primary={primary} secondary={secondary} pattern="solid" size={size * 0.17} /></div>
+      <div style={{ position: "absolute", left: "55%", top: "26%", lineHeight: 0 }}><ClubBadge name={name} crest={crest} primary={primary} secondary={secondary} pattern="solid" size={size * 0.22} /></div>
     </div>
   );
 }
@@ -114,9 +114,9 @@ export function CrestPicker() {
   const name = d.name || "Your franchise";
   const shown = CRESTS.slice(0, 4);
   return (
-    <div style={{ display: "grid", gap: 12, marginTop: 4 }}>
+    <div style={{ display: "grid", gap: 12, marginTop: 12 }}>
       <div className="row" style={{ justifyContent: "space-between", alignItems: "center" }}>
-        <span id="crest-label" className="serif" style={{ fontStyle: "italic", textTransform: "uppercase", fontSize: 20, fontWeight: 800 }}>Franchise crest</span>
+        <span id="crest-label" style={{ fontSize: 17, fontWeight: 700 }}>Franchise crest</span>
       </div>
       <div role="radiogroup" aria-labelledby="crest-label" style={{ display: "grid", gridTemplateColumns: "repeat(4, 1fr)", gap: 8 }}>
         {shown.map((c) => {
@@ -141,7 +141,7 @@ export function CustomizeFranchise({ busy, err, onBack, onCreate }: { busy: bool
   const randomize = () => {
     const pick = <T,>(l: T[]) => l[Math.floor(Math.random() * l.length)];
     const primary = pick(KIT_COLOURS).key;
-    set({ crest: pick(CRESTS.slice(0, 4)).key, primary, secondary: pick(KIT_COLOURS.filter((c) => c.key !== primary)).key, pattern: pick(PATTERNS).key });
+    set({ primary, secondary: pick(KIT_COLOURS.filter((c) => c.key !== primary)).key, pattern: pick(PATTERNS).key });
   };
   return (
     <Phone active="" noTabs>

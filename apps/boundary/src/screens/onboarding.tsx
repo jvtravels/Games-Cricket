@@ -44,12 +44,12 @@ export function SetupClub() {
     <Phone active="" noTabs>
       <StepHeader step={1} title="Create franchise" onBack={() => navigate("s01")} />
       <div onBlur={() => setSeen((v) => ({ ...v, manager: true }))} style={{ display: "contents" }}>
-        <TextField id="manager" label="Manager name" problem={managerProblem} value={manager} onChange={(v) => { setErr(""); setManager(v); }} placeholder="Enter your name" autoFocus />
+        <TextField id="manager" label="Manager name" problem={managerProblem} value={manager} onChange={(v) => { setErr(""); setManager(v); }} placeholder="e.g. Alex Morgan" autoFocus />
       </div>
       <div onBlur={() => setSeen((v) => ({ ...v, name: true }))} style={{ display: "contents" }}>
-        <TextField id="franchise" label="Franchise name" problem={nameProblem} value={name} onChange={(v) => { setErr(""); setName(v); }} onEnter={next} placeholder="Enter franchise name" />
+        <TextField id="franchise" label="Franchise name" problem={nameProblem} value={name} onChange={(v) => { setErr(""); setName(v); }} onEnter={next} placeholder="e.g. Harbour Hawks" />
       </div>
-      <div style={{ display: "grid", gap: 8, position: "relative", marginTop: 4 }}>
+      <div style={{ display: "grid", gap: 8, position: "relative", marginTop: 12 }}>
         <GameField id="country" label="Country" bad={countryProblem !== null} ok={countryOk} lead={<GlobeIcon />} trail={<ChevronDown />}>
           <input id="country" role="combobox" aria-expanded={open} aria-controls="country-list" aria-autocomplete="list" aria-invalid={countryProblem !== null} aria-describedby="country-note" value={text} maxLength={40} placeholder="Search and pick your country" autoComplete="off"
             onFocus={() => setOpen(true)} onBlur={() => setTimeout(() => { setOpen(false); setSeen((v) => ({ ...v, country: true })); }, 120)}
