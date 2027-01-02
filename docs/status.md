@@ -1689,3 +1689,12 @@ Founder: "do it" (invalid ad traffic prevention: daily rewarded ad limits, dupli
 - Not verifiable on the deployed web: the reward card renders only when an ad provider is registered, and none is yet.
 - Risks: numbers not simulated (flag stays off); network signals are weak against residential proxies; trusted proxy hops must match the host; first bonus video delayed for new players.
 - Rollback: turn `ads_rewarded` off, or revert this PR and downgrade 0054 (to undo 0055; handle `ads_block` rows first).
+
+## Deploy to staging: invalid ad traffic prevention (2027-01-02)
+
+- PR #40 merged as 272c4ea (rebased on #38; migration renumbered 0055). CI green (backend, e2e, e2e-api, web, mobile, reference).
+- Database: read-only backup in `~/.cache/boundary-wt/backups/pre-0055-20270102-1131` (at 0053, 67 tables, 17,421 rows). `alembic upgrade head` took staging 0053 -> 0055 (also the merged playbooks migration 0054). Verified read-only: new ad_offers columns, `accounts.ads_blocked` all false (253 accounts), `ad_risk_events` empty with its append-only trigger, flags `ads_rewarded`, `moderation`, `playbooks` all off.
+- Web: built from a clean detached worktree at 272c4ea with its own `npm ci` (real node_modules), secret scan ok, `dist` contains "Ad rewards" and `ineligible_message`; Pages deployment 2ff7b2c0.
+- Human check (https://boundary-web.pages.dev, club RR): the browser loaded the new entry bundle. Home loads (country prompt, next fixture). Wallet shows balances, transactions and the cycle grant, with no bonus video card (flag off, no ad provider). Earn Coins shows the explanation and no video card. `/staff/operations` shows the ordinary not-found page for a non-staff account. The locked reward card message cannot be seen on the deployed web until an ad provider exists; it is covered by unit and type checks only.
+- Founder actions: redeploy the Render API (the older build has no integrity rules); set `ADS_TRUSTED_PROXY_HOPS` (Render: 1) and keep `ADS_MODE=test`; approve the economy simulation before `ads_rewarded` goes on.
+- Rollback: web: redeploy the previous Pages deployment; database: `alembic downgrade 0054` after a fresh backup.
