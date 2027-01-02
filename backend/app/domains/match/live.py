@@ -28,7 +28,7 @@ from app.domains.leagues.season_run import (
     impact_off,
     record_result,
 )
-from app.domains.match import conditions, policy
+from app.domains.match import conditions, feed, policy
 from app.domains.match.snapshots import CACHE, SnapshotCache, chain_keys
 from app.domains.players.specialisations import match_codes
 from app.domains.squad import overseas
@@ -284,7 +284,7 @@ def live_due(engine: Engine, limit: int = 40) -> int:
         "select count(*) from match_attempts where status='live'")).scalar_one()))
 
 
-def view(conn: Connection, club: UUID, fid: UUID) -> dict[str, Any]:
+def view(conn: Connection, club: UUID, fid: UUID, since: int = 0) -> dict[str, Any]:
     """What one participant may see: public score, their own options and their own latest command.
     Never the seed, the opponent's commands or plan, or any future ball."""
     home, away = _sides(conn, fid) if conn.execute(
@@ -340,6 +340,10 @@ def view(conn: Connection, club: UUID, fid: UUID) -> dict[str, Any]:
                               "over_no=:o order by revision desc limit 1"),
                          {"f": fid, "c": club, "o": a.overs_done}).scalar()
         out["my_command"] = c
+        left = {b["id"]: b["overs_left"] for b in out["bowlers"]}
+        out["alerts"] = feed.alerts(s, side, a.overs_done, out["impact"] is not None or (
+            s.get("impact_enabled", True) and not t["impact_used"]), left)
+    out["feed"] = feed.public(s, str(fid), (home, away), a.status == "live", since)
     pb = s["teams"][side]["plan"].get("playbook")
     if pb:  # the viewer's own playbook only
         mine = [e for e in s.get("playbook_log") or [] if e["side"] == side]
@@ -351,6 +355,30 @@ def view(conn: Connection, club: UUID, fid: UUID) -> dict[str, Any]:
     if lo:
         out["last_over"] = {"over_no": lo["over_no"], "innings": lo["innings"], "outcomes": lo["outcomes"],
                             "score": lo["score"]}
+    return out
+
+
+def watch(conn: Connection, fid: UUID, since: int = 0) -> dict[str, Any]:
+    """Spectator view: the public scoreboard and feed only. The caller has already checked the viewer may see
+    the fixture's season. No options, commands, plans, playbooks, toss choice before play, or seed."""
+    f = conn.execute(text("select home_club_id h, away_club_id a from fixtures where id=:f"), {"f": fid}).one_or_none()
+    a = conn.execute(text("select status, overs_done, window_ends_at, now() as server_time from match_attempts "
+                          "where fixture_id=:f"), {"f": fid}).one_or_none()
+    if f is None or a is None:
+        raise ApiError(404, Reason.NOT_FOUND, "This match is not live.")
+    s, _ = replay(conn, fid)
+    clubs = (f.h, f.a)
+    out: dict[str, Any] = {
+        "fixture_id": fid, "status": a.status, "over_no": a.overs_done, "window_ends_at": a.window_ends_at,
+        "server_time": a.server_time, "innings": len(s["innings"]), "home_club_id": f.h, "away_club_id": f.a,
+        "toss": {"winner_club_id": clubs[s["toss"]], "pitch": s["pitch"],
+                 "choice": toss_choice(conn, fid) if a.overs_done > 0 else None},
+        "feed": feed.public(s, str(fid), clubs, a.status == "live", since),
+    }
+    if s["phase"] == "complete":
+        out["winner_club_id"] = None if s["winner"] is None else clubs[s["winner"]]
+        out["reason"] = s["reason"]
+        out["super_overs"] = len(s.get("super_overs") or [])
     return out
 
 
