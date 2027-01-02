@@ -7,6 +7,8 @@ at most once: status flips under the season lock and `matches` is immutable.
 
 Standings: win 2, tie 1, no-contest 1 each. NRR = 6*RF/BF - 6*RA/BA compared as exact fractions.
 Order: points, NRR, wins, club UUID. Playoffs: top 2 -> final (4 clubs); top 4 -> 1v4, 2v3, final."""
+import copy
+import json
 import secrets
 from fractions import Fraction
 from typing import Any
@@ -49,6 +51,11 @@ def _team(conn: Connection, club: UUID, season_id: UUID | None = None) -> dict[s
         return None
     xi, bench = lineup_for_match(conn, club, season_id, players)
     team: dict[str, Any] = {"id": str(club), "name": name, "players": players, "xi": xi, "bench": bench}
+    lead = conn.execute(text("select captain_id, vice_id from club_tactics where club_id=:c"), {"c": club}).one_or_none()
+    if lead is not None and (lead.captain_id or lead.vice_id):
+        # only engine v8 reads these (captaincy); older engines ignore unknown team keys
+        team["captain_id"] = str(lead.captain_id) if lead.captain_id else None
+        team["vice_id"] = str(lead.vice_id) if lead.vice_id else None
     ov = overseas.origin_info(conn, club)
     if ov is not None:  # stored in the origin (live) so the Impact rule replays exactly; the engine ignores it
         team["overseas"] = ov
@@ -58,6 +65,14 @@ def _team(conn: Connection, club: UUID, season_id: UUID | None = None) -> dict[s
         form.apply_effects(players, form.forms_for(conn, players))
         team["form_policy"] = form.FORM.version
     return team
+
+
+def impact_off(conn: Connection, season_id: UUID, version: str) -> bool:
+    """True when the league plays without the Impact Player and the match engine supports that (v8 and later)."""
+    if version in ("v3", "v4", "v5", "v6", "v7"):
+        return False
+    return conn.execute(text("select not l.impact_player from seasons s join leagues l on l.id=s.league_id "
+                             "where s.id=:s"), {"s": season_id}).scalar_one() is True
 
 
 def _no_contest(conn: Connection, fid: UUID, why: str) -> str:
@@ -77,8 +92,11 @@ def _notify_result(conn: Connection, fid: UUID, season: UUID, clubs: tuple[UUID,
                    payload={"fixture_id": str(fid), "season_id": str(season), "result": result.get(c, "no_contest")})
 
 
-def record_result(conn: Connection, f: Any, s: dict[str, Any], seed: str, mode: str, version: str = "v3") -> None:
-    """Write the immutable result of a completed engine state and close the fixture."""
+def record_result(conn: Connection, f: Any, s: dict[str, Any], seed: str, mode: str, version: str = "v3",
+                  origin: dict[str, Any] | None = None) -> None:
+    """Write the immutable result of a completed engine state and close the fixture. `origin` (automatic matches)
+    is what the match started from, kept privately so it can be replayed exactly; live matches keep theirs in
+    match_attempts."""
     ih = next(i for i in s["innings"] if i["bat"] == 0)
     ia = next(i for i in s["innings"] if i["bat"] == 1)
     w = s["winner"]
@@ -86,9 +104,10 @@ def record_result(conn: Connection, f: Any, s: dict[str, Any], seed: str, mode: 
     winner = None if w is None else (f["home_club_id"] if w == 0 else f["away_club_id"])
     conn.execute(text(
         "insert into matches (fixture_id, engine_version, seed, mode, outcome, winner_club_id, reason, "
-        "home_runs, home_wickets, home_balls, away_runs, away_wickets, away_balls, pitch) "
-        "values (:f,:v,:seed,:mode,:o,:w,:r,:hr,:hw,:hb,:ar,:aw,:ab,:pitch)"),
+        "home_runs, home_wickets, home_balls, away_runs, away_wickets, away_balls, pitch, origin) "
+        "values (:f,:v,:seed,:mode,:o,:w,:r,:hr,:hw,:hb,:ar,:aw,:ab,:pitch,cast(:origin as jsonb))"),
         {"f": f["id"], "v": version, "seed": seed, "mode": mode, "o": outcome, "w": winner, "pitch": s.get("pitch"),
+         "origin": None if origin is None else json.dumps(origin),
          "r": s["reason"], "hr": ih["runs"], "hw": ih["wickets"],
          "hb": 120 if ih["wickets"] == 10 else ih["balls"], "ar": ia["runs"], "aw": ia["wickets"],
          "ab": 120 if ia["wickets"] == 10 else ia["balls"]})
@@ -128,20 +147,27 @@ def play_fixture(conn: Connection, fixture_id: UUID) -> str:
         seed = secrets.token_hex(16)
         version = new_match_version(conn)
         eng = engine_for(version)
+        plans = [plan_for_engine(conn, f["home_club_id"], f["away_club_id"], f["season_id"]),
+                 plan_for_engine(conn, f["away_club_id"], f["home_club_id"], f["season_id"])]
+        # Same shape as a live match's origin (match_attempts.origin), taken before the engine touches the teams.
+        origin: dict[str, Any] = {"home": copy.deepcopy(home), "away": copy.deepcopy(away), "plans": plans,
+                                  "pitch": f["pitch"]}
+        extra: dict[str, Any] = {}
+        if impact_off(conn, f["season_id"], version):
+            origin["impact"] = extra["impact"] = False
         try:
-            s = eng.new_match(str(fixture_id), home, away, seed, playoff)
+            s = eng.new_match(str(fixture_id), home, away, seed, playoff, **extra)
             overseas.attach(s, home, away)
             conditions.apply_pitch(eng, s, f["pitch"])  # the published pitch; None keeps the engine's own draw
-            sides = (f["home_club_id"], f["away_club_id"])
-            for side, club in enumerate(sides):  # saved bat/bowl plans, bowling plan and playbook
-                s["teams"][side]["plan"].update(plan_for_engine(conn, club, sides[1 - side], f["season_id"]))
+            for side in (0, 1):  # saved bat/bowl plans, bowling plan and playbook (also stored in the origin)
+                s["teams"][side]["plan"].update(plans[side])
             policy.play(eng, s)  # eng.play, plus each side's saved bowling plan if it has one
         except ValueError:
             return _no_contest(conn, fixture_id, "no_legal_xi")
         if s["phase"] != "complete":
             out = _no_contest(conn, fixture_id, "needs_replay")
         else:
-            record_result(conn, f, s, seed, "auto", version)
+            record_result(conn, f, s, seed, "auto", version, origin)
             out = "played"
     advance_season(conn, f["season_id"])
     return out

@@ -357,6 +357,7 @@ class NewLeague(Strict):
     frequency: int = 3
     timezone: str
     start_minute: int
+    impact_player: bool = True  # false: the league plays without the Impact Player (engine v8 only)
 
 
 class EditSeason(Strict):
@@ -394,6 +395,7 @@ class SeasonOut(Strict):
     invite_token: str | None
     hosted: bool
     joined_names: list[str]
+    impact_player: bool = True
 
 
 class PlayNow(Strict):
@@ -530,6 +532,13 @@ class BowlPhases(Strict):
     death: list[UUID] = Field(default_factory=list, max_length=3)
 
 
+class SuperOverPicks(Strict):
+    """Saved Super Over choice (engine v8): up to three batters in order and a bowler. Picks that are not legal on
+    the day (not in the XI, already out in an earlier Super Over, bowled the last one) are filled automatically."""
+    batters: list[UUID] = Field(default_factory=list, max_length=3)
+    bowler: UUID | None = None
+
+
 class TacticsOut(Strict):
     captain_id: UUID | None = None
     vice_id: UUID | None = None
@@ -541,7 +550,9 @@ class TacticsOut(Strict):
     bowling_plan_active: bool = False  # false while the bowling_plans flag is off: saved but not yet used
     auto_impact_active: bool = False  # false while the auto_impact flag is off: an 'auto' choice is saved, not used
     version: int
-    captain_effect: bool  # false until a new engine version gives the captain a gameplay effect
+    captain_effect: bool  # true while engine v8 is on: the captain (or vice) steadies the XI under pressure
+    super_over: SuperOverPicks = Field(default_factory=SuperOverPicks)
+    super_over_active: bool = False  # true while engine v8 is on: saved Super Over picks are used
 
 
 class PutTactics(Strict):
@@ -555,6 +566,7 @@ class PutTactics(Strict):
     bowl_plan: str = "adaptive"
     impact_plan: str = "manual"
     bowl_phases: BowlPhases | None = None
+    super_over: SuperOverPicks | None = None
 
 
 class PrivacyState(Strict):
@@ -620,6 +632,7 @@ class LivePlayer(Strict):
     id: str
     name: str
     overs_left: int | None = None
+    part_time: bool = False  # engine v8: a batter who may bowl (not one of the XI's five frontline bowlers)
     specialisations: list[SpecialisationCode] = []
 
 
@@ -701,11 +714,24 @@ class ScoreInnings(Strict):
     bowlers: list[ScoreBowler]
 
 
+class ScoreSuperOver(Strict):
+    """One side's over in a Super Over round (engine v8 records every ball; older engines only the totals)."""
+    round: int
+    batting_club_id: UUID
+    runs: int
+    wickets: int
+    balls: int
+    bowler: str | None
+    batters: list[str]
+    outcomes: list[Any]
+
+
 class Scorecard(Strict):
     fixture_id: UUID
     winner_club_id: UUID | None
     reason: str | None
     innings: list[ScoreInnings]
+    super_overs: list[ScoreSuperOver] = []
 
 
 class LivePlaybookAction(Strict):
@@ -739,6 +765,7 @@ class LiveView(Strict):
     winner_club_id: UUID | None = None
     reason: str | None = None
     super_overs: int = 0
+    impact_player: bool = True  # False when the competition plays without the Impact Player rule (engine v8)
     my_playbook: LivePlaybook | None = None
 
 

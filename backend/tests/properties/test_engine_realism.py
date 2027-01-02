@@ -17,12 +17,12 @@ BASE = json.loads((pathlib.Path(e7.__file__).parent / "cricket-baseline.json").r
 MATCHES = 600
 
 
-def _season() -> dict[str, float]:
+def _season(eng=e7) -> dict[str, float]:  # type: ignore[no-untyped-def]
     first, wickets, all_out, chases, decided, sixes, fours, extras = [], [], 0, 0, 0, 0, 0, 0
     for s in range(MATCHES):
-        m = e7.new_match(f"d{s}", {"id": "A", "name": "A", "players": e7.squad("A", s)},
-                         {"id": "B", "name": "B", "players": e7.squad("B", s + 9)}, 90_000 + s)
-        e7.play(m)
+        m = eng.new_match(f"d{s}", {"id": "A", "name": "A", "players": eng.squad("A", s)},
+                          {"id": "B", "name": "B", "players": eng.squad("B", s + 9)}, 90_000 + s)
+        eng.play(m)
         a, b = m["innings"]
         first.append(a["runs"])
         wickets.append(a["wickets"])
@@ -46,6 +46,21 @@ def test_v7_scores_look_like_real_t20() -> None:
     assert abs(r["wickets"] - BASE["first_wickets"]) <= 1.2, r
     assert r["all_out"] <= 0.20, r
     assert 0.42 <= r["chase"] <= 0.58, r  # batting first or second is not a built-in advantage
+    assert abs(r["sixes"] - BASE["sixes_per_match"]) <= 5, r
+    assert abs(r["fours"] - BASE["fours_per_match"]) <= 6, r
+    assert abs(r["extras"] - BASE["extras_per_match"]) <= 5, r
+
+
+def test_v8_closes_the_all_out_gap() -> None:
+    """Engine v8 refits the wicket calibration (spec 16). Tighter gates than v7: all out at most 10% of first
+    innings (v7 16%, real 6.4%) and the first-innings mean within 8 runs of the real 186.5."""
+    from app.engine.v8 import engine as e8
+    r = _season(e8)
+    assert abs(r["mean"] - BASE["first_mean"]) <= 8, r
+    assert 25 <= r["sd"] <= 50, r
+    assert abs(r["wickets"] - BASE["first_wickets"]) <= 1.0, r
+    assert r["all_out"] <= 0.10, r
+    assert 0.42 <= r["chase"] <= 0.58, r
     assert abs(r["sixes"] - BASE["sixes_per_match"]) <= 5, r
     assert abs(r["fours"] - BASE["fours_per_match"]) <= 6, r
     assert abs(r["extras"] - BASE["extras_per_match"]) <= 5, r

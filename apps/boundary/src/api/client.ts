@@ -5,6 +5,9 @@ import { friendlyMessage } from "./friendly";
 import { intentKey, settleIntent } from "./intent";
 import { LEGAL_VERSION } from "../legal/content";
 
+// The web Content Security Policy forbids eval (scripts/csp.js); zod 4 would otherwise compile object parsers with new Function.
+z.config({ jitless: true });
+
 // Typed client for the Boundary API (backend/app/contracts/v1.py). The server is the only source of
 // competitive truth: balances, rosters, auctions and matches are read from it, never computed here.
 export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? "").replace(/\/$/, "");
@@ -156,11 +159,15 @@ const Watch = z.object({ auction_id: z.string(), watched: z.boolean(), ending_al
 export const Bid = z.object({ auction_id: z.string(), status: z.string(), current_price_lakh: z.number(), end_at: z.string(), leading: z.boolean(), my_max_lakh: z.number(), my_escrow_lakh: z.number(), min_next_bid_lakh: z.number(), extended: z.boolean(), revision: z.number() });
 export const BowlPhases = z.object({ powerplay: z.array(z.string()).default([]), middle: z.array(z.string()).default([]), death: z.array(z.string()).default([]) });
 export type BowlPhases = z.infer<typeof BowlPhases>;
+export const SuperOverPicks = z.object({ batters: z.array(z.string()).default([]), bowler: z.string().nullable().default(null) });
+export type SuperOverPicks = z.infer<typeof SuperOverPicks>;
 export const Tactics = z.object({
   captain_id: z.string().nullable().optional(), vice_id: z.string().nullable().optional(), keeper_id: z.string().nullable().optional(),
   bat_plan: z.string(), bowl_plan: z.string(), impact_plan: z.string(), auto_impact_active: z.boolean().default(false), version: z.number(), captain_effect: z.boolean(),
   // Preferred bowlers per phase; saved always, used in matches only while bowling_plan_active (server flag).
   bowl_phases: BowlPhases.default({ powerplay: [], middle: [], death: [] }), bowling_plan_active: z.boolean().default(false),
+  // Super Over picks (engine v8): saved always, used in playoff ties only while super_over_active.
+  super_over: SuperOverPicks.default({ batters: [], bowler: null }), super_over_active: z.boolean().default(false),
 });
 export const Season = z.object({
   id: z.string(), league_id: z.string(), league_name: z.string(), number: z.number(), status: z.string(), visibility: z.string(), capacity: z.number(), frequency: z.number(),
@@ -190,7 +197,7 @@ export const MyCommand = z.object({
   impact: z.object({ incoming: z.string(), outgoing: z.string() }).nullish().catch(undefined),
 }).transform((o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as { over_no?: number; intent?: string | null; bowler?: string | null; next_batter?: string | null; impact?: { incoming: string; outgoing: string } | null });
 export type MyCommand = z.infer<typeof MyCommand>;
-const LivePlayer = z.object({ id: z.string(), name: z.string(), overs_left: z.number().nullable().optional(), specialisations: z.array(z.enum(SPEC_CODES)).default([]) });
+const LivePlayer = z.object({ id: z.string(), name: z.string(), overs_left: z.number().nullable().optional(), part_time: z.boolean().default(false), specialisations: z.array(z.enum(SPEC_CODES)).default([]) });
 export const Live = z.object({
   fixture_id: z.string(), status: z.string(), over_no: z.number(), window_ends_at: z.string(), server_time: z.string(), innings: z.number(), my_side: z.string(),
   score: z.object({ runs: z.number(), wickets: z.number(), balls: z.number(), target: z.number().nullable() }),
@@ -202,6 +209,7 @@ export const Live = z.object({
   last_over: z.object({ over_no: z.number(), innings: z.number(), outcomes: z.array(z.unknown()), score: z.string() }).nullable(),
   toss: z.object({ winner_club_id: z.string(), can_choose: z.boolean(), pitch: z.string(), choice: z.string().nullable() }),
   winner_club_id: z.string().nullable().optional(), reason: z.string().nullable().optional(), super_overs: z.number().optional(),
+  impact_player: z.boolean().default(true),
 });
 export const Inbox = z.object({ unread: z.number(), last_read_seq: z.number(), items: z.array(z.object({ seq: z.number(), kind: z.string(), title: z.string(), body: z.string(), group: z.enum(["needs_you", "news"]).default("news"), category: z.string().nullable().optional(), resource_id: z.string().nullable().optional(), data: z.record(z.string(), z.unknown()), created_at: z.string() })) });
 export const NotificationPrefs = z.object({ match_reminder: z.boolean(), match_result: z.boolean(), support_reply: z.boolean(), social: z.boolean(), lineup: z.boolean() });
@@ -250,7 +258,7 @@ export const api = {
   putLineup: (expected_roster_version: number, xi: string[], bench: string[]) => call(Lineup, "PUT", "/club/lineup", { expected_roster_version, xi, bench }, true),
   tactics: () => call(Tactics, "GET", "/club/tactics"),
   /** keeper_id and bowl_phases: leave out to keep what is saved. */
-  putTactics: (t: { expected_version: number; captain_id?: string | null; vice_id?: string | null; keeper_id?: string | null; bowl_phases?: BowlPhases; bat_plan: string; bowl_plan: string; impact_plan: string }) => call(Tactics, "PUT", "/club/tactics", t, true),
+  putTactics: (t: { expected_version: number; captain_id?: string | null; vice_id?: string | null; keeper_id?: string | null; bowl_phases?: BowlPhases; super_over?: SuperOverPicks; bat_plan: string; bowl_plan: string; impact_plan: string }) => call(Tactics, "PUT", "/club/tactics", t, true),
   auctions: (o: MarketCriteria & { cursor?: string; limit?: number } = {}) => call(AuctionPage, "GET", `/market/auctions${q(Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === "boolean" ? String(v) : v])))}`),
   watch: (id: string, endingAlert = true) => call(Watch, "PUT", `/market/auctions/${id}/watch`, { ending_alert: endingAlert }, true),
   unwatch: (id: string) => call(Watch, "DELETE", `/market/auctions/${id}/watch`, undefined, true),
@@ -322,11 +330,13 @@ export const Scorecard = z.object({
     batters: z.array(z.object({ id: z.string(), name: z.string(), runs: z.number(), balls: z.number(), fours: z.number(), sixes: z.number(), out: z.boolean(), dismissal: z.string().nullable().optional() })),
     bowlers: z.array(z.object({ id: z.string(), name: z.string(), balls: z.number(), runs: z.number(), wickets: z.number() })),
   })),
+  // Engine v8 records every Super Over ball; older matches give an empty list.
+  super_overs: z.array(z.object({ round: z.number(), batting_club_id: z.string(), runs: z.number(), wickets: z.number(), balls: z.number(), bowler: z.string().nullable(), batters: z.array(z.string()), outcomes: z.array(z.unknown()) })).default([]),
 });
 export type Scorecard = z.infer<typeof Scorecard>;
 export const leagueApi = {
   scorecard: (fixtureId: string) => call(Scorecard, "GET", `/fixtures/${fixtureId}/scorecard`),
-  createLeague: (b: { name: string; visibility: "public" | "private"; capacity: number; frequency: number; timezone: string; start_minute: number }) => call(Season, "POST", "/leagues", b, true),
+  createLeague: (b: { name: string; visibility: "public" | "private"; capacity: number; frequency: number; timezone: string; start_minute: number; impact_player?: boolean }) => call(Season, "POST", "/leagues", b, true),
   playNow: () => call(Season, "POST", "/leagues/play-now", { timezone: deviceTimeZone("UTC") }, true),
   joinInvite: (token: string) => call(Season, "POST", "/seasons/join-invite", { token: token.trim() }, true),
   members: (id: string) => call(z.array(SeasonMember), "GET", `/seasons/${id}/members`),

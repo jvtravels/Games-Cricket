@@ -16,7 +16,7 @@ type F = (typeof FILTERS)[number]["v"];
 const BAT = ["Opener", "Anchor", "Middle order", "Finisher"];
 const TOOLS: { id: string; l: string }[] = [
   { id: "s18", l: "Line-up" }, { id: "s19", l: "Batting order" }, { id: "s54", l: "Captaincy" },
-  { id: "s20", l: "Match plan" }, { id: "bowlplan", l: "Bowlers by phase" }, { id: "playbooks", l: "Playbooks" }, { id: "lineups", l: "Saved line-ups" },
+  { id: "s20", l: "Match plan" }, { id: "bowlplan", l: "Bowlers by phase" }, { id: "superover", l: "Super Over picks" }, { id: "playbooks", l: "Playbooks" }, { id: "lineups", l: "Saved line-ups" },
   { id: "analysis", l: "Squad analysis" },
 ];
 

@@ -4214,6 +4214,11 @@
             ],
             "title": "Overs Left"
           },
+          "part_time": {
+            "default": false,
+            "title": "Part Time",
+            "type": "boolean"
+          },
           "specialisations": {
             "default": [],
             "items": {
@@ -4356,6 +4361,11 @@
                 "type": "null"
               }
             ]
+          },
+          "impact_player": {
+            "default": true,
+            "title": "Impact Player",
+            "type": "boolean"
           },
           "innings": {
             "title": "Innings",
@@ -5533,6 +5543,11 @@
             "default": 3,
             "title": "Frequency",
             "type": "integer"
+          },
+          "impact_player": {
+            "default": true,
+            "title": "Impact Player",
+            "type": "boolean"
           },
           "name": {
             "title": "Name",
@@ -7999,6 +8014,16 @@
             ],
             "title": "Keeper Id"
           },
+          "super_over": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SuperOverPicks"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "vice_id": {
             "anyOf": [
               {
@@ -8489,6 +8514,68 @@
         "title": "ScoreInnings",
         "type": "object"
       },
+      "ScoreSuperOver": {
+        "additionalProperties": false,
+        "description": "One side's over in a Super Over round (engine v8 records every ball; older engines only the totals).",
+        "properties": {
+          "balls": {
+            "title": "Balls",
+            "type": "integer"
+          },
+          "batters": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Batters",
+            "type": "array"
+          },
+          "batting_club_id": {
+            "format": "uuid",
+            "title": "Batting Club Id",
+            "type": "string"
+          },
+          "bowler": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bowler"
+          },
+          "outcomes": {
+            "items": {},
+            "title": "Outcomes",
+            "type": "array"
+          },
+          "round": {
+            "title": "Round",
+            "type": "integer"
+          },
+          "runs": {
+            "title": "Runs",
+            "type": "integer"
+          },
+          "wickets": {
+            "title": "Wickets",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "round",
+          "batting_club_id",
+          "runs",
+          "wickets",
+          "balls",
+          "bowler",
+          "batters",
+          "outcomes"
+        ],
+        "title": "ScoreSuperOver",
+        "type": "object"
+      },
       "Scorecard": {
         "additionalProperties": false,
         "properties": {
@@ -8514,6 +8601,14 @@
               }
             ],
             "title": "Reason"
+          },
+          "super_overs": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ScoreSuperOver"
+            },
+            "title": "Super Overs",
+            "type": "array"
           },
           "winner_club_id": {
             "anyOf": [
@@ -9248,6 +9343,11 @@
             "title": "Id",
             "type": "string"
           },
+          "impact_player": {
+            "default": true,
+            "title": "Impact Player",
+            "type": "boolean"
+          },
           "invite_expires_at": {
             "anyOf": [
               {
@@ -9947,6 +10047,35 @@
         "title": "Strength",
         "type": "object"
       },
+      "SuperOverPicks": {
+        "additionalProperties": false,
+        "description": "Saved Super Over choice (engine v8): up to three batters in order and a bowler. Picks that are not legal on\nthe day (not in the XI, already out in an earlier Super Over, bowled the last one) are filled automatically.",
+        "properties": {
+          "batters": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 3,
+            "title": "Batters",
+            "type": "array"
+          },
+          "bowler": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bowler"
+          }
+        },
+        "title": "SuperOverPicks",
+        "type": "object"
+      },
       "SupportReportList": {
         "additionalProperties": false,
         "properties": {
@@ -10151,6 +10280,14 @@
               }
             ],
             "title": "Keeper Id"
+          },
+          "super_over": {
+            "$ref": "#/components/schemas/SuperOverPicks"
+          },
+          "super_over_active": {
+            "default": false,
+            "title": "Super Over Active",
+            "type": "boolean"
           },
           "version": {
             "title": "Version",
