@@ -1660,3 +1660,10 @@ Silver icons, solid 1px icon/text divider, uppercase tags, amber tags (`var(--ba
 - (2027-01-02, later) Notification eyebrow tags removed (they repeated the title). Countdown now sits on the title line at the card's right edge, 13px.
 
 - Notifications: red unread dot removed at owner request (2027-01-02); unread is now shown only by the brighter title. Its colour-guard allow-list entry was removed too.
+
+## Deploy record: Notifications web (2027-01-02)
+- Web only, published to Cloudflare Pages (`design/floodlight-canvas-and-web` and `staging` aliases), bundle entry `9e0a5b17…`; secrets scan clean.
+- Not deployed: API redeploy, migrations 0052 and 0053 (need DB backup and founder approval). Prefs panel and auction countdown data are inactive live until then.
+- Evidence: web typecheck, colour check, 55 unit and 10 Playwright passed on the final code. Backend full run stopped at the first failure: 613 passed, 2 skipped, 1 failed (`tests/race/test_jobs.py::test_outbox_sequence_atomic_and_at_least_once`), which passes 3 of 3 when that file is run alone. Not proven unrelated; the suite was not re-run without `-x`.
+- Human check on the deployed app: the Home bell still opened Club Activity (s07). Fixed in `a7bc9b3` (bell now opens `/notifications`), redeployed and re-checked: bell opens Notifications, a card opens Leagues.
+- Rollback: redeploy the previous Pages deployment from the Cloudflare dashboard; revert `a7bc9b3` and the branch commits for code.
