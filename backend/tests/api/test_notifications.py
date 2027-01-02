@@ -76,7 +76,7 @@ def test_fixture_reminder_is_opt_in_and_sent_once(client: TestClient, mk, engine
         fx = c.execute(text("select id, home_club_id, away_club_id from fixtures where season_id=:s "
                             "order by scheduled_at, id limit 1"), {"s": sid}).one()
         c.execute(text("update fixtures set scheduled_at = now() + interval '30 minutes' where id=:f"), {"f": fx.id})
-        c.execute(text("update fixture_clubs set slot_start = now() + interval '30 minutes' where fixture_id=:f"),
+        c.execute(text("update fixture_clubs set slot_start = date_bin('30 minutes', now() + interval '30 minutes', timestamptz '2000-01-01 00:00+00') where fixture_id=:f"),
                   {"f": fx.id})
     home = next(m for m in ms if m.cid == str(fx.home_club_id))
     away = next(m for m in ms if m.cid == str(fx.away_club_id))
