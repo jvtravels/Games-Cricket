@@ -10,6 +10,10 @@ economy simulation report for these numbers is approved (CLAUDE.md, rule amendme
 'scout_trip' (founder decision 2027-01-01): one video per week (weeks start Monday, Asia/Kolkata) unlocks
 one extra scouting trip. It grants no Purse or Coins, so the callback posts nothing to the ledger; it only
 marks the offer granted, and the scouting service spends it. It also needs the `scouting` flag.
+
+Invalid traffic (policy adint-v1, integrity.py, docs/ADR/0011-ad-integrity.md): account age and a played match
+before any offer, a minimum watch time before a callback pays, a per-network limit, platform-wide daily ceilings,
+moderator blocks, and test ads only outside production. Refusals are recorded as risk events for staff.
 """
 import hashlib
 import hmac
@@ -21,6 +25,7 @@ from sqlalchemy import Connection, text
 
 from app.core.errors import ApiError, Reason
 from app.db import lock_resources
+from app.domains.ads import integrity
 from app.domains.wallet.ledger import Entry, ensure_club_accounts, post, system_account
 
 
@@ -108,21 +113,39 @@ def _gap_left(conn: Connection, club_id: UUID) -> int:
 def status(conn: Connection, club_id: UUID) -> dict[str, Any]:
     require_enabled(conn)
     gap = _gap_left(conn, club_id)
-    out: dict[str, Any] = {"policy_version": POLICY.version, "wait_seconds": gap}
+    reason, _account = integrity.eligibility(conn, club_id)
+    paused = any(integrity.ceiling_reached(conn, cur, _cp(cur).amount) for cur in ("purse", "coins"))
+    out: dict[str, Any] = {"policy_version": POLICY.version, "wait_seconds": gap,
+                           "integrity_version": integrity.POLICY.version, "mode": integrity.mode(),
+                           "eligible": reason is None, "ineligible_reason": reason,
+                           "ineligible_message": integrity.MESSAGES.get(reason) if reason else None,
+                           "paused": paused}
     for cur in ("purse", "coins"):
         cp = _cp(cur)
         d, c = _counts(conn, club_id, cur)
         out[cur] = {"amount": cp.amount, "placements": list(cp.placements),
                     "used_today": d, "per_day": cp.per_day, "used_cycle": c, "per_cycle": cp.per_cycle,
-                    "available": d < cp.per_day and c < cp.per_cycle}
+                    "available": d < cp.per_day and c < cp.per_cycle and reason is None
+                    and not integrity.ceiling_reached(conn, cur, cp.amount)}
     return out
 
 
-def create_offer(conn: Connection, club_id: UUID, currency: str, placement: str) -> dict[str, Any]:
+def create_offer(conn: Connection, club_id: UUID, currency: str, placement: str, *, net_hash: str | None = None,
+                 risks: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+    """`risks` collects refusals worth a staff look; the caller writes them in a separate transaction, because a
+    refusal rolls this one back."""
+    risks = risks if risks is not None else []
     require_enabled(conn)
+    if integrity.test_ads_refused():
+        raise ApiError(404, Reason.NOT_FOUND, "Not available.")
     cp = _cp(currency)
     if placement not in cp.placements:
         raise ApiError(422, Reason.INVALID, "Rewards are not offered here.")
+    reason, account = integrity.eligibility(conn, club_id)
+    if reason is not None:
+        if reason in ("blocked", "staff_live"):
+            risks.append(integrity.risk(reason, club_id=club_id, account_id=account, net_hash=net_hash))
+        raise ApiError(403, Reason.FORBIDDEN, integrity.MESSAGES[reason], details={"reason": reason})
     lock_resources(conn, [("ads", str(club_id))])
     conn.execute(text("update ad_offers set status='expired' where club_id=:c and status='issued' "
                       "and expires_at <= now()"), {"c": club_id})
@@ -135,16 +158,27 @@ def create_offer(conn: Connection, club_id: UUID, currency: str, placement: str)
     if gap > 0:
         raise ApiError(409, Reason.RATE_LIMITED, "Please wait before the next bonus.",
                        details={"wait_seconds": gap}, retryable=True)
+    if integrity.ceiling_reached(conn, currency, cp.amount):
+        risks.append(integrity.risk("ceiling", club_id=club_id, account_id=account, net_hash=net_hash,
+                                    detail=f"currency={currency}"))
+        raise ApiError(409, Reason.RATE_LIMITED, "Bonus videos are paused for today. Please try again tomorrow.")
+    if integrity.network_busy(conn, net_hash, club_id):
+        risks.append(integrity.risk("network_cap", club_id=club_id, account_id=account, net_hash=net_hash))
+        raise ApiError(409, Reason.RATE_LIMITED,
+                       "Bonus videos are busy on this network today. Please try again tomorrow.")
     # a new request replaces any older open offer, so a club never holds more than one
     conn.execute(text("update ad_offers set status='expired' where club_id=:c and status='issued'"),
                  {"c": club_id})
+    ad_mode = integrity.mode()
     row = conn.execute(text(
-        "insert into ad_offers (club_id,currency,amount,placement,policy_version,expires_at) "
-        "values (:c,:cur,:a,:p,:v, now() + make_interval(secs => :ttl)) returning id, expires_at"),
+        "insert into ad_offers (club_id,currency,amount,placement,policy_version,expires_at,net_hash,test,"
+        "integrity_version) values (:c,:cur,:a,:p,:v, now() + make_interval(secs => :ttl), :h, :t, :iv) "
+        "returning id, expires_at"),
         {"c": club_id, "cur": currency, "a": cp.amount, "p": placement, "v": POLICY.version,
-         "ttl": POLICY.offer_ttl_seconds}).one()
+         "ttl": POLICY.offer_ttl_seconds, "h": net_hash, "t": ad_mode == "test",
+         "iv": integrity.POLICY.version}).one()
     return {"offer_id": str(row.id), "currency": currency, "amount": cp.amount,
-            "expires_at": row.expires_at.isoformat()}
+            "expires_at": row.expires_at.isoformat(), "mode": ad_mode}
 
 
 def sign(secret: str, offer_id: str, provider_txn: str) -> str:
@@ -162,8 +196,18 @@ def verify_callback(*, secret: str, offer_id: UUID, provider_txn: str, signature
         raise ApiError(401, Reason.UNAUTHENTICATED, "Bad signature.")
 
 
+def _void(conn: Connection, offer_id: UUID, risks: list[dict[str, Any]], kind: str, offer: Any,
+          detail: str | None = None) -> dict[str, Any]:
+    """Close the offer without paying. Answers 200 so the network does not keep retrying it."""
+    conn.execute(text("update ad_offers set status='expired' where id=:i"), {"i": offer_id})
+    risks.append(integrity.risk(kind, club_id=offer.club_id, offer_id=offer_id, net_hash=offer.net_hash,
+                                detail=detail))
+    return {"granted": False, "replayed": False}
+
+
 def grant_from_callback(conn: Connection, *, secret: str, offer_id: UUID, provider_txn: str,
-                        signature: str) -> dict[str, Any]:
+                        signature: str, risks: list[dict[str, Any]] | None = None) -> dict[str, Any]:
+    risks = risks if risks is not None else []
     verify_callback(secret=secret, offer_id=offer_id, provider_txn=provider_txn, signature=signature)
     require_enabled(conn)
     offer = conn.execute(text("select club_id, currency, amount, status, provider_txn, expires_at "
@@ -171,23 +215,33 @@ def grant_from_callback(conn: Connection, *, secret: str, offer_id: UUID, provid
     if offer is None:
         raise ApiError(404, Reason.NOT_FOUND, "Unknown offer.")
     lock_resources(conn, [("ads", str(offer.club_id))])
-    offer = conn.execute(text("select club_id, currency, amount, status, provider_txn, "
-                              "expires_at <= now() as late from ad_offers where id=:i"),
+    offer = conn.execute(text("select club_id, currency, amount, status, provider_txn, net_hash, "
+                              "expires_at <= now() as late, "
+                              "extract(epoch from (now() - created_at)) as watched from ad_offers where id=:i"),
                          {"i": offer_id}).one()
     if offer.status == "granted":
         if offer.provider_txn == provider_txn:  # same callback delivered again: no second grant
             return {"granted": False, "replayed": True}
+        risks.append(integrity.risk("offer_reused", club_id=offer.club_id, offer_id=offer_id, net_hash=offer.net_hash))
         raise ApiError(409, Reason.INVALID, "Offer already used.")
     if offer.status != "issued" or offer.late:
         raise ApiError(410, Reason.INVALID, "Offer expired.")
+    if offer.watched < integrity.POLICY.min_watch_seconds:  # sooner than any real video could finish
+        return _void(conn, offer_id, risks, "too_fast", offer, detail=f"seconds={int(offer.watched)}")
+    if integrity.is_blocked(conn, offer.club_id):
+        return _void(conn, offer_id, risks, "blocked", offer)
     cp = _cp(offer.currency)
     if offer.currency == "scout_trip":
         _scout_checks(conn, offer.club_id)
     d, c = _counts(conn, offer.club_id, offer.currency)
     if d >= cp.per_day or c >= cp.per_cycle:
+        risks.append(integrity.risk("cap_hit", club_id=offer.club_id, offer_id=offer_id, net_hash=offer.net_hash))
         raise ApiError(409, Reason.RATE_LIMITED, "Daily bonus limit reached.")
     if conn.execute(text("select 1 from ad_offers where provider_txn=:t"), {"t": provider_txn}).first():
+        risks.append(integrity.risk("txn_reused", club_id=offer.club_id, offer_id=offer_id, net_hash=offer.net_hash))
         raise ApiError(409, Reason.INVALID, "Transaction already used.")
+    if integrity.ceiling_reached(conn, offer.currency, offer.amount):
+        return _void(conn, offer_id, risks, "ceiling", offer, detail=f"currency={offer.currency}")
     if offer.currency == "scout_trip":  # unlocks a trip; no currency, so nothing to post
         conn.execute(text("update ad_offers set status='granted', granted_at=now(), provider_txn=:t where id=:i"),
                      {"t": provider_txn, "i": offer_id})

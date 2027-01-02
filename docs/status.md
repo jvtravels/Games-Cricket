@@ -1675,3 +1675,17 @@ Founder: "do it please" (content moderation: filter offensive names, report user
   - the Impact rules (−3.7) inherit the v7 automatic-swap cost noted under overseas;
   - nothing appears on staging until migrations 0053 and 0054 run and Render is redeployed.
 - Rollback: flag `playbooks` off, then `alembic downgrade 0053`.
+## Invalid ad traffic prevention (2027-01-02)
+
+Founder: "do it" (invalid ad traffic prevention: daily rewarded ad limits, duplicate reward prevention, bot detection, suspicious activity monitoring, reward Coins only after eligible ad completion, test ads during development, never click our own live ads). Decisions in docs/ADR/0011-ad-integrity.md. Flag `ads_rewarded` stays off.
+
+- Eligible completion only: a callback sooner than 10 s after the offer voids it and pays nothing; a club needs an account at least 24 hours old and one played match before any offer; the reward card says why ("Play your first match to unlock bonus videos.").
+- Limits and duplicates: ads-v1 caps, gap and one-grant rules kept; reused offers, reused network transactions and over-cap callbacks are now recorded.
+- Bot and farm signals: network stored only as a keyed hash (IPv4 address or IPv6 /64), cleared after 30 days; one network can feed at most 8 other clubs or 40 rewards a day. Platform-wide daily ceilings (Purse 50,000, Coins 20,000) pause videos.
+- Monitoring: append-only `ad_risk_events` (90 days, worker sweep `ad_retention`); staff console "Ad rewards" section (totals vs ceilings, risk counts, busiest networks as short hashes, top clubs, recent events); moderators can block or unblock an account from earning (recorded in `moderation_actions`).
+- Test ads: `mode` is "live" only in production with `ADS_MODE=live`; production in test mode refuses offers; staff cannot earn from live ads; providers must load test units unless `mode` is "live".
+- Migration 0055 (additive). Changed files: backend/alembic/versions/0055_ad_integrity.py, backend/app/{api/staff.py, api/v1.py, config.py, contracts/moderation.py, domains/ads/integrity.py, domains/ads/rewards.py, domains/moderation/service.py, workers/runner.py}, backend/tests/api/{test_ad_integrity.py, test_ads.py, test_scouting.py}, packages/contracts/openapi.json, apps/boundary/src/{ads/provider.ts, api/ads.ts, api/staff.ts, app/staff/operations.tsx, screens/server/ads/RewardCard.tsx}, apps/boundary/unit/ads.spec.ts, docs/ADR/0011-ad-integrity.md, docs/status.md.
+- Evidence (executed, local PostgreSQL 16): test_ad_integrity 17 passed (written first; failed at collection before the code); full backend suite rebased on playbooks (PR #38) 896 passed, 2 skipped; migration renumbered 0055 after PR #38 took 0054; migration 0055 upgrade, downgrade to 0054 and upgrade again clean; ruff and mypy clean; OpenAPI regenerated, drift check passes; web tsc clean, eslint 0 errors, colour check passed, unit tests 50 passed.
+- Not verifiable on the deployed web: the reward card renders only when an ad provider is registered, and none is yet.
+- Risks: numbers not simulated (flag stays off); network signals are weak against residential proxies; trusted proxy hops must match the host; first bonus video delayed for new players.
+- Rollback: turn `ads_rewarded` off, or revert this PR and downgrade 0054 (to undo 0055; handle `ads_block` rows first).

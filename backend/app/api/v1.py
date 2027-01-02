@@ -115,6 +115,7 @@ from app.domains.accounts.privacy import (
     export_data,
     request_deletion,
 )
+from app.domains.ads import integrity as ad_integrity
 from app.domains.ads import rewards as ads
 from app.domains.clubs import countries
 from app.domains.clubs import playbooks as pbk
@@ -1024,8 +1025,19 @@ def ads_status(request: Request, p: CurrentPrincipal) -> Any:
 @router.post("/ads/offers", status_code=201)
 def ads_offer(body: AdOfferIn, request: Request, response: Response, p: CurrentPrincipal,
               idempotency_key: IdemKey = None) -> Any:
-    return _idem_write(request, response, p, idempotency_key, "POST /v1/ads/offers", body.model_dump(),
-                       lambda c, club: ads.create_offer(c, club, body.currency, body.placement), ok=201)
+    net = ad_integrity.hash_network(ad_integrity.network_key(
+        request.headers.get("x-forwarded-for"), request.client.host if request.client else None,
+        settings.ads_trusted_proxy_hops))
+    risks: list[dict[str, Any]] = []
+
+    def handler(c: Any, club: UUID) -> Any:
+        risks.clear()  # a retried transaction starts its list again
+        return ads.create_offer(c, club, body.currency, body.placement, net_hash=net, risks=risks)
+    try:
+        return _idem_write(request, response, p, idempotency_key, "POST /v1/ads/offers", body.model_dump(),
+                           handler, ok=201)
+    finally:
+        ad_integrity.record(request.app.state.engine, risks)
 
 
 @router.post("/ads/callback")
@@ -1035,9 +1047,16 @@ def ads_callback(body: AdCallback, request: Request) -> Any:
     ads.verify_callback(secret=settings.ads_callback_secret, offer_id=body.offer_id,
                         provider_txn=body.provider_txn, signature=body.signature)
     hit(request.app.state.engine, "ads_callback", 600, 60)
-    return run_in_transaction(request.app.state.engine, lambda c: ads.grant_from_callback(
-        c, secret=settings.ads_callback_secret, offer_id=body.offer_id,
-        provider_txn=body.provider_txn, signature=body.signature))
+    risks: list[dict[str, Any]] = []
+
+    def work(c: Any) -> Any:
+        risks.clear()
+        return ads.grant_from_callback(c, secret=settings.ads_callback_secret, offer_id=body.offer_id,
+                                       provider_txn=body.provider_txn, signature=body.signature, risks=risks)
+    try:
+        return run_in_transaction(request.app.state.engine, work)
+    finally:
+        ad_integrity.record(request.app.state.engine, risks)
 
 
 @router.get("/scout", response_model=ScoutOut)
