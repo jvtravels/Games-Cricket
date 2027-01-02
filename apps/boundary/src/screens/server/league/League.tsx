@@ -138,6 +138,7 @@ export function ServerDiscover() {
           {s.i_am_member
             ? <span className="chip" style={{ justifySelf: "start" }}>You are in this league</span>
             : <Btn label={`Join ${s.league_name}`} disabled={busy === s.id || s.seats_left === 0} onClick={() => join(() => api.joinSeason(s.id), s.id)}>{s.seats_left === 0 ? "Full" : "Join league"}</Btn>}
+          <button type="button" className="btn s" aria-label={`Report ${s.league_name} to the Boundary team`} onClick={() => navigate(`s48?cat=offensive_name&league=${encodeURIComponent(s.league_id)}&about=${encodeURIComponent(s.league_name)}`)} style={{ justifySelf: "start" }}>Report league</button>
         </SeasonCard>
       ))}
     </Phone>

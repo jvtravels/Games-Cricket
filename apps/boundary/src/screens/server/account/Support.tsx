@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { Phone } from "../../../ui/kit";
-import { navigate } from "../../../nav";
+import { navigate, useParams } from "../../../nav";
 import { ApiError, SUPPORT_CATEGORIES, SUPPORT_MESSAGE_MAX, SUPPORT_MESSAGE_MIN, supportApi, type SupportCategory, type SupportReport } from "../../../api/client";
 import { BackBtn, State, errMsg, useFetched } from "../market/shared";
 import { Btn, Empty } from "../../match/common";
@@ -12,6 +12,7 @@ import { FAQ } from "../../extra/Club";
 const CATEGORY_LABEL: Record<SupportCategory, string> = {
   bug: "Something is broken",
   player_conduct: "Another manager's conduct",
+  offensive_name: "An offensive club or league name",
   account: "My account or sign-in",
   payment_question: "Coins or rewards question",
   other: "Something else",
@@ -50,10 +51,16 @@ function ReportRow({ r }: { r: SupportReport }) {
   );
 }
 
+const isCategory = (v: unknown): v is SupportCategory => typeof v === "string" && (SUPPORT_CATEGORIES as readonly string[]).includes(v);
+
 export function ServerSupport() {
   const online = useOnline();
+  // "Report" buttons on a club profile or a league open this screen with the subject filled in.
+  const p = useParams<{ cat?: string; club?: string; league?: string; about?: string }>();
+  const [subject, setSubject] = useState<{ club?: string; league?: string; about: string } | null>(() =>
+    p.club || p.league ? { club: p.club || undefined, league: p.club ? undefined : p.league || undefined, about: (p.about ?? "").slice(0, 60) || (p.club ? "a club" : "a league") } : null);
   const [open, setOpen] = useState<number | null>(null);
-  const [cat, setCat] = useState<SupportCategory>("bug");
+  const [cat, setCat] = useState<SupportCategory>(isCategory(p.cat) ? p.cat : "bug");
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
@@ -70,8 +77,8 @@ export function ServerSupport() {
     if (!canSend) return;
     setBusy(true); setErr(null); setSent(null);
     try {
-      const r = await supportApi.create({ category: cat, message: text.trim() });
-      setSent(r); setText(""); void reload();
+      const r = await supportApi.create({ category: cat, message: text.trim(), subject_club_id: subject?.club, subject_league_id: subject?.league });
+      setSent(r); setText(""); setSubject(null); void reload();
     } catch (e) { setErr(sendError(e)); }
     finally { setBusy(false); }
   };
@@ -88,6 +95,12 @@ export function ServerSupport() {
 
       <section aria-labelledby="rep-h" style={{ display: "grid", gap: 10 }}>
         <h2 id="rep-h" className="lbl" style={{ margin: 0 }}>Report a problem</h2>
+        {subject && (
+          <div className="raise" style={{ padding: "8px 12px", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+            <span style={{ fontSize: 14, overflowWrap: "anywhere" }}>About {subject.league ? "league" : "club"} <b>{subject.about}</b></span>
+            <button type="button" className="btn s" aria-label={`Stop reporting ${subject.about}`} onClick={() => setSubject(null)} style={{ minHeight: 44 }}>Remove</button>
+          </div>
+        )}
         <div id="rep-cat-l" style={{ fontSize: 13, color: "var(--muted)" }}>What is it about?</div>
         <div role="group" aria-labelledby="rep-cat-l" style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
           {SUPPORT_CATEGORIES.map((c) => (
