@@ -72,6 +72,7 @@ class Me(Strict):
     age_confirmed: bool
     country: str | None = None  # ISO 3166-1 alpha-2; null until the player picks one
     currency: str | None = None  # ISO 4217, display only; the purse is the same number for everyone
+    legal_accepted: bool = False  # the current Terms of Play and Privacy Notice version (consent-v1)
 
 
 class AgeConfirmationIn(Strict):
@@ -79,6 +80,8 @@ class AgeConfirmationIn(Strict):
     model_config = ConfigDict(extra="forbid", strict=True)
     minimum_age: Literal[13]
     confirmed: Literal[True]
+    # The same tick accepts the Terms of Play and Privacy Notice shown beside it; older clients send neither.
+    legal_version: str | None = Field(default=None, min_length=1, max_length=64)
 
 
 class RegionIn(Strict):
@@ -531,6 +534,33 @@ class PutTactics(Strict):
     bowl_plan: str = "adaptive"
     impact_plan: str = "manual"
     bowl_phases: BowlPhases | None = None
+
+
+class PrivacyState(Strict):
+    legal_version: str
+    accepted_version: str | None
+    accepted_at: datetime | None
+    legal_accepted: bool
+    adult_confirmed: bool
+    adult_confirmed_at: datetime | None
+    personalized_ads: bool
+
+
+class LegalAcceptIn(Strict):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    version: str = Field(min_length=1, max_length=64)
+
+
+class AdultConfirmIn(Strict):
+    """The "I am 18 or older" confirmation. Only this exact shape; no birth date or age."""
+    model_config = ConfigDict(extra="forbid", strict=True)
+    minimum_age: Literal[18]
+    confirmed: Literal[True]
+
+
+class AdsConsentIn(Strict):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    personalized: bool
 
 
 class DeleteAccount(Strict):

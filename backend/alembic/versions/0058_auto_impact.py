@@ -5,8 +5,8 @@ the engine, so no automatic swap ever happened. With this flag on, new matches r
 already in progress keep the plan they started with. Balance evidence: docs/status.md (engine integrity, 2027-01-02)."""
 from alembic import op
 
-revision = "0057"
-down_revision = "0056"
+revision = "0058"
+down_revision = "0057"
 
 
 def upgrade() -> None:

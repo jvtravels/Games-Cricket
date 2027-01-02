@@ -23,12 +23,12 @@ export function AgeGate() {
       <div style={{ flex: 1 }} />
       <div style={{ display: "grid", gap: 10 }}>
         <h1 className="serif" style={{ fontSize: 30, fontWeight: 800, lineHeight: 1.05, margin: 0 }}>Confirm your age</h1>
-        <div id="age-gate-note" style={{ fontSize: 15, color: "var(--muted)" }}>You must be 13 or older to play Boundary. Confirm once to carry on.</div>
+        <div id="age-gate-note" style={{ fontSize: 15, color: "var(--muted)" }}>You must be 13 or older to play Boundary and accept the Terms of Play and Privacy Notice. Confirm once to carry on.</div>
       </div>
       <div style={{ display: "grid", gap: 12 }}>
         <label style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 44, fontSize: 16, fontWeight: 600, cursor: "pointer" }}>
-          <input type="checkbox" aria-label="I am 13 or older" aria-describedby="age-gate-note" checked={ageOk} onChange={(e) => setAgeOk(e.target.checked)} style={{ width: 22, height: 22, flex: "none", accentColor: "var(--pitch)" }} />
-          I am 13 or older
+          <input type="checkbox" aria-label="I am 13 or older and accept the Terms of Play and Privacy Notice" aria-describedby="age-gate-note" checked={ageOk} onChange={(e) => setAgeOk(e.target.checked)} style={{ width: 22, height: 22, flex: "none", accentColor: "var(--pitch)" }} />
+          <span>I am 13 or older and accept the <a href="/terms" target="_blank" rel="noopener" style={{ color: "var(--pitch-t)" }}>Terms of Play</a> and <a href="/privacy" target="_blank" rel="noopener" style={{ color: "var(--pitch-t)" }}>Privacy Notice</a></span>
         </label>
         <button className="btn p" disabled={busy || !ageOk} onClick={go} style={{ minHeight: 54, fontSize: 16, opacity: busy || !ageOk ? 0.6 : 1 }}>{busy ? "Saving…" : "Continue"}</button>
         <button className="btn g" disabled={busy} onClick={leave} style={{ minHeight: 44 }}>Sign out</button>
