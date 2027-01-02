@@ -1638,3 +1638,6 @@ Owner-directed restyle of `.bp .card` and `.bp .raise` in `apps/boundary/src/ui/
 - **Departures from Floodlight, pending founder confirmation:** 6px data-panel radius (now 0), silver-blue borders, diagonal graphics, and drop shadow on all cards. The cobalt glow on the single live item still overrides border and shadow.
 - Executed: typecheck clean; `check:colors` passed (188 files); unit 52 passed; Playwright 10 passed. Canvas screenshots checked: Notifications, S07 Activity, S25 League.
 - Risk: visual change across every screen; not yet deployed. Rollback: revert this commit.
+
+### Notifications visual pass (2027-01-02)
+Silver icons, solid 1px icon/text divider, uppercase tags, amber tags (`var(--bail)`) on time-critical kinds (Outbid, Ending soon, Match soon, Line-up), time and chevron on one line. Departure from Floodlight, pending founder confirmation: amber is reserved for Coins and seams.

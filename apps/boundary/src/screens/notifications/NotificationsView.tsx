@@ -18,6 +18,10 @@ export type ViewProps = {
 let lastFilter: Filter = "all";
 const COBALT_TEXT = "#8FB0FF";
 const hair = "1px solid var(--line)";
+const SILVER = "#C9D6E2";
+/** Time-critical kinds get an amber tag, like the reference; everything else keeps cobalt text. */
+const URGENT = new Set(["Outbid", "Ending soon", "Match soon", "Line-up"]);
+const Divider = ({ inset }: { inset: number }) => <span aria-hidden style={{ width: 1, alignSelf: "stretch", margin: `${inset}px 0`, background: "rgba(109,155,181,.55)", flexShrink: 0 }} />;
 
 function detail(note: Note) {
   const d = note.data;
@@ -35,11 +39,12 @@ function Needs({ note, lead, onOpen }: { note: Note; lead: boolean; onOpen: (d: 
   const to = targetFor(note);
   const inner: ReactNode = (
     <>
-      <span aria-hidden style={{ width: 64, alignSelf: "stretch", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", color: COBALT_TEXT }}>
+      <span aria-hidden style={{ width: 64, alignSelf: "stretch", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", color: SILVER }}>
         <Ico n={iconFor(note.kind)} size={32} />
       </span>
+      <Divider inset={14} />
       <span style={{ display: "grid", gap: 3, flex: 1, minWidth: 0, padding: "12px 0" }}>
-        <span className="lbl" style={{ color: COBALT_TEXT, letterSpacing: 1 }}>{labelFor(note.kind)}</span>
+        <span className="lbl" style={{ color: URGENT.has(labelFor(note.kind)) ? "var(--bail)" : COBALT_TEXT, letterSpacing: 1, textTransform: "uppercase" }}>{labelFor(note.kind)}</span>
         <b className="serif" style={{ fontSize: 19, lineHeight: 1.15 }}>{note.title}</b>
         <span style={{ fontSize: 14 }}>{detail(note)}</span>
         <span className="num" style={{ fontSize: 13, color: "var(--muted)" }}>{ago(note.created_at)}</span>
@@ -62,12 +67,13 @@ function Row({ note, count, last, onOpen }: { note: Note; count: number; last: b
   const to = targetFor(note);
   const inner: ReactNode = (
     <>
-      <span aria-hidden style={{ width: 48, flexShrink: 0, display: "flex", justifyContent: "center", alignSelf: "stretch", alignItems: "center", color: COBALT_TEXT }}><Ico n={iconFor(note.kind)} size={24} /></span>
+      <span aria-hidden style={{ width: 48, flexShrink: 0, display: "flex", justifyContent: "center", alignSelf: "stretch", alignItems: "center", color: SILVER }}><Ico n={iconFor(note.kind)} size={24} /></span>
+      <Divider inset={12} />
       <span style={{ display: "grid", gap: 2, flex: 1, minWidth: 0, padding: "10px 0" }}>
         <b className="serif" style={{ fontSize: 16, lineHeight: 1.2 }}>{note.title}{count > 1 && <span className="num" style={{ marginLeft: 6, color: "var(--muted)" }}>×{count}</span>}</b>
         <span style={{ fontSize: 13, color: "var(--muted)" }}>{detail(note)}</span>
       </span>
-      <span className="num" style={{ fontSize: 12, color: "var(--muted)", flexShrink: 0, alignSelf: "flex-start", paddingTop: 12 }}>{ago(note.created_at)}</span>
+      <span className="num" style={{ fontSize: 13, color: "var(--muted)", flexShrink: 0 }}>{ago(note.created_at)}</span>
       {to && <Chevron />}
     </>
   );
