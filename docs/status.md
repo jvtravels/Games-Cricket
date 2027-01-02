@@ -1776,3 +1776,10 @@ Silver icons, solid 1px icon/text divider, uppercase tags, amber tags (`var(--ba
 - Evidence: web typecheck, colour check, 55 unit and 10 Playwright passed on the final code. Backend full run stopped at the first failure: 613 passed, 2 skipped, 1 failed (`tests/race/test_jobs.py::test_outbox_sequence_atomic_and_at_least_once`), which passes 3 of 3 when that file is run alone. Not proven unrelated; the suite was not re-run without `-x`.
 - Human check on the deployed app: the Home bell still opened Club Activity (s07). Fixed in `a7bc9b3` (bell now opens `/notifications`), redeployed and re-checked: bell opens Notifications, a card opens Leagues.
 - Rollback: redeploy the previous Pages deployment from the Cloudflare dashboard; revert `a7bc9b3` and the branch commits for code.
+
+## Deploy record: Notifications web, second deploy (2027-01-02)
+- Web only. Merged the design branch (migrations 0053-0056 there), renumbered notification prefs to 0057, published entry `8f83a317…` to both Pages aliases. `check-dist-secrets` ok.
+- Executed checks: typecheck 0, colour guard passed (195 files), unit 66 passed, Playwright 10 passed. Backend full suite on the merged tree: 911 passed, 2 skipped, 1 failed (`tests/race/test_jobs.py::test_outbox_sequence_atomic_and_at_least_once`); the same file passes alone (8/8) and with test_notifications (12/12). Cause not proven; likely shared-outbox test isolation.
+- Human check (Tempo browser tab, live): Home loads on the new bundle, bell opens /notifications, header, tabs, day sections, cards, trophy and gavel icons render, no horizontal overflow. Countdown timers, Requires attention and the prefs panel were not seen live: the live API has no notification routes yet.
+- NOT done, needs founder: staging DB backup and snapshot, `alembic upgrade head` (0052-0057), Render manual redeploy. Expect a 0057 number clash with the consent migration on another branch.
+- Rollback: redeploy the previous Pages build; no DB change was made.
