@@ -69,7 +69,7 @@ function Row({ note, count, onOpen }: { note: Note; count: number; onOpen: (d: s
       <Divider inset={12} />
       <span style={{ display: "grid", gap: 2, flex: 1, minWidth: 0, padding: "10px 0" }}>
         <b className="serif" style={{ fontSize: 16, lineHeight: 1.2 }}>{note.title}{count > 1 && <span className="num" style={{ marginLeft: 6, color: "var(--muted)" }}>×{count}</span>}</b>
-        <span style={{ fontSize: 13, color: "var(--muted)" }}>{detail(note)}</span>
+        <span style={{ fontSize: 14 }}>{detail(note)}</span>
       </span>
       <span className="num" style={{ fontSize: 13, color: "var(--muted)", flexShrink: 0 }}>{ago(note.created_at)}</span>
       {to && <Chevron />}
