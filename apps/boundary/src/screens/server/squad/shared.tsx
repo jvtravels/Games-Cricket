@@ -4,6 +4,7 @@ import { ApiError } from "../../../api/client";
 import { useServer } from "../../../api/server";
 import { navigate } from "../../../nav";
 import { formatMoney } from "../../../money";
+import { isOverseas, OVERSEAS_XI_CAP } from "../../../ui/overseas";
 
 export type P = Roster["players"][number];
 
@@ -15,7 +16,8 @@ export const errMsg = (e: unknown) => (e instanceof ApiError ? e.message : "Some
 // Roles the frozen engine counts as bowlers (backend engine is_bowler).
 export const isBowler = (p: P) => ["Fast bowler", "Spinner", "All-rounder"].includes(p.role);
 
-export function lineupProblems(by: Map<string, P>, xi: string[], bench: string[]): string[] {
+/** country: the club's home country; with it, overseas starters count against the cap (server rule overseas-v1). */
+export function lineupProblems(by: Map<string, P>, xi: string[], bench: string[], country?: string | null): string[] {
   const out: string[] = [];
   const sel = xi.map((id) => by.get(id)).filter((p): p is P => !!p);
   if (xi.length !== 11) out.push(`The XI needs 11 players. It has ${xi.length}.`);
@@ -23,6 +25,8 @@ export function lineupProblems(by: Map<string, P>, xi: string[], bench: string[]
   if (!sel.some((p) => p.role === "Wicketkeeper")) out.push("The XI needs a wicketkeeper.");
   const b = sel.filter(isBowler).length;
   if (b < 5) out.push(`The XI needs at least 5 bowlers or all-rounders. It has ${b}.`);
+  const o = sel.filter((p) => isOverseas(p.nationality, country)).length;
+  if (o > OVERSEAS_XI_CAP) out.push(`Pick at most ${OVERSEAS_XI_CAP} overseas players in the XI; you have ${o}.`);
   return out;
 }
 

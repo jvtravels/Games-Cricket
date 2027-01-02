@@ -1,8 +1,10 @@
 """Line-up rules with specific, fixable reasons. `problems` is empty exactly when the frozen engine's
-`valid_xi` accepts the selection (a property test pins that)."""
+`valid_xi` accepts the selection (a property test pins that). With `overseas` (a club that has a country) the XI
+may also hold at most 4 overseas players (app/domains/squad/overseas.py)."""
 from collections import Counter
 from typing import Any
 
+from app.domains.squad.overseas import POLICY, count_in
 from app.engine.v3 import engine as v3
 
 BATTERS = ("Opener", "Anchor", "Middle order", "Finisher")
@@ -25,7 +27,8 @@ def group(role: str) -> str:
     return "bowling"
 
 
-def problems(roster: list[dict[str, Any]], xi: list[str], bench: list[str]) -> list[str]:
+def problems(roster: list[dict[str, Any]], xi: list[str], bench: list[str],
+             overseas: set[str] | None = None) -> list[str]:
     """Why this XI + bench can't be used, in the order a manager would fix them. [] means it is legal."""
     owned = {p["id"]: p for p in roster}
     out: list[str] = []
@@ -48,6 +51,9 @@ def problems(roster: list[dict[str, Any]], xi: list[str], bench: list[str]) -> l
     if nb < MIN_BOWLERS:
         out.append(f"Pick at least {MIN_BOWLERS} bowling options in the XI (fast bowlers, spinners or "
                    f"all-rounders); you have {nb}.")
+    n_over = count_in(xi, overseas)
+    if n_over > POLICY.xi_cap:
+        out.append(f"Pick at most {POLICY.xi_cap} overseas players in the XI; you have {n_over}.")
     if not out and not v3.valid_xi(roster, xi, bench):  # type: ignore[no-untyped-call]
         out.append("This line-up isn't legal.")  # defensive: the engine is the final word
     return out

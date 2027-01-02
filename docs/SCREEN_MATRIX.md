@@ -95,4 +95,16 @@ Differences from the IPL rule (IPL 2023 to 2027 seasons, public reporting) that 
 1. IPL captains name the XI and 5 substitutes after the toss, knowing whether they bat or bowl first. v3 uses the line-up saved before the toss.
 2. IPL has no keeper or bowler-count condition on the swap (someone else keeps). v3 rejects a swap that leaves no wicketkeeper or fewer than 5 bowling options.
 3. IPL also allows the swap at the fall of a wicket or when a batter retires (mid-over; the Impact Player then can't bowl the rest of that over). v3 allows it at the end of an over only, matching the game's over-boundary decisions.
-4. The IPL overseas-player limit and the reduced-overs cut-off don't apply: players are fictional and matches are never shortened.
+4. The reduced-overs cut-off doesn't apply: matches are never shortened. (The overseas limit now applies; see the next addendum.)
+
+## Addendum 2027-01-02: overseas players (founder: "set the number of foreign and national players based on what country they choose")
+Policy `overseas-v1`: each club picks a home country once (any ISO 3166-1 country, fantasy game, managers worldwide). A player whose nationality differs is overseas. At most 4 overseas in the starting XI and 8 in the squad (IPL numbers). Nationalities are permanent.
+| ID | Route / page | Change | Acceptance |
+|---|---|---|---|
+| 03 | create club | searchable "Home country" list (required for new clubs); note on the 4 / 8 limits; confirm sheet names the country as permanent | 422 for an unknown code |
+| 04 | home (club without a country) | "Choose your home country" card with a confirm step | hidden once chosen; a second, different choice is refused (409) |
+| 20 | /squad/lineup | "OS" mark on overseas players; "Overseas: n of 4 in the XI, m of 8 in the squad"; a fifth overseas starter blocks saving with the server's wording | server returns 422 with the same text |
+| 20 | /analysis | "Overseas players" section from `analysis.overseas` | absent for a club without a country |
+| 25, 26 | market list, auction detail | player nationality, ", overseas" when it differs from your country | bid refused with OVERSEAS_LIMIT (409) when the squad has 8 |
+| 34 | /impact | new rule: with 4 overseas in the starting XI the Impact Player must be from your country | live bench hides blocked nominees; engine guard does the same for auto swaps |
+
