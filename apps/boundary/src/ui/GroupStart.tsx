@@ -70,31 +70,34 @@ export function S03SetupClub() {
   const crests = ["Cobalt", "Navy", "Ice", "Night", "Sky", "Deep"];
   return (
     <Phone active="" noTabs>
-      <Back label="Name your club" />
-      <div style={{ fontSize: 14, color: "var(--muted)" }}>Step 1 of 2. Your club is permanent and carries its history.</div>
+      <Back label="Name your team" />
+      <div style={{ fontSize: 14, color: "var(--muted)" }}>Step 1 of 2. Your team is permanent and carries its history.</div>
       <div className="row" style={{ gap: 14 }}>
         <div className="raise" style={{ width: 84, height: 96, display: "grid", placeItems: "center", flex: "none" }}><Crest n="Marlow XI" size={64} tone={3} /></div>
-        <div style={{ flex: 1 }}><Field label="Club name" value="Marlow XI" hint="3 to 24 characters, checked before it goes public." focus /></div>
+        <div style={{ flex: 1 }}><Field label="Team name" value="Marlow XI" hint="3 to 24 characters, checked before it goes public." focus /></div>
       </div>
-      <Field label="Home city" value="Marlow Bay" />
+      <Field label="Home country" value="India" hint="Search the list and pick one. Money shows in rupees." />
       <div>
-        <div className="row" style={{ justifyContent: "space-between" }}><div className="lbl">Crest, original artwork</div><span className="chip" style={{ height: 22 }}>Selected: Night</span></div>
-        <div role="radiogroup" aria-label="Crest" style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 8, marginTop: 6 }}>
+        <div className="row" style={{ justifyContent: "space-between" }}><div className="lbl">Logo options</div><span className="chip" style={{ height: 22 }}>Selected: Night</span></div>
+        <div role="radiogroup" aria-label="Logo" style={{ display: "grid", gridTemplateColumns: "repeat(3,1fr)", gap: 8, marginTop: 6 }}>
           {crests.map((c, i) => (
-            <div key={c} role="radio" aria-checked={i === 3} aria-label={`Crest ${c}${i === 3 ? ", selected" : ""}`} style={{ height: 92, borderRadius: 6, background: i === 3 ? "var(--pitch-d)" : "var(--field)", border: i === 3 ? "2px solid var(--pitch)" : "1px solid var(--line)", display: "grid", placeItems: "center", alignContent: "center", gap: 2 }}>
+            <div key={c} role="radio" aria-checked={i === 3} aria-label={`Logo ${c}${i === 3 ? ", selected" : ""}`} style={{ height: 92, borderRadius: 6, background: i === 3 ? "var(--pitch-d)" : "var(--field)", border: i === 3 ? "2px solid var(--pitch)" : "1px solid var(--line)", display: "grid", placeItems: "center", alignContent: "center", gap: 2 }}>
               <Crest n="Marlow XI" size={46} tone={i} />
               <span style={{ fontSize: 12, fontWeight: 700, color: i === 3 ? "var(--pitch-x)" : "var(--muted)" }}>{c}</span>
             </div>
           ))}
         </div>
+        <div style={{ fontSize: 12, color: "var(--muted)", marginTop: 6 }}>Free, original marks. Change the logo later from Home.</div>
       </div>
-      <div className="card row" style={{ padding: 12, gap: 10, fontSize: 12, color: "var(--muted)", alignItems: "flex-start" }}>
-        <span style={{ color: "var(--pitch-t)", flex: "none" }}><Ico n="lock" size={20} /></span>
-        <span>If the connection drops, tap Create again. The same request key is reused, so you never get two clubs.</span>
+      <div className="raise" style={{ padding: 12, display: "grid", gap: 6, fontSize: 13 }}>
+        <div className="lbl">What happens next</div>
+        <div>1. We create your team and check the name once more.</div>
+        <div>2. You see your starting squad of 18 players and a welcome purse.</div>
+        <div>3. Accept it and you land on Home, ready to set your first lineup.</div>
       </div>
       <div style={{ flex: 1 }} />
       <div className="row" style={{ gap: 8, justifyContent: "center" }}><span className="chip warn">Name moderation pending</span></div>
-      <span className="btn p" style={{ minHeight: 56, fontSize: 17 }}>Create club</span>
+      <span className="btn p" style={{ minHeight: 56, fontSize: 17 }}>Create team</span>
     </Phone>
   );
 }

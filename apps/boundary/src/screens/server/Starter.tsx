@@ -18,7 +18,7 @@ export function ServerStarter() {
         <div>Your best 11 start in the lineup. You can change them any time in Squad.</div>
       </div>
       {players.map((p) => <PlayerRow key={p.id} n={p.name} role={`${p.role}, ${p.age}`} ovr={p.rating} h={60} sub={<span style={{ fontSize: 12, color: "var(--muted)" }}>Potential {p.potential}</span>} />)}
-      <button className="btn p" disabled={!roster} onClick={() => { finish(); navigate("home"); }} style={{ minHeight: 56, fontSize: 17, opacity: roster ? 1 : 0.6 }}>Accept squad and enter club</button>
+      <button className="btn p" disabled={!roster} onClick={() => { finish(); navigate("home"); }} style={{ minHeight: 56, fontSize: 17, opacity: roster ? 1 : 0.6 }}>Accept squad and enter team</button>
     </Phone>
   );
 }

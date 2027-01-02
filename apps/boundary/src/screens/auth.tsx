@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
-import { Phone, ErrText } from "../ui/kit";
+import { Phone, ErrText, sectionHeading } from "../ui/kit";
 import { FieldNote, problemBorder } from "../ui/field";
-import { Ball3, Bat3, Stumps3 } from "../ui/art3d";
 import { navigate } from "../nav";
 import { useGame } from "../store";
 import { API_ENABLED } from "../api/client";
@@ -10,6 +9,8 @@ import { googleEnabled, googleSignIn, guestEnabled, guestSignIn, sendCode, verif
 import { accountApi } from "../api/account";
 import { confirmAgeNow, rememberAgeConfirmed } from "../api/age";
 import { checkEmail } from "../validate";
+import { GoogleMark } from "../ui/GoogleMark";
+import { WELCOME_BG } from "../ui/welcomeBg";
 
 const RESEND_WAIT = 30;
 const input = { height: 54, borderRadius: 6, padding: "0 14px", fontSize: 17, fontWeight: 600, background: "var(--card)", color: "var(--text)", border: "1px solid var(--line)", width: "100%", boxSizing: "border-box" as const, outline: "none" };
@@ -27,7 +28,7 @@ export function Welcome() {
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
   const [hasGoogle, setHasGoogle] = useState(false);
   // Minimum age 13 (founder decision 2027-01-01). A self-declaration: every way in stays locked until it is ticked.
-  const [ageOk, setAgeOk] = useState(false);
+  // Owner direction 2027-01-02: no tick box; tapping a sign-in button under the "you confirm you are 13 or older" line is the confirmation.
   const [hasGuest, setHasGuest] = useState(false);
   useEffect(() => { void googleEnabled().then(setHasGoogle); void guestEnabled().then(setHasGuest); }, []);
   useEffect(() => {
@@ -50,6 +51,7 @@ export function Welcome() {
     if (st.me && st.me.age_confirmed === false) { try { useServer.setState({ me: await confirmAgeNow(st.me) }); } catch { /* the age screen asks again */ } }
     if (st.me?.club) { useGame.getState().finish(); navigate("home"); } else navigate("s03");
   };
+  // The start buttons always look ready (like the reference); a tap that is missing something says what.
   const google = async () => {
     setBusy(true); setErr(""); rememberAgeConfirmed(); // kept for this tab across the Google redirect
     const r = await googleSignIn();
@@ -63,6 +65,7 @@ export function Welcome() {
     if (r.ok) await done("guest", "email"); else setErr(r.error);
   };
   const send = async () => {
+    if (step === "start") { setTouched(true); if (!emailOk) return }
     setBusy(true); setErr("");
     const r = await sendCode(email.trim()); setBusy(false);
     if (r.ok) { setStep("code"); setCode(""); setWait(RESEND_WAIT); return; }
@@ -103,37 +106,34 @@ export function Welcome() {
   }
 
   return (
-    <Phone active="" noTabs>
-      <div style={{ borderRadius: 6, padding: "18px 0 14px", background: "radial-gradient(ellipse at 50% 55%, var(--hero-mid) 0%, var(--hero) 55%, var(--hero-lo) 100%)", border: "1px dashed var(--seam-soft)", display: "flex", justifyContent: "center", alignItems: "flex-end" }}>
-        <span style={{ marginRight: -10, marginBottom: 4 }}><Bat3 size={72} /></span><Ball3 size={116} /><span style={{ marginLeft: -10, marginBottom: 4 }}><Stumps3 size={72} /></span>
+    <Phone active="" noTabs backdrop={WELCOME_BG}>
+      <div style={{ textAlign: "center", paddingTop: 6 }}>
+        <div className="serif" style={{ fontSize: "clamp(40px, 13vw, 52px)", lineHeight: 1, fontStyle: "italic", fontWeight: 800, letterSpacing: "0.01em", textTransform: "uppercase", color: "var(--ink)" }}>Boundary</div>
       </div>
-      <div>
-        <div className="serif" style={{ fontSize: 34, fontWeight: 800, lineHeight: 1.05 }}>Run a cricket club. Never touch a delivery.</div>
-        <div style={{ fontSize: 15, color: "var(--muted)", marginTop: 8 }}>Build the squad, win auctions, set tactics at over boundaries. Free to play, no paid advantage.</div>
-      </div>
-      <div style={{ flex: 1 }} />
+      <div aria-hidden style={{ flex: 1, minHeight: 150 }} />
+      <h1 className="serif" style={{ margin: 0, textAlign: "center", fontStyle: "italic", fontSize: "clamp(22px, 7vw, 28px)", lineHeight: 1.15, ...sectionHeading, fontWeight: 700 }}>Build your team.<br />Outthink your rivals.</h1>
 
       {step === "start" ? (
-        <div style={{ display: "grid", gap: 12 }}>
-          <label style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 44, fontSize: 16, fontWeight: 600, cursor: "pointer" }}>
-            <input type="checkbox" aria-label="I am 13 or older" aria-describedby="age-note" checked={ageOk} onChange={(e) => setAgeOk(e.target.checked)} style={{ width: 22, height: 22, flex: "none", accentColor: "var(--pitch)" }} />
-            I am 13 or older
-          </label>
-          {!ageOk && <div id="age-note" style={{ fontSize: 13, color: "var(--muted)", marginTop: -8 }}>You must be 13 or older to play Boundary.</div>}
+        <div style={{ display: "grid", gap: 14, paddingTop: 8 }}>
+          <label htmlFor="welcome-email" style={{ fontSize: 15, fontWeight: 600 }}>Email address</label>
+          <div style={{ position: "relative", marginTop: -6 }}>
+            <svg aria-hidden width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" style={{ position: "absolute", left: 14, top: 15 }}><rect x="3" y="5" width="18" height="14" rx="2" /><path d="M3.5 6.5l8.5 6.500 8.500-6.500" /></svg>
+            <input id="welcome-email" aria-label="Email address" aria-invalid={touched && !!emailProblem} aria-describedby="email-note" type="email" inputMode="email" autoComplete="email" autoCapitalize="off" autoCorrect="off" spellCheck={false} maxLength={254} placeholder="Enter your email address" value={email}
+              onChange={(e) => { setEmail(e.target.value); setErr(""); }} onBlur={() => setTouched(true)} onKeyDown={(e) => e.key === "Enter" && !busy && send()}
+              style={{ ...input, paddingLeft: 50, background: "transparent", borderRadius: 0, border: "1px solid #9AA8BD", borderColor: problemBorder(touched && !!emailProblem) }} />
+          </div>
+          <FieldNote id="email-note" problem={touched ? emailProblem : null} style={{ marginTop: -6, minHeight: 0, fontWeight: touched && emailProblem ? 600 : 400 }} />
+          <button className="btn p chev" disabled={busy} onClick={send} style={{ minHeight: 54, fontSize: 16 }}>{busy ? "Sending…" : "Continue with email"}</button>
           {hasGoogle && (<>
-          <button className="btn" disabled={busy || !ageOk} onClick={google} aria-label="Continue with Google" style={{ minHeight: 54, fontSize: 16, fontWeight: 700, background: "var(--on-pitch)", color: "var(--paper)", border: "none", borderRadius: 6, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 10, opacity: busy || !ageOk ? 0.6 : 1 }}>
-            <span style={{ width: 22, height: 22, borderRadius: 22, background: "var(--paper)", color: "var(--on-pitch)", fontWeight: 800, fontSize: 13, display: "grid", placeItems: "center" }}>G</span>Continue with Google
+          <div className="row" style={{ gap: 14, color: "var(--muted)", fontSize: 14, fontWeight: 600 }}><div style={{ flex: 1, borderTop: "1px solid #5F8398" }} />OR<div style={{ flex: 1, borderTop: "1px solid #5F8398" }} /></div>
+          <button className="btn" disabled={busy} onClick={google} aria-label="Continue with Google" style={{ minHeight: 54, fontSize: 16, fontWeight: 700, background: "#FFFFFF", color: "#1F1F1F", border: "none", borderRadius: 0, cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "center", gap: 12 }}>
+            <GoogleMark />Continue with Google
           </button>
-          <div className="row" style={{ gap: 10, color: "var(--muted)", fontSize: 12 }}><div className="div" style={{ flex: 1 }} />or use email<div className="div" style={{ flex: 1 }} /></div>
           </>)}
-
-          <input aria-label="Email address" aria-invalid={touched && !!emailProblem} aria-describedby="email-note" type="email" inputMode="email" autoComplete="email" autoCapitalize="off" autoCorrect="off" spellCheck={false} maxLength={254} placeholder="you@example.com" value={email}
-            onChange={(e) => { setEmail(e.target.value); setErr(""); }} onBlur={() => setTouched(true)} onKeyDown={(e) => e.key === "Enter" && emailOk && ageOk && !busy && send()}
-            style={{ ...input, borderColor: problemBorder(touched && !!emailProblem) }} />
-          <FieldNote id="email-note" problem={touched ? emailProblem : null} hint="We email you a 6-digit code. No password to remember." style={{ marginTop: -6, fontWeight: touched && emailProblem ? 600 : 400 }} />
-          <button className="btn p" disabled={busy || !emailOk || !ageOk} onClick={send} style={{ minHeight: 54, fontSize: 16, opacity: busy || !emailOk || !ageOk ? 0.6 : 1 }}>{busy ? "Sending…" : "Email me a code"}</button>
-          {hasGuest && <button className="btn g" disabled={busy || !ageOk} onClick={guest} style={{ minHeight: 44, opacity: busy || !ageOk ? 0.6 : 1 }}>Try it as a guest first</button>}
-          {hasGuest && <div style={{ fontSize: 12, color: "var(--muted)", marginTop: -6 }}>Guests can build a club and look around. Add an email later to keep it and unlock auctions, trades and leagues.</div>}
+          
+          <p style={{ margin: "0 auto", textAlign: "center", fontSize: 12, lineHeight: 1.5, color: "var(--muted)" }}>By continuing, you confirm you are 13+ and agree to our<br /><span style={{ color: "#08D5EC", textDecoration: "underline" }}>Terms of Service</span> and <span style={{ color: "#08D5EC", textDecoration: "underline" }}>Privacy Policy</span>.</p>
+          {hasGuest && <button className="btn g" disabled={busy} onClick={guest} style={{ minHeight: 44 }}>Try it as a guest first</button>}
+          {hasGuest && <div style={{ fontSize: 12, color: "var(--muted)", marginTop: -6 }}>Guests can build a team and look around. Add an email later to keep it and unlock auctions, trades and leagues.</div>}
         </div>
       ) : (
         <div style={{ display: "grid", gap: 12 }}>

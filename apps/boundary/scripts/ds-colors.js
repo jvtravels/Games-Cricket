@@ -38,8 +38,10 @@ const CORAL_TOKEN_ALLOW = {
   "screens/market/Market.tsx": "live auction row: closes within a minute (offline prototype)",
 };
 
-// Files whose green-hue check is skipped. Every entry needs a reason. Empty on purpose: no green anywhere.
-const GREEN_ALLOW = {};
+// Files whose green-hue check is skipped. Every entry needs a reason. One entry only, the official Google mark: no green anywhere else.
+const GREEN_ALLOW = {
+  "ui/GoogleMark.tsx": "Google's official four-colour G; its brand colours must not be altered (owner direction 2027-01-02, pending founder confirmation)",
+};
 
 const NAMED_GREENS = ["green", "lime", "limegreen", "lawngreen", "forestgreen", "darkgreen", "seagreen", "mediumseagreen", "springgreen", "olive", "olivedrab", "yellowgreen", "chartreuse", "palegreen", "lightgreen", "darkolivegreen", "greenyellow", "teal"];
 
