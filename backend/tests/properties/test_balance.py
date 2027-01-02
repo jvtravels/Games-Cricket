@@ -169,3 +169,18 @@ def test_v7_better_squads_win_more_but_not_always() -> None:
             d += 1
             w += order[m["winner"]]["id"] == "A"
     assert 0.58 <= w / d <= 0.90, f"stronger squad won {w}/{d}"
+
+
+def test_v7_auto_impact_evidence_keeps_the_flag_off() -> None:
+    """Evidence for the `auto_impact` flag (measured 2027-01-02, 500 seed pairs, sides swapped):
+      auto swap vs never swapping: 447/986 = 45.3%   auto vs auto: 507/985 = 51.5%
+    The v7 recommendation HURTS the club that uses it: when bowling first it swaps a bowler in for a top-order batter
+    or keeper who has not batted yet, weakening the chase. So `auto_impact` must stay off on v7; a fixed
+    recommendation belongs in a new engine version with its own evidence. This test fails if that changes, so the
+    decision is revisited with numbers."""
+    from app.engine.v7 import engine as e7
+    adaptive = {"bat": "adaptive", "bowl": "adaptive"}
+    w, d = _wins({**adaptive, "impact": "auto"}, {**adaptive, "impact": "manual"}, e7)
+    assert w / d < 0.50, f"auto impact now wins {w}/{d} vs no swap: re-run the evidence before enabling the flag"
+    w, d = _wins({**adaptive, "impact": "auto"}, {**adaptive, "impact": "auto"}, e7)
+    assert 0.45 <= w / d <= 0.55, f"auto vs auto side symmetry {w}/{d}"

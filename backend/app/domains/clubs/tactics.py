@@ -6,7 +6,10 @@ ships (V3 has no captain concept and is frozen); the app must not promise a game
 The designated wicketkeeper is display only too: the engine just requires a wicketkeeper in the XI.
 
 The bowling plan (`bowl_phases`) lists preferred bowlers per phase. It reaches the match only while the
-`bowling_plans` flag is on, as a standing bowler choice (see app/domains/match/policy.py)."""
+`bowling_plans` flag is on, as a standing bowler choice (see app/domains/match/policy.py).
+
+The Impact choice ('manual' or 'auto') reaches the match only while the `auto_impact` flag is on. With 'auto', the
+engine may make the swap in overs the manager does not decide (engine recommend_impact, v4 and later)."""
 import json
 from typing import Any
 from uuid import UUID
@@ -29,6 +32,11 @@ def bowling_plans_enabled(conn: Connection) -> bool:
                                   "where name='bowling_plans'), false)")).scalar_one())
 
 
+def auto_impact_enabled(conn: Connection) -> bool:
+    return bool(conn.execute(text("select coalesce((select enabled from feature_flags "
+                                  "where name='auto_impact'), false)")).scalar_one())
+
+
 def _phases(raw: Any) -> dict[str, list[str]]:
     d = raw if isinstance(raw, dict) else json.loads(raw or "{}")
     return {k: [str(x) for x in d.get(k, [])] for k in PHASE_NAMES}
@@ -37,13 +45,15 @@ def _phases(raw: Any) -> dict[str, list[str]]:
 def get_tactics(conn: Connection, club: UUID) -> dict[str, Any]:
     r = conn.execute(text("select * from club_tactics where club_id=:c"), {"c": club}).mappings().one_or_none()
     live = bowling_plans_enabled(conn)
+    auto = auto_impact_enabled(conn)
     if r is None:
         return {"captain_id": None, "vice_id": None, "keeper_id": None, "bat_plan": "adaptive",
                 "bowl_plan": "adaptive", "impact_plan": "manual", "bowl_phases": _phases({}),
-                "bowling_plan_active": live, "version": 0, "captain_effect": False}
+                "bowling_plan_active": live, "auto_impact_active": auto, "version": 0, "captain_effect": False}
     return {"captain_id": r["captain_id"], "vice_id": r["vice_id"], "keeper_id": r["keeper_id"],
             "bat_plan": r["bat_plan"], "bowl_plan": r["bowl_plan"], "impact_plan": r["impact_plan"],
-            "bowl_phases": _phases(r["bowl_phases"]), "bowling_plan_active": live, "version": r["version"],
+            "bowl_phases": _phases(r["bowl_phases"]), "bowling_plan_active": live, "auto_impact_active": auto,
+            "version": r["version"],
             "captain_effect": False}
 
 
@@ -99,7 +109,7 @@ def put_tactics(conn: Connection, club: UUID, *, expected_version: int, captain_
 
 def plan_for_engine(conn: Connection, club: UUID) -> dict[str, Any]:
     """The saved plan merged into the engine team's `plan` at kick-off (and stored in the match origin)."""
-    r = conn.execute(text("select bat_plan, bowl_plan, bowl_phases from club_tactics where club_id=:c"),
+    r = conn.execute(text("select bat_plan, bowl_plan, impact_plan, bowl_phases from club_tactics where club_id=:c"),
                      {"c": club}).one_or_none()
     if r is None:
         return {}
@@ -108,4 +118,6 @@ def plan_for_engine(conn: Connection, club: UUID) -> dict[str, Any]:
     if phases and bowling_plans_enabled(conn):
         out["bowl_phases"] = phases
         out["bowl_plan_rule"] = TOP_TWO
+    if auto_impact_enabled(conn):
+        out["impact"] = r.impact_plan
     return out

@@ -107,3 +107,30 @@ def test_retirement_deferred_while_listed(mk, engine: Engine) -> None:  # type: 
     age_due(engine)
     with engine.connect() as c:
         assert c.execute(text("select status from players where id=:p"), {"p": pid}).scalar_one() == "owned"
+
+
+def test_auto_impact_reaches_engine_only_when_flag_on(mk, engine: Engine) -> None:  # type: ignore[no-untyped-def]
+    """A saved 'auto' Impact choice was never passed to the engine, so the promised swap never happened.
+    It now reaches the match plan, behind the default-off `auto_impact` flag."""
+    from app.domains.clubs.tactics import plan_for_engine
+    m = mk()
+    r = m.c.put("/v1/club/tactics", json={"expected_version": 0, "bat_plan": "attack", "bowl_plan": "safe",
+                                          "impact_plan": "auto"}, headers=auth(m.tok, m.key()))
+    assert r.status_code == 200 and r.json()["impact_plan"] == "auto"
+    assert r.json()["auto_impact_active"] is False
+    with engine.connect() as c:
+        assert "impact" not in plan_for_engine(c, uuid.UUID(m.cid))  # flag off: saved, not used
+        assert c.execute(text("select enabled from feature_flags where name='auto_impact'")).scalar_one() is False
+    with engine.begin() as c:
+        c.execute(text("update feature_flags set enabled=true where name='auto_impact'"))
+    try:
+        assert m.c.get("/v1/club/tactics", headers=auth(m.tok)).json()["auto_impact_active"] is True
+        with engine.connect() as c:
+            assert plan_for_engine(c, uuid.UUID(m.cid)) == {"bat": "attack", "bowl": "safe", "impact": "auto"}
+        m.c.put("/v1/club/tactics", json={"expected_version": 1, "bat_plan": "attack", "bowl_plan": "safe",
+                                          "impact_plan": "manual"}, headers=auth(m.tok, m.key()))
+        with engine.connect() as c:
+            assert plan_for_engine(c, uuid.UUID(m.cid))["impact"] == "manual"
+    finally:
+        with engine.begin() as c:
+            c.execute(text("update feature_flags set enabled=false where name='auto_impact'"))

@@ -152,7 +152,7 @@ export const BowlPhases = z.object({ powerplay: z.array(z.string()).default([]),
 export type BowlPhases = z.infer<typeof BowlPhases>;
 export const Tactics = z.object({
   captain_id: z.string().nullable().optional(), vice_id: z.string().nullable().optional(), keeper_id: z.string().nullable().optional(),
-  bat_plan: z.string(), bowl_plan: z.string(), impact_plan: z.string(), version: z.number(), captain_effect: z.boolean(),
+  bat_plan: z.string(), bowl_plan: z.string(), impact_plan: z.string(), auto_impact_active: z.boolean().default(false), version: z.number(), captain_effect: z.boolean(),
   // Preferred bowlers per phase; saved always, used in matches only while bowling_plan_active (server flag).
   bowl_phases: BowlPhases.default({ powerplay: [], middle: [], death: [] }), bowling_plan_active: z.boolean().default(false),
 });
