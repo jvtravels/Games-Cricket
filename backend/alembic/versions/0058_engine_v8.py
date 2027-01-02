@@ -8,8 +8,8 @@
 - club_tactics.super_over: the manager's saved Super Over picks (three batters and a bowler), used by v8 only."""
 from alembic import op
 
-revision = "0057"
-down_revision = "0056"
+revision = "0058"
+down_revision = "0057"
 
 
 def upgrade() -> None:

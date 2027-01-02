@@ -91,3 +91,21 @@ export type ModActionBody = { reason: string; report_id?: string; severe?: boole
 /** path: e.g. `/clubs/<id>/rename`. The key makes a retried click replay the first result instead of acting twice. */
 export const staffModAction = (path: string, body: ModActionBody, key: string) =>
   staffFetch(ModActionSchema, "POST", `/moderation${path}`, body, key);
+
+// Ad integrity (adint-v1): rewarded video totals against the daily ceilings, risk events, busiest networks (an
+// 8-character hash prefix, never an address) and clubs. Any staff role can read; blocking needs a moderator.
+const AdsOverviewSchema = z.object({
+  integrity_version: z.string(), mode: z.string(),
+  totals: z.array(z.object({ currency: z.string(), granted_24h: z.number(), ceiling_24h: z.number().nullable() })),
+  risk_24h: z.array(z.object({ kind: z.string(), count: z.number() })),
+  networks: z.array(z.object({ network: z.string().nullable(), clubs: z.number(), grants: z.number() })),
+  clubs: z.array(z.object({ club_id: z.string(), name: z.string(), account_id: z.string(), ads_blocked: z.boolean(),
+    grants_7d: z.number(), risk_7d: z.number() })),
+  recent: z.array(z.object({ kind: z.string(), club_id: z.string().nullable(), account_id: z.string().nullable(),
+    network: z.string().nullable(), detail: z.string().nullable(), at: z.string() })),
+});
+export type AdsOverview = z.infer<typeof AdsOverviewSchema>;
+export const staffAdsOverview = () => staffFetch(AdsOverviewSchema, "GET", "/ads/overview");
+/** block or unblock ad rewards for an account. The key makes a retried click replay the first result. */
+export const staffAdsAction = (account: string, action: "block" | "unblock", reason: string, key: string) =>
+  staffFetch(ModActionSchema, "POST", `/ads/accounts/${encodeURIComponent(account)}/${action}`, { reason }, key);
