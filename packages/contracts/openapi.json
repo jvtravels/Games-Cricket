@@ -4973,6 +4973,28 @@
               }
             ]
           },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
           "guest_notice": {
             "anyOf": [
               {
@@ -5221,7 +5243,9 @@
               "league_rename",
               "league_unlist",
               "suspend",
-              "unsuspend"
+              "unsuspend",
+              "ads_block",
+              "ads_unblock"
             ],
             "title": "Kind",
             "type": "string"
@@ -6316,7 +6340,7 @@
         "additionalProperties": false,
         "properties": {
           "timezone": {
-            "default": "Asia/Kolkata",
+            "default": "UTC",
             "title": "Timezone",
             "type": "string"
           }
@@ -7715,6 +7739,47 @@
           "expected_version"
         ],
         "title": "PutTactics",
+        "type": "object"
+      },
+      "RegionIn": {
+        "additionalProperties": false,
+        "description": "Country and display currency (region-v1). Display only: no amount changes, no exchange rates.",
+        "properties": {
+          "country": {
+            "pattern": "^[A-Z]{2}$",
+            "title": "Country",
+            "type": "string"
+          },
+          "currency": {
+            "pattern": "^[A-Z]{3}$",
+            "title": "Currency",
+            "type": "string"
+          }
+        },
+        "required": [
+          "country",
+          "currency"
+        ],
+        "title": "RegionIn",
+        "type": "object"
+      },
+      "RegionOut": {
+        "additionalProperties": false,
+        "properties": {
+          "country": {
+            "title": "Country",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          }
+        },
+        "required": [
+          "country",
+          "currency"
+        ],
+        "title": "RegionOut",
         "type": "object"
       },
       "ReleaseOut": {
@@ -11116,6 +11181,160 @@
           }
         },
         "summary": "Access"
+      }
+    },
+    "/staff/v1/ads/accounts/{account_id}/block": {
+      "post": {
+        "description": "Stop an account earning from rewarded videos. Recorded in moderation_actions and staff_audit.",
+        "operationId": "ads_block_staff_v1_ads_accounts__account_id__block_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Account Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModerationIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModerationActionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ads Block"
+      }
+    },
+    "/staff/v1/ads/accounts/{account_id}/unblock": {
+      "post": {
+        "operationId": "ads_unblock_staff_v1_ads_accounts__account_id__unblock_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "account_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Account Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ModerationIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ModerationActionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ads Unblock"
+      }
+    },
+    "/staff/v1/ads/overview": {
+      "get": {
+        "description": "Rewarded video totals against the daily ceilings, risk events and the busiest networks and clubs. Networks\nshow only a short hash prefix. Audited.",
+        "operationId": "ads_overview_staff_v1_ads_overview_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "title": "Response Ads Overview Staff V1 Ads Overview Get"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Ads Overview"
       }
     },
     "/staff/v1/moderation/accounts/{account_id}/suspend": {
@@ -15668,6 +15887,45 @@
           }
         },
         "summary": "Me Listings"
+      }
+    },
+    "/v1/me/region": {
+      "put": {
+        "description": "Set the player's country and display currency (region-v1). Setting the same value twice is harmless, so no\nIdempotency-Key is needed. Display only: it never touches the purse, the ledger or any other club.",
+        "operationId": "put_region_v1_me_region_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RegionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RegionOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Region"
       }
     },
     "/v1/me/saved-searches": {

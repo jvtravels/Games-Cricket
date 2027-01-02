@@ -76,6 +76,8 @@ from app.contracts.v1 import (
     ProfileOut,
     PutLineup,
     PutTactics,
+    RegionIn,
+    RegionOut,
     ReleaseOut,
     ReleasePlayer,
     Roster,
@@ -107,6 +109,7 @@ from app.contracts.v1 import (
 from app.core.errors import ApiError, Reason
 from app.core.idempotency import raise_if_rejection, run_idempotent
 from app.core.ratelimit import hit, hit_read
+from app.core.regions import is_country, is_currency
 from app.db import lock_resources, run_in_transaction
 from app.domains.accounts.guest_release import guest_notice
 from app.domains.accounts.privacy import (
@@ -115,6 +118,7 @@ from app.domains.accounts.privacy import (
     export_data,
     request_deletion,
 )
+from app.domains.ads import integrity as ad_integrity
 from app.domains.ads import rewards as ads
 from app.domains.clubs import countries
 from app.domains.clubs import playbooks as pbk
@@ -163,11 +167,12 @@ def _club(conn: Any, account_id: Any) -> ClubOut | None:
 @router.get("/me", response_model=Me)
 def me(request: Request, p: CurrentPrincipal) -> Me:
     def work(c: Any) -> Me:
-        confirmed = c.execute(text("select age_confirmed_at is not null from accounts where id=:a"),
-                              {"a": p.account_id}).scalar_one()
+        a = c.execute(text("select age_confirmed_at is not null as confirmed, country, currency from accounts "
+                           "where id=:a"), {"a": p.account_id}).one()
         n = guest_notice(c, p.account_id)
         return Me(account_id=p.account_id, status=p.status, club=_club(c, p.account_id),
-                  guest_notice=GuestNotice(**n) if n else None, age_confirmed=bool(confirmed))
+                  guest_notice=GuestNotice(**n) if n else None, age_confirmed=bool(a.confirmed),
+                  country=a.country, currency=a.currency)
     return run_in_transaction(request.app.state.engine, work)
 
 
@@ -189,6 +194,24 @@ def post_age_confirmation(body: AgeConfirmationIn, request: Request, p: CurrentP
     return run_in_transaction(request.app.state.engine, work)
 
 
+@router.put("/me/region", response_model=RegionOut)
+def put_region(body: RegionIn, request: Request, p: CurrentPrincipal) -> Any:
+    """Set the player's country and display currency (region-v1). Setting the same value twice is harmless, so no
+    Idempotency-Key is needed. Display only: it never touches the purse, the ledger or any other club."""
+    if not is_country(body.country):
+        raise ApiError(422, Reason.INVALID, "Pick a country from the list.")
+    if not is_currency(body.currency):
+        raise ApiError(422, Reason.INVALID, "Pick a currency from the list.")
+    hit(request.app.state.engine, f"write:{p.account_id}", WRITE_LIMIT, 60)
+
+    def work(c: Any) -> RegionOut:
+        c.execute(text("update accounts set country=:co, currency=:cu, version=version+1, updated_at=now() "
+                       "where id=:a and (country is distinct from :co or currency is distinct from :cu)"),
+                  {"a": p.account_id, "co": body.country, "cu": body.currency})
+        return RegionOut(country=body.country, currency=body.currency)
+    return run_in_transaction(request.app.state.engine, work)
+
+
 @router.get("/clubs/name-check", response_model=NameCheck)
 def get_name_check(request: Request, p: CurrentPrincipal, name: Annotated[str, Query(min_length=1, max_length=64)]) -> Any:
     hit(request.app.state.engine, f"name_check:{p.account_id}", NAME_CHECK_LIMIT, 60)
@@ -200,6 +223,8 @@ def post_club(body: CreateClub, request: Request, response: Response, p: Current
               idempotency_key: IdemKey = None) -> Any:
     if not idempotency_key:
         raise ApiError(422, Reason.INVALID, "Idempotency-Key header is required.")
+    if body.country is not None and not is_country(body.country):
+        raise ApiError(422, Reason.INVALID, "Pick a country from the list.")
 
     hit(request.app.state.engine, f"club_create:{p.account_id}", CLUB_CREATE_LIMIT, 3600)
 
@@ -1024,8 +1049,19 @@ def ads_status(request: Request, p: CurrentPrincipal) -> Any:
 @router.post("/ads/offers", status_code=201)
 def ads_offer(body: AdOfferIn, request: Request, response: Response, p: CurrentPrincipal,
               idempotency_key: IdemKey = None) -> Any:
-    return _idem_write(request, response, p, idempotency_key, "POST /v1/ads/offers", body.model_dump(),
-                       lambda c, club: ads.create_offer(c, club, body.currency, body.placement), ok=201)
+    net = ad_integrity.hash_network(ad_integrity.network_key(
+        request.headers.get("x-forwarded-for"), request.client.host if request.client else None,
+        settings.ads_trusted_proxy_hops))
+    risks: list[dict[str, Any]] = []
+
+    def handler(c: Any, club: UUID) -> Any:
+        risks.clear()  # a retried transaction starts its list again
+        return ads.create_offer(c, club, body.currency, body.placement, net_hash=net, risks=risks)
+    try:
+        return _idem_write(request, response, p, idempotency_key, "POST /v1/ads/offers", body.model_dump(),
+                           handler, ok=201)
+    finally:
+        ad_integrity.record(request.app.state.engine, risks)
 
 
 @router.post("/ads/callback")
@@ -1035,9 +1071,16 @@ def ads_callback(body: AdCallback, request: Request) -> Any:
     ads.verify_callback(secret=settings.ads_callback_secret, offer_id=body.offer_id,
                         provider_txn=body.provider_txn, signature=body.signature)
     hit(request.app.state.engine, "ads_callback", 600, 60)
-    return run_in_transaction(request.app.state.engine, lambda c: ads.grant_from_callback(
-        c, secret=settings.ads_callback_secret, offer_id=body.offer_id,
-        provider_txn=body.provider_txn, signature=body.signature))
+    risks: list[dict[str, Any]] = []
+
+    def work(c: Any) -> Any:
+        risks.clear()
+        return ads.grant_from_callback(c, secret=settings.ads_callback_secret, offer_id=body.offer_id,
+                                       provider_txn=body.provider_txn, signature=body.signature, risks=risks)
+    try:
+        return run_in_transaction(request.app.state.engine, work)
+    finally:
+        ad_integrity.record(request.app.state.engine, risks)
 
 
 @router.get("/scout", response_model=ScoutOut)

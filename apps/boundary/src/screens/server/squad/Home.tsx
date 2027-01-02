@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { Phone, ErrText } from "../../../ui/kit";
 import { Raise } from "../../../ui/game";
 import { navigate } from "../../../nav";
-import { useServer } from "../../../api/server";
+import { useCurrency, useServer } from "../../../api/server";
+import { moneyUnit } from "../../../money";
 import { identityApi, type Identity } from "../../../api/identity";
 import { AppHeader, formatPurse } from "../../../ui/AppHeader";
 import { ClubBadge } from "../../../ui/ClubBadge";
@@ -19,6 +20,7 @@ export function ServerHome() {
   const me = useServer((s) => s.me);
   const inbox = useServer((s) => s.inbox);
   const wallet = useServer((s) => s.wallet);
+  const currency = useCurrency();
   const [ident, setIdent] = useState<Identity | null>(null);
   useEffect(() => { let on = true; identityApi.get().then((i) => { if (on) setIdent(i); }).catch(() => {}); return () => { on = false; }; }, []);
   const refresh = useServer((s) => s.refreshHome);
@@ -65,7 +67,7 @@ export function ServerHome() {
           ))}
         </Raise>
       )}
-      <div style={{ fontSize: 12, color: "var(--muted)" }}>Money: the purse buys players (L is lakh, 100 L = 1 Cr). Coins are separate and never mix with the purse.</div>
+      <div style={{ fontSize: 12, color: "var(--muted)" }}>Money: the purse buys players{moneyUnit(currency).short === "L" ? " (L is lakh, 100 L = 1 Cr)" : ""}. Coins are separate and never mix with the purse.</div>
     </Phone>
   );
 }

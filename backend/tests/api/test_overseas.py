@@ -148,10 +148,14 @@ def test_squad_cap_on_bids(client: TestClient, token, mk, engine: Engine) -> Non
     assert res.status_code == 409 and res.json()["code"] == "OVERSEAS_LIMIT", res.text
     assert client.get(f"/v1/market/auctions/{aid}", headers=auth(buyer.tok)).json()["player"]["nationality"] == "ZA"
     # a domestic player is fine
-    pid2 = client.get("/v1/club/roster", headers=auth(seller.tok)).json()["players"][-2]["id"]
-    r2 = client.post("/v1/market/auctions", headers=auth(seller.tok, seller.key()),
-                     json={"player_id": pid2, "reserve_lakh": 100, "duration_hours": 2})
+    # the starter roster is random, so take the first player from the end whose sale keeps the squad legal
+    for p in reversed(client.get("/v1/club/roster", headers=auth(seller.tok)).json()["players"]):
+        r2 = client.post("/v1/market/auctions", headers=auth(seller.tok, seller.key()),
+                         json={"player_id": p["id"], "reserve_lakh": 100, "duration_hours": 2})
+        if r2.status_code != 409:
+            break
     assert r2.status_code == 201, r2.text
+    pid2 = p["id"]
     aid2 = r2.json()["id"]
     with engine.begin() as c:
         c.execute(text("update players set nationality='IN' where id=:p"), {"p": pid2})

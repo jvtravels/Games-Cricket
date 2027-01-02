@@ -1,6 +1,7 @@
-"""Weekly scouting trips (policy scout-v2, flag `scouting`, default off).
+"""Weekly scouting trips (policy scout-v3, flag `scouting`, default off).
 
-Once per week (weeks start Monday 00:00 Asia/Kolkata, always on the DATABASE clock) a club sends its scout
+Once per week (one worldwide week: Monday 00:00 UTC, always on the DATABASE clock; scout-v3, was Asia/Kolkata in
+scout-v2) a club sends its scout
 with criteria it chooses: role, home region, batting hand, bowling type and focus (ready now or raw talent).
 Every criterion is optional. The trip costs Coins, burned through the ledger, and finds three young
 prospects (17 to 20) that match. The club may sign at most ONE of the three for a Purse price, also burned
@@ -18,7 +19,9 @@ never grants anything. That path also needs the `ads_rewarded` flag, which stays
 free and still allows at most one signing.
 
 Prices are versioned policy, not client input. Scouting adds players and adds a Coin sink and a Purse
-sink, so the flag stays off until a simulation report for scout-v2 is approved (rule amendment c)."""
+sink, so the flag stays off until a simulation report for scout-v2 is approved (rule amendment c). scout-v3 changes
+only the week boundary (UTC instead of India time); fee, price, prospects and one trip a week are unchanged, so the
+scout-v2 simulation report still describes its economy."""
 import hashlib
 import json
 import secrets
@@ -50,7 +53,7 @@ class Policy:
     ad_trips_per_week: int
 
 
-POLICY = Policy(version="scout-v2", fee_coins=20, sign_price_lakh=100, prospects=3, range_width=10,
+POLICY = Policy(version="scout-v3", fee_coins=20, sign_price_lakh=100, prospects=3, range_width=10,
                 ad_trips_per_week=1)
 
 ROLES = tuple(dict.fromkeys(v3.ROLES))
@@ -164,9 +167,9 @@ def generate(r: Random, c: dict[str, str | None]) -> tuple[UUID, dict[str, Any]]
 
 def _week(conn: Connection) -> Any:
     return conn.execute(text(
-        "select w::date as start, (w + interval '7 days') at time zone 'Asia/Kolkata' as ends, "
-        "greatest(0, ceil(extract(epoch from ((w + interval '7 days') at time zone 'Asia/Kolkata') - now())))::int "
-        "as left_s from (select date_trunc('week', now() at time zone 'Asia/Kolkata') as w) x")).one()
+        "select w::date as start, (w + interval '7 days') at time zone 'UTC' as ends, "
+        "greatest(0, ceil(extract(epoch from ((w + interval '7 days') at time zone 'UTC') - now())))::int "
+        "as left_s from (select date_trunc('week', now() at time zone 'UTC') as w) x")).one()
 
 
 def _criteria_view(c: dict[str, Any]) -> dict[str, Any]:
@@ -203,7 +206,7 @@ def ad_unlock(conn: Connection, club_id: UUID, week_start: Any = None) -> Any:
         week_start = _week(conn).start
     return conn.execute(text(
         "select o.id from ad_offers o where o.club_id=:c and o.currency='scout_trip' and o.status='granted' "
-        "and o.granted_at >= (cast(:w as date)::timestamp at time zone 'Asia/Kolkata') "
+        "and o.granted_at >= (cast(:w as date)::timestamp at time zone 'UTC') "
         "and not exists (select 1 from scout_trips t where t.ad_offer_id=o.id) order by o.granted_at limit 1"),
         {"c": club_id, "w": week_start}).scalar_one_or_none()
 
@@ -212,7 +215,7 @@ def ad_used_this_week(conn: Connection, club_id: UUID) -> bool:
     """True once this week's one scouting video has been granted (used for a trip or not)."""
     return bool(conn.execute(text(
         "select exists (select 1 from ad_offers where club_id=:c and currency='scout_trip' and status='granted' "
-        "and granted_at >= (date_trunc('week', now() at time zone 'Asia/Kolkata') at time zone 'Asia/Kolkata'))"),
+        "and granted_at >= (date_trunc('week', now() at time zone 'UTC') at time zone 'UTC'))"),
         {"c": club_id}).scalar_one())
 
 

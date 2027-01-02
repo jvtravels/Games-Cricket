@@ -3,11 +3,13 @@ import type { Roster } from "../../../api/client";
 import { ApiError } from "../../../api/client";
 import { useServer } from "../../../api/server";
 import { navigate } from "../../../nav";
+import { formatMoney } from "../../../money";
 import { isOverseas, OVERSEAS_XI_CAP } from "../../../ui/overseas";
 
 export type P = Roster["players"][number];
 
-export const lakh = (n: number) => (n >= 100 ? `₹${(n / 100).toFixed(n % 100 ? 2 : 0)} Cr` : `₹${n} L`);
+/** A purse amount in the player's chosen currency (display only; see src/money.ts). */
+export const lakh = (n: number) => formatMoney(n);
 export const surname = (n: string) => n.split(" ").slice(1).join(" ") || n;
 export const errMsg = (e: unknown) => (e instanceof ApiError ? e.message : "Something went wrong. Try again.");
 

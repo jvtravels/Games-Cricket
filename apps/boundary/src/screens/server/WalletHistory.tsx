@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { api, type WalletTx } from "../../api/client";
 import { navigate } from "../../nav";
+import { formatMoney } from "../../money";
 
-const lakh = (n: number) => { const a = Math.abs(n); return a >= 100 ? `₹${(a / 100).toFixed(a % 100 ? 2 : 0)} Cr` : `₹${a} L`; };
+const lakh = (n: number) => formatMoney(Math.abs(n));
 const amt = (t: WalletTx, n: number) => `${n > 0 ? "+" : n < 0 ? "−" : ""}${t.currency === "purse" ? lakh(n) : `${Math.abs(n)} Coins`}`;
 const when = (iso: string) => new Date(iso).toLocaleString(undefined, { day: "numeric", month: "short", hour: "numeric", minute: "2-digit" });
 type Filter = "all" | "purse" | "coins";

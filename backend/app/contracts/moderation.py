@@ -8,7 +8,8 @@ from pydantic import StringConstraints
 from app.contracts.v1 import Strict
 
 Reason = Annotated[str, StringConstraints(strip_whitespace=True, min_length=5, max_length=500)]
-ActionKind = Literal["club_rename", "league_rename", "league_unlist", "suspend", "unsuspend"]
+ActionKind = Literal["club_rename", "league_rename", "league_unlist", "suspend", "unsuspend", "ads_block",
+                     "ads_unblock"]
 
 
 class ModerationIn(Strict):
