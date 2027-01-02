@@ -1,10 +1,11 @@
-import { createContext, useContext, useEffect, useState } from "react";
+import { createContext, Fragment, useContext, useEffect, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { navigate } from "../nav";
 import { TabBar } from "./TabBar";
 import { useGame } from "../store";
 import { API_ENABLED } from "../api/client";
-import { useServer } from "../api/server";
+import { useCurrency, useServer } from "../api/server";
+import { formatMoney, formatNumber } from "../money";
 import { useStaleAt } from "../api/offline";
 import { Ico } from "./art";
 import { PhoneHeader } from "./PhoneHeader";
@@ -100,10 +101,10 @@ export const CoinMark = ({ s = 18 }: { s?: number }) => (
     <path d="M14.800 9.200a3.600 3.600 0 100 5.600" fill="none" stroke="#6A4000" strokeWidth="1.800" strokeLinecap="round" />
   </svg>
 );
-const inr = (v: string | number) => { const n = typeof v === "number" ? v : /^[\d,]+$/.test(v) ? Number(v.replace(/,/g, "")) : NaN; return Number.isFinite(n) ? n.toLocaleString("en-IN") : String(v); };
+const inr = (v: string | number) => { const n = typeof v === "number" ? v : /^[\d,]+$/.test(v) ? Number(v.replace(/,/g, "")) : NaN; return Number.isFinite(n) ? formatNumber(n) : String(v); };
 export const Cr = ({ v, big }: { v: string | number; big?: boolean }) => (
-  <span className="chip num" style={{ background: "transparent", border: "1px solid var(--line)", height: big ? 34 : 28, fontSize: big ? 14 : 12, gap: 6, paddingLeft: 6, whiteSpace: "nowrap", flex: "none" }} aria-label={`${v} credits`}>
-    <GemMark s={big ? 22 : 18} />{typeof v === "string" && v.startsWith("₹") ? v : `CR ${inr(v)}`}
+  <span className="chip num" style={{ background: "transparent", border: "1px solid var(--line)", height: big ? 34 : 28, fontSize: big ? 14 : 12, gap: 6, paddingLeft: 6, whiteSpace: "nowrap", flex: "none" }} aria-label={typeof v === "string" && !/^[\d,]+$/.test(v) ? `Purse ${v}` : `${v} credits`}>
+    <GemMark s={big ? 22 : 18} />{typeof v === "string" && !/^[\d,]+$/.test(v) ? v : `CR ${inr(v)}`}
   </span>
 );
 export const Coins = ({ v, big }: { v: string | number; big?: boolean }) => (
@@ -168,12 +169,13 @@ export const sectionHeading: CSSProperties = {
 export function Phone({ active, title, children, noTabs, sub, wideMax = 960, header, bare }: { bare?: boolean; header?: ReactNode; active: (typeof TABS)[number] | ""; title?: string; sub?: string; children: ReactNode; noTabs?: boolean; wideMax?: number }) {
   const localCr = useGame((s) => s.cr);
   const purse = useServer((s) => s.wallet?.purse_available);
+  const currency = useCurrency();
   const wide = useWide();
   const frame = useContext(FrameCtx);
   const staleAt = useStaleAt();
   const waking = useServer((s) => s.waking);
   const auto = !wide && !header && !bare && ((!noTabs && !!active) || (noTabs && !!title));
-  const chip = API_ENABLED ? (purse === undefined ? null : <Cr v={purse >= 100 ? `₹${(purse / 100).toFixed(purse % 100 ? 2 : 0)} Cr` : `₹${purse} L`} />) : <Cr v={localCr} />;
+  const chip = API_ENABLED ? (purse === undefined ? null : <Cr v={formatMoney(purse, currency)} />) : <Cr v={localCr} />;
   return (
     <Bp className="appphone" style={{ width: "100%", maxWidth: wide ? undefined : 480, height: frame ? frame.h : "calc(100dvh / var(--zoom, 1))", margin: "0 auto", display: "flex", flexDirection: "column", overflow: "hidden", position: "relative" }}>
       {wide && !noTabs && <DeskNav active={active} purse={chip} />}
@@ -189,7 +191,7 @@ export function Phone({ active, title, children, noTabs, sub, wideMax = 960, hea
       {API_ENABLED && waking && <div role="status" aria-live="polite" style={{ padding: "8px 20px", fontSize: 13, background: "var(--panel2)", borderBottom: "1px dashed var(--seam)" }}>Waking the server. This can take up to a minute the first time. Nothing is lost, we will keep trying.</div>}
       {API_ENABLED && staleAt !== null && <div role="status" style={{ padding: "8px 20px", fontSize: 13, background: "var(--panel2)", borderBottom: "1px dashed var(--seam)" }}>Offline. Showing data saved {new Date(staleAt).toLocaleString([], { hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" })}. Actions need a connection.</div>}
       <div className="appscroll" style={{ flex: 1, overflowY: "auto", overflowX: "hidden" }}>
-        <div style={{ width: "100%", maxWidth: wide ? wideMax : undefined, margin: "0 auto", boxSizing: "border-box", padding: header && !wide ? "12px 20px 16px" : auto && !title ? "12px 20px 16px" : title ? (wide ? "4px 24px 24px" : "4px 20px 16px") : wide ? "24px 32px 32px" : bare ? "calc(env(safe-area-inset-top) + 8px) 16px 16px" : "calc(env(safe-area-inset-top) + 8px) 20px 16px", display: "flex", flexDirection: "column", gap: 12 }}>{children}</div>
+        <div style={{ width: "100%", maxWidth: wide ? wideMax : undefined, margin: "0 auto", boxSizing: "border-box", padding: header && !wide ? "12px 20px 16px" : auto && !title ? "12px 20px 16px" : title ? (wide ? "4px 24px 24px" : "4px 20px 16px") : wide ? "24px 32px 32px" : bare ? "calc(env(safe-area-inset-top) + 8px) 16px 16px" : "calc(env(safe-area-inset-top) + 8px) 20px 16px", display: "flex", flexDirection: "column", gap: 12 }}><Fragment key={currency}>{children}</Fragment></div>
       </div>
       {!noTabs && !wide && <TabBar active={active} tabs={TABS} onSelect={(t) => navigate(t.toLowerCase())} />}
     </Bp>

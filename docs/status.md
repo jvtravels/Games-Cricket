@@ -1598,7 +1598,7 @@ Founder: "fix all" (the two open items from the scouting go-live check).
 
 Founder: "build the complete feature frontend and backend both"; the Notifications screen is separate from the Club screen (the Club Activity log stays as it is).
 
-- Backend (migration 0053, policy notify-v1): `notification_prefs` table and `fixtures.reminder_sent_at`. `GET/PUT /v1/inbox/preferences`. Inbox items now carry `group` (needs_you or news) and `category`. New events: `match.result` (both clubs, outcome only, no scores), `fixture.reminder` (opt-in, about an hour before kick-off, once per fixture via the marker and `skip locked`), `support.resolved` (first resolve only). Whitelisted fields added: fixture_id, result, starts_at, reward_lakh. Correction to my earlier note: every auction kind and `season.started` were already emitted; I had missed the dynamic ones.
+- Backend (migration 0058, renumbered from 0053 at the merge with the base; policy notify-v1): `notification_prefs` table and `fixtures.reminder_sent_at`. `GET/PUT /v1/inbox/preferences`. Inbox items now carry `group` (needs_you or news) and `category`. New events: `match.result` (both clubs, outcome only, no scores), `fixture.reminder` (opt-in, about an hour before kick-off, once per fixture via the marker and `skip locked`), `support.resolved` (first resolve only). Whitelisted fields added: fixture_id, result, starts_at, reward_lakh. Correction to my earlier note: every auction kind and `season.started` were already emitted; I had missed the dynamic ones.
 - Web: new route `notifications` (bell opens it; Activity stays under Club as the raw log). Sections Needs you / Club news / Earlier, repeats collapsed, deep links, Mark all read, five preference switches, offline and error states. Canvas board "Notifications" added (offline sample data).
 - Not built, by design: training availability (no training events exist yet), reschedule notices (no reschedule feature), quiet hours and push or email (nothing delivers outside the app), security sign-in alerts.
 - Evidence (executed): backend `ruff` and `mypy` clean; `openapi.json` regenerated and `--check` passes; web `typecheck` and `check:colors` (184 files) pass; unit tests 45 passed (5 new); canvas_validate valid; canvas screenshot checked. Static Playwright: 9 passed, 1 failed (`demo sign-in reaches club setup`: its locator picks the age checkbox as the first input; the screen is not part of this change, not yet confirmed as pre-existing).
@@ -1619,6 +1619,139 @@ Founder: "build the complete feature frontend and backend both"; the Notificatio
 - Note: the first working copy was lost when the session scratch folder was cleared; it was rebuilt by replaying the recorded edits and every check above was re-run on the rebuilt copy.
 - Risks: home cities are still an Indian list while countries are global (follow-up); player names are not yet regional (follow-up); nothing appears until the founder redeploys the Render API and runs migration 0052.
 - Rollback: `alembic downgrade 0051` removes the columns; the web keeps working against an older API (country UI hides on 404, countdown needs no API change).
+
+## Content moderation (2027-01-02)
+
+Founder: "do it please" (content moderation: filter offensive names, report users and leagues, admin rename/remove, suspension after repeated violations, image moderation if uploads exist). Decisions in docs/ADR/0010-content-moderation.md.
+
+- Name filter: stretched letters, separators and more terms (see ADR); whole-word matching for short words so "Dickens Royals" and "Peacocks XI" pass.
+- Reports: "Report this club" on a club profile, "Report league" on Discover, new category "An offensive club or league name", prefilled on the support screen. Private leagues can be reported only by members.
+- Staff console (`/staff/operations`, flag `moderation`, default off, `moderator` role): search clubs or leagues, rename to a neutral name, remove a league from the public list, suspend (3 strikes in 90 days or severe) and unsuspend, each with a required reason, idempotency key, append-only record and owner inbox notice. "Moderate" on a report links the action and resolves the report.
+- Owner: after a moderator rename, Home shows "Choose a new club name" once. A suspended account sees a plain explanation instead of "Account is not active."
+- Image moderation: not needed. There are no uploads (crest, kit and avatar are presets).
+- Migration 0053 (additive). Changed files: backend/alembic/versions/0053_moderation.py, backend/app/{api/staff.py, api/support.py, api/v1.py, contracts/moderation.py, contracts/support.py, contracts/v1.py, core/moderation.py, domains/moderation/*, domains/clubs/inbox.py, domains/clubs/service.py, domains/staff/admin.py, domains/support/service.py}, backend/tests/api/test_moderation.py, packages/contracts/openapi.json, apps/boundary/src/{api/client.ts, api/friendly.ts, api/staff.ts, app/staff/operations.tsx, screens/server/RenameNotice.tsx, screens/server/ClubHistory.tsx, screens/server/account/Support.tsx, screens/server/league/League.tsx, screens/server/squad/Home.tsx}, apps/boundary/unit/{client,dto}.spec.ts, docs/ADR/0010-content-moderation.md, docs/status.md.
+- Evidence (executed, local PostgreSQL 16): test_moderation 29 passed (written first, failed before the code; a CI run found that "7175" in a random digit name read as a blocked word, fixed with a regression test and 300,000 random digit names all accepted); full backend suite (merged with the overseas rule) 835 passed, 2 skipped; migration 0053 upgrade, downgrade to 0052 and upgrade again clean; ruff and mypy clean; OpenAPI regenerated, drift check passes; web tsc clean, eslint 0 errors, colour check passed, unit tests 47 passed.
+- Risks: see ADR 0010 (old names kept in the moderation record after a purge, needs lawyer review; suspended clubs keep playing fixtures; filter false positives; no appeal screen).
+- Rollback: turn `moderation` off, or revert this PR and downgrade 0053.
+
+## Deploy to staging: content moderation, live match check (2027-01-02)
+
+- Render stays on the free plan (founder, 2027-01-02). The API on Render is still the older build: moderation routes, the overseas routes and the tzdata fix need the founder's manual Render redeploy.
+- Live match check: the RR Quick League round-1 fixture was moved forward and played on staging on 1 Jan (won v Warangal Kestrels 181/7 to 178/6); the age route and pitch report checked live; PR #30 merged and the web republished.
+- Database: backup before migrating in `~/.cache/boundary-wt/backups/pre-0053-20270102-1040` (at 0051, 66 tables, 17,416 rows). `alembic upgrade head` took staging 0051 -> 0053; this also applied the overseas migration 0052 from PR #33 (additive; backfilled nationality on 100 unowned players). Flag `moderation` stays off; `moderation_actions` is empty.
+- Web publish incident: the first publish of ce8ce75 (deployment 47eb511f) was built from a worktree whose `node_modules` was a symlink to the main checkout. Metro followed the symlink and bundled the main checkout's `src` (another branch's unmerged work) instead of the merged tree. It was live on the staging web for under an hour; no data change. Found during the human check ("Report league" missing; bundle had no `offensive_name`). Fixed by building from a clean detached worktree at ce8ce75 with its own `npm ci` (deployment edc90f4e; entry `entry-f3e906cddd5de4b92ce49d16891ce6d6.js`; secret scan ok). Rule from now on: publish only from a clean worktree with a real `node_modules`, and grep `dist` for a string from the change before deploying.
+- Human check (https://boundary-web.pages.dev, club RR, nothing submitted because the older API would refuse the new category): Home loads (country prompt, next fixture, last result). Discover shows "Report league" on every season card (screen reader label "Report Jamshedpur Open League to the Boundary team"); tapping it opens Support with "About league Jamshedpur Open League" and "An offensive club or league name" selected. A player club profile (Harbour Hawks) shows "Report this club", which opens Support with "About club Harbour Hawks" and the same category. Own club history has no report button. `/staff/operations` shows the ordinary not-found page for a non-staff account.
+- Found, not caused by this change: History links to host-club opponents, whose public profile returns 404 by design, so the player lands on "Club not found. Try again". Follow-up: do not link host clubs there, or open their opposition report instead.
+- Founder actions: redeploy the Render API; grant a moderator (`python -m app.domains.staff.admin grant <account> --reason "..." --role moderator`); turn `moderation` on when ready; lawyer review of keeping old names in the moderation record.
+- Rollback: web: redeploy the previous Pages deployment; database: `alembic downgrade 0051` after a fresh backup (drops moderation and overseas additions).
+
+## Tactical playbooks `playbook-v1`, flag `playbooks` off (2027-01-02)
+
+- Founder ask: "now do this" with the spec "15. Tactical Playbooks (P0)".
+- Built:
+  - up to 10 playbooks per club, each with up to 12 rules in priority order (first match wins);
+  - create, edit, duplicate, delete and make default;
+  - scope of every match, one league or one opponent. At kick-off: opponent, else league, else default.
+- The chosen playbook is copied into the match origin at kick-off, so edits never touch a started match and replays use the stored copy.
+- Situations: powerplay, early wickets, partnership, required rate, lower order, weak against spin, scoring fast, death-overs reserve, Impact (batting and bowling).
+- A live choice for an over always wins. Rules are validated on save. At play time, bowler picks respect the over limit and the no-consecutive rule, and Impact respects the Impact rules and `overseas-v1`.
+- Action history is per fixture and own side only (404 for others). Opponent tactics are never exposed or logged.
+- Data export includes playbooks. Account purge deletes them and renames past actions to "Playbook".
+- Migration `0054_playbooks` (renumbered after moderation took 0053): tables `club_playbooks` and `match_playbook_actions`, plus flag `playbooks` (off).
+- API:
+  - `GET/POST /v1/club/playbooks`;
+  - `PUT/DELETE /v1/club/playbooks/{id}`;
+  - `POST …/{id}/duplicate` and `…/{id}/default`;
+  - `GET /v1/fixtures/{id}/playbook`;
+  - `my_playbook` on the live view.
+- Web:
+  - Squad > Playbooks list and editor;
+  - a link from Match plan;
+  - a "Your playbook" card on live;
+  - a "Playbook actions" panel on the result.
+  - SCREEN_MATRIX addendum added.
+- Balance check (engine v7, paired seeds, gate |shift| ≤ 5 pp):
+  - The first menu failed: "cautious" came out at −14.0 pp. Isolation tests (n=400) traced it to powerplay "balanced" (−10.2 pp), because v7's adaptive default already attacks in the powerplay, and to early "safe" at 2 wickets (−6.0 pp).
+  - So that no option is a trap, the menu was restricted:
+    - powerplay and partnership offer attack only;
+    - early wickets needs 3 or 4;
+    - lower order needs 7 or 8.
+  - Rerun, n=2000, base 49.6%: all out attack −1.2, cautious −4.2 (±1.2), spin squeeze −0.1, containment +0.5, sensible −2.0, early impact −3.7, aggressive bowling −3.9. **GATE PASS.** No sample gains an advantage.
+- Evidence (executed on the branch merged with the base):
+  - backend full suite on a fresh DB after merging moderation (#36): 879 passed, 2 skipped, 0 failed (6 min 22 s);
+  - ruff clean; mypy: no issues in 115 files; OpenAPI check exit 0;
+  - web: tsc exit 0, 47 unit tests passed, expo lint 0 errors, colour check passed.
+  - Local browser check (local API and web): created a playbook (became the default), duplicated it, no console errors. The live and result panels were not seen in the browser; they are covered by API tests.
+- Risks:
+  - "cautious" at −4.2 pp sits near the gate;
+  - the Impact rules (−3.7) inherit the v7 automatic-swap cost noted under overseas;
+  - nothing appears on staging until migrations 0053 and 0054 run and Render is redeployed.
+- Rollback: flag `playbooks` off, then `alembic downgrade 0053`.
+
+## Invalid ad traffic prevention (2027-01-02)
+
+Founder: "do it" (invalid ad traffic prevention: daily rewarded ad limits, duplicate reward prevention, bot detection, suspicious activity monitoring, reward Coins only after eligible ad completion, test ads during development, never click our own live ads). Decisions in docs/ADR/0011-ad-integrity.md. Flag `ads_rewarded` stays off.
+
+- Eligible completion only: a callback sooner than 10 s after the offer voids it and pays nothing; a club needs an account at least 24 hours old and one played match before any offer; the reward card says why ("Play your first match to unlock bonus videos.").
+- Limits and duplicates: ads-v1 caps, gap and one-grant rules kept; reused offers, reused network transactions and over-cap callbacks are now recorded.
+- Bot and farm signals: network stored only as a keyed hash (IPv4 address or IPv6 /64), cleared after 30 days; one network can feed at most 8 other clubs or 40 rewards a day. Platform-wide daily ceilings (Purse 50,000, Coins 20,000) pause videos.
+- Monitoring: append-only `ad_risk_events` (90 days, worker sweep `ad_retention`); staff console "Ad rewards" section (totals vs ceilings, risk counts, busiest networks as short hashes, top clubs, recent events); moderators can block or unblock an account from earning (recorded in `moderation_actions`).
+- Test ads: `mode` is "live" only in production with `ADS_MODE=live`; production in test mode refuses offers; staff cannot earn from live ads; providers must load test units unless `mode` is "live".
+- Migration 0055 (additive). Changed files: backend/alembic/versions/0055_ad_integrity.py, backend/app/{api/staff.py, api/v1.py, config.py, contracts/moderation.py, domains/ads/integrity.py, domains/ads/rewards.py, domains/moderation/service.py, workers/runner.py}, backend/tests/api/{test_ad_integrity.py, test_ads.py, test_scouting.py}, packages/contracts/openapi.json, apps/boundary/src/{ads/provider.ts, api/ads.ts, api/staff.ts, app/staff/operations.tsx, screens/server/ads/RewardCard.tsx}, apps/boundary/unit/ads.spec.ts, docs/ADR/0011-ad-integrity.md, docs/status.md.
+- Evidence (executed, local PostgreSQL 16): test_ad_integrity 17 passed (written first; failed at collection before the code); full backend suite rebased on playbooks (PR #38) 896 passed, 2 skipped; migration renumbered 0055 after PR #38 took 0054; migration 0055 upgrade, downgrade to 0054 and upgrade again clean; ruff and mypy clean; OpenAPI regenerated, drift check passes; web tsc clean, eslint 0 errors, colour check passed, unit tests 50 passed.
+- Not verifiable on the deployed web: the reward card renders only when an ad provider is registered, and none is yet.
+- Risks: numbers not simulated (flag stays off); network signals are weak against residential proxies; trusted proxy hops must match the host; first bonus video delayed for new players.
+- Rollback: turn `ads_rewarded` off, or revert this PR and downgrade 0054 (to undo 0055; handle `ads_block` rows first).
+
+## Deploy to staging: invalid ad traffic prevention (2027-01-02)
+
+- PR #40 merged as 272c4ea (rebased on #38; migration renumbered 0055). CI green (backend, e2e, e2e-api, web, mobile, reference).
+- Database: read-only backup in `~/.cache/boundary-wt/backups/pre-0055-20270102-1131` (at 0053, 67 tables, 17,421 rows). `alembic upgrade head` took staging 0053 -> 0055 (also the merged playbooks migration 0054). Verified read-only: new ad_offers columns, `accounts.ads_blocked` all false (253 accounts), `ad_risk_events` empty with its append-only trigger, flags `ads_rewarded`, `moderation`, `playbooks` all off.
+- Web: built from a clean detached worktree at 272c4ea with its own `npm ci` (real node_modules), secret scan ok, `dist` contains "Ad rewards" and `ineligible_message`; Pages deployment 2ff7b2c0.
+- Human check (https://boundary-web.pages.dev, club RR): the browser loaded the new entry bundle. Home loads (country prompt, next fixture). Wallet shows balances, transactions and the cycle grant, with no bonus video card (flag off, no ad provider). Earn Coins shows the explanation and no video card. `/staff/operations` shows the ordinary not-found page for a non-staff account. The locked reward card message cannot be seen on the deployed web until an ad provider exists; it is covered by unit and type checks only.
+- Founder actions: redeploy the Render API (the older build has no integrity rules); set `ADS_TRUSTED_PROXY_HOPS` (Render: 1) and keep `ADS_MODE=test`; approve the economy simulation before `ads_rewarded` goes on.
+- Rollback: web: redeploy the previous Pages deployment; database: `alembic downgrade 0054` after a fresh backup.
+
+## Global standards: country and currency (2027-01-02)
+
+Founder: "make the game for global standards please. also currency based on the country selection while onboarding and they can change later".
+
+- Club creation now asks for the country. The app guesses it from the device (time zone, then language) and the player can change it. The home city is free text (2 to 32 characters, same server check as before), with suggestions for India and the main cricket countries.
+- Money shows in the player's currency: India, Pakistan, Bangladesh and Nepal keep lakh/crore ("₹40 Cr", "Rs 40 Cr"); everyone else sees thousands and millions ("£400M", "$400M", "€400M"). Display only: the purse stays one integer unit for every player (1 unit = 1 lakh = 100,000, ADR 0003) and there are no exchange rates, so rivals bidding on the same player always compare the same number. Money fields are typed in whole lakh, or in millions with one decimal.
+- Settings has a new "Country and money" section: country and currency can be changed any time (any listed currency with any country). New `PUT /v1/me/region` (validated against the ISO list, rate limited, writes only the account row, never the ledger). `/v1/me` returns `country` and `currency`; `POST /v1/clubs` takes an optional `country` (older web builds still work without it).
+- Private: country and currency are in the player's own data export and cleared on account purge; never on public profiles (test).
+- Counts use the device's number style (was fixed to Indian grouping). Staff console counts too.
+- One weekly reset for everyone: scouting and ad-reward weeks now start Monday 00:00 UTC (was Asia/Kolkata), and Scout shows the reset in the player's local time. Scouting policy is now `scout-v3`; only the week boundary changed, so the scout-v2 simulation report still applies (same fee, same once-a-week limit). "Play now" falls back to UTC when the device gives no time zone. `accounts.timezone` defaults to UTC for new accounts.
+- Server messages that quoted lakh ("must be 10 to 10000 lakh") now point to the range shown on the form, which is in the player's money.
+- Migration 0056 (additive; renumbered from 0052 after the overseas rule took 0052, moderation 0053, playbooks 0054 and ad integrity 0055): `accounts.country` (ISO 3166 alpha-2, checked), `accounts.currency` (ISO 4217, checked), timezone default 'UTC'.
+- Changed files: backend/alembic/versions/0056_account_region.py, backend/app/core/regions.py, backend/app/contracts/v1.py, backend/app/api/v1.py, backend/app/domains/clubs/service.py, backend/app/domains/accounts/privacy.py, backend/app/domains/scouting/service.py, backend/app/domains/ads/rewards.py, backend/app/domains/market/auctions.py, backend/app/domains/market/trades.py, backend/tests/api/test_region.py, backend/tests/test_regions.py, backend/tests/api/test_scouting.py, backend/dev/economy_sim.py, packages/contracts/openapi.json, apps/boundary/src/money.ts, apps/boundary/src/data/countries.ts, apps/boundary/src/data/cities.ts, apps/boundary/src/ui/RegionSelect.tsx, apps/boundary/src/screens/server/account/Region.tsx, apps/boundary/src/screens/server/account/Settings.tsx, apps/boundary/src/screens/server/CreateClub.tsx, apps/boundary/src/api/client.ts, apps/boundary/src/api/server.ts, apps/boundary/src/ui/kit.tsx, apps/boundary/src/ui/AppHeader.tsx, apps/boundary/src/validate.ts, money display and inputs in screens/server (GrantCard, Scout, Wallet, WalletHistory, ads/RewardCard, market/shared, market/Bid, market/Sell, market/Filters, squad/shared, squad/Home, trades/Trades, account/Support), screens/desktop/Bid.tsx, app/staff/operations.tsx, apps/boundary/unit/money.spec.ts, docs/status.md.
+- Evidence (executed 2027-01-02, local Postgres, branch feat/global-standards):
+  - Full backend suite: 722 passed, 2 skipped, 1 failed (`test_scout_copy_matches_the_scouting_policy`, the economy
+    simulator's copy still said scout-v2). Fixed in `backend/dev/economy_sim.py`; rerun of economy sim, scouting,
+    region and countries tests: 56 passed.
+  - ruff: clean after 1 import-order fix. mypy app: no issues in 112 files. OpenAPI drift check: exit 0.
+  - Web: `tsc --noEmit` clean; eslint on changed files 0 errors (warnings pre-existing); Floodlight colour check
+    passed (185 files, no green); web unit tests 46 passed (6 new in unit/money.spec.ts).
+  - Not yet done: staging migrations 0054 to 0056, deploy, and the human check on boundary-web.pages.dev (needs founder approval).
+- Merged with the overseas rule (PR #33): one country choice at sign-up sets both the club's permanent home country (overseas rule) and the account's country and money (changeable in Settings). The city is free text with that country's suggestions, which closes the overseas rule's "cities are an Indian list" follow-up.
+- Known limits: city and club names are still Latin letters only (server rule unchanged), so "São Paulo" is typed "Sao Paulo". The offline prototype screens (not the live game) still use "CR" credits. Currency names come from the browser, so very old browsers may show the code (e.g. "GBP") instead of the name.
+- Risks: deploying on a Sunday between 18:30 and 24:00 UTC lets a player who already scouted that Kolkata week start a new UTC week early (at most one extra trip, once). Deploy on another day. Players who never pick a country see the device's guess, which can be wrong until they set it in Settings.
+- Rollback: revert the PR; `alembic downgrade 0055` drops the two columns and restores the old timezone default (saved choices are lost and the app goes back to guessing). The old web build ignores the new fields.
+## Privacy and consent (2027-01-02)
+
+Founder: "do it" (privacy and consent: privacy policy, terms and conditions, cookie and advertising disclosures, consent management where applicable, account deletion, secure storage of personal information, age-related advertising restrictions). Decisions in docs/ADR/0012-privacy-and-consent.md. Policy `consent-v1`, text version `legal-2027-01-02`.
+
+- Pages: /privacy, /terms and /cookies (working drafts, not lawyer-reviewed), readable before sign-in, linked from sign-up, the age screen, Settings, the Home notice and the desktop landing.
+- Consent: the sign-up tick accepts the terms with the 13+ age and the server records the version and time; a stale version is refused; existing accounts get a non-blocking Home card; Settings "Privacy and ads" shows what was accepted, a one-time "I am 18 or older" confirmation and the personalised ads switch. Every choice goes to append-only `consent_events`.
+- Age and ads: not confirmed 18+ means no personalised ads and no bonus videos (new ad integrity rule `adult_only`); personalised ads off by default, adults only (database check); offers and status carry `personalized` for the future provider.
+- Deletion and export: export adds the consent record and bonus video history (no network hash); purge also erases consent events, resets personalised ads and clears stored network hashes.
+- Secure storage: web security headers (nosniff, referrer policy, permissions policy, no framing). No CSP yet.
+- Also fixed: the desktop landing said an Android store release was coming; it now says to install from the browser.
+- Migration 0057 (additive; renumbered after global standards took 0056).
+- Changed files: backend/alembic/versions/0057_privacy_consent.py, backend/app/{api/v1.py, contracts/v1.py, domains/accounts/consent.py, domains/accounts/privacy.py, domains/ads/integrity.py, domains/ads/rewards.py}, backend/tests/api/{test_privacy_consent.py, test_ads.py, test_ad_integrity.py, test_scouting.py}, packages/contracts/openapi.json, apps/boundary/{public/_headers, src/legal/content.ts, src/screens/legal/LegalPage.tsx, src/app/{privacy,terms,cookies}.tsx, src/screens/server/LegalNotice.tsx, src/screens/server/account/Settings.tsx, src/screens/server/squad/Home.tsx, src/screens/auth.tsx, src/screens/AgeGate.tsx, src/screens/desktop/Landing.tsx, src/api/{account,ads,age,client}.ts, src/ads/provider.ts, unit/{privacy,age}.spec.ts}, docs/ADR/0012-privacy-and-consent.md, docs/legal/*-DRAFT.md, docs/RELEASE_GATES.md, docs/status.md.
+- Evidence (executed, local PostgreSQL): test_privacy_consent 15 tests with the ads, integrity and scouting suites 71 passed; full backend suite after merging global standards (#34) 922 passed, 2 skipped (6 min 10 s); migration upgrade, downgrade one step, upgrade clean; ruff and mypy clean (121 files); OpenAPI regenerated, drift check passes; web tsc clean, eslint 0 errors, colour check passed, unit tests 59 passed (after merge); local production build rendered /privacy, /terms, /cookies and sign-up in headless Chromium with no page errors.
+- Risks: texts are unreviewed drafts; the 18+ confirmation is a self declaration; minimum age 13 may need parental consent in India (founder and counsel); no CSP yet; Render must be redeployed before the API side is live on staging (until then the web falls back: no Home card, Settings shows an error for the privacy section).
+- Rollback: revert this PR and `alembic downgrade 0056`.
 
 ## Primary button restyle (2027-01-02, owner direction, not deployed)
 - Change: `.bp .btn.p` in `apps/boundary/src/ui/kit.tsx` is now a straight (0px radius) championship-yellow key: vertical gradient #FFE15B to #F4C421, 1px #E9C13A edge, fine-grain noise at low opacity, inset highlights and a 3px directional base, Barlow Condensed 800 italic uppercase in #061722, a chevron added by CSS, hover/pressed/focus (cyan)/disabled/loading (`aria-busy`) states. Every `btn p` in the web app (47 files) picks it up; the Notifications card buttons use it too.

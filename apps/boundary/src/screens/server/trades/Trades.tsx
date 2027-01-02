@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { FieldNote } from "../../../ui/field";
-import { checkLakh } from "../../../validate";
+import { checkMoney, moneyUnit } from "../../../money";
 import { Phone } from "../../../ui/kit";
 import { PlayerRow } from "../../../ui/game";
 import { navigate } from "../../../nav";
@@ -104,7 +104,6 @@ function Detail({ t, onBack, onChanged, onCounter }: { t: Trade; onBack: () => v
   );
 }
 
-const num = (s: string) => Math.floor(Number(s.replace(/[^0-9]/g, "")) || 0);
 
 // Counter composer. A counter swaps roles: I become the proposer to the original proposer.
 // The only players known to be tradable between the two clubs are the ones in the original offer.
@@ -117,8 +116,9 @@ function Counter({ t, onBack, onDone }: { t: Trade; onBack: () => void; onDone: 
   const [err, setErr] = useState<string | null>(null);
   const toggle = (set: (f: (s: string[]) => string[]) => void, id: string) =>
     set((s) => (s.includes(id) ? s.filter((x) => x !== id) : s.length >= MAX_SIDE ? s : [...s, id]));
-  const topupN = num(topup);
-  const topupProblem = topup ? checkLakh(topupN, 0, 1500, "Money added") : null;
+  const u = moneyUnit();
+  const topupN = topup ? u.parse(topup) || 0 : 0;
+  const topupProblem = topup ? checkMoney(topupN, 0, 1500, "Money added") : null;
   const submit = async () => {
     setBusy(true); setErr(null);
     try { const n = await tradesApi.counter(t.id, { give_player_ids: give, get_player_ids: get, topup_lakh: topupN }); await useServer.getState().load(); onDone(n); }
@@ -142,8 +142,8 @@ function Counter({ t, onBack, onDone }: { t: Trade; onBack: () => void; onDone: 
       {pick(theirPlayers, get, setGet)}
       <div className="lbl">You give</div>
       {myPlayers.length === 0 ? <div style={{ fontSize: 14, color: "var(--muted)" }}>No players of yours were in the original offer.</div> : pick(myPlayers, give, setGive)}
-      <label className="lbl" htmlFor="tu">Add money (₹ lakh, 0 to 1500). A 5% fee is held with it.</label>
-      <input id="tu" className="card num" inputMode="numeric" maxLength={4} aria-invalid={!!topupProblem} value={topup} placeholder="0" onChange={(e) => setTopup(e.target.value.replace(/[^0-9]/g, ""))} style={{ height: 48, padding: "0 12px", fontSize: 20, color: "var(--ink)" }} />
+      <label className="lbl" htmlFor="tu">Add money ({u.symbol} {u.name}, up to {lakh(1500)}). A 5% fee is held with it.</label>
+      <input id="tu" className="card num" inputMode={u.inputMode} maxLength={6} aria-invalid={!!topupProblem} value={topup} placeholder="0" onChange={(e) => setTopup(u.clean(e.target.value))} style={{ height: 48, padding: "0 12px", fontSize: 20, color: "var(--ink)" }} />
       <FieldNote id="tu-note" problem={topupProblem} />
       {topupN > 0 && !topupProblem && <div style={{ fontSize: 13, color: "var(--muted)" }}>You would pay {lakh(topupN)} plus a fee, held until they answer.</div>}
       {err && <State tone="err" icon="lock" label="Not done" title={err} />}
@@ -166,8 +166,9 @@ function NewOffer({ onBack, onDone }: { onBack: () => void; onDone: (n: Trade) =
   const [err, setErr] = useState<string | null>(null);
   const toggle = (set: (f: (s: string[]) => string[]) => void, id: string) =>
     set((s) => (s.includes(id) ? s.filter((x) => x !== id) : s.length >= MAX_SIDE ? s : [...s, id]));
-  const topupN = num(topup);
-  const topupProblem = topup ? checkLakh(topupN, 0, 1500, "Money added") : null;
+  const u = moneyUnit();
+  const topupN = topup ? u.parse(topup) || 0 : 0;
+  const topupProblem = topup ? checkMoney(topupN, 0, 1500, "Money added") : null;
   const search = async () => {
     setErr(null);
     try { setHits(await tradesApi.searchClubs(q.trim())); } catch (e) { setErr(errMsg(e)); }
@@ -218,8 +219,8 @@ function NewOffer({ onBack, onDone }: { onBack: () => void; onDone: (n: Trade) =
           <div className="lbl">You give</div>
           {mine.data && myTradable.length === 0 && <div style={{ fontSize: 14, color: "var(--muted)" }}>None of your players can be traded yet. You can still add money.</div>}
           {myTradable.length > 0 && pick(myTradable, give, setGive)}
-          <label className="lbl" htmlFor="tu2">Add money (₹ lakh, 0 to 1500). A 5% fee is held with it.</label>
-          <input id="tu2" className="card num" inputMode="numeric" maxLength={4} aria-invalid={!!topupProblem} value={topup} placeholder="0" onChange={(e) => setTopup(e.target.value.replace(/[^0-9]/g, ""))} style={{ height: 48, padding: "0 12px", fontSize: 20, color: "var(--ink)" }} />
+          <label className="lbl" htmlFor="tu2">Add money ({u.symbol} {u.name}, up to {lakh(1500)}). A 5% fee is held with it.</label>
+          <input id="tu2" className="card num" inputMode={u.inputMode} maxLength={6} aria-invalid={!!topupProblem} value={topup} placeholder="0" onChange={(e) => setTopup(u.clean(e.target.value))} style={{ height: 48, padding: "0 12px", fontSize: 20, color: "var(--ink)" }} />
           <FieldNote id="tu-note" problem={topupProblem} />
       {topupN > 0 && !topupProblem && <div style={{ fontSize: 13, color: "var(--muted)" }}>You would pay {lakh(topupN)} plus a fee, held until they answer.</div>}
         </>

@@ -1,4 +1,4 @@
-/** Home-city choices (Indian cities). The server still checks whatever is submitted, so "Other" can be free text. */
+/** Home-city suggestions for India (other countries: CITY_HINTS in data/countries.ts). Any city can be typed; the server checks it. */
 export const CITIES = [
   "Agartala", "Agra", "Ahmedabad", "Ajmer", "Aligarh", "Allahabad", "Amravati", "Amritsar", "Aurangabad", "Bareilly",
   "Belgaum", "Bengaluru", "Bhavnagar", "Bhilai", "Bhopal", "Bhubaneswar", "Bikaner", "Bokaro", "Chandigarh", "Chennai",
@@ -13,10 +13,10 @@ export const CITIES = [
 ];
 const fold = (s: string) => s.normalize("NFKD").replace(/[̀-ͯ]/g, "").toLowerCase();
 /** Prefix matches first, then contains; at most `n`. */
-export function matchCities(q: string, n = 6): string[] {
+export function matchCities(q: string, n = 6, list: readonly string[] = CITIES): string[] {
   const t = fold(q.trim());
-  if (!t) return CITIES.slice(0, n);
-  const pre = CITIES.filter((c) => fold(c).startsWith(t));
-  const mid = CITIES.filter((c) => !fold(c).startsWith(t) && fold(c).includes(t));
+  if (!t) return list.slice(0, n);
+  const pre = list.filter((c) => fold(c).startsWith(t));
+  const mid = list.filter((c) => !fold(c).startsWith(t) && fold(c).includes(t));
   return [...pre, ...mid].slice(0, n);
 }

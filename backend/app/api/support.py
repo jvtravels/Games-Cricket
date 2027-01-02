@@ -33,7 +33,8 @@ def create_report(body: NewSupportReport, request: Request, response: Response, 
             c, principal=p.account_id, operation="POST /v1/support/reports", key=idempotency_key,
             request=body.model_dump(mode="json"),
             handler=lambda: (201, jsonable_encoder(SupportReportOut(**service.create(
-                c, p.account_id, body.category, body.message, body.fixture_id, body.subject_club_id)))))
+                c, p.account_id, body.category, body.message, body.fixture_id, body.subject_club_id,
+                body.subject_league_id)))))
 
     status, payload, replayed = run_in_transaction(request.app.state.engine, work)
     raise_if_rejection(status, payload)

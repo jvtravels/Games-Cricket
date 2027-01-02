@@ -53,4 +53,10 @@ test.describe("support reports (screen 48)", () => {
     expect(SupportReportList.safeParse({ items: [{ ...r, status: "closed" }] }).success).toBe(false);
     expect(SupportReportList.safeParse({ items: [{ ...r, category: "refund" }] }).success).toBe(false);
   });
+
+  test("a report about an offensive league name parses, and older servers without the league field still do", () => {
+    const league = { ...r, category: "offensive_name", subject_league_id: "l1" };
+    expect(SupportReportList.parse({ items: [league] }).items[0]).toMatchObject({ category: "offensive_name", subject_league_id: "l1" });
+    expect(SupportReportList.parse({ items: [r] }).items[0].subject_league_id).toBeUndefined();
+  });
 });

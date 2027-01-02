@@ -31,11 +31,11 @@ function detail(note: Note) {
 const Chevron = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ color: SILVER, flexShrink: 0 }}><path d="M9 5l7 7-7 7" /></svg>;
 
 /** One notification card. Attention cards and list cards share this layout: icon, divider, tag, title, body, chevron. */
-function NoteCard({ note, count = 1, unread, onOpen }: { note: Note; count?: number; unread: boolean; onOpen: (d: string) => void }) {
+function NoteCard({ note, count = 1, unread, onOpen, now }: { note: Note; count?: number; unread: boolean; onOpen: (d: string) => void; now: number }) {
   const to = targetFor(note);
   const label = labelFor(note.kind);
   const clock = note.kind === "bid.outbid" || note.kind === "auction.ending" ? { iso: note.data.end_at, done: "Ended" } : note.kind === "fixture.reminder" ? { iso: note.data.starts_at, done: "Started" } : null;
-  const spoken = [unread ? "New" : "", label, note.title, detail(note), clock ? countdown(clock.iso, Date.now(), clock.done) ?? "" : "", to?.label ?? ""].filter(Boolean).join(". ");
+  const spoken = [unread ? "New" : "", label, note.title, detail(note), clock ? countdown(clock.iso, now, clock.done) ?? "" : "", to?.label ?? ""].filter(Boolean).join(". ");
   const inner: ReactNode = (
     <>
       <span aria-hidden style={{ width: 56, alignSelf: "stretch", flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", color: SILVER }}>
@@ -60,7 +60,7 @@ function NoteCard({ note, count = 1, unread, onOpen }: { note: Note; count?: num
 
 /** Ticks once a second, so the player sees the auction clock move. The server decides when it really closes. */
 function Left({ iso, done }: { iso: unknown; done: string }) {
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(() => Date.now());
   useEffect(() => { const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }, []);
   const text = countdown(iso, now, done);
   const over = text === done;
@@ -90,7 +90,7 @@ const Gear = () => (
 export function NotificationsView(p: ViewProps) {
   const [filter, setFilter] = useState<Filter>(lastFilter);
   const [settings, setSettings] = useState(false);
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(() => Date.now());
   useEffect(() => { const id = setInterval(() => setNow(Date.now()), 15000); return () => clearInterval(id); }, []);
   const s = p.items ? split(p.items, p.lastRead, now) : null;
   const needs = s?.needs ?? [];
@@ -134,13 +134,13 @@ export function NotificationsView(p: ViewProps) {
       {needs.length > 0 ? (
         <section aria-label="Needs you" style={{ display: "grid", gap: 10, marginTop: 8 }}>
           <Head label="Requires attention" count={needs.length} onMarkAll={p.unread > 0 ? p.onMarkAll : undefined} />
-          {needs.map((n) => <NoteCard key={n.seq} note={n} unread onOpen={p.onOpen} />)}
+          {needs.map((n) => <NoteCard key={n.seq} note={n} unread onOpen={p.onOpen} now={now} />)}
         </section>
       ) : null}
       {days.map((g, i) => (
         <section key={g.label} aria-label={g.label} style={{ display: "grid", gap: 10, marginTop: 8 }}>
           <Head label={g.label} onMarkAll={i === 0 && needs.length === 0 && p.unread > 0 ? p.onMarkAll : undefined} />
-          {g.lines.map((l) => <NoteCard key={l.note.seq} note={l.note} count={l.count} unread={l.note.seq > p.lastRead} onOpen={p.onOpen} />)}
+          {g.lines.map((l) => <NoteCard key={l.note.seq} note={l.note} count={l.count} unread={l.note.seq > p.lastRead} onOpen={p.onOpen} now={now} />)}
         </section>
       ))}
       {p.items && p.items.length >= 50 && <div style={{ fontSize: 12, color: "var(--muted)" }}>Showing the latest 50.</div>}

@@ -38,13 +38,6 @@ export function checkInvite(raw: string): string | null {
   return null;
 }
 
-/** Whole-number money in lakh. Returns the problem, or null when the number is inside [min, max]. */
-export function checkLakh(n: number, min: number, max: number, what = "Amount"): string | null {
-  if (!Number.isFinite(n) || n < min) return `${what} must be at least ${min} lakh.`;
-  if (n > max) return `${what} can't be more than ${max} lakh.`;
-  return null;
-}
-
 export const digits = (s: string, maxLen = 6) => s.replace(/\D/g, "").slice(0, maxLen);
 
 /** "6 days 23 hours", "2 hours 5 min", "4 min", "under a minute". Never raw minutes past an hour. */

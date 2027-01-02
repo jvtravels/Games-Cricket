@@ -39,6 +39,12 @@ _TEXT: dict[str, tuple[str, str]] = {
     "match.result": ("Match result", "Your fixture has finished."),
     "fixture.reminder": ("Match starting soon", "Your next fixture starts within the hour. Check your line-up."),
     "support.resolved": ("Report resolved", "We looked at your report and closed it."),
+    "moderation.club_renamed": ("Your club was renamed", ("A moderator changed your club name because it broke the "
+                                "naming rules. You can choose a new name once from your Home screen.")),
+    "moderation.league_renamed": ("Your league was renamed", ("A moderator changed your league name because it broke "
+                                  "the naming rules.")),
+    "moderation.league_unlisted": ("Your league is now private", ("A moderator removed your league from public "
+                                   "listings. Members can still play and you can still invite friends.")),
 }
 _FIELDS = ("price_lakh", "fee_lakh", "auction_id", "season_id", "offer_id", "status", "fixture_id", "result",
            "starts_at", "reward_lakh", "end_at")

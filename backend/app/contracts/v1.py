@@ -44,6 +44,7 @@ class ClubOut(Strict):
     city: str
     version: int
     country: str | None = None  # null until the manager picks one (no overseas rule until then)
+    rename_allowed: bool = False  # a moderator renamed the club; the owner may choose a new name once
 
 
 class Wallet(Strict):
@@ -69,6 +70,9 @@ class Me(Strict):
     club: ClubOut | None
     guest_notice: GuestNotice | None = None
     age_confirmed: bool
+    country: str | None = None  # ISO 3166-1 alpha-2; null until the player picks one
+    currency: str | None = None  # ISO 4217, display only; the purse is the same number for everyone
+    legal_accepted: bool = False  # the current Terms of Play and Privacy Notice version (consent-v1)
 
 
 class AgeConfirmationIn(Strict):
@@ -76,6 +80,20 @@ class AgeConfirmationIn(Strict):
     model_config = ConfigDict(extra="forbid", strict=True)
     minimum_age: Literal[13]
     confirmed: Literal[True]
+    # The same tick accepts the Terms of Play and Privacy Notice shown beside it; older clients send neither.
+    legal_version: str | None = Field(default=None, min_length=1, max_length=64)
+
+
+class RegionIn(Strict):
+    """Country and display currency (region-v1). Display only: no amount changes, no exchange rates."""
+    model_config = ConfigDict(extra="forbid", strict=True)
+    country: str = Field(pattern=r"^[A-Z]{2}$")
+    currency: str = Field(pattern=r"^[A-Z]{3}$")
+
+
+class RegionOut(Strict):
+    country: str
+    currency: str
 
 
 class AgeConfirmationOut(Strict):
@@ -376,7 +394,7 @@ class SeasonOut(Strict):
 
 
 class PlayNow(Strict):
-    timezone: str = "Asia/Kolkata"
+    timezone: str = "UTC"
 
 
 class SeasonMember(Strict):
@@ -535,6 +553,33 @@ class PutTactics(Strict):
     bowl_phases: BowlPhases | None = None
 
 
+class PrivacyState(Strict):
+    legal_version: str
+    accepted_version: str | None
+    accepted_at: datetime | None
+    legal_accepted: bool
+    adult_confirmed: bool
+    adult_confirmed_at: datetime | None
+    personalized_ads: bool
+
+
+class LegalAcceptIn(Strict):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    version: str = Field(min_length=1, max_length=64)
+
+
+class AdultConfirmIn(Strict):
+    """The "I am 18 or older" confirmation. Only this exact shape; no birth date or age."""
+    model_config = ConfigDict(extra="forbid", strict=True)
+    minimum_age: Literal[18]
+    confirmed: Literal[True]
+
+
+class AdsConsentIn(Strict):
+    model_config = ConfigDict(extra="forbid", strict=True)
+    personalized: bool
+
+
 class DeleteAccount(Strict):
     confirm: bool
 
@@ -659,6 +704,19 @@ class Scorecard(Strict):
     innings: list[ScoreInnings]
 
 
+class LivePlaybookAction(Strict):
+    innings: int
+    over: int
+    when: str
+    do: str
+
+
+class LivePlaybook(Strict):
+    """The viewer's own playbook in this match and its latest actions. Never the opponent's."""
+    name: str
+    actions: list[LivePlaybookAction]
+
+
 class LiveView(Strict):
     fixture_id: UUID
     status: str
@@ -677,6 +735,77 @@ class LiveView(Strict):
     winner_club_id: UUID | None = None
     reason: str | None = None
     super_overs: int = 0
+    my_playbook: LivePlaybook | None = None
+
+
+class PlaybookRule(Strict):
+    when: str
+    at: int | None = None
+    do: str
+
+
+class PlaybookOut(Strict):
+    id: UUID
+    name: str
+    rules: list[PlaybookRule]
+    scope: str
+    scope_id: UUID | None = None
+    scope_name: str | None = None
+    is_default: bool
+    version: int
+    updated_at: datetime
+
+
+class PlaybookTrigger(Strict):
+    when: str
+    side: str
+    at: list[int] | None = None
+    do: list[str]
+
+
+class PlaybooksOut(Strict):
+    playbooks: list[PlaybookOut]
+    active: bool  # false while the `playbooks` flag is off: saved but not yet used in matches
+    policy: str
+    max_playbooks: int
+    max_rules: int
+    triggers: list[PlaybookTrigger]
+    fields: dict[str, str]
+
+
+class CreatePlaybook(Strict):
+    name: str = Field(max_length=80)
+    rules: list[PlaybookRule] = Field(default_factory=list, max_length=50)
+    scope: str = "any"
+    scope_id: UUID | None = None
+    is_default: bool = False
+
+
+class UpdatePlaybook(Strict):
+    expected_version: int
+    name: str = Field(max_length=80)
+    rules: list[PlaybookRule] = Field(max_length=50)
+    scope: str = "any"
+    scope_id: UUID | None = None
+
+
+class PlaybookAction(Strict):
+    innings: int
+    over: int
+    rule: int
+    when: str
+    at: int | None = None
+    do: str
+    bowler: str | None = None
+    incoming: str | None = None
+    outgoing: str | None = None
+
+
+class PlaybookHistory(Strict):
+    fixture_id: UUID
+    status: str
+    playbook: str | None = None
+    actions: list[PlaybookAction]
 
 
 class GrantStatus(Strict):

@@ -26,10 +26,12 @@ def _rows(conn: Connection, sql: str, /, **p: Any) -> list[dict[str, Any]]:
 def export_data(c: Connection, account_id: UUID) -> dict[str, Any]:
     """Everything we hold about the caller. Never includes tokens, seeds or other clubs' private data."""
     acct = _rows(c, "select id, status, locale, timezone, policy_version, policy_accepted_at, "
-                    "age_confirmed_at, age_policy, created_at "
+                    "age_confirmed_at, age_policy, country, currency, adult_confirmed_at, personalized_ads, created_at "
                     "from accounts where id=:a", a=account_id)[0]
     club = _rows(c, "select id, name, city, created_at from clubs where account_id=:a", a=account_id)
     out: dict[str, Any] = {"account": acct, "club": club[0] if club else None}
+    out["consent_history"] = _rows(c, "select kind, version, at from consent_events where account_id=:a "
+                                      "order by at, id", a=account_id)
     out["support_reports"] = _rows(c, "select id, category, message, fixture_id, subject_club_id, status, "
                                       "created_at, resolved_at from support_reports where account_id=:a "
                                       "order by created_at", a=account_id)
@@ -45,8 +47,13 @@ def export_data(c: Connection, account_id: UUID) -> dict[str, Any]:
                                   "where bidder_club_id=:c order by id", c=cid)
         out["listings"] = _rows(c, "select id, player_id, reserve_lakh, status, created_at from auctions "
                                    "where seller_club_id=:c order by created_at", c=cid)
+        out["playbooks"] = _rows(c, "select id, name, rules, scope, scope_id, is_default, created_at, updated_at "
+                                    "from club_playbooks where club_id=:c order by created_at", c=cid)
         out["trades"] = _rows(c, "select id, status, topup_lakh, fee_lakh, created_at from trade_offers "
                                  "where proposer_club_id=:c or recipient_club_id=:c order by created_at", c=cid)
+        # bonus videos: what was offered and paid; the network hash is an anti-fraud signal, not shown
+        out["ad_rewards"] = _rows(c, "select id, currency, amount, placement, status, created_at, granted_at "
+                                     "from ad_offers where club_id=:c order by created_at", c=cid)
         out["leagues"] = _rows(c, "select s.id as season_id, l.name as league_name, s.number, s.status "
                                   "from season_members m join seasons s on s.id=m.season_id "
                                   "join leagues l on l.id=s.league_id where m.club_id=:c", c=cid)
@@ -119,13 +126,20 @@ def _purge_one(c: Connection, a: UUID) -> int:
         tag = str(club).replace("-", "")[:8]
         c.execute(text("update clubs set name=:n, name_normalized=:nn, name_skeleton=null, city='-', updated_at=now() "
                        "where id=:c"), {"n": f"Former club {tag}", "nn": f"formerclub{tag}", "c": club})
+        # playbook names are free text: drop the saved playbooks, keep match history under a neutral name
+        c.execute(text("delete from club_playbooks where club_id=:c"), {"c": club})
+        c.execute(text("update match_playbook_actions set playbook_name='Playbook' where club_id=:c"), {"c": club})
+        c.execute(text("update ad_offers set net_hash=null where club_id=:c and net_hash is not null"), {"c": club})
     c.execute(text("delete from request_receipts where principal=:a"), {"a": a})
     c.execute(text("delete from support_reports where account_id=:a"), {"a": a})  # free text, personal data
+    c.execute(text("delete from consent_events where account_id=:a"), {"a": a})
+    c.execute(text("update accounts set personalized_ads=false where id=:a"), {"a": a})
     # queue the login record for erasure at the identity provider, then drop it from the account
     c.execute(text("insert into auth_erasures (account_id, auth_subject) "
                    "select id, auth_subject from accounts where id=:a and auth_subject is not null "
                    "on conflict (account_id) do nothing"), {"a": a})
-    c.execute(text("update accounts set status='deleted', auth_subject=null, updated_at=now() "
+    c.execute(text("update accounts set status='deleted', auth_subject=null, country=null, currency=null, "
+                   "updated_at=now() "
                    "where id=:a"), {"a": a})
     return 1
 

@@ -3,8 +3,10 @@ import { ApiError } from "../../../api/client";
 import { adsApi, type AdsStatus, type RewardCurrency } from "../../../api/ads";
 import { getAdProvider } from "../../../ads/provider";
 import { useServer } from "../../../api/server";
+import { formatMoney } from "../../../money";
 
-const lakh = (n: number) => (n >= 100 ? `₹${(n / 100).toFixed(n % 100 ? 2 : 0)} Cr` : `₹${n} L`);
+/** A purse amount in the player's chosen currency (display only; see src/money.ts). */
+const lakh = (n: number) => formatMoney(n);
 const label = (c: RewardCurrency, n: number) => (c === "purse" ? lakh(n) : `${n} Coins`);
 // The wait countdown runs from when the status arrived, so the time is taken with the response, outside render.
 const fetchStatus = async () => { const s = await adsApi.status(); return { s, at: Date.now() }; };
@@ -40,6 +42,8 @@ export function RewardCard({ placement, currencies, onGranted }: { placement: st
   if (!provider || !st || dismissed) return null;
   const options = currencies.filter((c) => st[c].placements.includes(placement));
   if (options.length === 0) return null;
+  // Not eligible yet (new account, no match played) or blocked: say why once instead of offering videos.
+  const locked = st.eligible === false ? (st.ineligible_message ?? "Bonus videos are not available right now.") : null;
 
   const watch = async (c: RewardCurrency) => {
     setBusy(c); setNote(null);
@@ -72,7 +76,8 @@ export function RewardCard({ placement, currencies, onGranted }: { placement: st
         <button type="button" onClick={() => setDismissed(true)} aria-label="Hide this offer" style={{ minHeight: 48, minWidth: 48, background: "none", border: 0, color: "var(--muted)", fontSize: 14 }}>Hide</button>
       </div>
       <div style={{ fontSize: 14, color: "var(--muted)" }}>Optional. Watch one short video and pick a reward. You can keep playing without it.</div>
-      {options.map((c) => {
+      {locked && <div role="status" style={{ fontSize: 14 }}>{locked}</div>}
+      {!locked && options.map((c) => {
         const s = st[c];
         const wait = waitLeft > 0;
         const off = busy !== null || !s.available || wait;
@@ -81,7 +86,7 @@ export function RewardCard({ placement, currencies, onGranted }: { placement: st
             <div>
               <div style={{ fontWeight: 700 }}>{label(c, s.amount)}</div>
               <div className="num" style={{ fontSize: 12, color: "var(--muted)" }}>
-                {s.available ? `${s.used_today} of ${s.per_day} today` : "Limit reached. Back tomorrow."}
+                {s.available ? `${s.used_today} of ${s.per_day} today` : st.paused ? "Paused for today. Back tomorrow." : "Limit reached. Back tomorrow."}
               </div>
             </div>
             <button type="button" className="btn s" disabled={off} onClick={() => void watch(c)} style={{ minHeight: 48 }}

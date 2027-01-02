@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { Phone, ErrText } from "../../../ui/kit";
 import { Raise } from "../../../ui/game";
 import { navigate } from "../../../nav";
-import { useServer } from "../../../api/server";
+import { useCurrency, useServer } from "../../../api/server";
+import { moneyUnit } from "../../../money";
 import { identityApi, type Identity } from "../../../api/identity";
 import { AppHeader, formatPurse } from "../../../ui/AppHeader";
 import { ClubBadge } from "../../../ui/ClubBadge";
@@ -11,13 +12,16 @@ import { deskApi, type Desk } from "../../../api/desk";
 import { Activity, Attention, NextMatchHero, Overview, QuickActions } from "../home/Desk";
 import { TutorialCard } from "../TutorialCard";
 import { GuestReleaseNotice } from "../GuestReleaseNotice";
+import { RenameNotice } from "../RenameNotice";
 import { PlayNowButton } from "../league/PlayNow";
 import { CountryPrompt } from "../CountryPrompt";
+import { LegalNotice } from "../LegalNotice";
 
 export function ServerHome() {
   const me = useServer((s) => s.me);
   const inbox = useServer((s) => s.inbox);
   const wallet = useServer((s) => s.wallet);
+  const currency = useCurrency();
   const [ident, setIdent] = useState<Identity | null>(null);
   useEffect(() => { let on = true; identityApi.get().then((i) => { if (on) setIdent(i); }).catch(() => {}); return () => { on = false; }; }, []);
   const refresh = useServer((s) => s.refreshHome);
@@ -43,6 +47,8 @@ export function ServerHome() {
       <Status error={desk ? null : error} loading={loading && !desk} what="your club" onRetry={reload} />
       {error && desk && <ErrText size={12}>Couldn&apos;t refresh: {error}</ErrText>}
       <GuestReleaseNotice notice={me?.guest_notice} />
+      {me && me.legal_accepted === false && <LegalNotice onDone={() => void reload()} />}
+      {club?.rename_allowed && <RenameNotice onDone={() => void reload()} />}
       {club && !club.country && <CountryPrompt />}
       {desk && (<>
         <NextMatchHero desk={desk} myName={club?.name ?? "Your club"} extra={<div style={{ display: "grid", gap: 8 }}><PlayNowButton /><button className="btn s" onClick={() => navigate("leagues")} style={{ width: "100%" }}>Find a league</button></div>} />
@@ -63,7 +69,7 @@ export function ServerHome() {
           ))}
         </Raise>
       )}
-      <div style={{ fontSize: 12, color: "var(--muted)" }}>Money: the purse buys players (L is lakh, 100 L = 1 Cr). Coins are separate and never mix with the purse.</div>
+      <div style={{ fontSize: 12, color: "var(--muted)" }}>Money: the purse buys players{moneyUnit(currency).short === "L" ? " (L is lakh, 100 L = 1 Cr)" : ""}. Coins are separate and never mix with the purse.</div>
     </Phone>
   );
 }
