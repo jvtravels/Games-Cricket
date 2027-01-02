@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { resultLine } from "../../../api/result";
 import { ErrText, Phone } from "../../../ui/kit";
 import { Crest } from "../../../ui/GroupSquad";
 import { navigate } from "../../../nav";
@@ -374,7 +375,7 @@ export function ServerResult() {
       {f && finished && (
         <>
           <div className="raise glow" style={{ padding: 16, display: "grid", gap: 10, justifyItems: "center", textAlign: "center" }}>
-            <div className="serif" style={{ fontSize: 22, fontWeight: 800 }}>{f.result_text ?? fixtureStatus(f.status)}</div>
+            <div className="serif" style={{ fontSize: 22, fontWeight: 800 }}>{resultLine(f.result_text, (f.winner_club_id === f.home_club_id ? f.home_name : f.winner_club_id === f.away_club_id ? f.away_name : null)) ?? fixtureStatus(f.status)}</div>
             {f.home_score && <div style={{ width: "100%", display: "grid", gap: 6 }}>
               <div className="row num" style={{ justifyContent: "space-between", fontSize: 16 }}><span>{f.home_name}</span><span className="serif" style={{ fontWeight: 800, fontSize: 20 }}>{f.home_score}</span></div>
               <div className="row num" style={{ justifyContent: "space-between", fontSize: 16 }}><span>{f.away_name}</span><span className="serif" style={{ fontWeight: 800, fontSize: 20 }}>{f.away_score}</span></div>
@@ -412,7 +413,7 @@ function Figures({ fid, home, homeName, awayName }: { fid: string; home: string;
             {i.batters.map((b) => (
               <div key={b.id} className="row num" style={{ justifyContent: "space-between", fontSize: 14, gap: 8 }}>
                 <span style={{ flex: 1 }}>{b.name}<span style={{ color: "var(--muted)", fontSize: 12 }}> {b.out ? (b.dismissal ?? "out") : "not out"}</span></span>
-                <span>{b.runs} ({b.balls})</span><span style={{ color: "var(--muted)", width: 52, textAlign: "right" }}>{b.fours}x4 {b.sixes}x6</span>
+                <span>{b.runs} ({b.balls})</span><span style={{ color: "var(--muted)", fontSize: 12, minWidth: 64, textAlign: "right", whiteSpace: "nowrap" }} aria-label={`${b.fours} fours, ${b.sixes} sixes`}>{b.fours}x4 {b.sixes}x6</span>
               </div>
             ))}
             <div className="row num" style={{ justifyContent: "space-between", fontSize: 13, color: "var(--muted)" }}><span>Extras</span><span>{i.extras}</span></div>
@@ -461,7 +462,7 @@ export function ServerScorecard() {
             <div className="lbl">{stageName(f.stage)}, {when(f.scheduled_at)}</div>
             <div className="row num" style={{ justifyContent: "space-between" }}><span className="serif" style={{ fontSize: 20, fontWeight: 800 }}>{f.home_name}</span><span className="serif" style={{ fontSize: 24, fontWeight: 800 }}>{f.home_score ?? "-"}</span></div>
             <div className="row num" style={{ justifyContent: "space-between" }}><span className="serif" style={{ fontSize: 20, fontWeight: 800 }}>{f.away_name}</span><span className="serif" style={{ fontSize: 24, fontWeight: 800 }}>{f.away_score ?? "-"}</span></div>
-            {f.result_text && <div style={{ fontSize: 14 }}>{f.result_text}</div>}
+            {f.result_text && <div style={{ fontSize: 14 }}>{resultLine(f.result_text, (f.winner_club_id === f.home_club_id ? f.home_name : f.winner_club_id === f.away_club_id ? f.away_name : null))}</div>}
           </div>
           {lv?.last_over && <OverStrip label={`Final over, ${lv.last_over.score}`} items={lv.last_over.outcomes.map(outcomeSym)} />}
           <Figures fid={f.id} home={f.home_club_id} homeName={f.home_name} awayName={f.away_name} />
