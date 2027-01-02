@@ -115,7 +115,7 @@ export function Welcome() {
       {step === "start" ? (
         <div style={{ display: "grid", gap: 14, paddingTop: 8 }}>
           <TextField id="welcome-email" label="Email address" type="email" inputMode="email" autoComplete="email" autoCapitalize="off" maxLength={254} minOk={5} showCounter={false} lead={<MailIcon />} placeholder="you@example.com" value={email}
-            onChange={(v) => { setEmail(v); setErr(""); }} onEnter={() => !busy && send()} problem={touched ? emailProblem : null} />
+            onChange={(v) => { setEmail(v); setErr(""); }} onEnter={() => !busy && send()} onBlur={() => setTouched(true)} problem={touched ? emailProblem : null} />
           <button className="btn p" disabled={busy} onClick={send} style={{ minHeight: 54, fontSize: 16 }}>{busy ? "Sending…" : "Continue with email"}</button>
           {hasGoogle && (<>
           <div className="row" style={{ gap: 14, color: "var(--muted)", fontSize: 14, fontWeight: 600 }}><div style={{ flex: 1, borderTop: "1px solid #5F8398" }} />OR<div style={{ flex: 1, borderTop: "1px solid #5F8398" }} /></div>

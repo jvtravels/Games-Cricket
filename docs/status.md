@@ -1879,7 +1879,7 @@ Founder: "complete, deploy on production and retest on production".
 
 ## Update 2027-01-02 (Welcome + franchise onboarding redesign, deployed to production on founder request)
 - Owner references: S01 Welcome (stadium photo, email + Google), S03 "Create your franchise" (Step 1 of 2), S04 "Customize franchise" (Step 2 of 2). The starting-squad step is dropped (owner choice): the squad and purse are granted server-side with the franchise and show on the Squad tab.
-- Backend: migration 0060 adds nullable `clubs.manager_name` (2-32 chars, same name filter). `POST /v1/clubs` accepts optional `manager_name`; `ClubOut` returns it; privacy export includes it; account anonymisation clears it. Absent field keeps the old idempotency hash. OpenAPI re-exported. New tests in backend/tests/api/test_v1.py. MIGRATION: needs a staging DB backup, then `alembic upgrade head` by hand, then the founder's manual Render deploy. The web build that sends `manager_name` must not go live before the API accepts it (older API answers 422 to the unknown field).
+- Backend: migration 0062 adds nullable `clubs.manager_name` (2-32 chars, same name filter). `POST /v1/clubs` accepts optional `manager_name`; `ClubOut` returns it; privacy export includes it; account anonymisation clears it. Absent field keeps the old idempotency hash. OpenAPI re-exported. New tests in backend/tests/api/test_v1.py. MIGRATION: needs a staging DB backup, then `alembic upgrade head` by hand, then the founder's manual Render deploy. The web build that sends `manager_name` must not go live before the API accepts it (older API answers 422 to the unknown field).
 - Web: new src/screens/franchise.tsx (draft store, step header, Jersey art, swatches, Customize screen); canvas prototype (onboarding.tsx) and real server screens (CreateClub.tsx, CustomizeClub) share it. Kit colours offered: blue, red, yellow, purple, white, black (no green); secondary must differ from primary (DB check). Crest/pattern lists are the server's.
 - Executed: tsc 0; check:colors passed (204 files, no green); unit 69 passed; Playwright 10 passed on a fresh build; backend test_v1.py 20 passed (scratch DB). Full backend suite: see the final line of this entry.
 - NOT verified: the real CreateClub/CustomizeClub against a live API; live human check (nothing deployed from this work); keyboard, screen-reader and large-text behaviour.
@@ -1931,3 +1931,13 @@ Branch `feat/engine-v9` (on top of `feat/engine-v8`, PR #43). New matches use v9
 - Risks: v9 changes the result of matches that have a run out (18 of the first 40 golden seeds changed, the rest are identical). Turn it on between seasons or at a quiet time. Turning v9 off while v8 is also off switches the v8 features off too (same as turning v8 off).
 - Rollback: turn `engine_v9` off (new matches go back to v8 if that flag is on, otherwise older). Full rollback: revert the PR and `alembic downgrade 0060`.
 - To make v9 the engine new matches use: merge #43 and this PR (#35 is already in the base via #45); staging is at 0059, so run migrations 0060 and 0061 on staging; redeploy the API and worker; then turn `engine_v9` on. Not yet done: all of these, plus the human check.
+
+## Franchise onboarding, shared fields and step changes, deployed (2027-01-02)
+
+Deployed to production and staging on founder request (entry-cb511667…, merged with engine v8/v9 base fdad199).
+- Changed: one shared field component (`apps/boundary/src/ui/FormFields.tsx`) now used by Welcome email and code, step 1 fields; labels normal case; helper text removed (only problems show); crest picker moved to step 1; crest is always solid (jersey pattern only affects the jersey); jersey patterns always open; smaller step 2 preview; tighter header gap.
+- Migration `manager_name` renumbered 0060 to 0062 (down_revision 0061) to follow engine v8/v9. Not applied anywhere; manager name flag stays off.
+- Checks run: tsc clean, colour check passed, 75 unit passed, 10 e2e passed on a fresh build, 11 backend tests (`-k "manager or migration or schema"`, scratch DB) passed, alembic single head 0062. Live check (signed-out Welcome, headless Chromium): email field and error state render, no chevron, 0 console errors.
+- Not verified: signed-in step 1 and step 2 on the live site, full backend suite, keyboard/screen reader/large text by hand.
+- Remaining raw inputs (about 45) elsewhere in the app are not on the shared component yet.
+- Rollback: redeploy the previous Pages deployment (https://d993de61.boundary-web.pages.dev) or revert the commit.

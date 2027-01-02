@@ -26,8 +26,8 @@ export function GameField({ id, label, bad, ok, counter, lead, trail, children }
 }
 
 /** Text field with a note (or the problem) below. Defaults suit a name; pass type/inputMode/lead/counter for email, codes and so on. */
-export function TextField({ id, label, note, problem, value, onChange, onEnter, placeholder, autoFocus, type, inputMode, autoComplete = "off", autoCapitalize = "words", maxLength = 32, minOk = 2, showCounter = true, lead, ariaLabel }: {
-  id: string; label: string; note?: string; problem?: string | null; value: string; onChange: (v: string) => void; onEnter?: () => void; placeholder?: string; autoFocus?: boolean;
+export function TextField({ id, label, note, problem, value, onChange, onEnter, onBlur, placeholder, autoFocus, type, inputMode, autoComplete = "off", autoCapitalize = "words", maxLength = 32, minOk = 2, showCounter = true, lead, ariaLabel }: {
+  id: string; label: string; note?: string; problem?: string | null; value: string; onChange: (v: string) => void; onEnter?: () => void; onBlur?: () => void; placeholder?: string; autoFocus?: boolean;
   type?: string; inputMode?: "text" | "email" | "numeric"; autoComplete?: string; autoCapitalize?: string; maxLength?: number; minOk?: number; showCounter?: boolean; lead?: ReactNode; ariaLabel?: string;
 }) {
   const ok = !problem && value.trim().length >= minOk;
@@ -35,7 +35,7 @@ export function TextField({ id, label, note, problem, value, onChange, onEnter, 
     <div style={{ display: "grid", gap: 8, marginTop: 4 }}>
       <GameField id={id} label={label} bad={!!problem} ok={ok} lead={lead} counter={showCounter ? `${value.length}/${maxLength}` : undefined}>
         <input id={id} type={type} inputMode={inputMode} value={value} maxLength={maxLength} autoComplete={autoComplete} autoCapitalize={autoCapitalize} autoCorrect="off" spellCheck={false} placeholder={placeholder} autoFocus={autoFocus} aria-label={ariaLabel}
-          aria-invalid={!!problem} aria-describedby={problem || note ? `${id}-note` : undefined} onChange={(e) => onChange(e.target.value)} onKeyDown={(e) => e.key === "Enter" && onEnter?.()} />
+          aria-invalid={!!problem} aria-describedby={problem || note ? `${id}-note` : undefined} onBlur={onBlur} onChange={(e) => onChange(e.target.value)} onKeyDown={(e) => e.key === "Enter" && onEnter?.()} />
       </GameField>
       {(problem || note) && <div id={`${id}-note`} role={problem ? "alert" : undefined} style={{ fontSize: 14, color: problem ? "var(--err)" : "var(--muted)", fontWeight: problem ? 600 : 400 }}>{problem && <span aria-hidden style={{ marginRight: 6 }}>⚠</span>}{problem ?? note}</div>}
     </div>

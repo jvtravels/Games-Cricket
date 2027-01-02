@@ -4,8 +4,8 @@ It passes the same name filter as the club name. It is personal data: included i
 cleared when the account is anonymised. No public surface returns it yet."""
 from alembic import op
 
-revision = "0060"
-down_revision = "0059"
+revision = "0062"
+down_revision = "0061"
 
 SQL_UP = r"""
 alter table clubs add column manager_name text check (manager_name is null or char_length(manager_name) between 2 and 32);

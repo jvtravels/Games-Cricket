@@ -11,7 +11,7 @@ z.config({ jitless: true });
 // Typed client for the Boundary API (backend/app/contracts/v1.py). The server is the only source of
 // competitive truth: balances, rosters, auctions and matches are read from it, never computed here.
 export const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? "").replace(/\/$/, "");
-// Default off: an API older than migration 0060 answers 422 to the unknown field. Turn on after the staging migration + API deploy.
+// Default off: an API older than migration 0062 answers 422 to the unknown field. Turn on after the staging migration + API deploy.
 const SEND_MANAGER_NAME = process.env.EXPO_PUBLIC_MANAGER_NAME === "1";
 export const API_ENABLED = API_URL.length > 0;
 
