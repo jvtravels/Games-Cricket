@@ -64,3 +64,38 @@ export function startsIn(iso: unknown, now = Date.now()): string {
   const m = Math.round((t - now) / 60000);
   return m < 60 ? `Starts in ${m} min.` : `Starts in ${Math.round(m / 60)} h.`;
 }
+
+const LABEL: [RegExp, string][] = [
+  [/^bid\.outbid$/, "Outbid"], [/^bid\./, "Bid"], [/^auction\.ending$/, "Ending soon"], [/^auction\.(ended|withdrawn)$/, "Auction closed"],
+  [/^auction\./, "Auction"], [/^trade\./, "Trade"], [/^lineup\./, "Line-up"], [/^fixture\.reminder$/, "Match soon"],
+  [/^match\./, "Result"], [/^(season|league)\./, "League"], [/^friend\./, "Friends"], [/^support\./, "Support"],
+];
+/** Short uppercase tag shown above a notification title. */
+export const labelFor = (kind: string) => LABEL.find(([re]) => re.test(kind))?.[1] ?? "Update";
+
+/** Button text for the main action of a needs-you card. */
+export const ctaFor = (kind: string) => /^(bid|auction)\./.test(kind) ? "View auction" : kind.startsWith("trade.") ? "Review offer" : kind.startsWith("lineup.") || kind === "fixture.reminder" ? "Open squad" : "Open";
+
+/** Today, Yesterday, or a short date, in the player's local time. */
+export function dayLabel(iso: string, now = Date.now()): string {
+  const t = Date.parse(iso);
+  if (Number.isNaN(t)) return "Earlier";
+  const day = (ms: number) => { const d = new Date(ms); d.setHours(0, 0, 0, 0); return d.getTime(); };
+  const diff = Math.round((day(now) - day(t)) / 86400000);
+  if (diff <= 0) return "Today";
+  if (diff === 1) return "Yesterday";
+  return new Date(t).toLocaleDateString(undefined, { day: "numeric", month: "short" });
+}
+
+/** Groups lines (already newest first) under their day label, keeping order. */
+export function byDay(lines: Line[], now = Date.now()): { label: string; lines: Line[] }[] {
+  const out: { label: string; lines: Line[] }[] = [];
+  for (const l of lines) {
+    const label = dayLabel(l.note.created_at, now);
+    const last = out[out.length - 1];
+    if (last && last.label === label) last.lines.push(l); else out.push({ label, lines: [l] });
+  }
+  return out;
+}
+
+export type Filter = "all" | "unread" | "needs";
