@@ -45,7 +45,7 @@ function NoteCard({ note, count = 1, unread, onOpen }: { note: Note; count?: num
       <span style={{ display: "grid", gap: 3, flex: 1, minWidth: 0, padding: "16px 0" }}>
         <span style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
         <b className="serif" style={{ flex: 1, minWidth: 0, fontSize: 18, lineHeight: 1.15, color: unread ? "var(--ink)" : "#B9C2D9", display: "flex", alignItems: "center" }}><span>{note.title}</span>{count > 1 && <span className="num" style={{ marginLeft: 6, color: "var(--muted)" }}>×{count}</span>}{unread && <span aria-hidden style={{ display: "inline-block", width: 8, height: 8, borderRadius: "50%", background: "var(--ball)", marginLeft: 8, flexShrink: 0 }} />}</b>
-          {clock && <span style={{ marginRight: to ? -36 : 0, flexShrink: 0 }}><Left iso={clock.iso} done={clock.done} /></span>}
+          {clock && <span style={{ marginRight: to ? -36 : 0, flexShrink: 0, display: "flex", alignItems: "center", lineHeight: 1 }}><Left iso={clock.iso} done={clock.done} /></span>}
         </span>
         <span style={{ fontSize: 14, lineHeight: 1.35, textWrap: "pretty" } as CSSProperties}>{detail(note)}</span>
       </span>
