@@ -1917,3 +1917,56 @@ Founder: "Yes means complete all the merge and everything and make the game late
 - Retest (executed): full backend suite on the merged tree 1023 passed, 2 skipped, 1 failed: `test_release_directory.py::test_release_rules` got 409 on its second release. It passed 6 of 6 reruns and in CI; it releases the last player of a random squad, which sometimes leaves no legal XI. Pre-existing flaky test, not touched by v8/v9; follow-up: pick a releasable player in the test.
 - Not done: the Render API still runs the older build (its openapi has no Super Over picks), so the live game still plays v7 until the founder presses Manual Deploy. After that: signed-in human check (Super Over picks, a league without Impact, a v9 scorecard) on https://boundary-web.pages.dev.
 - Rollback: flags off (`update feature_flags set enabled=false where name in ('engine_v9','engine_v8','auto_impact','playbooks')`); database `alembic downgrade 0059` after a fresh backup (drops the three v8 columns).
+## Live match experience, feature set 17 (2027-01-02)
+
+Branch `feat/live-match-experience`, PR #51. No migration, no engine or gameplay change. The feed and commentary are read-only views of overs already played.
+
+- Backend: `app/domains/match/feed.py` (new, pure) builds these from the replayed state:
+  - the scoreboard: both innings, target, current and required run rate, "need X from Y";
+  - the batters at the crease, the partnership and the bowler's figures;
+  - the last 4 overs;
+  - template commentary, with wording chosen by a hash of fixture and ball;
+  - milestones, partnership and chase notes;
+  - a public timeline.
+
+  `GET /v1/fixtures/{id}/live` adds `feed` and up to 3 `alerts` (public state plus the viewer's own options) and takes `?since=`. New `GET /v1/fixtures/{id}/watch`:
+  - a spectator view with no tactical keys;
+  - visible only to managers who can see the season (a private-league stranger gets 404);
+  - off with the live flag;
+  - the toss choice stays hidden until play starts.
+- Web:
+  - a sticky scoreboard;
+  - an alert banner;
+  - Live, Commentary and Timeline tabs (your own playbook decisions appear in your timeline);
+  - the crease and bowler, and recent overs;
+  - a "Just watch" toggle;
+  - the spectator screen `watch?f=&s=`, linked from league fixtures and the lobby;
+  - reconnection: backoff, a "Reconnecting / offline, as of …" banner, a full resync, and controls read-only while stale.
+
+  An older API without `feed` falls back to the previous screen.
+- Automatic continuation: the existing worker. A new test plays a match to the end with zero commands, and the reconnect view equals the spectator view.
+- Evidence (executed 2027-01-02, after merging engine v9):
+  - `test_live_feed.py` + `test_live_match.py` + `test_live_snapshots.py`: 73 passed (golden feed tests on engines v3 to v9);
+  - full backend suite: 1055 passed, 2 skipped, 0 failed (17m37s);
+  - ruff and mypy clean;
+  - web: tsc clean, eslint 0 errors, colour check passed, unit 80 passed, build:web CSP enforce, check-dist-secrets ok.
+- Process note: the feed module and its tests were written in the same pass, not strictly tests first.
+- Changed files:
+  - backend/app/domains/match/feed.py (new)
+  - backend/app/domains/match/live.py
+  - backend/app/contracts/v1.py
+  - backend/app/api/v1.py
+  - backend/tests/golden/test_live_feed.py (new)
+  - backend/tests/api/test_live_match.py
+  - apps/boundary/src/api/client.ts
+  - apps/boundary/src/screens/server/league/LiveFeed.tsx (new)
+  - apps/boundary/src/screens/server/league/Match.tsx
+  - apps/boundary/src/screens/server/league/League.tsx
+  - apps/boundary/src/screens/server/league/index.ts
+  - apps/boundary/unit/livefeed.spec.ts (new)
+  - docs/status.md
+- Risks:
+  - The 1 s poll per open live screen adds API load on Render free; Supabase Broadcast push comes later.
+  - The template commentary can repeat.
+  - The new screens need the Render API redeployed (`autoDeploy: false`).
+- Rollback: revert PR #51 (no data or schema change).
