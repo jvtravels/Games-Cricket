@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { Inbox, NotificationPrefs } from "../src/api/client";
-import { byDay, collapse, countdown, dayLabel, expired, iconFor, labelFor, split, startsIn, targetFor, type Note } from "../src/screens/notifications/model";
+import { byDay, lines, countdown, dayLabel, expired, iconFor, labelFor, split, startsIn, targetFor, type Note } from "../src/screens/notifications/model";
 
 const n = (seq: number, kind: string, group: Note["group"] = "news", created_at = "2027-01-02T10:00:00Z", data: Note["data"] = {}): Note =>
   ({ seq, kind, title: kind, body: "", group, data, created_at });
@@ -12,9 +12,8 @@ test("unread items split by group; read items always land in Earlier", () => {
   expect(s.earlier.map((x) => x.seq)).toEqual([3, 2]); // a stale action no longer looks open
 });
 
-test("collapse merges same kind on the same day only", () => {
-  const out = collapse([n(4, "auction.closed"), n(3, "auction.closed"), n(2, "auction.closed", "news", "2027-01-01T10:00:00Z"), n(1, "auction.won")]);
-  expect(out.map((l) => [l.note.seq, l.count])).toEqual([[4, 2], [2, 1], [1, 1]]);
+test("same-kind notices on the same day stay separate lines", () => {
+  expect(lines([n(2, "auction.closed"), n(1, "auction.closed")]).map((l) => l.note.seq)).toEqual([2, 1]);
 });
 
 test("deep links: auctions use the auction id, unknown kinds are plain text", () => {
@@ -46,7 +45,7 @@ test("day labels and grouping use local days, newest first", () => {
   expect(dayLabel(at(10, 1), now)).toBe("Today");
   expect(dayLabel(at(9, 23), now)).toBe("Yesterday");
   expect(dayLabel("nonsense", now)).toBe("Earlier");
-  const g = byDay(collapse([n(5, "a", "news", at(10, 9)), n(4, "b", "news", at(10, 8)), n(3, "c", "news", at(9, 20)), n(2, "d", "news", at(3, 20))]), now);
+  const g = byDay(lines([n(5, "a", "news", at(10, 9)), n(4, "b", "news", at(10, 8)), n(3, "c", "news", at(9, 20)), n(2, "d", "news", at(3, 20))]), now);
   expect(g.map((x) => [x.label, x.lines.length])).toEqual([["Today", 2], ["Yesterday", 1], [dayLabel(at(3, 20), now), 1]]);
 });
 
