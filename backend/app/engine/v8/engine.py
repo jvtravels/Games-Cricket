@@ -533,8 +533,10 @@ def _step_over(s,commands=None):
         v=c.get('impact') or (recommend_impact(s,side) if not c else None)
         if v:
             impact(s,side,v['incoming'],v['outgoing'])
-            if BETTER_IMPACT and not c.get('impact') and i['bat']==side and v['incoming'] in i['remaining']:
+            auto=not c.get('impact') or c.get('auto_impact')
+            if BETTER_IMPACT and auto and i['bat']==side and v['incoming'] in i['remaining']:
                 # the automatic swap sends its batter in next; a manager's own swap keeps their order
+                # ('auto_impact': the server worked the automatic swap out itself, e.g. for the overseas rule)
                 i['remaining'].remove(v['incoming']);i['remaining'].insert(0,v['incoming'])
     bowling=oc.get('bowler') or choose_bowler(s,oc.get('intent',s['teams'][bowl_side]['plan'].get('bowl','adaptive')))
     if bowling not in eligible_bowlers(s):raise ValueError('Bowler is not eligible')

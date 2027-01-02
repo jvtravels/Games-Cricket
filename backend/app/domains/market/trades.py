@@ -20,6 +20,7 @@ from app.domains.market.auctions import PAIR_WEEKLY_CAP_LAKH, pair_flow, require
 from app.domains.market.settlement import _recompute_lineup
 from app.domains.players.specialisations import with_specialisations
 from app.domains.players.starter import MAX_ROSTER, roster_legal_without
+from app.domains.squad import overseas
 from app.domains.wallet.ledger import Entry, ensure_club_accounts, post, system_account
 from app.workers import sweep
 from app.workers.queue import outbox_add
@@ -225,6 +226,8 @@ def accept(conn: Connection, club: UUID, offer_id: UUID) -> dict[str, Any]:
     if _pair_flow(conn, prop, rec) + o["topup_lakh"] > PAIR_WEEKLY_CAP_LAKH:
         raise ApiError(409, Reason.TRADE_CAP, "Weekly purse limit with this club reached.")
     _check_receive_cap(conn, rec, o["topup_lakh"])
+    overseas.stamp(conn, [*give, *get])
+    before = {c: len(overseas.overseas_ids(conn, c) or set()) for c in (prop, rec)}
     for pid in give:
         conn.execute(text("update players set club_id=:c, version=version+1, updated_at=now() "
                           "where id=:p"), {"c": rec, "p": pid})
@@ -245,6 +248,7 @@ def accept(conn: Connection, club: UUID, offer_id: UUID) -> dict[str, Any]:
         if not roster_legal_without(conn, c, set()):
             raise ApiError(409, Reason.ROSTER_INVALID,
                            "The trade would leave a squad too small or unbalanced.")
+        overseas.check_after_move(conn, c, before[c])
     hold = o["topup_lakh"] + o["fee_lakh"]
     if hold > 0:
         burn = system_account(conn, "trade_fee", "purse", "burn")
@@ -296,7 +300,8 @@ def expire_due(engine: Engine, limit: int = 50) -> int:
 
 
 _PLAYER_COLS = ("p.id, p.name, p.role, p.age, p.rating, p.potential, p.batting, p.bowling, p.fielding, "
-                "p.pace_handling, p.spin_handling, p.power, p.accuracy, p.composure, p.bat_hand, p.bowl_style")
+                "p.pace_handling, p.spin_handling, p.power, p.accuracy, p.composure, p.bat_hand, p.bowl_style, "
+                "p.nationality")
 
 
 def _view(conn: Connection, me: UUID, o: Any) -> dict[str, Any]:

@@ -14,8 +14,8 @@ Additive only. Rollback: downgrade drops the two columns and restores the old ti
 recorded in between are lost (the app falls back to guessing from the device)."""
 from alembic import op
 
-revision = "0052"
-down_revision = "0051"
+revision = "0054"
+down_revision = "0053"
 
 SQL_UP = """
 alter table accounts add column country text check (country is null or country ~ '^[A-Z]{2}$');
