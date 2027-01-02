@@ -91,6 +91,42 @@
         "title": "AdOfferIn",
         "type": "object"
       },
+      "AdsConsentIn": {
+        "additionalProperties": false,
+        "properties": {
+          "personalized": {
+            "title": "Personalized",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "personalized"
+        ],
+        "title": "AdsConsentIn",
+        "type": "object"
+      },
+      "AdultConfirmIn": {
+        "additionalProperties": false,
+        "description": "The \"I am 18 or older\" confirmation. Only this exact shape; no birth date or age.",
+        "properties": {
+          "confirmed": {
+            "const": true,
+            "title": "Confirmed",
+            "type": "boolean"
+          },
+          "minimum_age": {
+            "const": 18,
+            "title": "Minimum Age",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "minimum_age",
+          "confirmed"
+        ],
+        "title": "AdultConfirmIn",
+        "type": "object"
+      },
       "AgeConfirmationIn": {
         "additionalProperties": false,
         "description": "The sign-up checkbox \"I am 13 or older\". Only this exact shape is accepted; no birth date or age.",
@@ -99,6 +135,19 @@
             "const": true,
             "title": "Confirmed",
             "type": "boolean"
+          },
+          "legal_version": {
+            "anyOf": [
+              {
+                "maxLength": 64,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Legal Version"
           },
           "minimum_age": {
             "const": 13,
@@ -3793,6 +3842,22 @@
         "title": "LeaveOut",
         "type": "object"
       },
+      "LegalAcceptIn": {
+        "additionalProperties": false,
+        "properties": {
+          "version": {
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "title": "LegalAcceptIn",
+        "type": "object"
+      },
       "LineupOut": {
         "additionalProperties": false,
         "properties": {
@@ -5004,6 +5069,11 @@
                 "type": "null"
               }
             ]
+          },
+          "legal_accepted": {
+            "default": false,
+            "title": "Legal Accepted",
+            "type": "boolean"
           },
           "status": {
             "title": "Status",
@@ -7276,6 +7346,73 @@
           "updated_at"
         ],
         "title": "PresetOut",
+        "type": "object"
+      },
+      "PrivacyState": {
+        "additionalProperties": false,
+        "properties": {
+          "accepted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accepted At"
+          },
+          "accepted_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accepted Version"
+          },
+          "adult_confirmed": {
+            "title": "Adult Confirmed",
+            "type": "boolean"
+          },
+          "adult_confirmed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Adult Confirmed At"
+          },
+          "legal_accepted": {
+            "title": "Legal Accepted",
+            "type": "boolean"
+          },
+          "legal_version": {
+            "title": "Legal Version",
+            "type": "string"
+          },
+          "personalized_ads": {
+            "title": "Personalized Ads",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "legal_version",
+          "accepted_version",
+          "accepted_at",
+          "legal_accepted",
+          "adult_confirmed",
+          "adult_confirmed_at",
+          "personalized_ads"
+        ],
+        "title": "PrivacyState",
         "type": "object"
       },
       "ProfileAttr": {
@@ -15887,6 +16024,139 @@
           }
         },
         "summary": "Me Listings"
+      }
+    },
+    "/v1/me/privacy": {
+      "get": {
+        "description": "The caller's consent record: accepted legal version, 18+ confirmation and the personalised ads choice.",
+        "operationId": "get_privacy_v1_me_privacy_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacyState"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Privacy"
+      }
+    },
+    "/v1/me/privacy/accept": {
+      "post": {
+        "operationId": "post_privacy_accept_v1_me_privacy_accept_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LegalAcceptIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacyState"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Privacy Accept"
+      }
+    },
+    "/v1/me/privacy/ads": {
+      "post": {
+        "operationId": "post_privacy_ads_v1_me_privacy_ads_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdsConsentIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacyState"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Privacy Ads"
+      }
+    },
+    "/v1/me/privacy/adult": {
+      "post": {
+        "operationId": "post_privacy_adult_v1_me_privacy_adult_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdultConfirmIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PrivacyState"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Privacy Adult"
       }
     },
     "/v1/me/region": {

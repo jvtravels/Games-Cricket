@@ -1691,6 +1691,15 @@ Founder: "do it" (invalid ad traffic prevention: daily rewarded ad limits, dupli
 - Risks: numbers not simulated (flag stays off); network signals are weak against residential proxies; trusted proxy hops must match the host; first bonus video delayed for new players.
 - Rollback: turn `ads_rewarded` off, or revert this PR and downgrade 0054 (to undo 0055; handle `ads_block` rows first).
 
+## Deploy to staging: invalid ad traffic prevention (2027-01-02)
+
+- PR #40 merged as 272c4ea (rebased on #38; migration renumbered 0055). CI green (backend, e2e, e2e-api, web, mobile, reference).
+- Database: read-only backup in `~/.cache/boundary-wt/backups/pre-0055-20270102-1131` (at 0053, 67 tables, 17,421 rows). `alembic upgrade head` took staging 0053 -> 0055 (also the merged playbooks migration 0054). Verified read-only: new ad_offers columns, `accounts.ads_blocked` all false (253 accounts), `ad_risk_events` empty with its append-only trigger, flags `ads_rewarded`, `moderation`, `playbooks` all off.
+- Web: built from a clean detached worktree at 272c4ea with its own `npm ci` (real node_modules), secret scan ok, `dist` contains "Ad rewards" and `ineligible_message`; Pages deployment 2ff7b2c0.
+- Human check (https://boundary-web.pages.dev, club RR): the browser loaded the new entry bundle. Home loads (country prompt, next fixture). Wallet shows balances, transactions and the cycle grant, with no bonus video card (flag off, no ad provider). Earn Coins shows the explanation and no video card. `/staff/operations` shows the ordinary not-found page for a non-staff account. The locked reward card message cannot be seen on the deployed web until an ad provider exists; it is covered by unit and type checks only.
+- Founder actions: redeploy the Render API (the older build has no integrity rules); set `ADS_TRUSTED_PROXY_HOPS` (Render: 1) and keep `ADS_MODE=test`; approve the economy simulation before `ads_rewarded` goes on.
+- Rollback: web: redeploy the previous Pages deployment; database: `alembic downgrade 0054` after a fresh backup.
+
 ## Global standards: country and currency (2027-01-02)
 
 Founder: "make the game for global standards please. also currency based on the country selection while onboarding and they can change later".
@@ -1716,3 +1725,18 @@ Founder: "make the game for global standards please. also currency based on the 
 - Known limits: city and club names are still Latin letters only (server rule unchanged), so "São Paulo" is typed "Sao Paulo". The offline prototype screens (not the live game) still use "CR" credits. Currency names come from the browser, so very old browsers may show the code (e.g. "GBP") instead of the name.
 - Risks: deploying on a Sunday between 18:30 and 24:00 UTC lets a player who already scouted that Kolkata week start a new UTC week early (at most one extra trip, once). Deploy on another day. Players who never pick a country see the device's guess, which can be wrong until they set it in Settings.
 - Rollback: revert the PR; `alembic downgrade 0055` drops the two columns and restores the old timezone default (saved choices are lost and the app goes back to guessing). The old web build ignores the new fields.
+## Privacy and consent (2027-01-02)
+
+Founder: "do it" (privacy and consent: privacy policy, terms and conditions, cookie and advertising disclosures, consent management where applicable, account deletion, secure storage of personal information, age-related advertising restrictions). Decisions in docs/ADR/0012-privacy-and-consent.md. Policy `consent-v1`, text version `legal-2027-01-02`.
+
+- Pages: /privacy, /terms and /cookies (working drafts, not lawyer-reviewed), readable before sign-in, linked from sign-up, the age screen, Settings, the Home notice and the desktop landing.
+- Consent: the sign-up tick accepts the terms with the 13+ age and the server records the version and time; a stale version is refused; existing accounts get a non-blocking Home card; Settings "Privacy and ads" shows what was accepted, a one-time "I am 18 or older" confirmation and the personalised ads switch. Every choice goes to append-only `consent_events`.
+- Age and ads: not confirmed 18+ means no personalised ads and no bonus videos (new ad integrity rule `adult_only`); personalised ads off by default, adults only (database check); offers and status carry `personalized` for the future provider.
+- Deletion and export: export adds the consent record and bonus video history (no network hash); purge also erases consent events, resets personalised ads and clears stored network hashes.
+- Secure storage: web security headers (nosniff, referrer policy, permissions policy, no framing). No CSP yet.
+- Also fixed: the desktop landing said an Android store release was coming; it now says to install from the browser.
+- Migration 0057 (additive; renumbered after global standards took 0056).
+- Changed files: backend/alembic/versions/0057_privacy_consent.py, backend/app/{api/v1.py, contracts/v1.py, domains/accounts/consent.py, domains/accounts/privacy.py, domains/ads/integrity.py, domains/ads/rewards.py}, backend/tests/api/{test_privacy_consent.py, test_ads.py, test_ad_integrity.py, test_scouting.py}, packages/contracts/openapi.json, apps/boundary/{public/_headers, src/legal/content.ts, src/screens/legal/LegalPage.tsx, src/app/{privacy,terms,cookies}.tsx, src/screens/server/LegalNotice.tsx, src/screens/server/account/Settings.tsx, src/screens/server/squad/Home.tsx, src/screens/auth.tsx, src/screens/AgeGate.tsx, src/screens/desktop/Landing.tsx, src/api/{account,ads,age,client}.ts, src/ads/provider.ts, unit/{privacy,age}.spec.ts}, docs/ADR/0012-privacy-and-consent.md, docs/legal/*-DRAFT.md, docs/RELEASE_GATES.md, docs/status.md.
+- Evidence (executed, local PostgreSQL): test_privacy_consent 15 tests with the ads, integrity and scouting suites 71 passed; full backend suite after merging global standards (#34) 922 passed, 2 skipped (6 min 10 s); migration upgrade, downgrade one step, upgrade clean; ruff and mypy clean (121 files); OpenAPI regenerated, drift check passes; web tsc clean, eslint 0 errors, colour check passed, unit tests 59 passed (after merge); local production build rendered /privacy, /terms, /cookies and sign-up in headless Chromium with no page errors.
+- Risks: texts are unreviewed drafts; the 18+ confirmation is a self declaration; minimum age 13 may need parental consent in India (founder and counsel); no CSP yet; Render must be redeployed before the API side is live on staging (until then the web falls back: no Home card, Settings shows an error for the privacy section).
+- Rollback: revert this PR and `alembic downgrade 0056`.

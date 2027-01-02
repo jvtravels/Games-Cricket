@@ -53,8 +53,13 @@ export function DesktopLanding() {
           </ol>
         </section>
         <section className="row" style={{ margin: "0 32px", padding: "20px 0 40px", borderTop: rule }}>
-          <div><div style={{ fontSize: 18, fontWeight: 700 }}>Works in your browser</div><div style={{ color: "var(--muted)", fontSize: 15 }}>The Android store release comes after device testing.</div></div>
+          <div><div style={{ fontSize: 18, fontWeight: 700 }}>Works in your browser</div><div style={{ color: "var(--muted)", fontSize: 15 }}>Install it from your browser to open it like an app. No store download needed.</div></div>
         </section>
+        <nav aria-label="Legal" className="row" style={{ margin: "0 32px", padding: "0 0 32px", gap: 20, fontSize: 14 }}>
+          <a href="/privacy" style={{ color: "var(--pitch-t)" }}>Privacy Notice</a>
+          <a href="/terms" style={{ color: "var(--pitch-t)" }}>Terms of Play</a>
+          <a href="/cookies" style={{ color: "var(--pitch-t)" }}>Cookies and ads</a>
+        </nav>
       </div>
     </Bp>
   );

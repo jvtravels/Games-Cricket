@@ -6,6 +6,8 @@ import type { AdOffer } from "../api/ads";
 // When a network is added, its provider must load the network's TEST ad units whenever offer.mode is not "live"
 // (the server says "live" only in production with live ads configured). Never tap our own live ads: test with
 // test units only, or the network may close the account for invalid traffic.
+// It must also request non-personalised ads unless offer.personalized is true (consent-v1: only a player who
+// confirmed 18+ and turned personalised ads on). A missing value means non-personalised.
 export type AdResult = "completed" | "dismissed" | "failed";
 export interface AdProvider { show: (offer: AdOffer) => Promise<AdResult> }
 

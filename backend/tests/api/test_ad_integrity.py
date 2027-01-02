@@ -82,6 +82,8 @@ def _new(client: TestClient, engine: Engine, token, ip: str = "203.0.113.5", age
                     headers=auth(t, uuid.uuid4().hex))
     assert r.status_code == 201, r.text
     p = P(client, engine, t, r.json()["id"], ip)
+    assert client.post("/v1/me/privacy/adult", json={"minimum_age": 18, "confirmed": True},
+                       headers=auth(t)).status_code == 200  # consent-v1: bonus videos are 18+
     if aged:
         with engine.begin() as c:  # test-only: the account was created two days ago
             c.execute(text("update accounts set created_at = now() - interval '2 days' where id=:a"),
@@ -124,6 +126,7 @@ def test_club_that_played_a_real_match_becomes_eligible(client: TestClient, engi
     assert integrity.POLICY.min_played_matches == 1
     sid, ms = _started(client, mk, engine, 4)
     p = P(client, engine, ms[0].tok, ms[0].cid, "203.0.113.77")
+    client.post("/v1/me/privacy/adult", json={"minimum_age": 18, "confirmed": True}, headers=auth(ms[0].tok))
     with engine.begin() as c:  # test-only: the account was created two days ago
         c.execute(text("update accounts set created_at = now() - interval '2 days' where id=:a"), {"a": p.account()})
     assert p.status()["ineligible_reason"] == "play_a_match"
