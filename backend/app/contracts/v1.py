@@ -27,6 +27,7 @@ class ClubOut(Strict):
     name: str
     city: str
     version: int
+    rename_allowed: bool = False  # a moderator renamed the club; the owner may choose a new name once
 
 
 class Wallet(Strict):

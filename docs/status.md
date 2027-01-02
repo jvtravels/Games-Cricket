@@ -1593,3 +1593,17 @@ Founder: "fix all" (the two open items from the scouting go-live check).
 - Not tested locally: linking a real authenticator app (needs the real sign-in service and the founder's phone). That is the human check after deploy.
 - Risks: a staff member can see that the console exists before the second step (non-staff cannot). Losing the phone locks the staff member out until the factor is removed in the Supabase dashboard.
 - Rollback: revert this PR; or turn `staff_console` off.
+
+## Content moderation (2027-01-02)
+
+Founder: "do it please" (content moderation: filter offensive names, report users and leagues, admin rename/remove, suspension after repeated violations, image moderation if uploads exist). Decisions in docs/ADR/0010-content-moderation.md.
+
+- Name filter: stretched letters, separators and more terms (see ADR); whole-word matching for short words so "Dickens Royals" and "Peacocks XI" pass.
+- Reports: "Report this club" on a club profile, "Report league" on Discover, new category "An offensive club or league name", prefilled on the support screen. Private leagues can be reported only by members.
+- Staff console (`/staff/operations`, flag `moderation`, default off, `moderator` role): search clubs or leagues, rename to a neutral name, remove a league from the public list, suspend (3 strikes in 90 days or severe) and unsuspend, each with a required reason, idempotency key, append-only record and owner inbox notice. "Moderate" on a report links the action and resolves the report.
+- Owner: after a moderator rename, Home shows "Choose a new club name" once. A suspended account sees a plain explanation instead of "Account is not active."
+- Image moderation: not needed. There are no uploads (crest, kit and avatar are presets).
+- Migration 0052 (additive). Changed files: backend/alembic/versions/0052_moderation.py, backend/app/{api/staff.py, api/support.py, api/v1.py, contracts/moderation.py, contracts/support.py, contracts/v1.py, core/moderation.py, domains/moderation/*, domains/clubs/inbox.py, domains/clubs/service.py, domains/staff/admin.py, domains/support/service.py}, backend/tests/api/test_moderation.py, packages/contracts/openapi.json, apps/boundary/src/{api/client.ts, api/friendly.ts, api/staff.ts, app/staff/operations.tsx, screens/server/RenameNotice.tsx, screens/server/ClubHistory.tsx, screens/server/account/Support.tsx, screens/server/league/League.tsx, screens/server/squad/Home.tsx}, apps/boundary/unit/{client,dto}.spec.ts, docs/ADR/0010-content-moderation.md, docs/status.md.
+- Evidence (executed, local PostgreSQL 16): test_moderation 26 passed (written first, failed before the code); full backend suite 737 passed, 2 skipped; migration 0052 upgrade, downgrade to 0051 and upgrade again clean; ruff and mypy clean; OpenAPI regenerated, drift check passes; web tsc clean, eslint 0 errors, colour check passed, unit tests 42 passed.
+- Risks: see ADR 0010 (old names kept in the moderation record after a purge, needs lawyer review; suspended clubs keep playing fixtures; filter false positives; no appeal screen).
+- Rollback: turn `moderation` off, or revert this PR and downgrade 0052.
