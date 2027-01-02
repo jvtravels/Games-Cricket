@@ -51,7 +51,7 @@ export function NotificationsView(p: ViewProps) {
   const sub = p.items ? (p.unread ? `${p.unread} new` : "All caught up") : "News and things that need you";
   const empty = p.items && p.items.length === 0;
   return (
-    <Phone active="" title="Notifications" sub={sub}>
+    <Phone active="" noTabs title="Notifications" sub={sub}>
       <BackBtn label="previous screen" onClick={p.onBack} />
       {p.offline && <State tone="warn" icon="lock" label="Read only" title="You are offline">Showing what was last loaded. Updates and settings need a connection.</State>}
       {p.loading && !p.items && <State icon="clock" label="Loading" title="Loading your notifications" />}
