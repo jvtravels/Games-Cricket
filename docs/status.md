@@ -1619,3 +1619,9 @@ Founder: "build the complete feature frontend and backend both"; the Notificatio
 - Note: the first working copy was lost when the session scratch folder was cleared; it was rebuilt by replaying the recorded edits and every check above was re-run on the rebuilt copy.
 - Risks: home cities are still an Indian list while countries are global (follow-up); player names are not yet regional (follow-up); nothing appears until the founder redeploys the Render API and runs migration 0052.
 - Rollback: `alembic downgrade 0051` removes the columns; the web keeps working against an older API (country UI hides on 404, countdown needs no API change).
+
+## Primary button restyle (2027-01-02, owner direction, not deployed)
+- Change: `.bp .btn.p` in `apps/boundary/src/ui/kit.tsx` is now a straight (0px radius) championship-yellow key: vertical gradient #FFE15B to #F4C421, 1px #E9C13A edge, fine-grain noise at low opacity, inset highlights and a 3px directional base, Barlow Condensed 800 italic uppercase in #061722, a chevron added by CSS, hover/pressed/focus (cyan)/disabled/loading (`aria-busy`) states. Every `btn p` in the web app (47 files) picks it up; the Notifications card buttons use it too.
+- DEPARTS FROM the Floodlight rules in CLAUDE.md, pending founder confirmation: cobalt is the primary fill (now yellow), amber is reserved for Coins and seams, no drop shadows (this has a base and soft shadow), 6px radius (now 0), and the focus ring is cobalt (now cyan). The colour check still passes because #FFD32D is not one of the guarded values. If not confirmed, revert the one CSS block.
+- Not covered: the few primary buttons with inline cobalt styles (for example the not-found page) and the italic face: no italic Barlow file is bundled, so the browser slants the 800 face.
+- Checks: typecheck clean, colour check passed; see the commit for the Playwright and unit results.
