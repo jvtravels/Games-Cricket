@@ -10618,6 +10618,27 @@
         "summary": "Worker"
       }
     },
+    "/staff/v1/access": {
+      "get": {
+        "description": "Staff members only (404 to everyone else): whether the second sign-in step is still needed, so the\nconsole can offer it. Shows no data; the data routes still require the second step.",
+        "operationId": "access_staff_v1_access_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Access Staff V1 Access Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Access"
+      }
+    },
     "/staff/v1/overview": {
       "get": {
         "operationId": "overview_staff_v1_overview_get",

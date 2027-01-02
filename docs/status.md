@@ -1565,3 +1565,45 @@ Founder answers 2027-01-01: "Tune, then decide" (money flags), "In-app report" (
 - Evidence (executed): golden bowling-plan tests 32 passed; `test_squad_management`, `test_inbox_tactics_aging`, `test_opposition` on a fresh local DB 22 passed; ruff clean, mypy no issues (112 files); web tsc exit 0; colour check passed.
 - Risks: the plan now changes less than managers might expect; the screen says so. Close to the gate for a deliberately weak plan (-4.5 pp).
 - Rollback: set `bowling_plans` to false (matches already started keep their stored rule and replay unchanged).
+
+## Go-live on staging: scouting and bowling plans (2027-01-02)
+
+Founder approval: "option 1 for bowling plans" and "scouting you test and make it live".
+
+- Backup before migrating: CSV snapshot in `~/boundary-backups/staging-before-scouting-2027-01-01/` (local only, chmod 700). Restore drill (`dev.restore_drill_csv`, migrations at 0050): 64 tables, 17206 rows restored with matching counts, 7 ledger invariants pass, DRILL PASS.
+- PR #20 (weekly scouting) merged; staging migrated 0050 -> 0051 (`alembic current`: 0051 head). PR #24 (bowling plans, top-two rule) merged; CI on the design branch at 305a700: success.
+- API: founder ran the Render manual deploy; openapi lists `/v1/scout`, `/v1/scout/trips`, `/v1/scout/prospects/{prospect_id}/sign`; unauthenticated `GET /v1/scout` returns 401.
+- Web: built with `expo export --clear`, deployed to Cloudflare Pages (production alias and staging alias); both serve `entry-f12b2912c8d2c09d25fdfad1bf5e4370.js`; secret scan 0 hits.
+- Flags turned on: `scouting`, `bowling_plans`.
+- Human check (look only, real club, nothing pressed): `/scout` loads (weekly trip ready, 20 Coins cost, filters, empty prospects, help), 0 page errors; `/club` shows the Scouting card and the new achievement; `/bowlplan` shows the new "two best options" notice; 0 page errors on each.
+- Market: 100 open "New talent" lots remain. Read-only query: all were created in one seed on 2026-12-31 15:23 UTC, before scouting went live, and all close on 2027-01-07 15:23 UTC. None were created after; the feeder returns policy `v2-scout-only` while scouting is on, so no new ones are made. They settle normally.
+- Known gap: the Scouting screen has no bottom tab bar (reached from Club; Back works).
+- Risks: scouting is a new Coins sink (simulation report in PR #20); the bowling plan balance check is aggregate only (4000 paired matches, all plans within 5 pp).
+- Rollback: turn `scouting` and/or `bowling_plans` off (no deploy needed). Downgrade 0051 only if the tables themselves must go, after a fresh backup.
+
+## Fixes: Scouting tab bar, staff console second sign-in step (2027-01-02)
+
+Founder: "fix all" (the two open items from the scouting go-live check).
+
+- Scouting screen (`/scout`) now shows the bottom tab bar with Club active, like the other Club screens.
+- Staff console second step (TOTP, Supabase Auth MFA, on by default in every Supabase project per its docs): new `GET /staff/v1/access` answers staff members only (flag on and a `staff_members` row) with `{role, second_step_done}`; everyone else gets the same 404 as before and the attempt is audited as `denied`; each answer is audited as `access`. It returns no data. `/overview` and the support report routes still need aal2 on every call.
+- `/staff/operations` asks the server first: not staff -> the ordinary not-found page; staff without the second step -> "Second sign-in step" (first time: link an authenticator app by QR code or typed key, then the 6-digit code; later: only the code); then the console. An unfinished earlier setup is removed before a new one. The app stores and logs no secret or code.
+- Changed files: backend/app/api/staff.py, backend/app/domains/staff/service.py, backend/tests/api/test_staff_console.py, packages/contracts/openapi.json, apps/boundary/src/app/staff/operations.tsx, apps/boundary/src/api/staff.ts, apps/boundary/src/auth.ts, apps/boundary/src/screens/server/Scout.tsx, docs/status.md.
+- Evidence (executed): test_staff_console + test_support_reports on a fresh local PostgreSQL 16: 21 passed (new test: not-member 404, flag-off 404, unauthenticated 401, staff at aal1 gets second_step_done false and still 404 on overview, aal2 gets true, audit rows). ruff, mypy clean; web tsc, eslint and colour check clean; OpenAPI regenerated and drift check passes.
+- Not tested locally: linking a real authenticator app (needs the real sign-in service and the founder's phone). That is the human check after deploy.
+- Risks: a staff member can see that the console exists before the second step (non-staff cannot). Losing the phone locks the staff member out until the factor is removed in the Supabase dashboard.
+- Rollback: revert this PR; or turn `staff_console` off.
+
+## Overseas players rule `overseas-v1` and auction countdown (2027-01-02)
+
+- Founder asks: "implement rule like ipl that in squad and playing 11 set the number of forgien and national players based on what country they choose" and "for auction players i want like counter of deadline". Answers: IPL limits (4 overseas in the XI, 8 in the squad), any ISO 3166-1 country, existing players get random nationalities, the auction pool follows the countries clubs chose.
+- Rule: a club picks its home country once (at creation, or once later for older clubs; it cannot be changed). A player is overseas when their nationality differs from the club's country. Versioned policy `overseas-v1` (`backend/app/domains/squad/overseas.py`): XI cap 4, squad cap 8. Enforced on the server in the line-up check, in auction bids and settlement, in trades, in the match origin (stored with the policy version, so replays are unchanged) and for the Impact Player swap (an overseas sub is refused when the XI already has 4). Clubs without a country have no overseas rule. Errors are 409 `OVERSEAS_LIMIT`.
+- Migration `0052_overseas_players`: `clubs.country` and `players.nationality` (two-letter codes, check constraint), both set once by trigger; unowned players backfilled from a frozen mix. Down-migration drops both columns.
+- API: `GET /v1/countries`, `PUT /v1/club/country` (idempotent), `country` on club create and `ClubOut`, `nationality` on player DTOs, `overseas` block in squad analysis.
+- Web: country picker on Create club (required unless the API is older), "Choose your home country" card on Squad and Line-up for older clubs, "OS" mark and counts on the Line-up, overseas section in Analysis, nationality on auction rows and the bid screen, "Overseas limit" in the Impact rules page. All hidden while the API has no country list.
+- Countdown: auction rows and the bid screen now tick every second at every length ("2d 04:12:09", "4:12:09", "12:09"), the bid screen shows an "Ends today 3:45 pm" line and a progress bar from listing to close (coral only in the final minute). Screen readers still hear plain words. The close time comes from the server; the clock only shows it.
+- Balance (engine v7, 1,500 paired seeds, scratch script, home win rate): baseline 49.2%; rule on with 2 overseas in the XI 49.2%; 4 overseas and every Impact nominee overseas (auto swap blocked) 52.5%. Reading: the rule gives no advantage; being blocked from the automatic Impact swap does not hurt. Separate finding: the engine v7 automatic Impact swap itself seems to cost about 3 pp; to look at with the pending v4 Impact decision.
+- Evidence (executed on the branch): backend full suite on a fresh local DB 802 passed, 2 skipped, 0 failed (5 min 33 s), ruff clean, mypy no issues (113 files), OpenAPI check exit 0; web tsc exit 0, 43 unit tests passed, expo lint 0 errors, colour check passed.
+- Note: the first working copy was lost when the session scratch folder was cleared; it was rebuilt by replaying the recorded edits and every check above was re-run on the rebuilt copy.
+- Risks: home cities are still an Indian list while countries are global (follow-up); player names are not yet regional (follow-up); nothing appears until the founder redeploys the Render API and runs migration 0052.
+- Rollback: `alembic downgrade 0051` removes the columns; the web keeps working against an older API (country UI hides on 404, countdown needs no API change).
