@@ -30,7 +30,7 @@ function detail(note: Note) {
   return `${note.body}${price}${fee}${reward}`;
 }
 
-const Chevron = () => <span aria-hidden style={{ color: COBALT_TEXT, fontSize: 22, lineHeight: 1 }}>›</span>;
+const Chevron = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ color: "var(--ink)", flexShrink: 0 }}><path d="M9 5l7 7-7 7" /></svg>;
 
 /** One notification card. Attention cards and list cards share this layout: icon, divider, tag, title, body, chevron. */
 function NoteCard({ note, count = 1, unread, onOpen }: { note: Note; count?: number; unread: boolean; onOpen: (d: string) => void }) {
