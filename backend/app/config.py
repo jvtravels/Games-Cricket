@@ -1,3 +1,5 @@
+from typing import Literal
+
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -31,6 +33,12 @@ class Settings(BaseSettings):
     receive_cap_days: int = 28
     # Shared secret for the rewarded-video callback. Empty = the callback endpoint is disabled.
     ads_callback_secret: str = ""
+    # Ad integrity (policy adint-v1). "live" takes effect only when environment is "production"; anywhere else ads
+    # are test ads. In production, "test" refuses all offers, so test ads never pay real rewards.
+    ads_mode: Literal["test", "live"] = "test"
+    # Proxies in front of the API that append to X-Forwarded-For (Render: 1). The client network is read that many
+    # entries from the right; 0 ignores the header and uses the socket peer.
+    ads_trusted_proxy_hops: int = 1
     # Server-only. Lets the deletion job remove a person's login record from Supabase Auth. Empty = the job
     # does nothing (login records are kept). Never sent to the browser or logged.
     supabase_url: str = ""

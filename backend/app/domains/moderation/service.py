@@ -181,3 +181,27 @@ def unsuspend(c: Connection, staff: UUID, account: UUID, reason: str, report: UU
     c.execute(text("update accounts set status=:s, version=version+1, updated_at=now() where id=:a"),
               {"s": restore, "a": account})
     return _record(c, staff, "unsuspend", reason, target=account, report=report, old="suspended", new=restore)
+
+
+def ads_block(c: Connection, staff: UUID, account: UUID, reason: str, report: UUID | None) -> dict[str, Any]:
+    """Stop an account earning from rewarded videos (ad integrity, adint-v1). Not a strike; the account keeps
+    playing. Offers already issued pay nothing either."""
+    blocked = c.execute(text("select ads_blocked from accounts where id=:a for update"), {"a": account}).scalar()
+    if blocked is None:
+        raise _not_found()
+    if blocked:
+        raise _conflict("That account is already blocked from ad rewards.")
+    c.execute(text("update accounts set ads_blocked=true, version=version+1, updated_at=now() where id=:a"),
+              {"a": account})
+    return _record(c, staff, "ads_block", reason, target=account, report=report, old="allowed", new="blocked")
+
+
+def ads_unblock(c: Connection, staff: UUID, account: UUID, reason: str, report: UUID | None) -> dict[str, Any]:
+    blocked = c.execute(text("select ads_blocked from accounts where id=:a for update"), {"a": account}).scalar()
+    if blocked is None:
+        raise _not_found()
+    if not blocked:
+        raise _conflict("That account is not blocked from ad rewards.")
+    c.execute(text("update accounts set ads_blocked=false, version=version+1, updated_at=now() where id=:a"),
+              {"a": account})
+    return _record(c, staff, "ads_unblock", reason, target=account, report=report, old="blocked", new="allowed")
