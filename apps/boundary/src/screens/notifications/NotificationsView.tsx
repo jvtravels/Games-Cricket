@@ -25,7 +25,6 @@ function detail(note: Note) {
   return `${note.body}${price}${fee}${reward}${soon}`;
 }
 
-const Dot = ({ on }: { on: boolean }) => <span aria-hidden style={{ width: 8, height: 8, borderRadius: 8, flexShrink: 0, background: on ? "#3D63F5" : "transparent" }} />;
 const Chevron = () => <span aria-hidden style={{ color: COBALT_TEXT, fontSize: 22, lineHeight: 1 }}>›</span>;
 
 /** A card for something that needs the player. Only the first unread one carries the cobalt glow. */
@@ -50,7 +49,6 @@ function Needs({ note, lead, onOpen }: { note: Note; lead: boolean; onOpen: (d: 
   const st = { display: "flex", alignItems: "stretch", gap: 12, paddingRight: 12, minHeight: 88, boxShadow: lead ? "0 0 0 1px #3D63F5, 0 0 18px rgba(61,99,245,0.35)" : undefined } as const;
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 0 }}>
-      <div style={{ width: 16, display: "flex", justifyContent: "center", flexShrink: 0 }}><Dot on /></div>
       {to
         ? <button type="button" className="raise" aria-label={`${note.title}. ${to.label}`} onClick={() => onOpen(to.dest)} style={{ ...st, flex: 1, minWidth: 0, appearance: "none", font: "inherit", color: "inherit", textAlign: "left", boxSizing: "border-box", cursor: "pointer" }}>{inner}</button>
         : <div className="raise" style={{ ...st, flex: 1, minWidth: 0 }}>{inner}</div>}
@@ -59,11 +57,10 @@ function Needs({ note, lead, onOpen }: { note: Note; lead: boolean; onOpen: (d: 
 }
 
 /** One row in a day panel. */
-function Row({ note, count, fresh, last, onOpen }: { note: Note; count: number; fresh: boolean; last: boolean; onOpen: (d: string) => void }) {
+function Row({ note, count, last, onOpen }: { note: Note; count: number; last: boolean; onOpen: (d: string) => void }) {
   const to = targetFor(note);
   const inner: ReactNode = (
     <>
-      <Dot on={fresh} />
       <span aria-hidden style={{ width: 48, flexShrink: 0, display: "flex", justifyContent: "center", alignSelf: "stretch", alignItems: "center", borderRight: seam, color: COBALT_TEXT }}><Ico n={iconFor(note.kind)} size={24} /></span>
       <span style={{ display: "grid", gap: 2, flex: 1, minWidth: 0, padding: "10px 0" }}>
         <b className="serif" style={{ fontSize: 16, lineHeight: 1.2 }}>{note.title}{count > 1 && <span className="num" style={{ marginLeft: 6, color: "var(--muted)" }}>×{count}</span>}</b>
@@ -73,7 +70,7 @@ function Row({ note, count, fresh, last, onOpen }: { note: Note; count: number; 
       {to && <Chevron />}
     </>
   );
-  const st = { display: "flex", alignItems: "center", gap: 10, padding: "0 12px 0 10px", minHeight: 60, borderBottom: last ? "none" : seam, width: "100%", boxSizing: "border-box" } as const;
+  const st = { display: "flex", alignItems: "center", gap: 10, padding: "0 12px 0 0", minHeight: 60, borderBottom: last ? "none" : seam, width: "100%", boxSizing: "border-box" } as const;
   return to
     ? <button type="button" aria-label={`${note.title}. ${to.label}`} onClick={() => onOpen(to.dest)} style={{ ...st, appearance: "none", background: "none", border: 0, borderBottom: st.borderBottom, font: "inherit", color: "inherit", textAlign: "left", cursor: "pointer" }}>{inner}</button>
     : <div style={st}>{inner}</div>;
@@ -147,7 +144,7 @@ export function NotificationsView(p: ViewProps) {
         <section key={g.label} aria-label={g.label} style={{ display: "grid", gap: 10 }}>
           <Head label={g.label} />
           <div className="raise" style={{ padding: 0 }}>
-            {g.lines.map((l, i) => <Row key={l.note.seq} note={l.note} count={l.count} fresh={l.note.seq > p.lastRead} last={i === g.lines.length - 1} onOpen={p.onOpen} />)}
+            {g.lines.map((l, i) => <Row key={l.note.seq} note={l.note} count={l.count} last={i === g.lines.length - 1} onOpen={p.onOpen} />)}
           </div>
         </section>
       ))}
