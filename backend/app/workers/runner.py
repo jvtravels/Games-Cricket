@@ -17,6 +17,7 @@ from app.core.ratelimit import purge
 from app.db import make_engine
 from app.domains.accounts.guest_release import release_due as guest_release_due
 from app.domains.accounts.privacy import erase_auth_users, purge_due
+from app.domains.leagues.reminders import notify_soon
 from app.domains.leagues.schedule import start_due
 from app.domains.leagues.season_run import play_due
 from app.domains.leagues.service import cancel_due
@@ -58,7 +59,7 @@ SWEEPS: list[tuple[str, Callable[[Engine], Any]]] = [
     ("settle_due", lambda e: settle_due(e)), ("notify_ending", lambda e: notify_ending(e)),
     ("prune_watches", lambda e: prune_watches(e)), ("expire_due", lambda e: expire_due(e)),
     ("purge_ratelimit", lambda e: purge(e)), ("cancel_due", lambda e: cancel_due(e)),
-    ("start_due", lambda e: start_due(e)), ("assign_pitches", lambda e: assign_pending(e)),
+    ("start_due", lambda e: start_due(e)), ("remind_fixtures", lambda e: notify_soon(e)), ("assign_pitches", lambda e: assign_pending(e)),
     ("play_due", lambda e: play_due(e)), ("age_due", lambda e: age_due(e)),
     ("purge_due", lambda e: purge_due(e)), ("erase_auth_users", lambda e: _erase(e)),
     ("guest_release", lambda e: guest_release_due(e)),

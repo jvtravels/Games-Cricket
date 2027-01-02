@@ -1593,3 +1593,15 @@ Founder: "fix all" (the two open items from the scouting go-live check).
 - Not tested locally: linking a real authenticator app (needs the real sign-in service and the founder's phone). That is the human check after deploy.
 - Risks: a staff member can see that the console exists before the second step (non-staff cannot). Losing the phone locks the staff member out until the factor is removed in the Supabase dashboard.
 - Rollback: revert this PR; or turn `staff_console` off.
+
+## Notifications: standalone screen, new events, preferences (2027-01-02, not deployed)
+
+Founder: "build the complete feature frontend and backend both"; the Notifications screen is separate from the Club screen (the Club Activity log stays as it is).
+
+- Backend (migration 0052, policy notify-v1): `notification_prefs` table and `fixtures.reminder_sent_at`. `GET/PUT /v1/inbox/preferences`. Inbox items now carry `group` (needs_you or news) and `category`. New events: `match.result` (both clubs, outcome only, no scores), `fixture.reminder` (opt-in, about an hour before kick-off, once per fixture via the marker and `skip locked`), `support.resolved` (first resolve only). Whitelisted fields added: fixture_id, result, starts_at, reward_lakh. Correction to my earlier note: every auction kind and `season.started` were already emitted; I had missed the dynamic ones.
+- Web: new route `notifications` (bell opens it; Activity stays under Club as the raw log). Sections Needs you / Club news / Earlier, repeats collapsed, deep links, Mark all read, five preference switches, offline and error states. Canvas board "Notifications" added (offline sample data).
+- Not built, by design: training availability (no training events exist yet), reschedule notices (no reschedule feature), quiet hours and push or email (nothing delivers outside the app), security sign-in alerts.
+- Evidence (executed): backend `ruff` and `mypy` clean; `openapi.json` regenerated and `--check` passes; web `typecheck` and `check:colors` (184 files) pass; unit tests 45 passed (5 new); canvas_validate valid; canvas screenshot checked. Static Playwright: 9 passed, 1 failed (`demo sign-in reaches club setup`: its locator picks the age checkbox as the first input; the screen is not part of this change, not yet confirmed as pre-existing).
+- NOT executed: `backend/tests/api/test_notifications.py` (4 tests) is written but skipped here: no PostgreSQL on this machine (`BOUNDARY_TEST_DATABASE_URL` unset). It must run in CI or on a local PostgreSQL before merge. Migration 0052 has not been applied anywhere.
+- Risks: `match.result` adds two outbox rows per fixture. The reminder sweep adds one more worker query. Nothing is deployed.
+- Rollback: revert the PR; downgrade 0052 drops the preferences table and the marker column.

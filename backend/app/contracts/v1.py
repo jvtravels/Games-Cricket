@@ -450,9 +450,27 @@ class InboxItem(Strict):
     kind: str
     title: str
     body: str
+    group: Literal["needs_you", "news"] = "news"
+    category: str | None = None
     resource_id: str | None = None
     data: dict[str, Any]
     created_at: datetime
+
+
+class NotificationPrefs(Strict):
+    match_reminder: bool
+    match_result: bool
+    support_reply: bool
+    social: bool
+    lineup: bool
+
+
+class NotificationPrefsPatch(Strict):
+    match_reminder: bool | None = None
+    match_result: bool | None = None
+    support_reply: bool | None = None
+    social: bool | None = None
+    lineup: bool | None = None
 
 
 class InboxOut(Strict):

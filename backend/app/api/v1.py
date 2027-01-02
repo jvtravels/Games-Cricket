@@ -58,6 +58,8 @@ from app.contracts.v1 import (
     NewLeague,
     NewListing,
     NewTradeOffer,
+    NotificationPrefs,
+    NotificationPrefsPatch,
     OppositionReportOut,
     PlaceBid,
     PlayerCompareOut,
@@ -109,6 +111,8 @@ from app.domains.accounts.privacy import (
 from app.domains.ads import rewards as ads
 from app.domains.clubs.inbox import inbox as inbox_view
 from app.domains.clubs.inbox import mark_read as inbox_read
+from app.domains.clubs.inbox import preferences as notif_prefs
+from app.domains.clubs.inbox import set_preferences as notif_set_prefs
 from app.domains.clubs.public import public_profile
 from app.domains.clubs.service import create_club, name_check
 from app.domains.clubs.tactics import get_tactics, put_tactics
@@ -707,6 +711,19 @@ def dev_fast_forward(season_id: UUID, request: Request, p: CurrentPrincipal) -> 
 def get_inbox(request: Request, p: CurrentPrincipal,
               limit: Annotated[int, Query(ge=1, le=50)] = 30, before: int | None = None) -> Any:
     return _with_club(request, p, lambda c, me: inbox_view(c, me, limit, before))
+
+
+@router.get("/inbox/preferences", response_model=NotificationPrefs)
+def get_inbox_prefs(request: Request, p: CurrentPrincipal) -> Any:
+    return _with_club(request, p, lambda c, me: notif_prefs(c, me))
+
+
+@router.put("/inbox/preferences", response_model=NotificationPrefs)
+def put_inbox_prefs(body: NotificationPrefsPatch, request: Request, response: Response, p: CurrentPrincipal,
+                    idempotency_key: IdemKey = None) -> Any:
+    return _idem_write(request, response, p, idempotency_key, "PUT /v1/inbox/preferences",
+                       body.model_dump(exclude_none=True),
+                       lambda c, me: notif_set_prefs(c, me, body.model_dump(exclude_none=True)))
 
 
 @router.post("/inbox/read", response_model=InboxOut)

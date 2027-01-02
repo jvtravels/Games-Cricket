@@ -1,0 +1,42 @@
+import { expect, test } from "@playwright/test";
+import { Inbox, NotificationPrefs } from "../src/api/client";
+import { ago, collapse, iconFor, split, startsIn, targetFor, type Note } from "../src/screens/notifications/model";
+
+const n = (seq: number, kind: string, group: Note["group"] = "news", created_at = "2027-01-02T10:00:00Z", data: Note["data"] = {}): Note =>
+  ({ seq, kind, title: kind, body: "", group, data, created_at });
+
+test("unread items split by group; read items always land in Earlier", () => {
+  const s = split([n(5, "bid.outbid", "needs_you"), n(4, "auction.won"), n(3, "trade.offered", "needs_you"), n(2, "auction.won")], 3);
+  expect(s.needs.map((x) => x.seq)).toEqual([5]);
+  expect(s.news.map((x) => x.seq)).toEqual([4]);
+  expect(s.earlier.map((x) => x.seq)).toEqual([3, 2]); // a stale action no longer looks open
+});
+
+test("collapse merges same kind on the same day only", () => {
+  const out = collapse([n(4, "auction.closed"), n(3, "auction.closed"), n(2, "auction.closed", "news", "2027-01-01T10:00:00Z"), n(1, "auction.won")]);
+  expect(out.map((l) => [l.note.seq, l.count])).toEqual([[4, 2], [2, 1], [1, 1]]);
+});
+
+test("deep links: auctions use the auction id, unknown kinds are plain text", () => {
+  expect(targetFor({ kind: "bid.outbid", data: { auction_id: "a1" } })?.dest).toBe("bid?l=a1");
+  expect(targetFor({ kind: "auction.won", data: {} })?.dest).toBe("s11");
+  expect(targetFor({ kind: "match.result", data: {} })?.dest).toBe("leagues");
+  expect(targetFor({ kind: "support.resolved", data: {} })?.dest).toBe("s48");
+  expect(targetFor({ kind: "something.new", data: {} })).toBeNull();
+  expect(iconFor("something.new")).toBe("bell");
+});
+
+test("relative time and kick-off countdown", () => {
+  const now = Date.parse("2027-01-02T12:00:00Z");
+  expect(ago("2027-01-02T11:58:00Z", now)).toBe("2 min ago");
+  expect(ago("2027-01-02T09:00:00Z", now)).toBe("3 h ago");
+  expect(ago("garbage", now)).toBe("");
+  expect(startsIn("2027-01-02T12:30:00Z", now)).toBe("Starts in 30 min.");
+  expect(startsIn("2027-01-02T11:00:00Z", now)).toBe("");
+});
+
+test("contract: group defaults to news for an older server, prefs are strict booleans", () => {
+  const i = Inbox.parse({ unread: 1, last_read_seq: 0, items: [{ seq: 1, kind: "auction.won", title: "t", body: "b", data: {}, created_at: "x" }] });
+  expect(i.items[0].group).toBe("news");
+  expect(() => NotificationPrefs.parse({ match_reminder: "yes" })).toThrow();
+});

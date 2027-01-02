@@ -60,10 +60,11 @@ export default function BoundaryWebAndAppCanvas() {
       <Storyboard id="S01" name="S01 Welcome" component={live("s01")} layout={{ x: 0, y: 4500 }} />
       <Storyboard id="S03" name="S03 Set up club" component={live("s03")} layout={{ x: 470, y: 4500 }} />
       <Storyboard id="S04" name="S04 Starting squad" component={live("s04")} layout={{ x: 940, y: 4500 }} />
-      <Storyboard id="S07" name="S07 Activity" component={live("s07")} layout={{ x: 1410, y: 4500 }} />
+      <Storyboard id="S07" name="S07 Activity (club log)" component={live("s07")} layout={{ x: 1410, y: 4500 }} />
       <Storyboard id="S39" name="S39 Club history" component={live("s39")} layout={{ x: 1880, y: 4500 }} />
       <Storyboard id="S47" name="S47 Settings" component={live("s47")} layout={{ x: 2350, y: 4500 }} />
       <Storyboard id="S48" name="S48 Support" component={live("s48")} layout={{ x: 2820, y: 4500 }} />
+      <Storyboard id="Notifications" name="Notifications (standalone, opens from the bell)" component={live("notifications")} layout={{ x: 3290, y: 4500 }} />
       <Storyboard id="S09" name="S09 Auction detail (design only)" component={S09AuctionDetail} layout={{ x: 0, y: 5650 }} />
       <Storyboard id="S11" name="S11 My bids" component={live("s11")} layout={{ x: 470, y: 5650 }} />
       <Storyboard id="S12" name="S12 Sell or release" component={live("s12")} layout={{ x: 940, y: 5650 }} />
