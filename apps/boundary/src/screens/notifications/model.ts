@@ -43,17 +43,9 @@ export function expired(n: Pick<Note, "kind" | "data">, now = Date.now()): boole
   return !Number.isNaN(t) && t <= now;
 }
 
-export type Line = { note: Note; count: number };
-/** Collapses runs of the same kind on the same day into one line with a count. Never used for Needs you. */
-export function collapse(items: Note[]): Line[] {
-  const out: Line[] = [];
-  for (const n of items) {
-    const last = out[out.length - 1];
-    if (last && last.note.kind === n.kind && last.note.title === n.title && last.note.created_at.slice(0, 10) === n.created_at.slice(0, 10)) last.count++;
-    else out.push({ note: n, count: 1 });
-  }
-  return out;
-}
+export type Line = { note: Note };
+/** One line per notification; same-kind notices are never merged. */
+export const lines = (items: Note[]): Line[] => items.map((note) => ({ note }));
 
 export function startsIn(iso: unknown, now = Date.now()): string {
   const t = typeof iso === "string" ? Date.parse(iso) : NaN;

@@ -66,9 +66,9 @@ def create_listing(conn: Connection, club_id: UUID, player_id: UUID, reserve: in
     if hours not in DURATIONS_H:
         raise ApiError(422, Reason.INVALID, "Duration must be 2, 12 or 24 hours.")
     if not 10 <= reserve <= 10000:
-        raise ApiError(422, Reason.INVALID, "Starting price must be between 10 L and 100 Cr.")
+        raise ApiError(422, Reason.INVALID, "Starting price is outside the allowed range shown on the form.")
     if buy_now is not None and not reserve < buy_now <= 20000:
-        raise ApiError(422, Reason.INVALID, "Buy Now must be above the starting price and at most 200 Cr.")
+        raise ApiError(422, Reason.INVALID, "Buy Now must be above the starting price and within the limit shown on the form.")
     lock_resources(conn, [("club", str(club_id)), ("player", str(player_id))])
     require_not_live(conn, club_id)
     p = conn.execute(text(

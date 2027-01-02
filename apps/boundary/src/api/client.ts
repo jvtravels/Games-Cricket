@@ -85,12 +85,14 @@ export async function call<T>(schema: z.ZodType<T>, method: string, path: string
   return out;
 }
 
+// rename_allowed: a moderator renamed the club and the owner may choose a new name once (POST /clubs/me/name).
 // country: ISO alpha-2 home country (overseas-v1), null until the manager picks it; optional for older saved copies.
-const Club = z.object({ id: z.string(), name: z.string(), city: z.string(), version: z.number(), country: z.string().nullable().optional() });
+const Club = z.object({ id: z.string(), name: z.string(), city: z.string(), version: z.number(), country: z.string().nullable().optional(), rename_allowed: z.boolean().optional() });
 // Guest inactivity release (guest-release-v1): the release date for a returning guest, or that the club was released.
 export const GuestNotice = z.object({ state: z.enum(["warning", "released"]), message: z.string(), club_name: z.string(), release_at: z.string().nullable(), released_at: z.string().nullable() });
 // age_confirmed is optional so an offline copy saved by an older build (or an older server) still parses.
-export const Me = z.object({ account_id: z.string(), status: z.string(), club: Club.nullable(), guest_notice: GuestNotice.nullable().optional(), age_confirmed: z.boolean().optional() });
+export const Me = z.object({ account_id: z.string(), status: z.string(), club: Club.nullable(), guest_notice: GuestNotice.nullable().optional(), age_confirmed: z.boolean().optional(), country: z.string().nullable().optional(), currency: z.string().nullable().optional() });
+export const Region = z.object({ country: z.string(), currency: z.string() });
 export const AgeConfirmation = z.object({ age_confirmed_at: z.string(), age_policy: z.string() });
 export const Wallet = z.object({ purse_available: z.number(), purse_reserved: z.number(), coins_available: z.number(), coins_reserved: z.number(), server_time: z.string() });
 const Player = z.object({
@@ -192,6 +194,8 @@ export const Live = z.object({
   bowlers: z.array(LivePlayer), batters: z.array(LivePlayer),
   impact: z.object({ bench: z.array(LivePlayer), xi: z.array(LivePlayer) }).nullable(),
   my_command: MyCommand.nullable().catch(null),
+  /** The viewer's own playbook in this match and its latest actions (never the opponent's). */
+  my_playbook: z.object({ name: z.string(), actions: z.array(z.object({ innings: z.number(), over: z.number(), when: z.string(), do: z.string() })) }).nullish().catch(null),
   last_over: z.object({ over_no: z.number(), innings: z.number(), outcomes: z.array(z.unknown()), score: z.string() }).nullable(),
   toss: z.object({ winner_club_id: z.string(), can_choose: z.boolean(), pitch: z.string(), choice: z.string().nullable() }),
   winner_club_id: z.string().nullable().optional(), reason: z.string().nullable().optional(), super_overs: z.number().optional(),
@@ -232,6 +236,7 @@ export const api = {
   confirmAge: () => call(AgeConfirmation, "POST", "/me/age-confirmation", { minimum_age: 13, confirmed: true }),
   nameCheck: (name: string) => call(NameCheck, "GET", `/clubs/name-check${q({ name })}`),
   createClub: (name: string, city: string, country?: string | null) => call(Club, "POST", "/clubs", country ? { name, city, country } : { name, city }, true),
+  setRegion: (country: string, currency: string) => call(Region, "PUT", "/me/region", { country, currency }),
   /** Every country a club can call home (ISO 3166-1 alpha-2). */
   countries: () => call(z.array(z.object({ code: z.string(), name: z.string() })), "GET", "/countries"),
   /** Pick the club's home country once (permanent). */
@@ -278,23 +283,26 @@ export const api = {
 };
 
 // Support reports, screen 48 (backend/app/contracts/support.py). A player reads only their own reports.
-export const SUPPORT_CATEGORIES = ["bug", "player_conduct", "account", "payment_question", "other"] as const;
+export const SUPPORT_CATEGORIES = ["bug", "player_conduct", "offensive_name", "account", "payment_question", "other"] as const;
 export const SupportCategory = z.enum(SUPPORT_CATEGORIES);
 export type SupportCategory = z.infer<typeof SupportCategory>;
 export const SUPPORT_MESSAGE_MIN = 10;
 export const SUPPORT_MESSAGE_MAX = 2000;
 export const SupportReport = z.object({
   id: z.string(), category: SupportCategory, message: z.string(),
-  fixture_id: z.string().nullable(), subject_club_id: z.string().nullable(),
+  fixture_id: z.string().nullable(), subject_club_id: z.string().nullable(), subject_league_id: z.string().nullable().optional(),
   status: z.enum(["open", "resolved"]), created_at: z.string(), resolved_at: z.string().nullable(),
 });
 export type SupportReport = z.infer<typeof SupportReport>;
 export const SupportReportList = z.object({ items: z.array(SupportReport) });
-export type NewSupportReport = { category: SupportCategory; message: string; fixture_id?: string; subject_club_id?: string };
+export type NewSupportReport = { category: SupportCategory; message: string; fixture_id?: string; subject_club_id?: string; subject_league_id?: string };
 export const supportApi = {
   mine: () => call(SupportReportList, "GET", "/support/reports/mine"),
   create: (r: NewSupportReport) => call(SupportReport, "POST", "/support/reports", r, true),
 };
+/** After a moderator renamed the club, the owner may choose a new name once (409 otherwise). */
+export const renameClubAfterModeration = (name: string) =>
+  call(z.object({ id: z.string(), name: z.string(), city: z.string(), version: z.number(), rename_allowed: z.boolean() }), "POST", "/clubs/me/name", { name }, true);
 
 // Leagues: creation, invites, members, bracket (backend/app/contracts/v1.py)
 export const SeasonMember = z.object({ club_id: z.string(), name: z.string(), city: z.string(), is_commissioner: z.boolean(), is_host: z.boolean().default(false) });
@@ -316,7 +324,7 @@ export type Scorecard = z.infer<typeof Scorecard>;
 export const leagueApi = {
   scorecard: (fixtureId: string) => call(Scorecard, "GET", `/fixtures/${fixtureId}/scorecard`),
   createLeague: (b: { name: string; visibility: "public" | "private"; capacity: number; frequency: number; timezone: string; start_minute: number }) => call(Season, "POST", "/leagues", b, true),
-  playNow: () => call(Season, "POST", "/leagues/play-now", { timezone: deviceTimeZone("Asia/Kolkata") }, true),
+  playNow: () => call(Season, "POST", "/leagues/play-now", { timezone: deviceTimeZone("UTC") }, true),
   joinInvite: (token: string) => call(Season, "POST", "/seasons/join-invite", { token: token.trim() }, true),
   members: (id: string) => call(z.array(SeasonMember), "GET", `/seasons/${id}/members`),
   bracket: (id: string) => call(z.array(BracketItem), "GET", `/seasons/${id}/bracket`),

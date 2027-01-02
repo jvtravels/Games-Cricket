@@ -8,7 +8,7 @@ from pydantic import Field, StringConstraints, field_validator
 
 from app.contracts.v1 import Strict
 
-SupportCategory = Literal["bug", "player_conduct", "account", "payment_question", "other"]
+SupportCategory = Literal["bug", "player_conduct", "account", "payment_question", "offensive_name", "other"]
 SupportStatus = Literal["open", "resolved"]
 MESSAGE_MIN, MESSAGE_MAX = 10, 2000
 
@@ -18,6 +18,7 @@ class NewSupportReport(Strict):
     message: Annotated[str, StringConstraints(strip_whitespace=True, min_length=MESSAGE_MIN, max_length=MESSAGE_MAX)]
     fixture_id: UUID | None = None
     subject_club_id: UUID | None = None
+    subject_league_id: UUID | None = None
 
     @field_validator("message")
     @classmethod
@@ -34,6 +35,7 @@ class SupportReportOut(Strict):
     message: str
     fixture_id: UUID | None
     subject_club_id: UUID | None
+    subject_league_id: UUID | None = None
     status: SupportStatus
     created_at: datetime
     resolved_at: datetime | None
@@ -47,6 +49,9 @@ class StaffSupportReport(SupportReportOut):
     account_id: UUID
     club_id: UUID | None
     club_name: str | None
+    subject_club_name: str | None = None
+    subject_account_id: UUID | None = None
+    subject_league_name: str | None = None
 
 
 class StaffSupportReportList(Strict):

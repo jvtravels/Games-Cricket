@@ -7,6 +7,7 @@ from fastapi.encoders import jsonable_encoder
 from sqlalchemy import Connection, text
 
 from app.config import settings
+from app.contracts.moderation import OwnRenameIn, OwnRenameOut
 from app.contracts.v1 import (
     AdCallback,
     AdOfferIn,
@@ -27,6 +28,7 @@ from app.contracts.v1 import (
     CountryItem,
     CountryOut,
     CreateClub,
+    CreatePlaybook,
     DailyClaimOut,
     DailyStatus,
     DeleteAccount,
@@ -65,6 +67,9 @@ from app.contracts.v1 import (
     NotificationPrefsPatch,
     OppositionReportOut,
     PlaceBid,
+    PlaybookHistory,
+    PlaybookOut,
+    PlaybooksOut,
     PlayerCompareOut,
     PlayerHistoryOut,
     PlayerOut,
@@ -73,6 +78,8 @@ from app.contracts.v1 import (
     ProfileOut,
     PutLineup,
     PutTactics,
+    RegionIn,
+    RegionOut,
     ReleaseOut,
     ReleasePlayer,
     Roster,
@@ -97,12 +104,14 @@ from app.contracts.v1 import (
     TransferReview,
     TutorialOut,
     TypicalPrice,
+    UpdatePlaybook,
     Wallet,
     WalletTxPage,
 )
 from app.core.errors import ApiError, Reason
 from app.core.idempotency import raise_if_rejection, run_idempotent
 from app.core.ratelimit import hit, hit_read
+from app.core.regions import is_country, is_currency
 from app.db import lock_resources, run_in_transaction
 from app.domains.accounts.guest_release import guest_notice
 from app.domains.accounts.privacy import (
@@ -111,14 +120,16 @@ from app.domains.accounts.privacy import (
     export_data,
     request_deletion,
 )
+from app.domains.ads import integrity as ad_integrity
 from app.domains.ads import rewards as ads
 from app.domains.clubs import countries
+from app.domains.clubs import playbooks as pbk
 from app.domains.clubs.inbox import inbox as inbox_view
 from app.domains.clubs.inbox import mark_read as inbox_read
 from app.domains.clubs.inbox import preferences as notif_prefs
 from app.domains.clubs.inbox import set_preferences as notif_set_prefs
 from app.domains.clubs.public import public_profile
-from app.domains.clubs.service import create_club, name_check
+from app.domains.clubs.service import create_club, name_check, rename_after_moderation
 from app.domains.clubs.tactics import get_tactics, put_tactics
 from app.domains.friends import service as friends
 from app.domains.home.desk import desk as home_desk
@@ -151,19 +162,21 @@ IdemKey = Annotated[str | None, Header(alias="Idempotency-Key", min_length=8, ma
 
 
 def _club(conn: Any, account_id: Any) -> ClubOut | None:
-    r = conn.execute(text("select id,name,city,version,country from clubs where account_id=:a"),
+    r = conn.execute(text("select id,name,city,version,country,rename_allowed from clubs where account_id=:a"),
                      {"a": account_id}).one_or_none()
-    return ClubOut(id=r.id, name=r.name, city=r.city, version=r.version, country=r.country) if r else None
+    return ClubOut(id=r.id, name=r.name, city=r.city, version=r.version, country=r.country,
+                   rename_allowed=r.rename_allowed) if r else None
 
 
 @router.get("/me", response_model=Me)
 def me(request: Request, p: CurrentPrincipal) -> Me:
     def work(c: Any) -> Me:
-        confirmed = c.execute(text("select age_confirmed_at is not null from accounts where id=:a"),
-                              {"a": p.account_id}).scalar_one()
+        a = c.execute(text("select age_confirmed_at is not null as confirmed, country, currency from accounts "
+                           "where id=:a"), {"a": p.account_id}).one()
         n = guest_notice(c, p.account_id)
         return Me(account_id=p.account_id, status=p.status, club=_club(c, p.account_id),
-                  guest_notice=GuestNotice(**n) if n else None, age_confirmed=bool(confirmed))
+                  guest_notice=GuestNotice(**n) if n else None, age_confirmed=bool(a.confirmed),
+                  country=a.country, currency=a.currency)
     return run_in_transaction(request.app.state.engine, work)
 
 
@@ -185,6 +198,24 @@ def post_age_confirmation(body: AgeConfirmationIn, request: Request, p: CurrentP
     return run_in_transaction(request.app.state.engine, work)
 
 
+@router.put("/me/region", response_model=RegionOut)
+def put_region(body: RegionIn, request: Request, p: CurrentPrincipal) -> Any:
+    """Set the player's country and display currency (region-v1). Setting the same value twice is harmless, so no
+    Idempotency-Key is needed. Display only: it never touches the purse, the ledger or any other club."""
+    if not is_country(body.country):
+        raise ApiError(422, Reason.INVALID, "Pick a country from the list.")
+    if not is_currency(body.currency):
+        raise ApiError(422, Reason.INVALID, "Pick a currency from the list.")
+    hit(request.app.state.engine, f"write:{p.account_id}", WRITE_LIMIT, 60)
+
+    def work(c: Any) -> RegionOut:
+        c.execute(text("update accounts set country=:co, currency=:cu, version=version+1, updated_at=now() "
+                       "where id=:a and (country is distinct from :co or currency is distinct from :cu)"),
+                  {"a": p.account_id, "co": body.country, "cu": body.currency})
+        return RegionOut(country=body.country, currency=body.currency)
+    return run_in_transaction(request.app.state.engine, work)
+
+
 @router.get("/clubs/name-check", response_model=NameCheck)
 def get_name_check(request: Request, p: CurrentPrincipal, name: Annotated[str, Query(min_length=1, max_length=64)]) -> Any:
     hit(request.app.state.engine, f"name_check:{p.account_id}", NAME_CHECK_LIMIT, 60)
@@ -196,6 +227,8 @@ def post_club(body: CreateClub, request: Request, response: Response, p: Current
               idempotency_key: IdemKey = None) -> Any:
     if not idempotency_key:
         raise ApiError(422, Reason.INVALID, "Idempotency-Key header is required.")
+    if body.country is not None and not is_country(body.country):
+        raise ApiError(422, Reason.INVALID, "Pick a country from the list.")
 
     hit(request.app.state.engine, f"club_create:{p.account_id}", CLUB_CREATE_LIMIT, 3600)
 
@@ -211,6 +244,14 @@ def post_club(body: CreateClub, request: Request, response: Response, p: Current
     response.status_code = status
     response.headers["Idempotent-Replayed"] = str(replayed).lower()
     return payload
+
+
+@router.post("/clubs/me/name", response_model=OwnRenameOut)
+def post_own_club_name(body: OwnRenameIn, request: Request, response: Response, p: CurrentPrincipal,
+                       idempotency_key: IdemKey = None) -> Any:
+    """Choose a new club name once after a moderator renamed the club (409 otherwise). Same rules as sign-up."""
+    return _idem_write(request, response, p, idempotency_key, "POST /v1/clubs/me/name", body.model_dump(),
+                       lambda c, club: rename_after_moderation(c, club, body.name))
 
 
 @router.get("/wallet", response_model=Wallet)
@@ -409,11 +450,13 @@ SEARCH_LIMIT = 30  # directory searches per account per minute
 
 # Guests (anonymous sessions) may only do things that carry no value and affect nobody else. Everything
 # else is refused, so a new route is closed to guests until it is added here on purpose.
-GUEST_OPS = ("PUT /v1/club/tactics", "POST /v1/inbox/read", "PUT /v1/club/identity", "PUT /v1/club/country")
+GUEST_OPS = ("PUT /v1/club/tactics", "POST /v1/inbox/read", "PUT /v1/club/identity", "PUT /v1/club/country",
+             "POST /v1/clubs/me/name")
 
 
 def _guest_allowed(op: str) -> bool:
-    return op in GUEST_OPS
+    # Playbooks carry no value and affect nobody else, like tactics; their routes carry the playbook id.
+    return op in GUEST_OPS or op.split(" ", 1)[-1].startswith("/v1/club/playbooks")
 
 
 def _idem_write(request: Request, response: Response, p: Any, key: str | None, op: str,
@@ -761,6 +804,70 @@ def put_club_tactics(body: PutTactics, request: Request, response: Response, p: 
                        body.model_dump(mode="json", exclude_unset=True), apply)
 
 
+PB_OP = "/v1/club/playbooks"
+
+
+@router.get("/club/playbooks", response_model=PlaybooksOut)
+def get_club_playbooks(request: Request, p: CurrentPrincipal) -> Any:
+    return _with_club(request, p, pbk.list_playbooks)
+
+
+@router.post("/club/playbooks", response_model=PlaybookOut, status_code=201)
+def post_club_playbook(body: CreatePlaybook, request: Request, response: Response, p: CurrentPrincipal,
+                       idempotency_key: IdemKey = None) -> Any:
+    def apply(c: Any, me: Any) -> Any:
+        lock_resources(c, [("club", str(me))])
+        return pbk.create(c, me, name=body.name, rules=[r.model_dump() for r in body.rules], scope=body.scope,
+                          scope_id=body.scope_id, is_default=body.is_default)
+    return _idem_write(request, response, p, idempotency_key, f"POST {PB_OP}", body.model_dump(mode="json"),
+                       apply, ok=201)
+
+
+@router.put("/club/playbooks/{playbook_id}", response_model=PlaybookOut)
+def put_club_playbook(playbook_id: UUID, body: UpdatePlaybook, request: Request, response: Response,
+                      p: CurrentPrincipal, idempotency_key: IdemKey = None) -> Any:
+    def apply(c: Any, me: Any) -> Any:
+        lock_resources(c, [("club", str(me))])
+        return pbk.update(c, me, playbook_id, expected_version=body.expected_version, name=body.name,
+                          rules=[r.model_dump() for r in body.rules], scope=body.scope, scope_id=body.scope_id)
+    return _idem_write(request, response, p, idempotency_key, f"PUT {PB_OP}/{playbook_id}",
+                       body.model_dump(mode="json"), apply)
+
+
+@router.post("/club/playbooks/{playbook_id}/duplicate", response_model=PlaybookOut, status_code=201)
+def post_duplicate_playbook(playbook_id: UUID, request: Request, response: Response, p: CurrentPrincipal,
+                            idempotency_key: IdemKey = None) -> Any:
+    def apply(c: Any, me: Any) -> Any:
+        lock_resources(c, [("club", str(me))])
+        return pbk.duplicate(c, me, playbook_id)
+    return _idem_write(request, response, p, idempotency_key, f"POST {PB_OP}/{playbook_id}/duplicate", {},
+                       apply, ok=201)
+
+
+@router.post("/club/playbooks/{playbook_id}/default", response_model=PlaybooksOut)
+def post_default_playbook(playbook_id: UUID, request: Request, response: Response, p: CurrentPrincipal,
+                          idempotency_key: IdemKey = None) -> Any:
+    def apply(c: Any, me: Any) -> Any:
+        lock_resources(c, [("club", str(me))])
+        return pbk.set_default(c, me, playbook_id)
+    return _idem_write(request, response, p, idempotency_key, f"POST {PB_OP}/{playbook_id}/default", {}, apply)
+
+
+@router.delete("/club/playbooks/{playbook_id}", response_model=PlaybooksOut)
+def delete_club_playbook(playbook_id: UUID, request: Request, response: Response, p: CurrentPrincipal,
+                         idempotency_key: IdemKey = None) -> Any:
+    def apply(c: Any, me: Any) -> Any:
+        lock_resources(c, [("club", str(me))])
+        return pbk.delete(c, me, playbook_id)
+    return _idem_write(request, response, p, idempotency_key, f"DELETE {PB_OP}/{playbook_id}", {}, apply)
+
+
+@router.get("/fixtures/{fixture_id}/playbook", response_model=PlaybookHistory)
+def fixture_playbook(fixture_id: UUID, request: Request, p: CurrentPrincipal) -> Any:
+    """The caller's own playbook actions in one match. The opponent's are never returned."""
+    return _with_club(request, p, lambda c, me: pbk.history(c, me, fixture_id))
+
+
 @router.get("/me/export")
 def get_my_export(request: Request, p: CurrentPrincipal) -> Any:
     """Everything we hold about the caller. Heavily limited: it reads the whole account history."""
@@ -959,8 +1066,19 @@ def ads_status(request: Request, p: CurrentPrincipal) -> Any:
 @router.post("/ads/offers", status_code=201)
 def ads_offer(body: AdOfferIn, request: Request, response: Response, p: CurrentPrincipal,
               idempotency_key: IdemKey = None) -> Any:
-    return _idem_write(request, response, p, idempotency_key, "POST /v1/ads/offers", body.model_dump(),
-                       lambda c, club: ads.create_offer(c, club, body.currency, body.placement), ok=201)
+    net = ad_integrity.hash_network(ad_integrity.network_key(
+        request.headers.get("x-forwarded-for"), request.client.host if request.client else None,
+        settings.ads_trusted_proxy_hops))
+    risks: list[dict[str, Any]] = []
+
+    def handler(c: Any, club: UUID) -> Any:
+        risks.clear()  # a retried transaction starts its list again
+        return ads.create_offer(c, club, body.currency, body.placement, net_hash=net, risks=risks)
+    try:
+        return _idem_write(request, response, p, idempotency_key, "POST /v1/ads/offers", body.model_dump(),
+                           handler, ok=201)
+    finally:
+        ad_integrity.record(request.app.state.engine, risks)
 
 
 @router.post("/ads/callback")
@@ -970,9 +1088,16 @@ def ads_callback(body: AdCallback, request: Request) -> Any:
     ads.verify_callback(secret=settings.ads_callback_secret, offer_id=body.offer_id,
                         provider_txn=body.provider_txn, signature=body.signature)
     hit(request.app.state.engine, "ads_callback", 600, 60)
-    return run_in_transaction(request.app.state.engine, lambda c: ads.grant_from_callback(
-        c, secret=settings.ads_callback_secret, offer_id=body.offer_id,
-        provider_txn=body.provider_txn, signature=body.signature))
+    risks: list[dict[str, Any]] = []
+
+    def work(c: Any) -> Any:
+        risks.clear()
+        return ads.grant_from_callback(c, secret=settings.ads_callback_secret, offer_id=body.offer_id,
+                                       provider_txn=body.provider_txn, signature=body.signature, risks=risks)
+    try:
+        return run_in_transaction(request.app.state.engine, work)
+    finally:
+        ad_integrity.record(request.app.state.engine, risks)
 
 
 @router.get("/scout", response_model=ScoutOut)

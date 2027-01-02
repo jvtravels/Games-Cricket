@@ -16,6 +16,7 @@ from sqlalchemy import Connection, Engine, text
 
 from app.core.errors import ApiError, Reason
 from app.db import lock_resources, run_in_transaction
+from app.domains.clubs import playbooks
 from app.domains.clubs.tactics import plan_for_engine
 from app.domains.leagues.schedule import _place, matchdays
 from app.domains.match import conditions, policy
@@ -97,6 +98,7 @@ def record_result(conn: Connection, f: Any, s: dict[str, Any], seed: str, mode: 
                    {c: "tied" if winner is None else ("won" if c == winner else "lost") for c in sides})
     career.record_match(conn, f, s)  # per-player stats, careers, awards and milestones, same transaction
     splits.record(conn, f, s)  # team phase and pace/spin splits for opposition analysis, same transaction
+    playbooks.record(conn, f, s)  # each club's own playbook actions (post-match history), same transaction
 
 
 def play_fixture(conn: Connection, fixture_id: UUID) -> str:
@@ -130,8 +132,9 @@ def play_fixture(conn: Connection, fixture_id: UUID) -> str:
             s = eng.new_match(str(fixture_id), home, away, seed, playoff)
             overseas.attach(s, home, away)
             conditions.apply_pitch(eng, s, f["pitch"])  # the published pitch; None keeps the engine's own draw
-            for side, club in enumerate((f["home_club_id"], f["away_club_id"])):
-                s["teams"][side]["plan"].update(plan_for_engine(conn, club))  # saved bat/bowl plans
+            sides = (f["home_club_id"], f["away_club_id"])
+            for side, club in enumerate(sides):  # saved bat/bowl plans, bowling plan and playbook
+                s["teams"][side]["plan"].update(plan_for_engine(conn, club, sides[1 - side], f["season_id"]))
             policy.play(eng, s)  # eng.play, plus each side's saved bowling plan if it has one
         except ValueError:
             return _no_contest(conn, fixture_id, "no_legal_xi")

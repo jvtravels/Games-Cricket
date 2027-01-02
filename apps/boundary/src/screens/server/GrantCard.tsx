@@ -2,8 +2,10 @@ import { useCallback, useEffect, useState } from "react";
 import { ApiError } from "../../api/client";
 import { grantsApi, type GrantStatus } from "../../api/grants";
 import { useServer } from "../../api/server";
+import { formatMoney } from "../../money";
 
-const lakh = (n: number) => (n >= 100 ? `₹${(n / 100).toFixed(n % 100 ? 2 : 0)} Cr` : `₹${n} L`);
+/** A purse amount in the player's chosen currency (display only; see src/money.ts). */
+const lakh = (n: number) => formatMoney(n);
 const days = (s: number) => (s >= 86400 ? `${Math.ceil(s / 86400)} days` : `${Math.max(1, Math.ceil(s / 3600))} hours`);
 
 /** Free purse top-up, once per 28-day cycle. Hidden while the server flag is off (the status call 404s). */

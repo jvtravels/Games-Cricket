@@ -17,7 +17,16 @@ PER_DAY = 20
 STAFF_PAGE = 100
 MINE_PAGE = 50
 
-_COLS = "id, category, message, fixture_id, subject_club_id, status, created_at, resolved_at"
+_COLS = "id, category, message, fixture_id, subject_club_id, subject_league_id, status, created_at, resolved_at"
+
+
+# Staff see who and what a report is about (names and the subject club's account id), never an email or balance.
+_STAFF_SEL = (
+    "select r.id, r.category, r.message, r.fixture_id, r.subject_club_id, r.subject_league_id, r.status, "
+    "r.created_at, r.resolved_at, r.account_id, r.club_id, cl.name as club_name, sc.name as subject_club_name, "
+    "sc.account_id as subject_account_id, sl.name as subject_league_name "
+    "from support_reports r left join clubs cl on cl.id = r.club_id left join clubs sc on sc.id = r.subject_club_id "
+    "left join leagues sl on sl.id = r.subject_league_id")
 
 
 def _invalid(msg: str, field: str) -> ApiError:
@@ -45,7 +54,8 @@ def _check_caps(c: Connection, account: UUID) -> None:
 
 
 def create(c: Connection, account: UUID, category: str, message: str,
-           fixture_id: UUID | None, subject_club_id: UUID | None) -> dict[str, Any]:
+           fixture_id: UUID | None, subject_club_id: UUID | None,
+           subject_league_id: UUID | None = None) -> dict[str, Any]:
     lock_resources(c, [("support", str(account))])  # serialises the cap check for one account
     _check_caps(c, account)
     club = c.execute(text("select id from clubs where account_id=:a"), {"a": account}).scalar()
@@ -54,6 +64,14 @@ def create(c: Connection, account: UUID, category: str, message: str,
             raise _invalid("Choose another club, not your own.", "subject_club_id")
         if c.execute(text("select 1 from clubs where id=:s"), {"s": subject_club_id}).first() is None:
             raise _invalid("That club was not found.", "subject_club_id")
+    if subject_league_id is not None:
+        # A private league the reporter is not in looks the same as one that does not exist.
+        seen = c.execute(text(
+            "select 1 from leagues l where l.id=:l and (l.visibility='public' or l.commissioner_club_id=:c or exists("
+            "select 1 from season_members m join seasons s on s.id=m.season_id where s.league_id=l.id "
+            "and m.club_id=:c))"), {"l": subject_league_id, "c": club}).first()
+        if seen is None:
+            raise _invalid("That league was not found.", "subject_league_id")
     if fixture_id is not None:
         # Evidence stays scoped: only a match the reporter's own club played in.
         own = c.execute(text("select 1 from fixtures where id=:f and :c in (home_club_id, away_club_id)"),
@@ -61,9 +79,10 @@ def create(c: Connection, account: UUID, category: str, message: str,
         if own is None:
             raise _invalid("That match is not one of yours.", "fixture_id")
     row = c.execute(text(
-        "insert into support_reports (account_id, club_id, category, fixture_id, subject_club_id, message) "
-        f"values (:a, :c, :cat, :f, :s, :m) returning {_COLS}"),
-        {"a": account, "c": club, "cat": category, "f": fixture_id, "s": subject_club_id, "m": message}).one()
+        "insert into support_reports (account_id, club_id, category, fixture_id, subject_club_id, subject_league_id, "
+        f"message) values (:a, :c, :cat, :f, :s, :l, :m) returning {_COLS}"),
+        {"a": account, "c": club, "cat": category, "f": fixture_id, "s": subject_club_id, "l": subject_league_id,
+         "m": message}).one()
     return dict(row._mapping)
 
 
@@ -76,9 +95,7 @@ def mine(c: Connection, account: UUID) -> dict[str, Any]:
 def staff_open(c: Connection, staff: UUID) -> dict[str, Any]:
     c.execute(text("insert into staff_audit (account_id, action) values (:a, 'support_list')"), {"a": staff})
     rows = c.execute(text(
-        "select r.id, r.category, r.message, r.fixture_id, r.subject_club_id, r.status, r.created_at, "
-        "r.resolved_at, r.account_id, r.club_id, cl.name as club_name "
-        "from support_reports r left join clubs cl on cl.id = r.club_id "
+        f"{_STAFF_SEL} "
         "where r.status = 'open' order by r.created_at, r.id limit :n"), {"n": STAFF_PAGE})
     total = c.execute(text("select count(*) from support_reports where status='open'")).scalar_one()
     return {"items": [dict(r._mapping) for r in rows], "open_total": int(total)}
@@ -91,9 +108,7 @@ def staff_resolve(c: Connection, staff: UUID, report: UUID) -> dict[str, Any]:
     if changed is not None and changed.club_id is not None:  # only the first resolve notifies the reporter
         outbox_add(c, topic=f"club:{changed.club_id}", kind="support.resolved", resource_id=str(report), payload={})
     row = c.execute(text(
-        "select r.id, r.category, r.message, r.fixture_id, r.subject_club_id, r.status, r.created_at, "
-        "r.resolved_at, r.account_id, r.club_id, cl.name as club_name "
-        "from support_reports r left join clubs cl on cl.id = r.club_id where r.id=:r"), {"r": report}).one_or_none()
+        f"{_STAFF_SEL} where r.id=:r"), {"r": report}).one_or_none()
     if row is None:
         raise ApiError(404, Reason.NOT_FOUND, "Not found.")
     c.execute(text("insert into staff_audit (account_id, action) values (:a, :x)"),

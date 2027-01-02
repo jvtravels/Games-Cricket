@@ -8,6 +8,7 @@ from sqlalchemy import Connection, text
 from app.core.errors import ApiError, Reason
 from app.core.moderation import check_name
 from app.core.names import check_shape, skeleton
+from app.core.regions import COUNTRY_CURRENCY
 from app.db import lock_resources
 from app.domains.clubs import countries
 from app.domains.players.starter import create_starter_roster
@@ -90,5 +91,26 @@ def create_club(conn: Connection, account_id: UUID, name: str, city: str,
     create_starter_roster(conn, club.id, country)
     conn.execute(text("update accounts set status='active', version=version+1, updated_at=now() "
                       "where id=:a and status='onboarding'"), {"a": account_id})
+    if country in COUNTRY_CURRENCY:  # region-v1: the country picked at sign-up; its currency unless one was already chosen
+        conn.execute(text("update accounts set country=:co, currency=coalesce(currency, :cu), version=version+1, "
+                          "updated_at=now() where id=:a"),
+                     {"a": account_id, "co": country, "cu": COUNTRY_CURRENCY[country]})
     return {"id": club.id, "name": club.name, "city": club.city, "version": club.version,
             "country": club.country}
+
+
+def rename_after_moderation(conn: Connection, club: UUID, name: str) -> dict[str, Any]:
+    """The owner picks a new name once after a moderator renamed the club. The same shape, word filter and
+    uniqueness rules as sign-up apply. Without a pending moderator rename there is nothing to do (409)."""
+    row = conn.execute(text("select rename_allowed from clubs where id=:c for update"), {"c": club}).one()
+    if not row.rename_allowed:
+        raise ApiError(409, Reason.INVALID, "Your club name can't be changed right now.", details={"field": "name"})
+    name = check_shape(name, "name")
+    check_name(name, "name")
+    norm, skel = normalize(name), skeleton(name)
+    lock_resources(conn, [("clubname", skel)])
+    _ensure_free(conn, norm, skel)
+    r = conn.execute(text("update clubs set name=:n, name_normalized=:nn, name_skeleton=:sk, rename_allowed=false, "
+                          "version=version+1, updated_at=now() where id=:c returning id, name, city, version, "
+                          "rename_allowed"), {"n": name, "nn": norm, "sk": skel, "c": club}).one()
+    return dict(r._mapping)

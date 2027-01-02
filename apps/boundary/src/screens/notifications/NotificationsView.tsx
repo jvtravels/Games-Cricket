@@ -3,7 +3,7 @@ import { Phone, sectionHeading } from "../../ui/kit";
 import { Ico } from "../../ui/art";
 import { State, lakh } from "../server/market/shared";
 import { Switch } from "../extra/parts";
-import { PREF_ROWS, byDay, collapse, countdown, iconFor, labelFor, split, targetFor, type Filter, type Note, type Prefs } from "./model";
+import { PREF_ROWS, byDay, lines, countdown, iconFor, labelFor, split, targetFor, type Filter, type Note, type Prefs } from "./model";
 import { back } from "../../nav";
 import { TabNav } from "../../ui/TabNav";
 
@@ -31,7 +31,7 @@ function detail(note: Note) {
 const Chevron = () => <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden style={{ color: SILVER, flexShrink: 0 }}><path d="M9 5l7 7-7 7" /></svg>;
 
 /** One notification card. Attention cards and list cards share this layout: icon, divider, tag, title, body, chevron. */
-function NoteCard({ note, count = 1, unread, onOpen }: { note: Note; count?: number; unread: boolean; onOpen: (d: string) => void }) {
+function NoteCard({ note, unread, onOpen }: { note: Note; unread: boolean; onOpen: (d: string) => void }) {
   const to = targetFor(note);
   const label = labelFor(note.kind);
   const clock = note.kind === "bid.outbid" || note.kind === "auction.ending" ? { iso: note.data.end_at, done: "Ended" } : note.kind === "fixture.reminder" ? { iso: note.data.starts_at, done: "Started" } : null;
@@ -42,12 +42,12 @@ function NoteCard({ note, count = 1, unread, onOpen }: { note: Note; count?: num
         <Ico n={iconFor(note.kind)} size={28} />
       </span>
       <Divider inset={14} />
-      <span style={{ display: "grid", gap: 3, flex: 1, minWidth: 0, padding: "16px 0" }}>
+      <span style={{ display: "grid", gap: 4, flex: 1, minWidth: 0, padding: "16px 0" }}>
         <span style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 6 }}>
-        <b className="serif" style={{ flex: 1, minWidth: 0, fontSize: 18, lineHeight: 1.15, color: unread ? "var(--ink)" : "#B9C2D9", display: "flex", alignItems: "center" }}><span>{note.title}</span>{count > 1 && <span className="num" style={{ marginLeft: 6, color: "var(--muted)" }}>×{count}</span>}</b>
+        <b className="serif" style={{ flex: 1, minWidth: 0, fontSize: "clamp(16px, 4.6vw, 18px)", lineHeight: 1.15, color: "var(--ink)", display: "flex", alignItems: "center" }}><span>{note.title}</span></b>
           {clock && <span style={{ marginRight: to ? -36 : 0, flexShrink: 0, display: "flex", alignItems: "center", lineHeight: 1 }}><Left iso={clock.iso} done={clock.done} /></span>}
         </span>
-        <span style={{ fontSize: 14, lineHeight: 1.35, textWrap: "pretty" } as CSSProperties}>{detail(note)}</span>
+        <span style={{ fontSize: 14, lineHeight: 1.35, textWrap: "wrap", overflowWrap: "anywhere" } as CSSProperties}>{detail(note)}</span>
       </span>
       {to && <Chevron />}
     </>
@@ -96,7 +96,7 @@ export function NotificationsView(p: ViewProps) {
   const needs = s?.needs ?? [];
   const rest = s ? [...s.news, ...s.earlier].sort((a, b) => b.seq - a.seq) : [];
   const shown = filter === "unread" ? rest.filter((n) => n.seq > p.lastRead) : filter === "needs" ? [] : rest;
-  const days = byDay(collapse(shown));
+  const days = byDay(lines(shown));
   const empty = p.items && p.items.length === 0;
   const nothingHere = p.items && !empty && needs.length === 0 && days.length === 0;
   const tabs = [
@@ -106,12 +106,12 @@ export function NotificationsView(p: ViewProps) {
   ];
   const pick = (k: Filter) => { lastFilter = k; setFilter(k); };
   return (
-    <Phone active="" noTabs bare>
+    <Phone active="" noTabs bare wideMax={640}>
       <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
         <button type="button" aria-label="Back" onClick={p.onBack ?? back} style={{ all: "unset", marginLeft: -9, cursor: "pointer", boxSizing: "border-box", width: 44, minWidth: 44, height: 44, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", color: "var(--ink)" }}>
           <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
         </button>
-        <h1 className="serif" style={{ flex: 1, margin: 0, fontSize: 28, lineHeight: 1.1, ...sectionHeading, fontWeight: 700 }}>Notifications</h1>
+        <h1 className="serif" style={{ flex: 1, margin: 0, fontSize: "clamp(22px, 7vw, 28px)", lineHeight: 1.1, ...sectionHeading, fontWeight: 700 }}>Notifications</h1>
         <button type="button" aria-label="Notification settings" aria-expanded={settings} onClick={() => setSettings((v) => !v)} style={{ all: "unset", marginRight: -10, cursor: "pointer", boxSizing: "border-box", width: 44, minWidth: 44, height: 44, flexShrink: 0, display: "flex", alignItems: "center", justifyContent: "center", color: settings ? COBALT_TEXT : "var(--ink)" }}><Gear /></button>
       </div>
       {settings && (
@@ -140,7 +140,7 @@ export function NotificationsView(p: ViewProps) {
       {days.map((g, i) => (
         <section key={g.label} aria-label={g.label} style={{ display: "grid", gap: 10, marginTop: 8 }}>
           <Head label={g.label} onMarkAll={i === 0 && needs.length === 0 && p.unread > 0 ? p.onMarkAll : undefined} />
-          {g.lines.map((l) => <NoteCard key={l.note.seq} note={l.note} count={l.count} unread={l.note.seq > p.lastRead} onOpen={p.onOpen} />)}
+          {g.lines.map((l) => <NoteCard key={l.note.seq} note={l.note} unread={l.note.seq > p.lastRead} onOpen={p.onOpen} />)}
         </section>
       ))}
       {p.items && p.items.length >= 50 && <div style={{ fontSize: 12, color: "var(--muted)" }}>Showing the latest 50.</div>}

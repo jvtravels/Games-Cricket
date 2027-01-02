@@ -143,3 +143,9 @@ test.describe("idempotency key per user intent", () => {
     expect(key(seen[1])).not.toBe(key(seen[0]));
   });
 });
+
+test("a suspended or closed account gets a plain explanation, not the raw server sentence", async () => {
+  const { friendlyMessage } = await import("../src/api/friendly");
+  expect(friendlyMessage(403, "Account is not active.")).toMatch(/suspended for breaking Boundary's community rules/);
+  expect(friendlyMessage(403, "Moderator role needed.")).toBe("Moderator role needed.");
+});

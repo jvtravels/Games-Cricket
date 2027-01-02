@@ -1,4 +1,5 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { formatMoney, formatNumber } from "../money";
 
 // Home header for the mobile-portrait web app, three layers: foundation, recessed resource strip, raised angular team panel.
 // Ported 1:1 from the approved canvas design (apps/mobile AppHeader). All geometry is proportional to the measured
@@ -24,17 +25,11 @@ function metal(top: string, mid: string, bottom: string): CSSProperties {
 
 const sr: CSSProperties = { position: "absolute", width: 1, height: 1, overflow: "hidden", clip: "rect(0 0 0 0)", whiteSpace: "nowrap" };
 
-/** Server purse is integer lakh (100 lakh = 1 crore). */
-export function formatPurse(lakh: number): string {
-  if (lakh >= 100) {
-    const cr = lakh / 100;
-    return `₹${Number.isInteger(cr) ? cr : cr.toFixed(2).replace(/0$/, "")} Cr`;
-  }
-  return `₹${lakh} L`;
-}
+/** Server purse is integer lakh units, shown in the player's currency (display only; see src/money.ts). */
+export const formatPurse = (units: number): string => formatMoney(units);
 
 /** The offline prototype's purse is Credits (CR), the same number its wallet shows. */
-export const formatCredits = (cr: number): string => `CR ${cr.toLocaleString("en-IN")}`;
+export const formatCredits = (cr: number): string => `CR ${formatNumber(cr)}`;
 
 function CreditTicket() {
   const id = useId();
