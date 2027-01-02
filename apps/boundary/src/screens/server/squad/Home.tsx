@@ -40,7 +40,7 @@ export function ServerHome() {
   const header = (
     <AppHeader clubName={name} purse={formatPurse(wallet?.purse_available ?? 0)} coins={wallet?.coins_available ?? 0} unread={(inbox?.unread ?? 0) > 0}
       crest={ident ? <ClubBadge name={name} crest={ident.crest} primary={ident.kit_primary} secondary={ident.kit_secondary} pattern={ident.kit_pattern} size={32} /> : <ClubBadge name={name} crest="shield" primary="cobalt" secondary="amber" pattern="none" size={32} />}
-      onWallet={() => navigate("s41")} onActivity={() => navigate("s07")} />
+      onWallet={() => navigate("s41")} onActivity={() => navigate("notifications")} />
   );
   return (
     <Phone active="Home" title={name} sub={club?.city} header={header}>

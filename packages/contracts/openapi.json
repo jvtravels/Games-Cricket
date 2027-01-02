@@ -3393,6 +3393,17 @@
             "title": "Body",
             "type": "string"
           },
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -3402,6 +3413,15 @@
             "additionalProperties": true,
             "title": "Data",
             "type": "object"
+          },
+          "group": {
+            "default": "news",
+            "enum": [
+              "needs_you",
+              "news"
+            ],
+            "title": "Group",
+            "type": "string"
           },
           "kind": {
             "title": "Kind",
@@ -5723,6 +5743,102 @@
           "get_player_ids"
         ],
         "title": "NewTradeOffer",
+        "type": "object"
+      },
+      "NotificationPrefs": {
+        "additionalProperties": false,
+        "properties": {
+          "lineup": {
+            "title": "Lineup",
+            "type": "boolean"
+          },
+          "match_reminder": {
+            "title": "Match Reminder",
+            "type": "boolean"
+          },
+          "match_result": {
+            "title": "Match Result",
+            "type": "boolean"
+          },
+          "social": {
+            "title": "Social",
+            "type": "boolean"
+          },
+          "support_reply": {
+            "title": "Support Reply",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "match_reminder",
+          "match_result",
+          "support_reply",
+          "social",
+          "lineup"
+        ],
+        "title": "NotificationPrefs",
+        "type": "object"
+      },
+      "NotificationPrefsPatch": {
+        "additionalProperties": false,
+        "properties": {
+          "lineup": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lineup"
+          },
+          "match_reminder": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Match Reminder"
+          },
+          "match_result": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Match Result"
+          },
+          "social": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Social"
+          },
+          "support_reply": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Support Reply"
+          }
+        },
+        "title": "NotificationPrefsPatch",
         "type": "object"
       },
       "OppClub": {
@@ -14328,6 +14444,80 @@
           }
         },
         "summary": "Get Inbox"
+      }
+    },
+    "/v1/inbox/preferences": {
+      "get": {
+        "operationId": "get_inbox_prefs_v1_inbox_preferences_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPrefs"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Inbox Prefs"
+      },
+      "put": {
+        "operationId": "put_inbox_prefs_v1_inbox_preferences_put",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 128,
+                  "minLength": 8,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NotificationPrefsPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NotificationPrefs"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Inbox Prefs"
       }
     },
     "/v1/inbox/read": {

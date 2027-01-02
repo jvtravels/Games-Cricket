@@ -1594,6 +1594,18 @@ Founder: "fix all" (the two open items from the scouting go-live check).
 - Risks: a staff member can see that the console exists before the second step (non-staff cannot). Losing the phone locks the staff member out until the factor is removed in the Supabase dashboard.
 - Rollback: revert this PR; or turn `staff_console` off.
 
+## Notifications: standalone screen, new events, preferences (2027-01-02, not deployed)
+
+Founder: "build the complete feature frontend and backend both"; the Notifications screen is separate from the Club screen (the Club Activity log stays as it is).
+
+- Backend (migration 0059, renumbered from 0053 at the merges with the base; policy notify-v1): `notification_prefs` table and `fixtures.reminder_sent_at`. `GET/PUT /v1/inbox/preferences`. Inbox items now carry `group` (needs_you or news) and `category`. New events: `match.result` (both clubs, outcome only, no scores), `fixture.reminder` (opt-in, about an hour before kick-off, once per fixture via the marker and `skip locked`), `support.resolved` (first resolve only). Whitelisted fields added: fixture_id, result, starts_at, reward_lakh. Correction to my earlier note: every auction kind and `season.started` were already emitted; I had missed the dynamic ones.
+- Web: new route `notifications` (bell opens it; Activity stays under Club as the raw log). Sections Needs you / Club news / Earlier, repeats collapsed, deep links, Mark all read, five preference switches, offline and error states. Canvas board "Notifications" added (offline sample data).
+- Not built, by design: training availability (no training events exist yet), reschedule notices (no reschedule feature), quiet hours and push or email (nothing delivers outside the app), security sign-in alerts.
+- Evidence (executed): backend `ruff` and `mypy` clean; `openapi.json` regenerated and `--check` passes; web `typecheck` and `check:colors` (184 files) pass; unit tests 45 passed (5 new); canvas_validate valid; canvas screenshot checked. Static Playwright: 9 passed, 1 failed (`demo sign-in reaches club setup`: its locator picks the age checkbox as the first input; the screen is not part of this change, not yet confirmed as pre-existing).
+- Executed (local PostgreSQL 16.2 via pgserver, scratch DB): `tests/api/test_notifications.py` 4 passed (the reminder test first failed on the 30-minute slot constraint in the test setup; fixed with `date_bin`). Full backend suite: `714 passed, 2 skipped` and 1 failure, `tests/race/test_jobs.py::test_outbox_sequence_atomic_and_at_least_once`; it passed 3 of 3 when re-run alone (8 passed each) and touches only outbox dispatch, so it looks timing-sensitive under the full run, but this is not proven unrelated. Alembic (then numbered 0052) downgrade and upgrade: ran.
+- Web: `demo sign-in reaches club setup` was failing because the age checkbox added in 70357a1 became the first visible input; the test now targets the `6-digit code` field. Playwright 10 passed, unit 45 passed, tsc clean. CI should still confirm the outbox test. Not deployed.
+- Risks: `match.result` adds two outbox rows per fixture. The reminder sweep adds one more worker query. Nothing is deployed.
+- Rollback: revert the PR; downgrade 0053 drops the preferences table and the marker column.
 ## Overseas players rule `overseas-v1` and auction countdown (2027-01-02)
 
 - Founder asks: "implement rule like ipl that in squad and playing 11 set the number of forgien and national players based on what country they choose" and "for auction players i want like counter of deadline". Answers: IPL limits (4 overseas in the XI, 8 in the squad), any ISO 3166-1 country, existing players get random nationalities, the auction pool follows the countries clubs chose.
@@ -1766,3 +1778,51 @@ Branch `feat/engine-integrity` (based on `feat/global-standards`, because its mi
 - Merged playbooks (#41), which fixed the same outbox test its own way; kept that version (2027-01-02).
 - Renumbered to 0058 after privacy and consent took 0057 (2027-01-02).
 - Rollback: revert the PR; `alembic downgrade 0057` removes the flag row.
+
+## Primary button restyle (2027-01-02, owner direction, not deployed)
+- Change: `.bp .btn.p` in `apps/boundary/src/ui/kit.tsx` is now a straight (0px radius) championship-yellow key: vertical gradient #FFE15B to #F4C421, 1px #E9C13A edge, fine-grain noise at low opacity, inset highlights and a 3px directional base, Barlow Condensed 800 italic uppercase in #061722, a chevron added by CSS, hover/pressed/focus (cyan)/disabled/loading (`aria-busy`) states. Every `btn p` in the web app (47 files) picks it up; the Notifications card buttons use it too.
+- DEPARTS FROM the Floodlight rules in CLAUDE.md, pending founder confirmation: cobalt is the primary fill (now yellow), amber is reserved for Coins and seams, no drop shadows (this has a base and soft shadow), 6px radius (now 0), and the focus ring is cobalt (now cyan). The colour check still passes because #FFD32D is not one of the guarded values. If not confirmed, revert the one CSS block.
+- Not covered: the few primary buttons with inline cobalt styles (for example the not-found page) and the italic face: no italic Barlow file is bundled, so the browser slants the 800 face.
+- Checks: typecheck clean, colour check passed; see the commit for the Playwright and unit results.
+
+## Tab navigation component (2027-01-02, owner direction, not deployed)
+- New reusable `apps/boundary/src/ui/TabNav.tsx`: equal-width text tabs, 1px separators, hairline baseline, one 4px straight cyan underline that slides in 200ms (off under reduced motion), arrow/Home/End keys, cyan focus ring. Used by Notifications (All, Unread (n), Action (n); counts are real inbox data; the selected tab is kept for the session). The section heading is now "Requires attention".
+- Departs from Floodlight, pending founder confirmation: cyan (#08D5EC) for active text and the underline, and #041923 is not used (the component is transparent on the app background). Revert by swapping the colours in the component's CSS string.
+
+## Card surface (2027-01-02, branch feat/notifications-standalone)
+
+Owner-directed restyle of `.bp .card` and `.bp .raise` in `apps/boundary/src/ui/kit.tsx`, plus a shared `Card` component. Applies app-wide (~350 usages).
+
+- Radius 0, navy gradient (110deg, #0C2D40 to #051923), 1px silver-blue border (brighter top/left, darker bottom/right), inner highlight, ~3% noise, diagonal blue bands at the left edge, and a soft `0 3px 8px` box shadow.
+- **Departures from Floodlight, pending founder confirmation:** 6px data-panel radius (now 0), silver-blue borders, diagonal graphics, and drop shadow on all cards. The cobalt glow on the single live item still overrides border and shadow.
+- Executed: typecheck clean; `check:colors` passed (188 files); unit 52 passed; Playwright 10 passed. Canvas screenshots checked: Notifications, S07 Activity, S25 League.
+- Risk: visual change across every screen; not yet deployed. Rollback: revert this commit.
+
+### Notifications visual pass (2027-01-02)
+Silver icons, solid 1px icon/text divider, uppercase tags, amber tags (`var(--bail)`) on time-critical kinds (Outbid, Ending soon, Match soon, Line-up), time and chevron on one line. Departure from Floodlight, pending founder confirmation: amber is reserved for Coins and seams.
+
+### Notifications polish (2027-01-02)
+- Card border lightened app-wide (shared `.card/.raise` rule, base #8FB6CC). Departure from Floodlight, pending founder confirmation.
+- Tag row to title spacing is 10px on notification cards.
+- Lead-card cobalt glow removed; live countdown on Outbid / Ending-soon cards (backend payload `end_at`, needs API redeploy); card CTA buttons removed (whole card is the tap target).
+
+### Notifications audit pass (2027-01-02)
+- Unread cards keep a bright title; read cards dim (NEW chip tried and removed at the owner's request). "Mark all read" sits on the first section heading.
+- Ended auction notices leave "Requires attention"; the ended clock is muted, not amber.
+- Match-soon cards get a live countdown ("Started" when it passes). Eyebrow and countdown 12px, body 14px.
+- Whole-card screen-reader label now includes new state, tag, title, body, clock and action. Visible focus ring on cards.
+- Card gradient set to a middle darkness (`#0A2636` to `#04151F`). Shared `.card/.raise` rule, so it applies app-wide. Departure from Floodlight, pending founder confirmation.
+- Removed unused `ago` and `ctaFor`. Not built: per-card dismiss, load more past 50.
+- (2027-01-02, later) Notification body text wraps without orphan words; "₹4.20 Cr" never splits. Chevron silver. Tag and countdown 13px. Canvas sample now includes read cards.
+- (2027-01-02, later) Unread notifications show a small red dot after the title (owner request). Floodlight reserves coral for live state only; this file was added to the colour-guard allow-list. Pending founder confirmation.
+- (2027-01-02, later) Reusable `.boundary-timer` countdown text style in `ui/kit.tsx` (Barlow Condensed 900 italic, tabular numerals, red gradient #FF8A7C/#FF6662/#FC4949, soft drop shadow, text only). Used for live clocks on notification cards. Red gradient departs from Floodlight (amber for Coins/seams, coral live-only); pending founder confirmation.
+- (2027-01-02, later) Notification eyebrow tags removed (they repeated the title). Countdown now sits on the title line at the card's right edge, 13px.
+
+- Notifications: red unread dot removed at owner request (2027-01-02); unread is now shown only by the brighter title. Its colour-guard allow-list entry was removed too.
+
+## Deploy record: Notifications web (2027-01-02)
+- Web only, published to Cloudflare Pages (`design/floodlight-canvas-and-web` and `staging` aliases), bundle entry `9e0a5b17…`; secrets scan clean.
+- Not deployed: API redeploy, migrations 0052 and 0053 (need DB backup and founder approval). Prefs panel and auction countdown data are inactive live until then.
+- Evidence: web typecheck, colour check, 55 unit and 10 Playwright passed on the final code. Backend full run stopped at the first failure: 613 passed, 2 skipped, 1 failed (`tests/race/test_jobs.py::test_outbox_sequence_atomic_and_at_least_once`), which passes 3 of 3 when that file is run alone. Not proven unrelated; the suite was not re-run without `-x`.
+- Human check on the deployed app: the Home bell still opened Club Activity (s07). Fixed in `a7bc9b3` (bell now opens `/notifications`), redeployed and re-checked: bell opens Notifications, a card opens Leagues.
+- Rollback: redeploy the previous Pages deployment from the Cloudflare dashboard; revert `a7bc9b3` and the branch commits for code.
