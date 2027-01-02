@@ -1866,6 +1866,9 @@ Founder: "complete, deploy on production and retest on production".
 - Not checked live: the signed-in flows (Settings "Privacy and ads", the Home consent card, notification preferences). They need an online sign-in, and the Render API still runs an older build without `/v1/me/privacy` and `/v1/inbox/preferences`. Covered by backend and unit tests only until the API is redeployed.
 - Founder actions: redeploy the Render API; lawyer review of the drafts; operator name and contact address; choose the ad network; decide on 13+ versus parental consent for India; add a CSP.
 - Rollback: web: redeploy the previous Pages deployment; code: revert `3b20cc4`; database (after a fresh backup): `alembic downgrade 0058` drops notification prefs, `alembic downgrade 0056` also drops consent.
+- Correction (same day): Pages deployment 622b85aa was built without the app's env file, so the web had no API address and ran in local mode. Rebuilt the same commit with the staging env and redeployed as a79c8bb4; the live bundle now contains the API host. Publish rule: copy `apps/boundary/.env.staging.local` to `.env.local` in the clean worktree and grep `dist` for the API host before deploying.
+- Render API was redeployed by the founder: `/v1/me/privacy` and `/v1/inbox/preferences` answer 401 without a token (they exist).
+- Signed-in human check (club RR, a79c8bb4): Settings shows "Privacy and ads" with the legal links, "You have not accepted them yet" and I accept, the 18+ panel and "Personalised ads: off", plus Export my data and Delete account. The Home bell opens Notifications with the real inbox (Season started, Season is full, You are leading). The gear opens preferences loaded from the API (Match reminders off by default, the others on). No page errors, no 4xx/5xx responses. I did not tap accept, 18+, or change any preference, because those would write real choices to the player's account.
 
 ## Match engine v9, spec 16 rule gaps (2027-01-02)
 
