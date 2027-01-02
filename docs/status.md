@@ -1656,3 +1656,4 @@ Silver icons, solid 1px icon/text divider, uppercase tags, amber tags (`var(--ba
 - Removed unused `ago` and `ctaFor`. Not built: per-card dismiss, load more past 50.
 - (2027-01-02, later) Notification body text wraps without orphan words; "₹4.20 Cr" never splits. Chevron silver. Tag and countdown 13px. Canvas sample now includes read cards.
 - (2027-01-02, later) Unread notifications show a small red dot after the title (owner request). Floodlight reserves coral for live state only; this file was added to the colour-guard allow-list. Pending founder confirmation.
+- (2027-01-02, later) Reusable `.boundary-timer` countdown text style in `ui/kit.tsx` (Barlow Condensed 900 italic, tabular numerals, red gradient #FF8A7C/#FF6662/#FC4949, soft drop shadow, text only). Used for live clocks on notification cards. Red gradient departs from Floodlight (amber for Coins/seams, coral live-only); pending founder confirmation.

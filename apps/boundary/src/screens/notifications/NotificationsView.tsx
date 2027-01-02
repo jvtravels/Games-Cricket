@@ -69,7 +69,11 @@ function Left({ iso, done }: { iso: unknown; done: string }) {
   useEffect(() => { const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }, []);
   const text = countdown(iso, now, done);
   const over = text === done;
-  return text ? <span className="num" style={{ color: over ? "var(--muted)" : "var(--bail)", fontSize: 13, fontWeight: 700, letterSpacing: 1, textTransform: "uppercase", whiteSpace: "nowrap" }}>{text}</span> : null;
+  if (!text) return null;
+  // Live clock uses the shared countdown text style; the finished state stays plain and muted.
+  return over
+    ? <span className="num" style={{ color: "var(--muted)", fontSize: 13, fontWeight: 700, letterSpacing: 1, textTransform: "uppercase", whiteSpace: "nowrap" }}>{text}</span>
+    : <span className="boundary-timer" style={{ "--timer-size": "15px", textTransform: "uppercase" } as CSSProperties}>{text}</span>;
 }
 
 function Head({ label, count, onMarkAll }: { label: string; count?: number; onMarkAll?: () => void }) {
