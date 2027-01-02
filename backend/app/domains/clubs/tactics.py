@@ -23,6 +23,7 @@ from sqlalchemy import Connection, text
 from app.core.errors import ApiError, Reason
 from app.domains.match.policy import PHASES, TOP_TWO
 from app.domains.squad.rules import BOWLING_ROLES
+from app.engine.registry import V8_FEATURES, new_match_version
 
 PLANS = ("safe", "balanced", "attack", "adaptive")
 IMPACT = ("manual", "auto")
@@ -37,8 +38,8 @@ def bowling_plans_enabled(conn: Connection) -> bool:
 
 
 def v8_enabled(conn: Connection) -> bool:
-    return bool(conn.execute(text("select coalesce((select enabled from feature_flags "
-                                  "where name='engine_v8'), false)")).scalar_one())
+    """True while new matches start on an engine with the v8 features (v8 or v9)."""
+    return new_match_version(conn) in V8_FEATURES
 
 
 def auto_impact_enabled(conn: Connection) -> bool:

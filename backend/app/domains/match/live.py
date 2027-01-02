@@ -384,7 +384,7 @@ def scorecard(conn: Connection, club: UUID, fid: UUID) -> dict[str, Any]:
 
 
 def super_over_card(s: dict[str, Any], clubs: tuple[Any, Any]) -> list[dict[str, Any]]:
-    """Super Over balls by round and side. Only engine v8 records them; older engines give an empty list (their
+    """Super Over balls by round and side. Only engine v8 and later record them; older engines give an empty list (their
     live view still reports how many Super Overs were needed)."""
     names = s["teams"][0]["players"] | s["teams"][1]["players"]
     balls = [e for e in s["events"] if e["type"] == "super_over"]
@@ -395,7 +395,8 @@ def super_over_card(s: dict[str, Any], clubs: tuple[Any, Any]) -> list[dict[str,
                                  "balls": 0, "bowler": names[e["bowler"]]["name"], "batters": [], "outcomes": []})
         row.update(runs=e["runs"], wickets=e["wickets"], balls=e["balls"])
         row["outcomes"].append(e["outcome"])
-        who = names[e["batter"]]["name"]
-        if who not in row["batters"]:
-            row["batters"].append(who)
+        for pid in (e["batter"], e.get("player_out")):  # v9: a non-striker run out may not have faced a ball
+            who = names[pid]["name"] if pid else None
+            if who and who not in row["batters"]:
+                row["batters"].append(who)
     return list(out.values())
