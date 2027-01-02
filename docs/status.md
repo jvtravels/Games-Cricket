@@ -1952,3 +1952,13 @@ Founder: "Yes means complete all the merge and everything and make the game late
 - Retest (executed): full backend suite on the merged tree 1023 passed, 2 skipped, 1 failed: `test_release_directory.py::test_release_rules` got 409 on its second release. It passed 6 of 6 reruns and in CI; it releases the last player of a random squad, which sometimes leaves no legal XI. Pre-existing flaky test, not touched by v8/v9; follow-up: pick a releasable player in the test.
 - Not done: the Render API still runs the older build (its openapi has no Super Over picks), so the live game still plays v7 until the founder presses Manual Deploy. After that: signed-in human check (Super Over picks, a league without Impact, a v9 scorecard) on https://boundary-web.pages.dev.
 - Rollback: flags off (`update feature_flags set enabled=false where name in ('engine_v9','engine_v8','auto_impact','playbooks')`); database `alembic downgrade 0059` after a fresh backup (drops the three v8 columns).
+
+## Onboarding audit fixes and always-visible Google button, deployed (2027-01-02)
+
+- Changed: audit fixes on Welcome and franchise steps 1 and 2, 24px field gaps, flat primary button (no yellow edge lines), "Franchise crest" heading matches other labels, Google button always shown (tapping it shows "Google sign-in is coming soon. Please continue with email for now." until the provider is enabled), new franchise e2e test.
+- Deployed: production and staging, entry-950e4047 (live hash equals local build). Secrets scan ok (18 files), CSP enforced.
+- Checks executed: tsc ok, colour guard passed, unit 75 passed, e2e 11 passed on a fresh non-staging build.
+- Human check (headless Chromium, signed out, 392x846): Welcome shows the email field and Google button, tapping Google shows the coming-soon message, 0 console errors.
+- Not verified: signed-in franchise steps on the live site, keyboard / screen reader / large text by hand, full backend suite (an earlier outbox race test failure is unresolved).
+- Risks: Google sign-in stays off until the owner enables the Supabase provider and OAuth credentials (no Supabase change made). Primary button restyle is global.
+- Rollback: redeploy the previous Pages build (entry-cb511667) or revert the commits on feat/notifications-standalone.
