@@ -50,7 +50,11 @@ def test_own_profile_shows_specialisations_and_an_honest_note(client: TestClient
                    for s in b["specialisations"])
         assert b["batting_hand"] == ("Left" if _hand(engine, pid) == "left" else "Right")
         labelled += bool(b["specialisations"])
-    assert labelled >= len(rows) * 0.8
+    assert labelled >= 1
+    # most players carry a label; measured on the squad plus 200 free agents, because one random 18-man squad
+    # falls under 80% about 1.5% of the time (about 94% are labelled overall)
+    sample = list(rows.values()) + _rows(engine, "club_id is null", {})[:200]
+    assert sum(bool(spec.codes(r)) for r in sample) >= len(sample) * 0.8
     pid = next(iter(rows))
     assert _get(client, me, pid)["specialisation_note"] == spec.NOTE_OFF  # engine_v7 is off by default
     _flag(engine, True)

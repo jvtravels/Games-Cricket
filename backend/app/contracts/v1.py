@@ -536,6 +536,7 @@ class TacticsOut(Strict):
     impact_plan: str
     bowl_phases: BowlPhases = Field(default_factory=BowlPhases)
     bowling_plan_active: bool = False  # false while the bowling_plans flag is off: saved but not yet used
+    auto_impact_active: bool = False  # false while the auto_impact flag is off: an 'auto' choice is saved, not used
     version: int
     captain_effect: bool  # false until a new engine version gives the captain a gameplay effect
 

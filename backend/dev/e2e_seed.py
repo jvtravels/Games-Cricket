@@ -76,21 +76,39 @@ def main() -> None:
                        "(select id from clubs where name like :n)"), {"n": f"E2E % {run}"})
     roster = call(bob, "GET", "/club/roster").json()["players"]
     ids: list[str] = []
-    for pl, extra in ((roster[-1], {}), (roster[-2], {"buy_now_lakh": 140})):
+    used: set[str] = set()
+    extras: list[dict[str, int]] = [{}, {"buy_now_lakh": 140}]
+    # weakest first; a player whose sale would leave the squad unbalanced (ROSTER_INVALID) is skipped
+    for pl in reversed(roster):
+        if len(ids) == len(extras):
+            break
         r = call(bob, "POST", "/market/auctions",
-                 json={"player_id": pl["id"], "reserve_lakh": 100, "duration_hours": 2, **extra})
+                 json={"player_id": pl["id"], "reserve_lakh": 100, "duration_hours": 2, **extras[len(ids)]})
+        if r.status_code == 409:
+            continue
         assert r.status_code == 201, r.text
         ids.append(r.json()["id"])
-    # An incoming trade offer for alice (bob gives his third-weakest, wants alice's weakest) and an open league.
+        used.add(pl["id"])
+    assert len(ids) == len(extras), "no two sellable players in the seeded squad"
+    # An incoming trade offer for alice (bob gives his weakest player still free, wants alice's weakest) and an open league.
     a_roster = call(alice, "GET", "/club/roster").json()["players"]
-    r = call(bob, "POST", "/trades", json={"to_club_id": club_ids[f"E2E Alice {run}"], "give_player_ids": [roster[-3]["id"]],
-                                           "get_player_ids": [a_roster[-1]["id"]], "topup_lakh": 0})
-    assert r.status_code == 201, r.text
+    give = None
+    for pl in reversed(roster):
+        if pl["id"] in used:
+            continue
+        r = call(bob, "POST", "/trades", json={"to_club_id": club_ids[f"E2E Alice {run}"], "give_player_ids": [pl["id"]],
+                                               "get_player_ids": [a_roster[-1]["id"]], "topup_lakh": 0})
+        if r.status_code == 409:
+            continue
+        assert r.status_code == 201, r.text
+        give = pl
+        break
+    assert give is not None, "no tradeable player in the seeded squad"
     r = call(bob, "POST", "/leagues", json={"name": f"E2E Open League {run}", "visibility": "public", "capacity": 4,
                                             "timezone": "Asia/Kolkata", "start_minute": 1200})
     assert r.status_code in (200, 201), r.text
     seed: dict[str, object] = {"alice_token": alice, "alice_club": f"E2E Alice {run}", "bid_auction": ids[0], "buy_auction": ids[1],
-                            "trade_give": roster[-3]["name"], "league_name": f"E2E Open League {run}",
+                            "trade_give": give["name"], "league_name": f"E2E Open League {run}",
                             "bob_club_id": club_ids[f"E2E Bob {run}"]}
     if "--scouting" in sys.argv:  # THIS local/test database only; the code default stays off
         with eng.begin() as c:
