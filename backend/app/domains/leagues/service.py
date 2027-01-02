@@ -17,7 +17,7 @@ from app.config import settings
 from app.core.errors import ApiError, Reason
 from app.core.moderation import check_name
 from app.db import lock_resources, run_in_transaction
-from app.engine.registry import new_match_version
+from app.engine.registry import V8_FEATURES, new_match_version
 from app.workers import sweep
 from app.workers.queue import outbox_add
 
@@ -108,8 +108,8 @@ def create_league(conn: Connection, club: UUID, name: str, visibility: str, capa
     if visibility not in ("public", "private"):
         raise ApiError(422, Reason.INVALID, "Visibility must be public or private.")
     _validate(capacity, frequency, tz, start_minute)
-    if not impact_player and new_match_version(conn) != "v8":
-        # older engines always allow the swap, so the option only exists while engine v8 starts new matches
+    if not impact_player and new_match_version(conn) not in V8_FEATURES:
+        # older engines always allow the swap, so the option only exists while engine v8 or later starts new matches
         raise ApiError(422, Reason.INVALID, "Leagues without the Impact Player are not available yet.")
     lock_resources(conn, [("club", str(club))])
     if _live_count(conn, club) >= settings.max_live_seasons:

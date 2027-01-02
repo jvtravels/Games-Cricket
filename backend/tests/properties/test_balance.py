@@ -226,3 +226,34 @@ def test_v8_auto_impact_helps_the_club_that_uses_it() -> None:
     assert w / d >= 0.50, f"v8 auto impact wins only {w}/{d} vs no swap"
     w, d = _wins({**adaptive, "impact": "auto"}, {**adaptive, "impact": "auto"}, e8)
     assert 0.45 <= w / d <= 0.55, f"v8 auto vs auto side symmetry {w}/{d}"
+
+
+def test_v9_keeps_the_balance_gates() -> None:
+    """v9 changes only run outs and hit wicket; every v8 balance gate still holds."""
+    from app.engine.v9 import engine as e9
+    adaptive = {"bat": "adaptive", "bowl": "adaptive"}
+    w, d = _wins(adaptive, adaptive, e9)
+    assert 0.45 <= w / d <= 0.55, f"v9 side symmetry {w}/{d}"
+    for name, plan in {"always_attack": {"bat": "attack", "bowl": "attack"},
+                       "always_safe": {"bat": "safe", "bowl": "defend"},
+                       "balanced": {"bat": "balanced", "bowl": "balanced"},
+                       "defend_only": {"bat": "adaptive", "bowl": "defend"}}.items():
+        w, d = _wins(plan, adaptive, e9)
+        assert w / d < 0.56, f"v9 {name} wins {w}/{d} vs adaptive"
+    w, d = _phase_script_wins(e9)
+    assert w / d < 0.56, f"v9 phase script wins {w}/{d}"
+    w = d = 0
+    for seed in range(N):
+        for swap in (False, True):
+            strong = {"id": "A", "name": "A", "players": _boost(e9.squad("A", seed), 5)}
+            weak = {"id": "B", "name": "B", "players": e9.squad("B", seed)}
+            order = (weak, strong) if swap else (strong, weak)
+            m = e9.new_match(f"q{seed}{swap}", order[0], order[1], 20_000 + seed)
+            e9.play(m)
+            if m["winner"] is None:
+                continue
+            d += 1
+            w += order[m["winner"]]["id"] == "A"
+    assert 0.58 <= w / d <= 0.90, f"v9 stronger squad won {w}/{d}"
+    w, d = _wins({**adaptive, "impact": "auto"}, {**adaptive, "impact": "manual"}, e9)
+    assert w / d >= 0.50, f"v9 auto impact wins only {w}/{d} vs no swap"
