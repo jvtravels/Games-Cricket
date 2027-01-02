@@ -44,7 +44,7 @@ function NoteCard({ note, count = 1, onOpen }: { note: Note; count?: number; onO
       </span>
       <Divider inset={14} />
       <span style={{ display: "grid", gap: 3, flex: 1, minWidth: 0, padding: "16px 0" }}>
-        <span style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
+        <span style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8, marginBottom: 7 }}>
           <span className="lbl" style={{ color: URGENT.has(label) ? "var(--bail)" : COBALT_TEXT, fontSize: 11, letterSpacing: 1, textTransform: "uppercase" }}>{label}</span>
           {(note.kind === "bid.outbid" || note.kind === "auction.ending") && <Left iso={note.data.end_at} />}
         </span>

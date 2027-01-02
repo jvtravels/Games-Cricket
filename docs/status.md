@@ -1641,3 +1641,8 @@ Owner-directed restyle of `.bp .card` and `.bp .raise` in `apps/boundary/src/ui/
 
 ### Notifications visual pass (2027-01-02)
 Silver icons, solid 1px icon/text divider, uppercase tags, amber tags (`var(--bail)`) on time-critical kinds (Outbid, Ending soon, Match soon, Line-up), time and chevron on one line. Departure from Floodlight, pending founder confirmation: amber is reserved for Coins and seams.
+
+### Notifications polish (2027-01-02)
+- Card border lightened app-wide (shared `.card/.raise` rule, base #8FB6CC). Departure from Floodlight, pending founder confirmation.
+- Tag row to title spacing is 10px on notification cards.
+- Lead-card cobalt glow removed; live countdown on Outbid / Ending-soon cards (backend payload `end_at`, needs API redeploy); card CTA buttons removed (whole card is the tap target).
