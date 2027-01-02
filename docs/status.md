@@ -1880,6 +1880,14 @@ Founder: "complete all your tasks" (CSP was the open privacy-phase risk).
 - Rollback: revert this PR and redeploy, or build with `BOUNDARY_CSP_MODE=report-only` to stop enforcing.
 - Notifications tab cyan (#08D5EC): left as is. It was owner-directed (see "Tab navigation component") and is still pending founder confirmation against Floodlight.
 
+### CSP enforced in production (2027-01-02)
+
+- PR #49 merged as 4c6e4b7. Built from a clean worktree at that commit, with `.env.local` copied from the staging env (gitignored). Postbuild logged `CSP (enforce); API boundary-api-staging-o7y9.onrender.com`; check-dist-secrets ok (18 files); `dist/_headers` has one `Content-Security-Policy:` line and no Report-Only line.
+- Deployed to Cloudflare Pages production branch as deployment f3ac10d6. `curl -sI https://boundary-web.pages.dev/` returns `content-security-policy: default-src 'self'; script-src 'self'; ...` (enforced).
+- Human check (founder rule), signed in as a real club in the Tempo browser tab: Home (terms card, country card, next fixture), Auction (20+ auctions live, My bids (2 open)), Squad (18 of 22), Leagues (2 seasons), Club, Notifications (live inbox), Wallet, Settings (Privacy and ads section). 0 CSP violations, no page errors. Only HTTP errors: 404 from `/v1/shop` and `/v1/daily/status`, which are the expected "Not available" answers while the `shop` and `daily_reward` flags are off.
+- Not covered: live match over Supabase Realtime (wss origin is allowed), Google sign-in redirect. Watch for these on the next live match.
+- Rollback: redeploy the previous Pages deployment (74f152ed, report-only), or rebuild with `BOUNDARY_CSP_MODE=report-only`.
+
 ## Match engine v9, spec 16 rule gaps (2027-01-02)
 
 Branch `feat/engine-v9` (on top of `feat/engine-v8`, PR #43). New matches use v9 only while the new flag `engine_v9` is ON (migration 0061, default OFF). v9 is the newest engine: when it is on, it wins over every older flag. It has every v8 feature, so leagues without the Impact Player and saved Super Over picks work with v9 alone. v3 to v8 are unchanged and frozen; matches already started keep their engine.
