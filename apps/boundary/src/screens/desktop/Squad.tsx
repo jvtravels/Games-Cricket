@@ -26,7 +26,7 @@ export function DesktopSquad() {
   const by = new Map(players.map((p) => [p.id, p]));
   const get = (ids: string[]) => ids.map((id) => by.get(id)).filter((p): p is P => !!p);
   const rest = players.filter((p) => !xi.includes(p.id) && !bench.includes(p.id)).sort((a, b) => b.rating - a.rating);
-  const problems = ready ? lineupProblems(by, xi, bench) : [];
+  const problems = ready ? lineupProblems(by, xi, bench, club?.country) : [];
   const changed = !!lineup && (xi.join() !== lineup.xi.join() || bench.join() !== lineup.bench.join());
   const zone = (id: string) => (xi.includes(id) ? "xi" : bench.includes(id) ? "bench" : "rest");
 

@@ -19,7 +19,7 @@ interface ServerState {
   refreshSquad: () => Promise<string | null>;
   refreshHome: () => Promise<string | null>;
   load: () => Promise<void>;
-  createClub: (name: string, city: string, country: string) => Promise<string | null>;
+  createClub: (name: string, city: string, country: string | null) => Promise<string | null>;
   setRegion: (country: string, currency: string) => Promise<string | null>;
   clear: () => void;
 }

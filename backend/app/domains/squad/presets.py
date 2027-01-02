@@ -12,7 +12,7 @@ from sqlalchemy import Connection, text
 from app.core.errors import ApiError, Reason
 from app.db import lock_resources
 from app.domains.players.starter import set_lineup
-from app.domains.squad import rules
+from app.domains.squad import overseas, rules
 from app.domains.squad.analysis import saved_lineup, squad
 from app.workers.queue import outbox_add
 
@@ -26,8 +26,8 @@ def _clean_name(name: str) -> str:
     return n
 
 
-def _check(players: list[dict[str, Any]], xi: list[str], bench: list[str]) -> None:
-    probs = rules.problems(players, xi, bench)
+def _check(conn: Connection, club: UUID, players: list[dict[str, Any]], xi: list[str], bench: list[str]) -> None:
+    probs = rules.problems(players, xi, bench, overseas.overseas_ids(conn, club))
     if probs:
         raise ApiError(422, Reason.ROSTER_INVALID, " ".join(probs), details={"problems": probs})
 
@@ -55,9 +55,10 @@ def list_presets(conn: Connection, club: UUID) -> dict[str, Any]:
         if pid is not None:
             assigned.setdefault(pid, []).append({"league_id": lg["league_id"], "name": lg["name"]})
     items = []
+    ov = overseas.overseas_ids(conn, club)
     for r in rows:
         xi, bench = [str(i) for i in r.xi], [str(i) for i in r.bench]
-        probs = rules.problems(players, xi, bench)
+        probs = rules.problems(players, xi, bench, ov)
         items.append({"id": r.id, "name": r.name, "xi": xi, "bench": bench, "valid": not probs,
                       "problems": probs, "leagues": assigned.get(r.id, []), "updated_at": r.updated_at})
     return {"items": items, "max": MAX_PRESETS, "leagues": leagues}
@@ -97,7 +98,7 @@ def create_preset(conn: Connection, club: UUID, name: str, xi: list[UUID] | None
         sx, sb = saved_lineup(players)
     else:
         sx, sb = [str(i) for i in xi], [str(i) for i in bench]
-    _check(players, sx, sb)
+    _check(conn, club, players, sx, sb)
     pid = conn.execute(text("insert into lineup_presets (club_id, name, xi, bench) values "
                             "(:c, :n, cast(:x as uuid[]), cast(:b as uuid[])) returning id"),
                        {"c": club, "n": n, "x": sx, "b": sb}).scalar_one()
@@ -116,7 +117,7 @@ def update_preset(conn: Connection, club: UUID, preset_id: UUID, name: str | Non
     sx = [str(i) for i in r.xi] if xi is None else [str(i) for i in xi]
     sb = [str(i) for i in r.bench] if bench is None else [str(i) for i in bench]
     if xi is not None:
-        _check(squad(conn, club), sx, sb)
+        _check(conn, club, squad(conn, club), sx, sb)
     conn.execute(text("update lineup_presets set name=:n, xi=cast(:x as uuid[]), bench=cast(:b as uuid[]), "
                       "updated_at=now() where id=:p"), {"n": n, "x": sx, "b": sb, "p": preset_id})
     return _one(conn, club, preset_id)
@@ -153,7 +154,7 @@ def assign_league(conn: Connection, club: UUID, league_id: UUID, preset_id: UUID
                      {"c": club, "l": league_id})
     else:
         r = _get(conn, club, preset_id)
-        _check(squad(conn, club), [str(i) for i in r.xi], [str(i) for i in r.bench])
+        _check(conn, club, squad(conn, club), [str(i) for i in r.xi], [str(i) for i in r.bench])
         conn.execute(text("insert into league_lineups (club_id, league_id, preset_id) values (:c,:l,:p) "
                           "on conflict (club_id, league_id) do update set preset_id=:p, updated_at=now()"),
                      {"c": club, "l": league_id, "p": preset_id})
@@ -163,13 +164,15 @@ def assign_league(conn: Connection, club: UUID, league_id: UUID, preset_id: UUID
 def lineup_for_match(conn: Connection, club: UUID, season_id: UUID | None,
                      players: list[dict[str, Any]]) -> tuple[list[str], list[str]]:
     """The XI and bench a club takes into a fixture: the league's preset if it is still legal, else the main
-    line-up. An unusable selection falls through to the engine's own best legal XI inside `new_match`.
+    line-up, else the best legal XI within the overseas limit (the engine's own pick when that fits; if none
+    exists, the invalid XI goes through and `new_match` falls back as before).
     Writes an inbox note (transactional outbox) whenever the manager's choice couldn't be used."""
     lu = conn.execute(text("select player_id, kind from lineup_members where club_id=:c order by kind, ordinal"),
                       {"c": club}).all()
     xi = [str(r.player_id) for r in lu if r.kind == "XI"]
     bench = [str(r.player_id) for r in lu if r.kind == "bench"]
     payload: dict[str, Any] = {"season_id": str(season_id)} if season_id else {}
+    ov = overseas.overseas_ids(conn, club)
     if season_id is not None:
         pre = conn.execute(text(
             "select p.xi, p.bench from league_lineups ll join lineup_presets p on p.id=ll.preset_id "
@@ -177,9 +180,13 @@ def lineup_for_match(conn: Connection, club: UUID, season_id: UUID | None,
             {"c": club, "s": season_id}).one_or_none()
         if pre is not None:
             px, pb = [str(i) for i in pre.xi], [str(i) for i in pre.bench]
-            if not rules.problems(players, px, pb):
+            if not rules.problems(players, px, pb, ov):
                 return px, pb
             outbox_add(conn, topic=f"club:{club}", kind="lineup.preset_unusable", resource_id=None, payload=payload)
-    if rules.problems(players, xi, bench):
+    if rules.problems(players, xi, bench, ov):
         outbox_add(conn, topic=f"club:{club}", kind="lineup.auto", resource_id=None, payload=payload)
+        if ov is not None:
+            best = overseas.best_lineup(players, ov)
+            if best is not None:
+                return best
     return xi, bench

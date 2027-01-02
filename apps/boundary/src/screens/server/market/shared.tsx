@@ -52,8 +52,25 @@ export function fmt(ms: number): string {
   const p = (n: number) => String(n).padStart(2, "0");
   return h > 0 ? `${h}:${p(m)}:${p(r)}` : `${p(m)}:${p(r)}`;
 }
-/** Time left, readable at any length: clock for the last hour, plain words beyond it. */
-export const timeLeft = (ms: number) => (ms >= 3_600_000 ? plainDuration(ms) : fmt(ms));
+/** Time left as a live ticking counter at any length: "2d 04:12:09", "4:12:09", "12:09". */
+export const timeLeft = (ms: number) => {
+  const s = Math.max(0, Math.ceil(ms / 1000));
+  const d = Math.floor(s / 86_400);
+  if (d === 0) return fmt(ms);
+  const r = s % 86_400, p = (n: number) => String(n).padStart(2, "0");
+  return `${d}d ${p(Math.floor(r / 3600))}:${p(Math.floor((r % 3600) / 60))}:${p(r % 60)}`;
+};
+/** The auction's end as a local clock time: "3:45 pm", "tomorrow 3:45 pm", "Mon 6 Jan, 3:45 pm". */
+export function endsAt(endIso: string, now: number): string {
+  const end = new Date(endIso); const today = new Date(now);
+  if (Number.isNaN(end.getTime())) return "";
+  const time = end.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit" });
+  const day = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = Math.round((day(end) - day(today)) / 86_400_000);
+  if (diff === 0) return `today ${time}`;
+  if (diff === 1) return `tomorrow ${time}`;
+  return `${end.toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" })}, ${time}`;
+}
 export const spoken = (ms: number) => {
   if (ms >= 3_600_000) return plainDuration(ms);
   const s = Math.max(0, Math.ceil(ms / 1000)); const m = Math.floor(s / 60);
