@@ -30,7 +30,7 @@ function detail(note: Note) {
 
 const Chevron = () => <span aria-hidden style={{ color: COBALT_TEXT, fontSize: 22, lineHeight: 1 }}>›</span>;
 
-/** A card for something that needs the player. Only the first unread one carries the cobalt glow. */
+/** A card for something that needs the player. All cards share the standard card border (no glow). */
 function Needs({ note, lead, onOpen }: { note: Note; lead: boolean; onOpen: (d: string) => void }) {
   const to = targetFor(note);
   const inner: ReactNode = (
@@ -47,7 +47,7 @@ function Needs({ note, lead, onOpen }: { note: Note; lead: boolean; onOpen: (d: 
       </span>
     </>
   );
-  const st = { display: "flex", alignItems: "stretch", gap: 12, paddingRight: 12, minHeight: 88, boxShadow: lead ? "0 0 0 1px #3D63F5, 0 0 18px rgba(61,99,245,0.35)" : undefined } as const;
+  const st = { display: "flex", alignItems: "stretch", gap: 12, paddingRight: 12, minHeight: 88 } as const;
   return (
     <div style={{ display: "flex", alignItems: "center", gap: 0 }}>
       {to
