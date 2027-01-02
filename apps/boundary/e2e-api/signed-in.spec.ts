@@ -104,6 +104,21 @@ test("a live match opens from the match screens with its score and decision stat
   }
 });
 
+test("spectator screen opens a live match without crashing and shows the public scoreboard", async ({ page }) => {
+  // Regression (live check 2027-01-02): /watch crashed on first render, before the fixture had loaded.
+  test.skip(!seed.live_fixture, "seed was made without --live");
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await page.goto(`/watch?f=${seed.live_fixture}`);
+  await expect(page.getByText(/Live, innings \d|Toss|won the toss/).first()).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByText("Something went wrong")).toHaveCount(0);
+  await expect(page.getByRole("tab", { name: /Commentary/ })).toBeVisible();
+  // Spectators never get the decision controls.
+  await expect(page.getByText(/Decision window/)).toHaveCount(0);
+  expect(await noHorizontalScroll(page)).toBe(true);
+  expect(errors).toEqual([]);
+});
+
 test("fixture lobby: pitch report names the published pitch, its effects and the toss rules", async ({ page }) => {
   test.skip(!seed.live_fixture, "seed was made without --live");
   await page.goto("/s29");
