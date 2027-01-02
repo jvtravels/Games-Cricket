@@ -46,7 +46,7 @@ function NoteCard({ note, count = 1, showTime, onOpen }: { note: Note; count?: n
       <span style={{ display: "grid", gap: 3, flex: 1, minWidth: 0, padding: "12px 0" }}>
         <span className="lbl" style={{ color: URGENT.has(label) ? "var(--bail)" : COBALT_TEXT, letterSpacing: 1, textTransform: "uppercase" }}>{label}</span>
         <b className="serif" style={{ fontSize: 18, lineHeight: 1.15 }}>{note.title}{count > 1 && <span className="num" style={{ marginLeft: 6, color: "var(--muted)" }}>×{count}</span>}</b>
-        <span style={{ fontSize: 14 }}>{detail(note)}</span>
+        <span style={{ fontSize: 13 }}>{detail(note)}</span>
       </span>
       {showTime && <span className="num" style={{ fontSize: 13, color: "var(--muted)", flexShrink: 0 }}>{ago(note.created_at)}</span>}
       {to && <Chevron />}
