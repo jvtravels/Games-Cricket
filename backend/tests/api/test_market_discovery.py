@@ -195,6 +195,8 @@ def test_notices_leading_outbid_extended_ending_and_result(client: TestClient, m
     r = b.bid(aid, 400)
     assert r.status_code == 200 and r.json()["extended"] is True and r.json()["leading"] is True
     assert "bid.outbid" in _inbox_kinds(a)
+    out = next(i for i in client.get("/v1/inbox?limit=50", headers=auth(a.tok)).json()["items"] if i["kind"] == "bid.outbid")
+    assert out["data"]["end_at"] == r.json()["end_at"] and "max_lakh" not in out["data"]  # clock yes, maxima never
     assert "auction.extended" in _inbox_kinds(a) and "auction.extended" in _inbox_kinds(w)
     assert "auction.extended" not in _inbox_kinds(b)
     # Outcome: the winner gets won, the loser and watcher get ended.

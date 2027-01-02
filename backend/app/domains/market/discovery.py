@@ -256,16 +256,16 @@ def notify_ending(engine: Engine, limit: int = 200) -> int:
     column and `skip locked` make it safe to run from any number of workers; a crash before commit
     simply sends it on the next sweep (at least once, deduped by the marker)."""
     def work(c: Connection) -> int:
-        ids = [r.id for r in c.execute(text(
+        ids = [(r.id, r.end_at) for r in c.execute(text(
             "update auctions set ending_notice_sent_at=now() where id in (select id from auctions where "
             "status='open' and ending_notice_sent_at is null and end_at > now() and "
             "end_at <= now() + make_interval(secs => :w) order by end_at limit :n for update skip locked) "
-            "returning id"), {"w": ENDING_NOTICE_S, "n": limit})]
-        for aid in sorted(ids, key=str):
+            "returning id, end_at"), {"w": ENDING_NOTICE_S, "n": limit})]
+        for aid, end_at in sorted(ids, key=lambda r: str(r[0])):
             # A watch with the reminder switched off mutes it for that club, even if the club also bid.
             muted = {r.club_id for r in c.execute(text(
                 "select club_id from auction_watches where auction_id=:a and not ending_alert"), {"a": aid})}
-            notify(c, [f for f in followers(c, aid) if f not in muted], "auction.ending", aid)
+            notify(c, [f for f in followers(c, aid) if f not in muted], "auction.ending", aid, end_at=end_at.isoformat())
         return len(ids)
     return int(run_in_transaction(engine, work))
 

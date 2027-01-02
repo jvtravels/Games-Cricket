@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { Inbox, NotificationPrefs } from "../src/api/client";
-import { ago, byDay, collapse, ctaFor, dayLabel, iconFor, labelFor, split, startsIn, targetFor, type Note } from "../src/screens/notifications/model";
+import { ago, byDay, collapse, countdown, ctaFor, dayLabel, iconFor, labelFor, split, startsIn, targetFor, type Note } from "../src/screens/notifications/model";
 
 const n = (seq: number, kind: string, group: Note["group"] = "news", created_at = "2027-01-02T10:00:00Z", data: Note["data"] = {}): Note =>
   ({ seq, kind, title: kind, body: "", group, data, created_at });
@@ -57,4 +57,12 @@ test("labels and button text per kind", () => {
   expect(labelFor("mystery.kind")).toBe("Update");
   expect(ctaFor("bid.outbid")).toBe("View auction");
   expect(ctaFor("trade.offered")).toBe("Review offer");
+});
+
+test("countdown reads mm:ss, hours, and ended", () => {
+  const now = Date.parse("2027-01-02T10:00:00Z");
+  expect(countdown("2027-01-02T10:04:32Z", now)).toBe("04:32 left");
+  expect(countdown("2027-01-02T12:10:30Z", now)).toBe("2 h 10 min left");
+  expect(countdown("2027-01-02T09:59:59Z", now)).toBe("Ended");
+  expect(countdown(undefined, now)).toBeNull();
 });

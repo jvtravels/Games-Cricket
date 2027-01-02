@@ -65,6 +65,16 @@ export function startsIn(iso: unknown, now = Date.now()): string {
   return m < 60 ? `Starts in ${m} min.` : `Starts in ${Math.round(m / 60)} h.`;
 }
 
+/** Time left until an auction closes, e.g. "04:32 left" or "2 h 10 min left". Null when there is no end time. */
+export function countdown(iso: unknown, now = Date.now()): string | null {
+  const t = typeof iso === "string" ? Date.parse(iso) : NaN;
+  if (Number.isNaN(t)) return null;
+  const s = Math.floor((t - now) / 1000);
+  if (s <= 0) return "Ended";
+  if (s >= 3600) return `${Math.floor(s / 3600)} h ${Math.floor((s % 3600) / 60)} min left`;
+  return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")} left`;
+}
+
 const LABEL: [RegExp, string][] = [
   [/^bid\.outbid$/, "Outbid"], [/^bid\./, "Bid"], [/^auction\.ending$/, "Ending soon"], [/^auction\.(ended|withdrawn)$/, "Auction closed"],
   [/^auction\./, "Auction"], [/^trade\./, "Trade"], [/^lineup\./, "Line-up"], [/^fixture\.reminder$/, "Match soon"],

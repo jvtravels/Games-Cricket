@@ -39,7 +39,7 @@ export function ServerNotifications() {
 
 const T = (mins: number) => new Date(Date.now() - mins * 60000).toISOString();
 const SAMPLE: Note[] = [
-  { seq: 9, kind: "bid.outbid", title: "You were outbid", body: "Another manager went above your maximum bid.", group: "needs_you", data: { auction_id: "a1", price_lakh: 420 }, created_at: T(6) },
+  { seq: 9, kind: "bid.outbid", title: "You were outbid", body: "Another manager went above your maximum bid.", group: "needs_you", data: { auction_id: "a1", price_lakh: 420, end_at: new Date(Date.now() + 272000).toISOString() }, created_at: T(6) },
   { seq: 8, kind: "fixture.reminder", title: "Match starting soon", body: "Your next fixture starts within the hour. Check your line-up.", group: "needs_you", data: { starts_at: new Date(Date.now() + 42 * 60000).toISOString() }, created_at: T(18) },
   { seq: 7, kind: "trade.offered", title: "New trade offer", body: "A manager sent you a trade offer.", group: "needs_you", data: {}, created_at: T(55) },
   { seq: 6, kind: "match.result", title: "You won", body: "Your fixture finished in your favour.", group: "news", data: { result: "won" }, created_at: T(190) },

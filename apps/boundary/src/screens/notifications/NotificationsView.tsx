@@ -1,9 +1,9 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Phone, sectionHeading } from "../../ui/kit";
 import { Ico } from "../../ui/art";
 import { State, lakh } from "../server/market/shared";
 import { Switch } from "../extra/parts";
-import { PREF_ROWS, ago, byDay, collapse, iconFor, labelFor, split, startsIn, targetFor, type Filter, type Note, type Prefs } from "./model";
+import { PREF_ROWS, ago, byDay, collapse, countdown, iconFor, labelFor, split, startsIn, targetFor, type Filter, type Note, type Prefs } from "./model";
 import { back } from "../../nav";
 import { TabNav } from "../../ui/TabNav";
 
@@ -44,7 +44,10 @@ function NoteCard({ note, count = 1, showTime, onOpen }: { note: Note; count?: n
       </span>
       <Divider inset={14} />
       <span style={{ display: "grid", gap: 3, flex: 1, minWidth: 0, padding: "12px 0" }}>
-        <span className="lbl" style={{ color: URGENT.has(label) ? "var(--bail)" : COBALT_TEXT, letterSpacing: 1, textTransform: "uppercase" }}>{label}</span>
+        <span style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
+          <span className="lbl" style={{ color: URGENT.has(label) ? "var(--bail)" : COBALT_TEXT, letterSpacing: 1, textTransform: "uppercase" }}>{label}</span>
+          {(note.kind === "bid.outbid" || note.kind === "auction.ending") && <Left iso={note.data.end_at} />}
+        </span>
         <b className="serif" style={{ fontSize: 18, lineHeight: 1.15 }}>{note.title}{count > 1 && <span className="num" style={{ marginLeft: 6, color: "var(--muted)" }}>×{count}</span>}</b>
         <span style={{ fontSize: 13 }}>{detail(note)}</span>
       </span>
@@ -56,6 +59,14 @@ function NoteCard({ note, count = 1, showTime, onOpen }: { note: Note; count?: n
   return to
     ? <button type="button" className="raise" aria-label={`${note.title}. ${to.label}`} onClick={() => onOpen(to.dest)} style={{ ...st, appearance: "none", font: "inherit", color: "inherit", textAlign: "left", cursor: "pointer" }}>{inner}</button>
     : <div className="raise" style={st}>{inner}</div>;
+}
+
+/** Ticks once a second, so the player sees the auction clock move. The server decides when it really closes. */
+function Left({ iso }: { iso: unknown }) {
+  const [now, setNow] = useState(Date.now());
+  useEffect(() => { const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }, []);
+  const text = countdown(iso, now);
+  return text ? <span className="num" style={{ color: "var(--bail)", fontSize: 12, fontWeight: 700, letterSpacing: 1, textTransform: "uppercase" }}>{text}</span> : null;
 }
 
 function Head({ label, count }: { label: string; count?: number }) {

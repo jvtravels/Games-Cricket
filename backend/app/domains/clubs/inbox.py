@@ -41,7 +41,7 @@ _TEXT: dict[str, tuple[str, str]] = {
     "support.resolved": ("Report resolved", "We looked at your report and closed it."),
 }
 _FIELDS = ("price_lakh", "fee_lakh", "auction_id", "season_id", "offer_id", "status", "fixture_id", "result",
-           "starts_at", "reward_lakh")
+           "starts_at", "reward_lakh", "end_at")
 
 # Which notifications need the manager to act. Everything else is news. Stale "needs you" items stay readable.
 NEEDS_YOU = frozenset({"bid.outbid", "auction.ending", "trade.offered", "league.invited", "friend.requested",
