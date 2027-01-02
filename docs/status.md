@@ -1870,6 +1870,16 @@ Founder: "complete, deploy on production and retest on production".
 - Render API was redeployed by the founder: `/v1/me/privacy` and `/v1/inbox/preferences` answer 401 without a token (they exist).
 - Signed-in human check (club RR, a79c8bb4): Settings shows "Privacy and ads" with the legal links, "You have not accepted them yet" and I accept, the 18+ panel and "Personalised ads: off", plus Export my data and Delete account. The Home bell opens Notifications with the real inbox (Season started, Season is full, You are leading). The gear opens preferences loaded from the API (Match reminders off by default, the others on). No page errors, no 4xx/5xx responses. I did not tap accept, 18+, or change any preference, because those would write real choices to the player's account.
 
+## Web Content Security Policy (2027-01-02)
+Founder: "complete all your tasks" (CSP was the open privacy-phase risk).
+- `apps/boundary/scripts/csp.js` builds the policy from the bundle's own `EXPO_PUBLIC_API_URL` and `EXPO_PUBLIC_SUPABASE_URL`: scripts only from the site (no inline script, no eval), connections only to the site, the API and Supabase (https and wss), images from the site, data:, blob: and Supabase, no plugins, no framing, base and form targets the site only. Styles allow inline (react-native-web's runtime style sheet and the boot splash). `web-postbuild.js` writes it into `dist/_headers` and prints the API host, or "NONE: local mode", so a build without an API address is visible (the cause of the 622b85aa regression).
+- zod runs `jitless`: zod 4 otherwise compiles object parsers with `new Function`, which the report-only trial caught.
+- Trial: enforced on a preview (pages and Supabase load; a request to an unlisted origin is blocked). Report-only on production while signed in as club RR, touring Home, Auction, Squad, Leagues, Club, Notifications, Wallet and Settings: first run 2 eval reports (zod), after the jitless fix 0 reports.
+- Evidence: unit 75 passed (6 new), tsc clean, lint 0 errors, colour check passed, dist secret scan ok.
+- Not covered by the trial: a live match (Supabase Realtime over wss is allowed), Google sign-in (a top-level redirect, not limited by this policy). When an ad network is chosen, add its origins to `csp.js`.
+- Rollback: revert this PR and redeploy, or build with `BOUNDARY_CSP_MODE=report-only` to stop enforcing.
+- Notifications tab cyan (#08D5EC): left as is. It was owner-directed (see "Tab navigation component") and is still pending founder confirmation against Floodlight.
+
 ## Match engine v9, spec 16 rule gaps (2027-01-02)
 
 Branch `feat/engine-v9` (on top of `feat/engine-v8`, PR #43). New matches use v9 only while the new flag `engine_v9` is ON (migration 0061, default OFF). v9 is the newest engine: when it is on, it wins over every older flag. It has every v8 feature, so leagues without the Impact Player and saved Super Over picks work with v9 alone. v3 to v8 are unchanged and frozen; matches already started keep their engine.

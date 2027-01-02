@@ -42,3 +42,20 @@ if (fs.existsSync(sw)) { fs.writeFileSync(sw, fs.readFileSync(sw, 'utf8').replac
   fs.writeFileSync(nf, '<!doctype html><meta charset="utf-8"><title>Not found</title><p>Not found. Reload the app to get the current version.</p>\n');
   console.log('web-postbuild: _expo/static/404.html written');
 }
+
+// Content Security Policy, built from the API and Supabase origins this bundle was built with (see scripts/csp.js).
+// BOUNDARY_CSP_MODE=report-only sends it as Content-Security-Policy-Report-Only for a trial on a live origin.
+{
+  const { buildCsp, headerBlock, readEnv } = require('./csp.js');
+  const root = path.join(__dirname, '..');
+  const env = readEnv((f) => { try { return fs.readFileSync(path.join(root, f), 'utf8'); } catch { return undefined; } }, process.env);
+  const mode = process.env.BOUNDARY_CSP_MODE === 'report-only' ? 'report-only' : 'enforce';
+  const hf = path.join(root, 'dist', '_headers');
+  const h = fs.readFileSync(hf, 'utf8');
+  if (!h.includes('Content-Security-Policy')) {
+    const out = h.replace(/^\/\*\n/m, `/*\n${headerBlock(buildCsp(env), mode)}`);
+    if (out === h) throw new Error('web-postbuild: no "/*" block in _headers for the CSP');
+    fs.writeFileSync(hf, out);
+  }
+  console.log(`web-postbuild: CSP (${mode}); API ${env.apiUrl ? new URL(env.apiUrl).host : 'NONE: local mode, no server'}`);
+}
