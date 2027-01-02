@@ -287,6 +287,7 @@ export function ServerTable() {
 
 export function ServerBracket() {
   const season = useSeason();
+  const me = useMyClubId();
   const b = useLoad(async () => (season.data ? leagueApi.bracket(season.data.id) : []), [season.data?.id]);
   return (
     <Phone active="Leagues" title="Bracket" sub={Sub({ s: season.data })}>
@@ -299,7 +300,7 @@ export function ServerBracket() {
           <div className="row" style={{ justifyContent: "space-between" }}><span className="lbl">{stageName(m.stage)}</span><span className="chip">{fixtureStatus(m.status)}</span></div>
           <div className="serif" style={{ fontSize: 18, fontWeight: 800 }}>{m.home_name} v {m.away_name}</div>
           <div className="num" style={{ fontSize: 12, color: "var(--muted)" }}>{m.outcome ?? when(m.scheduled_at)}</div>
-          {(m.status === "live" || DONE.has(m.status)) && <Btn kind="s" label="Open match" onClick={() => navigate(`${m.status === "live" ? "live" : "s37"}?${fxLink(m.id, season.data!.id)}`)}>{m.status === "live" ? "Watch live" : "Result"}</Btn>}
+          {(m.status === "live" || DONE.has(m.status)) && <Btn kind="s" label="Open match" onClick={() => navigate(`${m.status !== "live" ? "s37" : m.home_club_id === me || m.away_club_id === me ? "live" : "watch"}?${fxLink(m.id, season.data!.id)}`)}>{m.status === "live" ? "Watch live" : "Result"}</Btn>}
         </div>
       ))}
     </Phone>

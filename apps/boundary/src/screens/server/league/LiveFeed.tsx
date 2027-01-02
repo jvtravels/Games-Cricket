@@ -293,7 +293,10 @@ export function FeedPanel({ tab, feed, names, extra }: { tab: FeedTab; feed: Mat
 export function ServerWatch() {
   const fx = useFixture();
   const f = fx.data?.fixture;
-  const st = useLiveStream<MatchWatch>(f?.id ?? null, (since) => api.watchMatch(f!.id, since));
+  // Capture the id first: `f!.id` inside the fetcher let the React compiler memoise on `f.id`, which threw on the
+  // first render while the fixture was still loading (live check 2027-01-02).
+  const fid = f?.id ?? null;
+  const st = useLiveStream<MatchWatch>(fid, (since) => api.watchMatch(fid ?? "", since));
   const [tab, setTab] = useState<FeedTab>("live");
   const w = st.data;
 
