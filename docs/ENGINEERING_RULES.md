@@ -25,7 +25,7 @@ Every rule here exists because we hit the problem. Add a rule when a mistake hap
 2. Golden hashes can differ by platform (libm rounding in `random.gauss`, seed 343). Do not edit a fixture to make a failure disappear; diagnose on the failing platform first (`backend/dev/golden_diag.py`). The strict fix is a platform-independent gauss in a new engine version.
 
 ## Web and mobile
-1. Floodlight design rules in CLAUDE.md are binding: no green, amber only for Coins and seams, coral only for live state, no decorative shadows, 6px panels, tabular numerals.
+1. Floodlight design rules in CLAUDE.md are binding: no green, amber #FFB020 only for Coins and seams, primary buttons championship yellow (owner 2027-01-02, see CLAUDE.md), coral only for live state, no decorative shadows, 6px panels, tabular numerals.
 2. Every screen needs loading, empty, error and offline states, a 390 px check with no horizontal overflow, labels for screen readers, and reduced-motion support.
 3. Validate inputs on the client for speed and again on the server for truth. Prefer pick-lists with an "Other" escape over free text.
 4. Destructive or costly actions get a confirm step with plain wording. No jargon in errors.
