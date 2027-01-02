@@ -80,13 +80,26 @@ def with_bowling_plan(eng: Any, s: dict[str, Any], step: dict[str, Any]) -> dict
     return {**step, str(bowl): cmd}
 
 
-def play(eng: Any, s: dict[str, Any]) -> dict[str, Any]:
-    """`eng.play` with bowling plans and the overseas Impact rule. Identical to `eng.play` when neither team has
-    a bowling plan and the state has no overseas lists (every match stored before overseas-v1)."""
-    from app.domains.squad.overseas import guard  # local: keeps this module free of DB imports
+def advance(eng: Any, s: dict[str, Any], step: dict[str, Any]) -> None:
+    """Play one over from `step` (the managers' commands, keyed by side) with each side's standing policy added:
+    tactical playbook first (it only fills what the command left out), then the overseas Impact rule, then the
+    bowling plan. What the playbooks did is appended to `s["playbook_log"]` once the over has been played, so a
+    rejected command never leaves a log entry behind. Raises ValueError like `eng.step_over`."""
+    from app.domains.match import playbook  # local: keeps this module free of DB imports
+    from app.domains.squad.overseas import guard
 
-    if not any(t["plan"].get("bowl_phases") for t in s["teams"]) and not s.get("overseas"):
+    filled, log = playbook.apply(eng, s, step)
+    eng.step_over(s, with_bowling_plan(eng, s, guard(eng, s, filled)))
+    if log:
+        s.setdefault("playbook_log", []).extend(log)
+
+
+def play(eng: Any, s: dict[str, Any]) -> dict[str, Any]:
+    """`eng.play` with bowling plans, playbooks and the overseas Impact rule. Identical to `eng.play` when no
+    team has a bowling plan or playbook and the state has no overseas lists (every match before overseas-v1)."""
+    if (not any(t["plan"].get("bowl_phases") or t["plan"].get("playbook") for t in s["teams"])
+            and not s.get("overseas")):
         return eng.play(s)  # type: ignore[no-any-return]
     while s["phase"] == "live":
-        eng.step_over(s, with_bowling_plan(eng, s, guard(eng, s, {})))
+        advance(eng, s, {})
     return s

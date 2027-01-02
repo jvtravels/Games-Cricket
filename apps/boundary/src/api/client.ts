@@ -193,6 +193,8 @@ export const Live = z.object({
   bowlers: z.array(LivePlayer), batters: z.array(LivePlayer),
   impact: z.object({ bench: z.array(LivePlayer), xi: z.array(LivePlayer) }).nullable(),
   my_command: MyCommand.nullable().catch(null),
+  /** The viewer's own playbook in this match and its latest actions (never the opponent's). */
+  my_playbook: z.object({ name: z.string(), actions: z.array(z.object({ innings: z.number(), over: z.number(), when: z.string(), do: z.string() })) }).nullish().catch(null),
   last_over: z.object({ over_no: z.number(), innings: z.number(), outcomes: z.array(z.unknown()), score: z.string() }).nullable(),
   toss: z.object({ winner_club_id: z.string(), can_choose: z.boolean(), pitch: z.string(), choice: z.string().nullable() }),
   winner_club_id: z.string().nullable().optional(), reason: z.string().nullable().optional(), super_overs: z.number().optional(),

@@ -1632,3 +1632,46 @@ Founder: "do it please" (content moderation: filter offensive names, report user
 - Found, not caused by this change: History links to host-club opponents, whose public profile returns 404 by design, so the player lands on "Club not found. Try again". Follow-up: do not link host clubs there, or open their opposition report instead.
 - Founder actions: redeploy the Render API; grant a moderator (`python -m app.domains.staff.admin grant <account> --reason "..." --role moderator`); turn `moderation` on when ready; lawyer review of keeping old names in the moderation record.
 - Rollback: web: redeploy the previous Pages deployment; database: `alembic downgrade 0051` after a fresh backup (drops moderation and overseas additions).
+
+## Tactical playbooks `playbook-v1`, flag `playbooks` off (2027-01-02)
+
+- Founder ask: "now do this" with the spec "15. Tactical Playbooks (P0)".
+- Built:
+  - up to 10 playbooks per club, each with up to 12 rules in priority order (first match wins);
+  - create, edit, duplicate, delete and make default;
+  - scope of every match, one league or one opponent. At kick-off: opponent, else league, else default.
+- The chosen playbook is copied into the match origin at kick-off, so edits never touch a started match and replays use the stored copy.
+- Situations: powerplay, early wickets, partnership, required rate, lower order, weak against spin, scoring fast, death-overs reserve, Impact (batting and bowling).
+- A live choice for an over always wins. Rules are validated on save. At play time, bowler picks respect the over limit and the no-consecutive rule, and Impact respects the Impact rules and `overseas-v1`.
+- Action history is per fixture and own side only (404 for others). Opponent tactics are never exposed or logged.
+- Data export includes playbooks. Account purge deletes them and renames past actions to "Playbook".
+- Migration `0054_playbooks` (renumbered after moderation took 0053): tables `club_playbooks` and `match_playbook_actions`, plus flag `playbooks` (off).
+- API:
+  - `GET/POST /v1/club/playbooks`;
+  - `PUT/DELETE /v1/club/playbooks/{id}`;
+  - `POST …/{id}/duplicate` and `…/{id}/default`;
+  - `GET /v1/fixtures/{id}/playbook`;
+  - `my_playbook` on the live view.
+- Web:
+  - Squad > Playbooks list and editor;
+  - a link from Match plan;
+  - a "Your playbook" card on live;
+  - a "Playbook actions" panel on the result.
+  - SCREEN_MATRIX addendum added.
+- Balance check (engine v7, paired seeds, gate |shift| ≤ 5 pp):
+  - The first menu failed: "cautious" came out at −14.0 pp. Isolation tests (n=400) traced it to powerplay "balanced" (−10.2 pp), because v7's adaptive default already attacks in the powerplay, and to early "safe" at 2 wickets (−6.0 pp).
+  - So that no option is a trap, the menu was restricted:
+    - powerplay and partnership offer attack only;
+    - early wickets needs 3 or 4;
+    - lower order needs 7 or 8.
+  - Rerun, n=2000, base 49.6%: all out attack −1.2, cautious −4.2 (±1.2), spin squeeze −0.1, containment +0.5, sensible −2.0, early impact −3.7, aggressive bowling −3.9. **GATE PASS.** No sample gains an advantage.
+- Evidence (executed on the branch merged with the base):
+  - backend full suite on a fresh DB after merging moderation (#36): 879 passed, 2 skipped, 0 failed (6 min 22 s);
+  - ruff clean; mypy: no issues in 115 files; OpenAPI check exit 0;
+  - web: tsc exit 0, 47 unit tests passed, expo lint 0 errors, colour check passed.
+  - Local browser check (local API and web): created a playbook (became the default), duplicated it, no console errors. The live and result panels were not seen in the browser; they are covered by API tests.
+- Risks:
+  - "cautious" at −4.2 pp sits near the gate;
+  - the Impact rules (−3.7) inherit the v7 automatic-swap cost noted under overseas;
+  - nothing appears on staging until migrations 0053 and 0054 run and Render is redeployed.
+- Rollback: flag `playbooks` off, then `alembic downgrade 0053`.
