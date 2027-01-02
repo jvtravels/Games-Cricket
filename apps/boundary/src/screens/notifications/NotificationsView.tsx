@@ -45,7 +45,7 @@ function NoteCard({ note, count = 1, onOpen }: { note: Note; count?: number; onO
       <Divider inset={14} />
       <span style={{ display: "grid", gap: 3, flex: 1, minWidth: 0, padding: "12px 0" }}>
         <span style={{ display: "flex", justifyContent: "space-between", alignItems: "baseline", gap: 8 }}>
-          <span className="lbl" style={{ color: URGENT.has(label) ? "var(--bail)" : COBALT_TEXT, letterSpacing: 1, textTransform: "uppercase" }}>{label}</span>
+          <span className="lbl" style={{ color: URGENT.has(label) ? "var(--bail)" : COBALT_TEXT, fontSize: 11, letterSpacing: 1, textTransform: "uppercase" }}>{label}</span>
           {(note.kind === "bid.outbid" || note.kind === "auction.ending") && <Left iso={note.data.end_at} />}
         </span>
         <b className="serif" style={{ fontSize: 18, lineHeight: 1.15 }}>{note.title}{count > 1 && <span className="num" style={{ marginLeft: 6, color: "var(--muted)" }}>×{count}</span>}</b>
@@ -65,7 +65,7 @@ function Left({ iso }: { iso: unknown }) {
   const [now, setNow] = useState(Date.now());
   useEffect(() => { const id = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(id); }, []);
   const text = countdown(iso, now);
-  return text ? <span className="num" style={{ color: "var(--bail)", fontSize: 12, fontWeight: 700, letterSpacing: 1, textTransform: "uppercase" }}>{text}</span> : null;
+  return text ? <span className="num" style={{ color: "var(--bail)", fontSize: 11, fontWeight: 700, letterSpacing: 1, textTransform: "uppercase" }}>{text}</span> : null;
 }
 
 function Head({ label, count }: { label: string; count?: number }) {
