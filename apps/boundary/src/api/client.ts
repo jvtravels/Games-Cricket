@@ -85,8 +85,9 @@ export async function call<T>(schema: z.ZodType<T>, method: string, path: string
   return out;
 }
 
+// rename_allowed: a moderator renamed the club and the owner may choose a new name once (POST /clubs/me/name).
 // country: ISO alpha-2 home country (overseas-v1), null until the manager picks it; optional for older saved copies.
-const Club = z.object({ id: z.string(), name: z.string(), city: z.string(), version: z.number(), country: z.string().nullable().optional() });
+const Club = z.object({ id: z.string(), name: z.string(), city: z.string(), version: z.number(), country: z.string().nullable().optional(), rename_allowed: z.boolean().optional() });
 // Guest inactivity release (guest-release-v1): the release date for a returning guest, or that the club was released.
 export const GuestNotice = z.object({ state: z.enum(["warning", "released"]), message: z.string(), club_name: z.string(), release_at: z.string().nullable(), released_at: z.string().nullable() });
 // age_confirmed is optional so an offline copy saved by an older build (or an older server) still parses.
@@ -278,23 +279,26 @@ export const api = {
 };
 
 // Support reports, screen 48 (backend/app/contracts/support.py). A player reads only their own reports.
-export const SUPPORT_CATEGORIES = ["bug", "player_conduct", "account", "payment_question", "other"] as const;
+export const SUPPORT_CATEGORIES = ["bug", "player_conduct", "offensive_name", "account", "payment_question", "other"] as const;
 export const SupportCategory = z.enum(SUPPORT_CATEGORIES);
 export type SupportCategory = z.infer<typeof SupportCategory>;
 export const SUPPORT_MESSAGE_MIN = 10;
 export const SUPPORT_MESSAGE_MAX = 2000;
 export const SupportReport = z.object({
   id: z.string(), category: SupportCategory, message: z.string(),
-  fixture_id: z.string().nullable(), subject_club_id: z.string().nullable(),
+  fixture_id: z.string().nullable(), subject_club_id: z.string().nullable(), subject_league_id: z.string().nullable().optional(),
   status: z.enum(["open", "resolved"]), created_at: z.string(), resolved_at: z.string().nullable(),
 });
 export type SupportReport = z.infer<typeof SupportReport>;
 export const SupportReportList = z.object({ items: z.array(SupportReport) });
-export type NewSupportReport = { category: SupportCategory; message: string; fixture_id?: string; subject_club_id?: string };
+export type NewSupportReport = { category: SupportCategory; message: string; fixture_id?: string; subject_club_id?: string; subject_league_id?: string };
 export const supportApi = {
   mine: () => call(SupportReportList, "GET", "/support/reports/mine"),
   create: (r: NewSupportReport) => call(SupportReport, "POST", "/support/reports", r, true),
 };
+/** After a moderator renamed the club, the owner may choose a new name once (409 otherwise). */
+export const renameClubAfterModeration = (name: string) =>
+  call(z.object({ id: z.string(), name: z.string(), city: z.string(), version: z.number(), rename_allowed: z.boolean() }), "POST", "/clubs/me/name", { name }, true);
 
 // Leagues: creation, invites, members, bracket (backend/app/contracts/v1.py)
 export const SeasonMember = z.object({ club_id: z.string(), name: z.string(), city: z.string(), is_commissioner: z.boolean(), is_host: z.boolean().default(false) });

@@ -1608,6 +1608,20 @@ Founder: "fix all" (the two open items from the scouting go-live check).
 - Risks: home cities are still an Indian list while countries are global (follow-up); player names are not yet regional (follow-up); nothing appears until the founder redeploys the Render API and runs migration 0052.
 - Rollback: `alembic downgrade 0051` removes the columns; the web keeps working against an older API (country UI hides on 404, countdown needs no API change).
 
+## Content moderation (2027-01-02)
+
+Founder: "do it please" (content moderation: filter offensive names, report users and leagues, admin rename/remove, suspension after repeated violations, image moderation if uploads exist). Decisions in docs/ADR/0010-content-moderation.md.
+
+- Name filter: stretched letters, separators and more terms (see ADR); whole-word matching for short words so "Dickens Royals" and "Peacocks XI" pass.
+- Reports: "Report this club" on a club profile, "Report league" on Discover, new category "An offensive club or league name", prefilled on the support screen. Private leagues can be reported only by members.
+- Staff console (`/staff/operations`, flag `moderation`, default off, `moderator` role): search clubs or leagues, rename to a neutral name, remove a league from the public list, suspend (3 strikes in 90 days or severe) and unsuspend, each with a required reason, idempotency key, append-only record and owner inbox notice. "Moderate" on a report links the action and resolves the report.
+- Owner: after a moderator rename, Home shows "Choose a new club name" once. A suspended account sees a plain explanation instead of "Account is not active."
+- Image moderation: not needed. There are no uploads (crest, kit and avatar are presets).
+- Migration 0053 (additive). Changed files: backend/alembic/versions/0053_moderation.py, backend/app/{api/staff.py, api/support.py, api/v1.py, contracts/moderation.py, contracts/support.py, contracts/v1.py, core/moderation.py, domains/moderation/*, domains/clubs/inbox.py, domains/clubs/service.py, domains/staff/admin.py, domains/support/service.py}, backend/tests/api/test_moderation.py, packages/contracts/openapi.json, apps/boundary/src/{api/client.ts, api/friendly.ts, api/staff.ts, app/staff/operations.tsx, screens/server/RenameNotice.tsx, screens/server/ClubHistory.tsx, screens/server/account/Support.tsx, screens/server/league/League.tsx, screens/server/squad/Home.tsx}, apps/boundary/unit/{client,dto}.spec.ts, docs/ADR/0010-content-moderation.md, docs/status.md.
+- Evidence (executed, local PostgreSQL 16): test_moderation 29 passed (written first, failed before the code; a CI run found that "7175" in a random digit name read as a blocked word, fixed with a regression test and 300,000 random digit names all accepted); full backend suite (merged with the overseas rule) 835 passed, 2 skipped; migration 0053 upgrade, downgrade to 0052 and upgrade again clean; ruff and mypy clean; OpenAPI regenerated, drift check passes; web tsc clean, eslint 0 errors, colour check passed, unit tests 47 passed.
+- Risks: see ADR 0010 (old names kept in the moderation record after a purge, needs lawyer review; suspended clubs keep playing fixtures; filter false positives; no appeal screen).
+- Rollback: turn `moderation` off, or revert this PR and downgrade 0053.
+
 ## Tactical playbooks `playbook-v1`, flag `playbooks` off (2027-01-02)
 
 - Founder ask: "now do this" with the spec "15. Tactical Playbooks (P0)".
@@ -1620,7 +1634,7 @@ Founder: "fix all" (the two open items from the scouting go-live check).
 - A live choice for an over always wins. Rules are validated on save. At play time, bowler picks respect the over limit and the no-consecutive rule, and Impact respects the Impact rules and `overseas-v1`.
 - Action history is per fixture and own side only (404 for others). Opponent tactics are never exposed or logged.
 - Data export includes playbooks. Account purge deletes them and renames past actions to "Playbook".
-- Migration `0053_playbooks`: tables `club_playbooks` and `match_playbook_actions`, plus flag `playbooks` (off).
+- Migration `0054_playbooks` (renumbered after moderation took 0053): tables `club_playbooks` and `match_playbook_actions`, plus flag `playbooks` (off).
 - API:
   - `GET/POST /v1/club/playbooks`;
   - `PUT/DELETE /v1/club/playbooks/{id}`;
@@ -1641,12 +1655,12 @@ Founder: "fix all" (the two open items from the scouting go-live check).
     - lower order needs 7 or 8.
   - Rerun, n=2000, base 49.6%: all out attack −1.2, cautious −4.2 (±1.2), spin squeeze −0.1, containment +0.5, sensible −2.0, early impact −3.7, aggressive bowling −3.9. **GATE PASS.** No sample gains an advantage.
 - Evidence (executed on the branch merged with the base):
-  - backend full suite on a fresh DB: 849 passed, 2 skipped, 0 failed (6 min 3 s);
+  - backend full suite on a fresh DB after merging moderation (#36): 879 passed, 2 skipped, 0 failed (6 min 22 s);
   - ruff clean; mypy: no issues in 115 files; OpenAPI check exit 0;
-  - web: tsc exit 0, 45 unit tests passed, expo lint 0 errors, colour check passed.
+  - web: tsc exit 0, 47 unit tests passed, expo lint 0 errors, colour check passed.
   - Local browser check (local API and web): created a playbook (became the default), duplicated it, no console errors. The live and result panels were not seen in the browser; they are covered by API tests.
 - Risks:
   - "cautious" at −4.2 pp sits near the gate;
   - the Impact rules (−3.7) inherit the v7 automatic-swap cost noted under overseas;
-  - nothing appears on staging until migration 0053 runs and Render is redeployed.
-- Rollback: flag `playbooks` off, then `alembic downgrade 0052`.
+  - nothing appears on staging until migrations 0053 and 0054 run and Render is redeployed.
+- Rollback: flag `playbooks` off, then `alembic downgrade 0053`.

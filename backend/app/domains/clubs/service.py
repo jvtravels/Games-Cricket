@@ -92,3 +92,20 @@ def create_club(conn: Connection, account_id: UUID, name: str, city: str,
                       "where id=:a and status='onboarding'"), {"a": account_id})
     return {"id": club.id, "name": club.name, "city": club.city, "version": club.version,
             "country": club.country}
+
+
+def rename_after_moderation(conn: Connection, club: UUID, name: str) -> dict[str, Any]:
+    """The owner picks a new name once after a moderator renamed the club. The same shape, word filter and
+    uniqueness rules as sign-up apply. Without a pending moderator rename there is nothing to do (409)."""
+    row = conn.execute(text("select rename_allowed from clubs where id=:c for update"), {"c": club}).one()
+    if not row.rename_allowed:
+        raise ApiError(409, Reason.INVALID, "Your club name can't be changed right now.", details={"field": "name"})
+    name = check_shape(name, "name")
+    check_name(name, "name")
+    norm, skel = normalize(name), skeleton(name)
+    lock_resources(conn, [("clubname", skel)])
+    _ensure_free(conn, norm, skel)
+    r = conn.execute(text("update clubs set name=:n, name_normalized=:nn, name_skeleton=:sk, rename_allowed=false, "
+                          "version=version+1, updated_at=now() where id=:c returning id, name, city, version, "
+                          "rename_allowed"), {"n": name, "nn": norm, "sk": skel, "c": club}).one()
+    return dict(r._mapping)

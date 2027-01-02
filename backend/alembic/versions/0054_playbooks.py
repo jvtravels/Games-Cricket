@@ -12,8 +12,8 @@ Written with the result in the same transaction and never changed. Each club can
 opponent's tactics are never shown."""
 from alembic import op
 
-revision = "0053"
-down_revision = "0052"
+revision = "0054"
+down_revision = "0053"
 
 SQL_UP = r"""
 create table club_playbooks (
